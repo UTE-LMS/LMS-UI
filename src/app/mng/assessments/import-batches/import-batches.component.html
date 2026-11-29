@@ -13,9 +13,11 @@
     <a nz-button nzType="default" [routerLink]="urlConst.ASSESSMENT_SCORES(a.id)">
       <i class="fa-solid fa-table-list mr-1.25" aria-hidden="true"></i>Xem bảng điểm
     </a>
-    <a nz-button nzType="primary" [routerLink]="urlConst.ASSESSMENT_SCORE_IMPORT(a.id)">
-      <i class="fa-solid fa-file-import mr-1.25" aria-hidden="true"></i>Nhập điểm mới
-    </a>
+    @if (isLecturer()) {
+      <a nz-button nzType="primary" [routerLink]="urlConst.ASSESSMENT_SCORE_IMPORT(a.id)">
+        <i class="fa-solid fa-file-import mr-1.25" aria-hidden="true"></i>Nhập điểm mới
+      </a>
+    }
   }
 </div>
 
@@ -25,18 +27,19 @@
   <p class="text-slate-600"><i class="fa-solid fa-spinner fa-spin mr-1.25" aria-hidden="true"></i>Đang tải lịch sử nhập điểm…</p>
 } @else if (sortedBatches().length === 0) {
   <p class="rounded-md border border-dashed border-slate-300 p-4 text-slate-600">
-    Bài này chưa có lần nhập điểm nào. Bấm <b>Nhập điểm mới</b> để tải tệp điểm đầu tiên.
+    Bài này chưa có lần nhập điểm nào.@if (isLecturer()) { Bấm <b>Nhập điểm mới</b> để tải tệp điểm đầu tiên.}
   </p>
 } @else {
   <nz-table class="table-border table-cell-middle table-margin-bot" nzSize="middle" nzShowPagination="false"
-    [nzFrontPagination]="false" [nzData]="sortedBatches()" [nzScroll]="{ x: '960px' }">
+    [nzFrontPagination]="false" [nzData]="sortedBatches()" [nzScroll]="{ x: '1120px' }">
     <thead>
       <tr>
-        <th nzWidth="260px">Tệp</th>
-        <th nzWidth="160px">Người tải lên</th>
-        <th nzWidth="150px">Thời gian</th>
-        <th nzWidth="180px">Trạng thái</th>
-        <th nzWidth="130px" nzAlign="right">Hợp lệ / lỗi</th>
+        <th nzWidth="240px">Tệp</th>
+        <th nzWidth="220px">Chính sách &amp; Lý do</th>
+        <th nzWidth="150px">Người tải lên</th>
+        <th nzWidth="140px">Thời gian</th>
+        <th nzWidth="170px">Trạng thái</th>
+        <th nzWidth="120px" nzAlign="right">Hợp lệ / lỗi</th>
         <th nzWidth="80px" nzAlign="center"><span class="sr-only">Chi tiết</span></th>
       </tr>
     </thead>
@@ -44,6 +47,16 @@
       @for (b of sortedBatches(); track b.id) {
         <tr [class.bg-blue-50]="selected()?.id === b.id">
           <td><b class="break-all">{{ b.fileName }}</b></td>
+          <td>
+            @if (b.reimportPolicy; as policy) {
+              <app-display-chip [display]="policyDisplay[policy]" />
+            } @else {
+              <span class="text-slate-500">—</span>
+            }
+            @if (b.reason) {
+              <div class="mt-1 text-xs text-slate-600 break-words">Lý do: {{ b.reason }}</div>
+            }
+          </td>
           <td>{{ b.uploadedBy }}</td>
           <td class="tabular-nums">{{ b.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
           <td><app-display-chip [display]="statusDisplay[b.status]" /></td>
@@ -80,7 +93,18 @@
       <dd class="tabular-nums">{{ b.stats ? b.stats.validRows + ' / ' + b.stats.errorRows : '—' }}</dd>
       <dt class="text-slate-600">Ô điểm hợp lệ trong tệp</dt><dd class="tabular-nums">{{ b.stats?.scoreCount ?? '—' }}</dd>
       <dt class="text-slate-600">Nguồn tệp</dt><dd>{{ b.sourceSystem || '—' }}</dd>
-      <dt class="text-slate-600">Khi trùng điểm cũ</dt><dd>{{ b.reimportPolicy || '—' }}</dd>
+      <dt class="text-slate-600">Chính sách nhập</dt>
+      <dd>
+        @if (b.reimportPolicy; as policy) {
+          <app-display-chip [display]="policyDisplay[policy]" />
+        } @else {
+          —
+        }
+      </dd>
+      @if (b.reimportPolicy === 'OVERWRITE' || b.reason) {
+        <dt class="text-slate-600">Lý do ghi đè</dt>
+        <dd class="whitespace-pre-wrap break-words">{{ b.reason || '—' }}</dd>
+      }
       <dt class="text-slate-600">Người lưu</dt>
       <dd>{{ b.confirmedBy ? b.confirmedBy + ' · ' + (b.confirmedAt | date: 'dd/MM/yyyy HH:mm') : 'Chưa lưu' }}</dd>
     </dl>

@@ -75,6 +75,50 @@ describe('AuthService (F01 US-01 & M01 Faculty Scope)', () => {
     expect(service.isProgramManager()).toBe(true);
   });
 
+  it('xác định chính xác phép hợp quyền (Global, PM scoped, Lecturer-only) và getScopedFacultyId', () => {
+    const cases: {
+      roles: Role[];
+      facultyId?: string;
+      global: boolean;
+      pm: boolean;
+      pmScoped: boolean;
+      lecOnly: boolean;
+      programScope: boolean;
+      scopedFacultyId: string | undefined;
+    }[] = [
+      { roles: ['ADMIN'], facultyId: 'fac-1', global: true, pm: false, pmScoped: false, lecOnly: false, programScope: true, scopedFacultyId: undefined },
+      { roles: ['QA'], facultyId: 'fac-1', global: true, pm: false, pmScoped: false, lecOnly: false, programScope: true, scopedFacultyId: undefined },
+      { roles: ['PROGRAM_MANAGER'], facultyId: 'fac-1', global: false, pm: true, pmScoped: true, lecOnly: false, programScope: true, scopedFacultyId: 'fac-1' },
+      { roles: ['LECTURER'], facultyId: 'fac-1', global: false, pm: false, pmScoped: false, lecOnly: true, programScope: false, scopedFacultyId: undefined },
+      { roles: ['ADMIN', 'LECTURER'], facultyId: 'fac-1', global: true, pm: false, pmScoped: false, lecOnly: false, programScope: true, scopedFacultyId: undefined },
+      { roles: ['QA', 'LECTURER'], facultyId: 'fac-1', global: true, pm: false, pmScoped: false, lecOnly: false, programScope: true, scopedFacultyId: undefined },
+      { roles: ['ADMIN', 'PROGRAM_MANAGER'], facultyId: 'fac-1', global: true, pm: true, pmScoped: false, lecOnly: false, programScope: true, scopedFacultyId: undefined },
+      { roles: ['QA', 'PROGRAM_MANAGER'], facultyId: 'fac-1', global: true, pm: true, pmScoped: false, lecOnly: false, programScope: true, scopedFacultyId: undefined },
+      { roles: ['PROGRAM_MANAGER', 'LECTURER'], facultyId: 'fac-1', global: false, pm: true, pmScoped: true, lecOnly: false, programScope: true, scopedFacultyId: 'fac-1' },
+      { roles: [], facultyId: 'fac-1', global: false, pm: false, pmScoped: false, lecOnly: false, programScope: false, scopedFacultyId: undefined },
+    ];
+
+    for (const c of cases) {
+      service.setToken('tok');
+      service.setAuthData({
+        avatar: '',
+        expired: Date.now() + 3600_000,
+        roles: c.roles,
+        fullName: 'User Test',
+        userId: 'u-1',
+        username: 'user.test',
+        facultyId: c.facultyId,
+      });
+
+      expect(service.isGlobalAnalyticsReader()).toBe(c.global);
+      expect(service.isProgramManager()).toBe(c.pm);
+      expect(service.isProgramManagerScoped()).toBe(c.pmScoped);
+      expect(service.isLecturerOnly()).toBe(c.lecOnly);
+      expect(service.canAccessProgramScope()).toBe(c.programScope);
+      expect(service.getScopedFacultyId()).toBe(c.scopedFacultyId);
+    }
+  });
+
   it('US-01/AC-2: lỗi đăng nhập do form tự hiển thị (INLINE_ERRORS) và không lưu phiên', () => {
     let failed = false;
     service.login({ username: 'admin', password: 'sai-mat-khau' }).subscribe({ error: () => (failed = true) });

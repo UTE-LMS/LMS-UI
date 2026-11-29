@@ -49,7 +49,6 @@ export const REPORT_TYPE_LABEL: Record<ReportType, string> = {
   SECTION_CLO: 'CLO theo lớp học phần',
   COURSE_PI: 'PI theo học phần/khóa',
   PROGRAM_PLO: 'PLO theo CTĐT',
-  DATA_COMPLETENESS: 'Độ đầy đủ dữ liệu',
 };
 
 export const TRACE_SOURCE_LABEL: Record<'SCORE' | 'STUDENT_RESULT', string> = {

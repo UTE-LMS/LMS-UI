@@ -212,4 +212,15 @@ describe('DetailAssessmentComponent (F04 US-15, US-16, ADR 0014)', () => {
     component.updateCloWeight('clo1', -0.2);
     expect(component.cloWeights().find(c => c.cloId === 'clo1')?.weight).toBe(0);
   });
+
+  it('chỉ giảng viên mới thấy nút Import điểm ở chi tiết bài đánh giá của lớp', async () => {
+    await setup([SystemConstant.ROLE.ADMIN], make('LOCKED'));
+    expect(component.canWrite()).toBe(false);
+    expect((fixture.nativeElement as HTMLElement).textContent ?? '').not.toContain('Import điểm');
+
+    component.roles.set([SystemConstant.ROLE.LECTURER]);
+    fixture.detectChanges();
+    expect(component.canWrite()).toBe(true);
+    expect((fixture.nativeElement as HTMLElement).textContent ?? '').toContain('Import điểm');
+  });
 });

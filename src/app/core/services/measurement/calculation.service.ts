@@ -17,7 +17,31 @@ export class CalculationService {
   private http = inject(HttpClient);
 
   triggerCalculation(request: CalculationRunRequest): Observable<CalculationRunResponse> {
-    return this.http.post<CalculationRunResponse>(UrlConstant.API.CALCULATION_RUNS, request);
+    const cleanBody: CalculationRunRequest = {
+      scope: request.scope,
+      official: request.official,
+    };
+    const pvId = request.programVersionId?.trim();
+    if (pvId) {
+      cleanBody.programVersionId = pvId;
+    }
+    const termId = request.termId?.trim();
+    if (termId) {
+      cleanBody.termId = termId;
+    }
+    const sectionIds = (request.sectionIds ?? []).map(s => s.trim()).filter(Boolean);
+    if (sectionIds.length > 0) {
+      cleanBody.sectionIds = sectionIds;
+    }
+    const courseIds = (request.courseIds ?? []).map(c => c.trim()).filter(Boolean);
+    if (courseIds.length > 0) {
+      cleanBody.courseIds = courseIds;
+    }
+    const cohorts = (request.cohorts ?? []).map(c => c.trim()).filter(Boolean);
+    if (cohorts.length > 0) {
+      cleanBody.cohorts = cohorts;
+    }
+    return this.http.post<CalculationRunResponse>(UrlConstant.API.CALCULATION_RUNS, cleanBody);
   }
 
   getCalculationRuns(
@@ -28,8 +52,9 @@ export class CalculationService {
     let params = new HttpParams()
       .set('page', String(page))
       .set('size', String(size));
-    if (programVersionId) {
-      params = params.set('programVersionId', programVersionId);
+    const pvId = programVersionId?.trim();
+    if (pvId) {
+      params = params.set('programVersionId', pvId);
     }
     return this.http.get<IPagedResults<CalculationRunResponse>>(UrlConstant.API.CALCULATION_RUNS, { params });
   }
@@ -46,10 +71,14 @@ export class CalculationService {
       .set('page', String(query.page ?? 0))
       .set('size', String(query.size ?? 20));
     if (query.level) params = params.set('level', query.level);
-    if (query.sectionId) params = params.set('sectionId', query.sectionId);
-    if (query.assessmentId) params = params.set('assessmentId', query.assessmentId);
-    if (query.studentId) params = params.set('studentId', query.studentId);
-    if (query.subjectId) params = params.set('subjectId', query.subjectId);
+    const sectionId = query.sectionId?.trim();
+    if (sectionId) params = params.set('sectionId', sectionId);
+    const assessmentId = query.assessmentId?.trim();
+    if (assessmentId) params = params.set('assessmentId', assessmentId);
+    const studentId = query.studentId?.trim();
+    if (studentId) params = params.set('studentId', studentId);
+    const subjectId = query.subjectId?.trim();
+    if (subjectId) params = params.set('subjectId', subjectId);
     if (query.passed !== undefined) params = params.set('passed', String(query.passed));
     return this.http.get<IPagedResults<StudentResultResponse>>(
       UrlConstant.API.CALCULATION_RUN_STUDENT_RESULTS(runId),
@@ -68,7 +97,8 @@ export class CalculationService {
       .set('page', String(page))
       .set('size', String(size));
     if (level) params = params.set('level', level);
-    if (sectionId) params = params.set('sectionId', sectionId);
+    const trimmedSectionId = sectionId?.trim();
+    if (trimmedSectionId) params = params.set('sectionId', trimmedSectionId);
     return this.http.get<IPagedResults<AggregateResultResponse>>(
       UrlConstant.API.CALCULATION_RUN_AGGREGATE_RESULTS(runId),
       { params },

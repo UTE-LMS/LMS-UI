@@ -2,13 +2,15 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { IMPORT_BATCH_STATUS_DISPLAY } from '@constants/assessment-display.constant';
+import { IMPORT_BATCH_STATUS_DISPLAY, REIMPORT_POLICY_DISPLAY } from '@constants/assessment-display.constant';
+import { SystemConstant } from '@constants/system.constant';
 import { UrlConstant } from '@constants/url.constant';
 import { IAssessment } from '@models/assessment/assessment.model';
 import { IImportBatch, IImportRowError, ImportBatchStatus } from '@models/assessment/score-import.model';
 import { IUserError } from '@models/common/user-error.model';
 import { AssessmentService } from '@services/assessment/assessment.service';
 import { ScoreImportService } from '@services/assessment/score-import.service';
+import { AuthService } from '@services/auth/auth.service';
 import { toUserError } from '@services/common/api-error.util';
 import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
 import { ErrorStateComponent } from '@widget/error-state/error-state.component';
@@ -37,6 +39,7 @@ export class ImportBatchesComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly assessmentSvc = inject(AssessmentService);
   private readonly importSvc = inject(ScoreImportService);
+  private readonly authSvc = inject(AuthService);
   private readonly modal = inject(NzModalService);
   private readonly toastr = inject(ToastrService);
 
@@ -45,8 +48,11 @@ export class ImportBatchesComponent implements OnInit {
 
   protected readonly urlConst = UrlConstant.ROUTE.MANAGEMENT;
   protected readonly statusDisplay = IMPORT_BATCH_STATUS_DISPLAY;
+  protected readonly policyDisplay = REIMPORT_POLICY_DISPLAY;
   protected readonly errorsPageSize = ERRORS_PAGE_SIZE;
 
+  readonly roles = signal<string[]>([]);
+  readonly isLecturer = computed(() => this.roles().includes(SystemConstant.ROLE.LECTURER));
   readonly assessment = signal<IAssessment | null>(null);
   readonly batches = signal<IImportBatch[]>([]);
   readonly loading = signal(false);
@@ -71,6 +77,7 @@ export class ImportBatchesComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.roles.set(this.authSvc.getRoles());
     this.load();
   }
 
@@ -130,7 +137,7 @@ export class ImportBatchesComponent implements OnInit {
   }
 
   canRollback(batch: IImportBatch): boolean {
-    return ROLLBACKABLE_STATUSES.includes(batch.status);
+    return this.isLecturer() && ROLLBACKABLE_STATUSES.includes(batch.status);
   }
 
   confirmRollback(batch: IImportBatch): void {
@@ -158,7 +165,10 @@ export class ImportBatchesComponent implements OnInit {
         this.selected.set(updated);
         this.toastr.success('Đã hủy lần nhập');
       },
-      error: (err: unknown) => this.toastr.error(toUserError(err).message),
+      error: (err: unknown) => {
+        const userErr = toUserError(err);
+        this.toastr.error(userErr.serverMessage ?? userErr.message);
+      },
     });
   }
 }

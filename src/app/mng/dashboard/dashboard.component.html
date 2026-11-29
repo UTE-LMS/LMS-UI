@@ -44,19 +44,19 @@
     <app-stale-warning [isStale]="run.stale" [reason]="run.staleReason" />
   </div>
 
-  <div class="grid gap-4 mt-4 lg:grid-cols-2">
-    <section class="rounded-lg border border-slate-200 bg-white p-4" aria-labelledby="pi-heading">
+  @if (isLecturerOnly) {
+    <section class="rounded-lg border border-slate-200 bg-white p-4 mt-4" aria-labelledby="clo-heading">
       <div class="flex items-baseline gap-2">
-        <h2 id="pi-heading" class="text-base font-semibold m-0">Mức đạt theo PI</h2>
-        <span class="text-xs text-slate-600">lần tính gần nhất</span>
+        <h2 id="clo-heading" class="text-base font-semibold m-0">Mức đạt theo CLO</h2>
+        <span class="text-xs text-slate-600">lần tính gần nhất trong lớp phụ trách</span>
       </div>
-      @if (piResults().length === 0) {
-        <p class="text-sm text-slate-600 mt-3">Lần tính này chưa có kết quả cấp PI.</p>
+      @if (cloResults().length === 0) {
+        <p class="text-sm text-slate-600 mt-3">Lần tính này chưa có kết quả cấp CLO.</p>
       } @else {
         <ul class="mt-3 flex flex-col gap-2">
-          @for (r of piResults(); track r.id) {
+          @for (r of cloResults(); track r.id) {
             <li class="flex items-center gap-3 text-sm">
-              <b class="w-20 shrink-0">{{ r.subjectCode || r.subjectId }}</b>
+              <b class="w-24 shrink-0">{{ r.subjectCode || r.subjectId }}</b>
               @if (r.mean === null || r.mean === undefined) {
                 <span class="flex-1 text-slate-600">{{ placeholder.INSUFFICIENT }}</span>
               } @else {
@@ -74,33 +74,65 @@
           <a [routerLink]="route.CALCULATIONS">Xem chi tiết đo lường</a></p>
       }
     </section>
-
-    <section class="rounded-lg border border-slate-200 bg-white p-4" aria-labelledby="plo-heading">
-      <h2 id="plo-heading" class="text-base font-semibold m-0">PLO</h2>
-      @if (ploResults().length === 0) {
-        <p class="text-sm text-slate-600 mt-3">Chưa có kết quả cấp PLO (cần đủ PI có dữ liệu).</p>
-      } @else {
-        <table class="w-full text-sm mt-3">
-          <thead class="text-left text-slate-600">
-            <tr><th class="py-1">PLO</th><th class="py-1 text-right">Mức đạt TB</th><th class="py-1 text-right">Đủ DL / ghi danh</th></tr>
-          </thead>
-          <tbody>
-            @for (r of ploResults(); track r.id) {
-              <tr class="border-t border-slate-100">
-                <td class="py-1.5 font-semibold">{{ r.subjectCode || r.subjectId }}</td>
-                <td class="py-1.5 text-right tabular-nums">
-                  @if (r.mean === null || r.mean === undefined) {
-                    <span class="text-slate-600">{{ placeholder.INSUFFICIENT }}</span>
-                  } @else { {{ (r.mean * 100) | number: '1.0-1' }}% }
-                </td>
-                <td class="py-1.5 text-right tabular-nums text-slate-600">{{ r.evaluated }}/{{ r.counts?.enrolled ?? '—' }}</td>
-              </tr>
+  } @else {
+    <div class="grid gap-4 mt-4 lg:grid-cols-2">
+      <section class="rounded-lg border border-slate-200 bg-white p-4" aria-labelledby="pi-heading">
+        <div class="flex items-baseline gap-2">
+          <h2 id="pi-heading" class="text-base font-semibold m-0">Mức đạt theo PI</h2>
+          <span class="text-xs text-slate-600">lần tính gần nhất</span>
+        </div>
+        @if (piResults().length === 0) {
+          <p class="text-sm text-slate-600 mt-3">Lần tính này chưa có kết quả cấp PI.</p>
+        } @else {
+          <ul class="mt-3 flex flex-col gap-2">
+            @for (r of piResults(); track r.id) {
+              <li class="flex items-center gap-3 text-sm">
+                <b class="w-20 shrink-0">{{ r.subjectCode || r.subjectId }}</b>
+                @if (r.mean === null || r.mean === undefined) {
+                  <span class="flex-1 text-slate-600">{{ placeholder.INSUFFICIENT }}</span>
+                } @else {
+                  <span class="flex-1 h-2 rounded bg-slate-100" aria-hidden="true">
+                    <span class="block h-2 rounded bg-blue-600" [style.width.%]="meterWidth(r.mean)"></span>
+                  </span>
+                  <b class="w-12 text-right tabular-nums">{{ (r.mean * 100) | number: '1.0-1' }}%</b>
+                }
+                <span class="w-20 text-right text-xs text-slate-600 tabular-nums"
+                  [title]="'Đủ dữ liệu / ghi danh'">{{ r.evaluated }}/{{ r.counts?.enrolled ?? '—' }}</span>
+              </li>
             }
-          </tbody>
-        </table>
-      }
-    </section>
-  </div>
+          </ul>
+          <p class="text-xs text-slate-600 mt-3">Số bên phải: sinh viên đủ dữ liệu / ghi danh.
+            <a [routerLink]="route.CALCULATIONS">Xem chi tiết đo lường</a></p>
+        }
+      </section>
+
+      <section class="rounded-lg border border-slate-200 bg-white p-4" aria-labelledby="plo-heading">
+        <h2 id="plo-heading" class="text-base font-semibold m-0">PLO</h2>
+        @if (ploResults().length === 0) {
+          <p class="text-sm text-slate-600 mt-3">Chưa có kết quả cấp PLO (cần đủ PI có dữ liệu).</p>
+        } @else {
+          <table class="w-full text-sm mt-3">
+            <thead class="text-left text-slate-600">
+              <tr><th class="py-1">PLO</th><th class="py-1 text-right">Mức đạt TB</th><th class="py-1 text-right">Đủ DL / ghi danh</th></tr>
+            </thead>
+            <tbody>
+              @for (r of ploResults(); track r.id) {
+                <tr class="border-t border-slate-100">
+                  <td class="py-1.5 font-semibold">{{ r.subjectCode || r.subjectId }}</td>
+                  <td class="py-1.5 text-right tabular-nums">
+                    @if (r.mean === null || r.mean === undefined) {
+                      <span class="text-slate-600">{{ placeholder.INSUFFICIENT }}</span>
+                    } @else { {{ (r.mean * 100) | number: '1.0-1' }}% }
+                  </td>
+                  <td class="py-1.5 text-right tabular-nums text-slate-600">{{ r.evaluated }}/{{ r.counts?.enrolled ?? '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </section>
+    </div>
+  }
 } @else if (!loadFailed()) {
   <p class="mt-6 rounded-md border border-dashed border-slate-300 p-4 text-slate-600">
     Chưa có lần tính nào hoàn tất trong phạm vi của bạn. Nhập điểm cho bài đánh giá rồi vào

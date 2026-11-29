@@ -68,4 +68,18 @@ describe('AnalyticsService (F07/US-36)', () => {
     expect(req.request.params.get('search')).toBe('Nguyen');
     req.flush({ dimension: 'STUDENT', columns: [], rows: [], matrix: [], isOfficial: false, isStale: false, page: 1, size: 20, totalElements: 0, totalPages: 0, last: true });
   });
+
+  it('loại bỏ phần tử rỗng hoặc chỉ chứa khoảng trắng khỏi các mảng query params', () => {
+    service.getMatrix({
+      dimension: 'COURSE_SECTIONS',
+      programVersionId: '   ',
+      sectionIds: [' sec-1 ', '  ', ''],
+      termIds: [''],
+    }).subscribe();
+    const req = httpMock.expectOne(r => r.url === UrlConstant.API.ANALYTICS);
+    expect(req.request.params.has('programVersionId')).toBe(false);
+    expect(req.request.params.getAll('sectionIds')).toEqual(['sec-1']);
+    expect(req.request.params.has('termIds')).toBe(false);
+    req.flush({ dimension: 'COURSE_SECTIONS', columns: [], rows: [], matrix: [], isOfficial: false, isStale: false });
+  });
 });

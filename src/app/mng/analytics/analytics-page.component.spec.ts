@@ -5,6 +5,7 @@ import { IAnalyticsMatrix } from '@models/measurement/analytics.model';
 import { CalculationRunResponse } from '@models/measurement/measurement.model';
 import { AuthService } from '@services/auth/auth.service';
 import { CourseService } from '@services/course/course.service';
+import { EnrollmentService } from '@services/course/enrollment.service';
 import { SectionService } from '@services/course/section.service';
 import { TermService } from '@services/course/term.service';
 import { AnalyticsService } from '@services/measurement/analytics.service';
@@ -42,10 +43,29 @@ const matrix: IAnalyticsMatrix = {
   ],
 };
 
-function createAuthMock(roles: readonly string[]) {
+function createAuthMock(
+  roles: readonly string[],
+  facultyId?: string,
+  userId = 'lec-1',
+  fullName = 'TS. Nguyễn Văn A',
+) {
+  const isGlobal = roles.includes('ADMIN') || roles.includes('QA');
+  const isPm = roles.includes('PROGRAM_MANAGER');
+  const isPmScoped = isPm && !isGlobal;
+  const isLecOnly = roles.includes('LECTURER') && !isGlobal && !isPm;
   return {
     getRoles: () => [...roles],
+    getUserId: () => userId,
+    getUsername: () => userId,
+    getNameOfLogin: () => fullName,
+    getFacultyId: () => facultyId,
     hasAnyRole: (allowed: readonly string[]) => allowed.some(r => roles.includes(r)),
+    isGlobalAnalyticsReader: () => isGlobal,
+    isProgramManager: () => isPm,
+    isProgramManagerScoped: () => isPmScoped,
+    isLecturerOnly: () => isLecOnly,
+    canAccessProgramScope: () => isGlobal || isPm,
+    getScopedFacultyId: () => (isPmScoped ? facultyId : undefined),
   };
 }
 
@@ -64,11 +84,16 @@ describe('AnalyticsPageComponent', () => {
     getSection: ReturnType<typeof vi.fn>;
     getLecturers: ReturnType<typeof vi.fn>;
   };
+  let enrollmentSvc: { getEnrollments: ReturnType<typeof vi.fn>; };
   let termSvc: { getTerms: ReturnType<typeof vi.fn>; getTermById: ReturnType<typeof vi.fn>; };
   let calcSvc: { getCalculationRuns: ReturnType<typeof vi.fn>; };
-  let toastr: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn>; };
+  let toastr: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn>; warning: ReturnType<typeof vi.fn>; };
 
-  async function setupWithRoles(roles: readonly string[] = ['ADMIN']): Promise<void> {
+  async function setupWithRoles(
+    roles: readonly string[] = ['ADMIN'],
+    facultyId?: string,
+    userId = 'lec-1',
+  ): Promise<void> {
     TestBed.resetTestingModule();
     analyticsSvc = { getMatrix: vi.fn(() => of(matrix)), exportCsv: vi.fn(), exportExcel: vi.fn() };
     programVersionSvc = {
@@ -81,26 +106,55 @@ describe('AnalyticsPageComponent', () => {
       getCourseById: vi.fn(() => EMPTY),
     };
     sectionSvc = {
-      getSections: vi.fn(() => of(emptyPage)),
+      getSections: vi.fn(() => of({
+        ...emptyPage,
+        content: [
+          {
+            id: 'sec-1', code: 'CS101-01', courseId: 'c1', courseCode: 'CS101', courseName: 'Nhập môn',
+            syllabusId: 'sy1', termId: 't1', lecturerIds: ['lec-1'], status: 'OPEN',
+          },
+          {
+            id: 'sec-2', code: 'CS102-01', courseId: 'c2', courseCode: 'CS102', courseName: 'Cấu trúc DL',
+            syllabusId: 'sy2', termId: 't1', lecturerIds: ['lec-2'], status: 'OPEN',
+          },
+        ],
+      })),
       getSection: vi.fn(() => EMPTY),
       getLecturers: vi.fn(() => of([])),
+    };
+    enrollmentSvc = {
+      getEnrollments: vi.fn(() => of({
+        sectionId: 'sec-1',
+        enrolled: 2,
+        withdrawn: 0,
+        enrollments: [
+          { id: 'e1', sectionId: 'sec-1', studentId: 'st-1', studentCode: 'SV001', status: 'ENROLLED' },
+          { id: 'e2', sectionId: 'sec-1', studentId: 'st-2', studentCode: 'SV002', status: 'ENROLLED' },
+        ],
+        page: 0,
+        size: 100,
+        totalElements: 2,
+        totalPages: 1,
+        last: true,
+      })),
     };
     termSvc = {
       getTerms: vi.fn(() => of(emptyPage)),
       getTermById: vi.fn(() => EMPTY),
     };
     calcSvc = { getCalculationRuns: vi.fn(() => of(emptyPage)) };
-    toastr = { success: vi.fn(), error: vi.fn() };
+    toastr = { success: vi.fn(), error: vi.fn(), warning: vi.fn() };
 
     await TestBed.configureTestingModule({
       imports: [AnalyticsPageComponent],
       providers: [
-        { provide: AuthService, useValue: createAuthMock(roles) },
+        { provide: AuthService, useValue: createAuthMock(roles, facultyId, userId) },
         { provide: AnalyticsService, useValue: analyticsSvc },
         { provide: ProgramVersionService, useValue: programVersionSvc },
         { provide: CourseService, useValue: courseSvc },
         { provide: TermService, useValue: termSvc },
         { provide: SectionService, useValue: sectionSvc },
+        { provide: EnrollmentService, useValue: enrollmentSvc },
         { provide: CalculationService, useValue: calcSvc },
         { provide: ToastrService, useValue: toastr },
       ],
@@ -221,58 +275,142 @@ describe('AnalyticsPageComponent', () => {
     expect(text).toContain('ngưỡng 60%');
   });
 
-  it('LECTURER thuần túy chỉ thấy 4 chiều trong phạm vi lớp học phần và ẩn bộ lọc cấp CTĐT', () => {
-    return setupWithRoles(['LECTURER']).then(() => {
-      const el = fixture.nativeElement as HTMLElement;
-      const text = el.textContent ?? '';
+  it('LECTURER (only): hiển thị 6 chiều (chỉ ẩn COHORT), ẩn PI/PLO, khóa COURSE_LECTURER vào chính tài khoản và kiểm tra điều kiện chọn lớp/môn', async () => {
+    await setupWithRoles(['LECTURER'], undefined, 'lec-1');
+    const el = fixture.nativeElement as HTMLElement;
+    const text = el.textContent ?? '';
 
-      expect(component.canAccessAnalytics).toBe(true);
-      expect(component.canAnalyzeProgramScope).toBe(false);
-      expect(programVersionSvc.getProgramVersions).not.toHaveBeenCalled();
-      expect(el.querySelector('#f-pv')).toBeNull();
-      expect(text).toContain('Phạm vi: Lớp học phần phụ trách');
+    expect(component.canAccessAnalytics).toBe(true);
+    expect(component.canAnalyzeProgramScope).toBe(false);
+    expect(component.isLecturerOnly).toBe(true);
+    expect(programVersionSvc.getProgramVersions).not.toHaveBeenCalled();
+    expect(el.querySelector('#f-pv')).toBeNull();
+    expect(text).toContain('Phạm vi: Lớp học phần phụ trách');
 
-      for (const dim of LECTURER_DIMENSIONS) {
-        expect(text).toContain(ANALYTICS_DIMENSION_DISPLAY[dim].label);
-      }
-      expect(text).not.toContain(ANALYTICS_DIMENSION_DISPLAY.COHORT.label);
-      expect(text).not.toContain(ANALYTICS_DIMENSION_DISPLAY.CURRICULUM_CLASSIFICATION.label);
-      expect(text).not.toContain(ANALYTICS_DIMENSION_DISPLAY.COURSE_LECTURER.label);
+    for (const dim of LECTURER_DIMENSIONS) {
+      expect(text).toContain(ANALYTICS_DIMENSION_DISPLAY[dim].label);
+    }
+    expect(text).not.toContain(ANALYTICS_DIMENSION_DISPLAY.COHORT.label);
+    expect(component.availableLevelOptions.map(o => o.value)).toEqual(['CLO', 'ASSESSMENT_CLO']);
 
-      component.selectDimension('COHORT');
-      component.selectDimension('COURSE_LECTURER');
-      expect(component.dimension()).toBe('COURSE_SECTIONS');
+    component.selectDimension('COHORT');
+    expect(component.dimension()).toBe('COURSE_SECTIONS');
 
-      component.programVersionId.set('pv-1');
-      component.level.set('PLO');
-      const query = component.buildQuery();
-      expect(query.programVersionId).toBeUndefined();
-      expect(query.level).toBeUndefined();
-    });
+    // Chặn gọi API rỗng khi chưa chọn courseId hoặc sectionIds
+    component.analyze();
+    component.exportCsv();
+    expect(analyticsSvc.getMatrix).not.toHaveBeenCalled();
+    expect(analyticsSvc.exportCsv).not.toHaveBeenCalled();
+    expect(toastr.warning).toHaveBeenCalled();
+
+    // Khi chọn sectionId thì cho phép gọi và lọc bỏ programVersionId/PLO
+    component.programVersionId.set('pv-1');
+    component.level.set('PLO');
+    component.onSectionIdsChange(['sec-1']);
+    const query = component.buildQuery();
+    expect(query.programVersionId).toBeUndefined();
+    expect(query.level).toBeUndefined();
+    component.analyze();
+    expect(analyticsSvc.getMatrix).toHaveBeenCalledTimes(1);
+
+    // Chiều CURRICULUM_CLASSIFICATION chỉ có BLOOM_LEVEL và bắt buộc courseId
+    component.selectDimension('CURRICULUM_CLASSIFICATION');
+    expect(component.classificationType()).toBe('BLOOM_LEVEL');
+    expect(component.availableClassificationOptions.map(o => o.value)).toEqual(['BLOOM_LEVEL']);
+    component.courseId.set(null);
+    analyticsSvc.getMatrix.mockClear();
+    component.analyze();
+    expect(analyticsSvc.getMatrix).not.toHaveBeenCalled();
+
+    component.onCourseChange('c1');
+    component.analyze();
+    expect(analyticsSvc.getMatrix).toHaveBeenCalledWith(expect.objectContaining({
+      dimension: 'CURRICULUM_CLASSIFICATION',
+      courseId: 'c1',
+      classificationType: 'BLOOM_LEVEL',
+    }));
+
+    // Chiều COURSE_LECTURER khóa vào currentUser.id
+    component.selectDimension('COURSE_LECTURER');
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('#f-lecturer-locked')).not.toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelector('#f-lecturer')).toBeNull();
+    expect(component.buildQuery().lecturerIds).toEqual(['lec-1']);
+
+    // Chiều STUDENT nạp danh sách sinh viên từ lớp của giảng viên
+    component.selectDimension('STUDENT');
+    component.onSectionIdsChange(['sec-1']);
+    component.onLecturerStudentDropdownOpen(true);
+    expect(enrollmentSvc.getEnrollments).toHaveBeenCalledWith('sec-1', 'ENROLLED', undefined, 0, 100);
+    expect(component.lecturerStudentOptions().map(s => s.studentId)).toEqual(['st-1', 'st-2']);
+    component.selectedStudentIds.set(['st-1']);
+    expect(component.buildQuery().studentIds).toEqual(['st-1']);
   });
 
-  it('PROGRAM_MANAGER thấy đủ 7 chiều, có bộ lọc Phiên bản CTĐT (lazy-load khi mở) và nhãn phạm vi Khoa', () => {
-    return setupWithRoles(['PROGRAM_MANAGER']).then(() => {
-      const el = fixture.nativeElement as HTMLElement;
-      expect(component.canAnalyzeProgramScope).toBe(true);
-      expect(programVersionSvc.getProgramVersions).not.toHaveBeenCalled();
-      expect(el.querySelector('#f-pv')).not.toBeNull();
-      expect(el.textContent).toContain('Phạm vi: Khoa phụ trách');
-      expect(el.textContent).toContain(ANALYTICS_DIMENSION_DISPLAY.COHORT.label);
-      expect(el.textContent).toContain(ANALYTICS_DIMENSION_DISPLAY.COURSE_LECTURER.label);
+  it('LECTURER không bao giờ gọi getProgramCourses hay truyền programVersionId sang getSections và lọc đúng lớp/môn phụ trách', async () => {
+    await setupWithRoles(['LECTURER'], undefined, 'lec-1');
+    component.programVersionId.set('pv-1');
 
-      component.pvSelect.onOpenChange(true);
-      expect(programVersionSvc.getProgramVersions).toHaveBeenCalled();
-    });
+    component.courseSelect.onOpenChange(true);
+    component.sectionSelect.onOpenChange(true);
+
+    expect(courseSvc.getProgramCourses).not.toHaveBeenCalled();
+    expect(courseSvc.getCourses).not.toHaveBeenCalled();
+    expect(sectionSvc.getSections).toHaveBeenCalledWith(undefined, undefined, undefined, 0, 100);
+    expect(sectionSvc.getSections).toHaveBeenCalledWith(undefined, undefined, undefined, 0, 20, undefined);
+    expect(component.courseSelect.options().map(c => c.id)).toEqual(['c1']);
+    expect(component.sectionSelect.options().map(s => s.id)).toEqual(['sec-1']);
   });
 
-  it('QA thấy đủ 7 chiều và nhãn phạm vi Toàn hệ thống', () => {
-    return setupWithRoles(['QA']).then(() => {
-      const el = fixture.nativeElement as HTMLElement;
-      expect(component.canAnalyzeProgramScope).toBe(true);
-      expect(el.textContent).toContain('Phạm vi: Toàn hệ thống');
-      expect(el.textContent).toContain(ANALYTICS_DIMENSION_DISPLAY.CURRICULUM_CLASSIFICATION.label);
-    });
+  it('PROGRAM_MANAGER: đủ 7 chiều, lọc dropdown theo Khoa và chặn gọi API khi chưa chọn CTĐT hoặc Học phần', async () => {
+    await setupWithRoles(['PROGRAM_MANAGER'], 'fac-cntt');
+    const el = fixture.nativeElement as HTMLElement;
+    expect(component.canAnalyzeProgramScope).toBe(true);
+    expect(component.isPmScoped).toBe(true);
+    expect(programVersionSvc.getProgramVersions).not.toHaveBeenCalled();
+    expect(el.querySelector('#f-pv')).not.toBeNull();
+    expect(el.textContent).toContain('Phạm vi: Khoa phụ trách');
+    expect(el.textContent).toContain(ANALYTICS_DIMENSION_DISPLAY.COHORT.label);
+    expect(el.textContent).toContain(ANALYTICS_DIMENSION_DISPLAY.COURSE_LECTURER.label);
+
+    // Chưa chọn programVersionId hoặc courseId thì không gọi analytics API
+    component.analyze();
+    component.exportCsv();
+    component.exportExcel();
+    expect(analyticsSvc.getMatrix).not.toHaveBeenCalled();
+    expect(analyticsSvc.exportCsv).not.toHaveBeenCalled();
+    expect(analyticsSvc.exportExcel).not.toHaveBeenCalled();
+    expect(toastr.warning).toHaveBeenCalledWith('Vui lòng chọn Phiên bản CTĐT hoặc Học phần thuộc Khoa bạn quản lý trước khi phân tích.');
+
+    component.pvSelect.onOpenChange(true);
+    expect(programVersionSvc.getProgramVersions).toHaveBeenCalledWith(0, 20, undefined, 'fac-cntt', undefined, undefined, undefined);
+
+    component.courseSelect.onOpenChange(true);
+    expect(courseSvc.getCourses).toHaveBeenCalledWith(0, 20, undefined, 'fac-cntt');
+
+    component.selectDimension('COURSE_LECTURER');
+    component.onLecturerDropdownOpen(true);
+    expect(sectionSvc.getLecturers).toHaveBeenCalledWith('fac-cntt');
+
+    component.onProgramVersionChange('pv-1');
+    component.analyze();
+    expect(analyticsSvc.getMatrix).toHaveBeenCalledTimes(1);
+  });
+
+  it('QA và ADMIN+LECTURER giữ toàn quyền 7 chiều và nhãn phạm vi Toàn hệ thống', async () => {
+    await setupWithRoles(['QA']);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(component.canAnalyzeProgramScope).toBe(true);
+    expect(el.textContent).toContain('Phạm vi: Toàn hệ thống');
+    expect(el.textContent).toContain(ANALYTICS_DIMENSION_DISPLAY.CURRICULUM_CLASSIFICATION.label);
+    component.analyze();
+    expect(analyticsSvc.getMatrix).toHaveBeenCalledTimes(1);
+
+    await setupWithRoles(['ADMIN', 'LECTURER'], 'fac-1');
+    expect(component.isGlobal).toBe(true);
+    expect(component.isLecturerOnly).toBe(false);
+    component.analyze();
+    expect(analyticsSvc.getMatrix).toHaveBeenCalledTimes(1);
   });
 
   it('resetFilters() xóa sạch bộ lọc nhưng giữ nguyên chiều phân tích đang chọn', () => {
@@ -402,6 +540,104 @@ describe('AnalyticsPageComponent', () => {
     expect(component.runId()).toBeNull();
   });
 
+  it('onRunIdChange() lọc Học phần, Học kỳ và Lớp học phần theo lần tính đã chọn và khôi phục khi bỏ chọn', async () => {
+    await setupWithRoles(['LECTURER'], undefined, 'lec-1');
+    const sec1 = {
+      id: 'sec-1', code: 'CS101-01', courseId: 'c1', courseCode: 'CS101', courseName: 'Nhập môn',
+      syllabusId: 'sy1', termId: 'term-1', lecturerIds: ['lec-1'], status: 'OPEN',
+    };
+    const sec3 = {
+      id: 'sec-3', code: 'CS103-01', courseId: 'c3', courseCode: 'CS103', courseName: 'Mạng máy tính',
+      syllabusId: 'sy3', termId: 'term-2', lecturerIds: ['lec-1'], status: 'OPEN',
+    };
+    sectionSvc.getSections.mockReturnValue(of({ ...emptyPage, content: [sec1, sec3] }));
+    termSvc.getTerms.mockReturnValue(of({
+      ...emptyPage,
+      content: [
+        { id: 'term-1', code: 'HK1-2526', status: 'OPEN' },
+        { id: 'term-2', code: 'HK2-2526', status: 'OPEN' },
+      ],
+    }));
+    component.runs.set([
+      {
+        id: 'run-sec-1',
+        scope: 'SECTION',
+        scopeRef: { sectionIds: ['sec-1'], termId: 'term-1' },
+        lockKey: 'k1',
+        official: true,
+        stale: false,
+        status: 'SUCCESS',
+        studentResultCount: 30,
+        aggregateResultCount: 4,
+      },
+    ]);
+
+    component.sectionIds.set(['sec-1', 'sec-3']);
+    component.termIds.set(['term-1', 'term-2']);
+    component.onRunIdChange('run-sec-1');
+
+    expect(component.sectionIds()).toEqual(['sec-1']);
+    expect(component.termIds()).toEqual(['term-1']);
+
+    component.courseSelect.onOpenChange(true);
+    component.termSelect.onOpenChange(true);
+    component.sectionSelect.onOpenChange(true);
+
+    expect(component.courseSelect.options().map(c => c.id)).toEqual(['c1']);
+    expect(component.termSelect.options().map(t => t.id)).toEqual(['term-1']);
+    expect(component.sectionSelect.options().map(s => s.id)).toEqual(['sec-1']);
+
+    // Bỏ chọn lần tính -> khôi phục lại toàn bộ tùy chọn của giảng viên
+    component.onRunIdChange(null);
+    expect(component.courseSelect.options().map(c => c.id)).toEqual(['c1', 'c3']);
+    expect(component.termSelect.options().map(t => t.id)).toEqual(['term-1', 'term-2']);
+    expect(component.sectionSelect.options().map(s => s.id)).toEqual(['sec-1', 'sec-3']);
+  });
+
+  it('onRunIdChange() với lượt tính PROGRAM lọc Phiên bản CTĐT, Học phần và Lớp học phần theo programVersionId của lần tính', () => {
+    programVersionSvc.getProgramVersions.mockReturnValue(of({
+      ...emptyPage,
+      content: [
+        { id: 'pv-1', programId: 'p1', version: 'v2024', status: 'ACTIVE' },
+        { id: 'pv-2', programId: 'p2', version: 'v2023', status: 'ACTIVE' },
+      ],
+    }));
+    courseSvc.getProgramCourses.mockReturnValue(of({
+      ...emptyPage,
+      content: [
+        {
+          id: 'pc-1',
+          programVersionId: 'pv-1',
+          courseId: 'c1',
+          course: { id: 'c1', code: 'CS101', name: 'Nhập môn CNTT' },
+        },
+      ],
+    }));
+    component.runs.set([
+      {
+        id: 'run-prog-1',
+        scope: 'PROGRAM',
+        programVersionId: 'pv-1',
+        lockKey: 'k-prog',
+        official: true,
+        stale: false,
+        status: 'SUCCESS',
+        studentResultCount: 100,
+        aggregateResultCount: 12,
+      },
+    ]);
+
+    component.onRunIdChange('run-prog-1');
+    component.pvSelect.onOpenChange(true);
+    component.courseSelect.onOpenChange(true);
+    component.sectionSelect.onOpenChange(true);
+
+    expect(component.pvSelect.options().map(pv => pv.id)).toEqual(['pv-1']);
+    expect(courseSvc.getProgramCourses).toHaveBeenCalledWith('pv-1', undefined, undefined, undefined, undefined, 0, 20);
+    expect(component.courseSelect.options().map(c => c.code)).toEqual(['CS101']);
+    expect(sectionSvc.getSections).toHaveBeenCalledWith(undefined, undefined, undefined, 0, 20, 'pv-1');
+  });
+
   it('chọn Phiên bản CTĐT lọc Học phần qua getProgramCourses và Lớp học phần theo programVersionId', () => {
     courseSvc.getProgramCourses.mockReturnValue(of({
       ...emptyPage,
@@ -438,18 +674,6 @@ describe('AnalyticsPageComponent', () => {
     component.onProgramVersionChange(null);
     expect(courseSvc.getCourses).toHaveBeenCalledWith(0, 20, undefined);
     expect(sectionSvc.getSections).toHaveBeenLastCalledWith(undefined, undefined, undefined, 0, 20, undefined);
-  });
-
-  it('LECTURER không bao giờ gọi getProgramCourses hay truyền programVersionId sang getSections', async () => {
-    await setupWithRoles(['LECTURER']);
-    component.programVersionId.set('pv-1');
-
-    component.courseSelect.onOpenChange(true);
-    component.sectionSelect.onOpenChange(true);
-
-    expect(courseSvc.getProgramCourses).not.toHaveBeenCalled();
-    expect(courseSvc.getCourses).toHaveBeenCalledWith(0, 20, undefined);
-    expect(sectionSvc.getSections).toHaveBeenCalledWith(undefined, undefined, undefined, 0, 20, undefined);
   });
 
   it('COURSE_LECTURER hiển thị họ tên giảng viên (thay vì username) khi giảng viên nằm ở columns', () => {

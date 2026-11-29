@@ -4,7 +4,7 @@ export type CalculationScope = 'SECTION' | 'COHORT' | 'PROGRAM';
 export type CalculationStatus = 'PENDING' | 'PROCESSING' | 'SUCCESS' | 'FAILED';
 export type ResultLevel = 'ASSESSMENT_CLO' | 'CLO' | 'PI' | 'PLO';
 export type ResultStatus = 'COMPUTED' | 'INSUFFICIENT_DATA' | 'NOT_APPLICABLE';
-export type ReportType = 'SECTION_CLO' | 'COURSE_PI' | 'PROGRAM_PLO' | 'DATA_COMPLETENESS';
+export type ReportType = 'SECTION_CLO' | 'COURSE_PI' | 'PROGRAM_PLO';
 export type ReportExportFormat = 'csv' | 'xlsx';
 
 export interface CalculationRunRequest {
@@ -166,20 +166,7 @@ export interface ReportResponse {
     isStale?: boolean;
     items?: ReportSummaryRow[];
     hasIncompleteData?: boolean;
-    totalRecords?: number;
-    computedRecords?: number;
-    insufficientRecords?: number;
     dataCompleteness?: number;
-    missingEntries?: {
-      studentResultId: string;
-      studentId: string;
-      studentCode: string;
-      level: string;
-      subjectId: string;
-      sectionId?: string;
-      status: string;
-      reason: string;
-    }[];
   };
   limitations?: string;
   exports?: ReportExportItem[];

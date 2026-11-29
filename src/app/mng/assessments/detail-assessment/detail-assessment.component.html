@@ -36,7 +36,7 @@
         <a nz-button nzType="default" [routerLink]="urlConst.ASSESSMENT_SCORES(a.id)">
           <i class="fa-solid fa-table-list mr-1.5" aria-hidden="true"></i>Xem bảng điểm
         </a>
-        @if (a.status === 'LOCKED' || a.status === 'SCORE_ENTERED') {
+        @if (canWrite() && (a.status === 'LOCKED' || a.status === 'SCORE_ENTERED')) {
           <a nz-button nzType="primary" class="bg-blue-600" [routerLink]="urlConst.ASSESSMENT_SCORE_IMPORT(a.id)">
             <i class="fa-solid fa-file-import mr-1.5" aria-hidden="true"></i>Import điểm
           </a>
@@ -378,7 +378,7 @@
             <i class="fa-solid fa-trash mr-1.5" aria-hidden="true"></i>Xóa bài
           </button>
         }
-      } @else if (a.status === 'LOCKED') {
+      } @else if (canWrite() && a.status === 'LOCKED') {
         <button nz-button nzType="default" (click)="unlockAssessment()" [nzLoading]="isLocking()">
           <i class="fa-solid fa-lock-open mr-1.5" aria-hidden="true"></i>Mở khóa ma trận (để sửa)
         </button>

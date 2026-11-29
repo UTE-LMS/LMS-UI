@@ -1229,3 +1229,147 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
 - **Commit / PR:** chưa commit
+
+
+---
+
+## Phiên #39: Đồng bộ phân quyền phạm vi truy cập (Scope-based Authorization) cho F06, F07 và Phân tích đa chiều
+
+### 1. Thông tin phiên làm việc
+- **Thời gian:** 2026-11-29
+- **Người thực hiện (`git config user.name`):** `minhat5`
+- **Sinh viên yêu cầu:** Rà soát và đồng bộ toàn bộ mã nguồn Angular (`LMS-UI`) theo luật phân quyền phạm vi truy cập (fail-closed HTTP 403) của Backend (`LMS-API`) cho 3 phân hệ **Tính toán đo lường (F06)**, **Báo cáo & Truy vết (F07)** và **Phân tích đa chiều 7 chiều (Analytics)**, đảm bảo xử lý đúng người dùng kiêm nhiệm nhiều vai trò theo phép hợp quyền (`isGlobal = ADMIN || QA`, `isPm = PROGRAM_MANAGER`, `isLecturerOnly = LECTURER && !ADMIN && !QA && !PROGRAM_MANAGER`).
+- **Công cụ / mô hình:** Antigravity (Gemini). Không thêm package.
+- **Nhánh:** `feat/scope-auth-and-score-overwrite`
+
+### 2. Các hạng mục đã thực hiện
+1. **Helper phân quyền hợp nhất (`src/app/core/services/auth/auth.service.ts`):**
+   - Bổ sung `isGlobalAnalyticsReader()`, `isProgramManagerScoped()`, `isLecturerOnly()`, `canAccessProgramScope()` và `getScopedFacultyId()` dùng chung cho toàn bộ các component đo lường, báo cáo, phân tích và tổng quan.
+2. **Làm sạch payload & query params ở lớp HTTP Service (`calculation.service.ts`, `report.service.ts`, `analytics.service.ts`, `program-course-select.util.ts`):**
+   - Loại bỏ chuỗi rỗng, khoảng trắng, `null`, và mảng rỗng trước khi gửi `POST /api/v1/calculation-runs`, `POST /api/v1/reports` và các truy vấn `GET` (tránh `400`/`403` do `programVersionId: ""` hoặc `null`).
+   - Bổ sung helper dùng chung `filterLecturerSections` và `mapSectionsToCoursePage` trong `program-course-select.util.ts`.
+3. **Phân hệ Tính toán đo lường F06 (`src/app/mng/calculations/calculations-page.component.ts/.html`, `calculations.routes.ts`):**
+   - Hỗ trợ route `/mng/calculations/:id` và xử lý lỗi `403 Forbidden` khi truy cập deep-link bằng trạng thái lỗi thân thiện kèm nút quay lại danh sách, không treo spinner.
+   - `LECTURER` (only): cố định `scope = SECTION`, ẩn hoàn toàn lựa chọn `COHORT`/`PROGRAM` và trường `programVersionId` (không gửi `programVersionId` trong request body), lọc lớp theo `lecturerIds` chứa `currentUser.id` và bắt buộc chọn ít nhất 1 lớp; ẩn bộ lọc `programVersionId` ở lịch sử lượt tính; mặc định cấp độ `CLO` và chỉ hiển thị `CLO`/`ASSESSMENT_CLO` (ẩn `PI`/`PLO`); bổ sung lọc `sectionId` ở bảng chi tiết theo lớp giảng viên dạy; ẩn nút truy vết cho kết quả `PI`/`PLO`.
+   - `PROGRAM_MANAGER`: lọc dropdown `programVersionId` theo Khoa (`facultyId`) ở cả form chạy tính và bộ lọc danh sách; thêm validator `Validators.required` cho `programVersionId` khi chọn `scope = COHORT` hoặc `PROGRAM`.
+4. **Phân hệ Báo cáo & Truy vết F07 (`src/app/mng/reports/reports-page.component.ts/.html`, `reports.routes.ts`, `trace-modal/trace-modal.component.ts/.html`):**
+   - Hỗ trợ route `/mng/reports/:id` và xử lý `403 Forbidden` bằng trạng thái lỗi thân thiện.
+   - `LECTURER` (only): chỉ hiển thị `SECTION_CLO` và `DATA_COMPLETENESS` (ẩn `COURSE_PI`/`PROGRAM_PLO` ở cả form sinh báo cáo và bộ lọc danh sách); ẩn bộ lọc `programVersionId`; bắt buộc `sectionId` cho cả `SECTION_CLO` và `DATA_COMPLETENESS`; lọc `runId` chỉ giữ lượt `SECTION`, `sectionId`/`courseId` chỉ theo lớp giảng viên dạy; ẩn nút truy vết cấp `PI`/`PLO`.
+   - Khi đã chọn lượt tính (`onRunChange`), lọc cả combobox **Học phần** (`courseSelect` qua helper `extractCoursesFromSections`) và **Lớp học phần** (`sectionSelect`) chỉ hiển thị học phần/lớp nằm trong lượt tính đó, đồng thời đưa ô **Lượt tính toán hoàn tất** lên trước **Học phần** và **Lớp học phần**.
+   - `PROGRAM_MANAGER`: lọc `pvSelect`, `listPvSelect`, `courseSelect` theo phạm vi Khoa của PM.
+   - `TraceModalComponent`: xử lý HTTP `403` tường minh với tiêu đề `"Không có quyền truy vết"` và thông báo rõ ràng.
+5. **Phân hệ Phân tích đa chiều 7 chiều (`src/app/mng/analytics/analytics-page.component.ts/.html`):**
+   - `LECTURER` (only): hiển thị 6 chiều khả dụng (ẩn hoàn toàn `COHORT`); chiều `CURRICULUM_CLASSIFICATION` mặc định và chỉ giữ `BLOOM_LEVEL` (ẩn `PLO_CATEGORY`/`COURSE_TYPE`), bắt buộc chọn `courseId` trước khi truy vấn; các chiều `TIME_TERM`, `ASSESSMENT_COMPONENT`, `COURSE_SECTIONS`, `STUDENT` ẩn `programVersionId`, chỉ giữ cấp `CLO`/`ASSESSMENT_CLO`, bắt buộc chọn `courseId` hoặc `sectionIds`; chiều `COURSE_LECTURER` khóa bộ lọc vào chính `currentUser.id`; chiều `STUDENT` nạp danh sách sinh viên từ `EnrollmentService.getEnrollments` thuộc các lớp giảng viên dạy.
+   - `PROGRAM_MANAGER`: lọc `programVersionId`, `courseId`, `lecturers` theo Khoa của PM; chặn gọi API phân tích/xuất file khi chưa chọn `programVersionId` hoặc `courseId` kèm hướng dẫn.
+   - `ADMIN` & `QA`: giữ nguyên đầy đủ 7 chiều, toàn bộ bộ lọc và xuất CSV/Excel.
+6. **Tổng quan (`src/app/mng/dashboard/dashboard.component.ts/.html`):**
+   - Với `LECTURER` (only), chỉ truy vấn kết quả tổng hợp cấp `CLO` thay vì gọi `PI`/`PLO` gây `403`.
+7. **Unit tests:**
+   - Cập nhật và bổ sung kiểm thử trong `auth.service.spec.ts`, `calculation.service.spec.ts`, `report.service.spec.ts`, `analytics.service.spec.ts`, `calculations-page.component.spec.ts`, `reports-page.component.spec.ts`, `analytics-page.component.spec.ts`, `dashboard.component.spec.ts` và thêm mới `trace-modal.component.spec.ts`.
+
+### 3. Kết quả kiểm chứng
+- **ESLint (`npm run lint`):** `All files pass linting.` (0 lỗi, 0 warning mới).
+- **Targeted unit tests (`npx ng test --no-watch` cho 9 file spec đã sửa/thêm ở đợt 1):** 9/9 file passed, 79/79 tests passed; sau khi bổ sung lọc Học phần/Lớp theo lượt tính trong Báo cáo: chạy `reports-page.component.spec.ts` & `analytics-page.component.spec.ts` -> **2/2 file passed, 32/32 tests passed**.
+- **Full unit test (`npx ng test --no-watch` trước khi sửa 1 assertion ở `trace-modal.component.spec.ts`):** 113/115 file passed (1196 tests); chỉ `login.component.spec.ts` lỗi do thay đổi cục bộ có sẵn từ trước ở `src/environments/environment.ts` (`googleClientId` khác rỗng).
+- **Production Build (`npm run build`):** `ng build --configuration production` thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có của initial bundle 2.06 MB / 2.00 MB và `list-faculties.component.css` 4.20 kB / 4.00 kB).
+
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** commit trên nhánh `feat/scope-auth-and-score-overwrite` (xem `git log`)
+
+---
+
+## Phiên #40: Gỡ bỏ hoàn toàn loại báo cáo `DATA_COMPLETENESS` khỏi `LMS-UI`
+
+### 1. Thông tin phiên làm việc
+- **Thời gian:** 2026-11-29
+- **Người thực hiện (`git config user.name`):** `minhat5`
+- **Sinh viên yêu cầu:** Đồng bộ theo Backend (`LMS-API`) đã gỡ bỏ hoàn toàn loại báo cáo `DATA_COMPLETENESS`: xóa `DATA_COMPLETENESS` khỏi model, constant, form sinh báo cáo, bộ lọc danh sách, trang chi tiết báo cáo và kiểm thử, chỉ giữ 3 loại `SECTION_CLO`, `COURSE_PI`, `PROGRAM_PLO` (`LECTURER` thuần túy chỉ còn duy nhất `SECTION_CLO`).
+- **Công cụ / mô hình:** Antigravity (Gemini). Không thêm package.
+- **Nhánh:** `feat/scope-auth-and-score-overwrite`
+
+### 2. Các hạng mục đã thực hiện
+1. **Models & Constants:**
+   - `src/app/core/models/measurement/measurement.model.ts`: Xóa `'DATA_COMPLETENESS'` khỏi `ReportType` (chỉ giữ `'SECTION_CLO' | 'COURSE_PI' | 'PROGRAM_PLO'`) và xóa các trường chỉ dùng riêng cho `DATA_COMPLETENESS` (`totalRecords`, `computedRecords`, `insufficientRecords`, `missingEntries`) khỏi `ReportResponse['summary']`.
+   - `src/app/core/constants/analytics-display.constant.ts`: Xóa `DATA_COMPLETENESS` khỏi `REPORT_TYPE_LABEL`.
+2. **Màn hình Báo cáo (`src/app/mng/reports/reports-page.component.ts/.html`):**
+   - Form sinh báo cáo: `availableReportTypes` chỉ còn `['SECTION_CLO']` với `LECTURER` thuần túy (cố định chọn sẵn `SECTION_CLO`, `[disabled]="isLecturerOnly"`, bắt buộc `sectionId`) và `['SECTION_CLO', 'COURSE_PI', 'PROGRAM_PLO']` với `ADMIN`/`QA`/`PROGRAM_MANAGER`.
+   - Bộ lọc danh sách báo cáo: ẩn thanh lọc (`#rep-list-type`, `#rep-list-pv`) với `LECTURER` thuần túy; chỉ hiển thị 3 loại còn lại với các vai trò khác.
+   - Trang chi tiết báo cáo: xóa toàn bộ nhánh `@if (rep.type === 'DATA_COMPLETENESS')`, bảng `missingEntries`, và các helper/modal truy vết gắn với bảng đó khỏi `ReportsPageComponent` (`TraceModalComponent` vẫn giữ nguyên cho `CalculationsPageComponent`); giữ nguyên khối cảnh báo `limitations` và bảng `#itemsTable` kèm cột **Độ đầy đủ** (`dataCompleteness`).
+3. **Unit tests (`src/app/mng/reports/reports-page.component.spec.ts`):**
+   - Cập nhật test cho `ADMIN`/`QA`/`PM` (3 loại báo cáo + bảng `items` hiển thị `insufficientData`, `passRate`, `passRateOfEnrolled`, `dataCompleteness`, `limitations`) và `LECTURER` thuần túy (chỉ còn duy nhất `SECTION_CLO`, ẩn bộ lọc danh sách, chặn chuyển loại sang `COURSE_PI`/`PROGRAM_PLO`, bắt buộc `sectionId`).
+
+### 3. Kết quả kiểm chứng
+- **Quét repo (`src/`, `e2e/`, `doc/`):** 0 tham chiếu còn sót tới `DATA_COMPLETENESS`, `missingEntries`, `totalRecords`, `computedRecords`, `insufficientRecords` trong mã nguồn/giao diện/tài liệu.
+- **ESLint (`npm run lint`):** `All files pass linting.` (0 lỗi, 0 warning mới).
+- **Targeted unit tests (`reports-page.component.spec.ts`, `report.service.spec.ts`, `calculations-page.component.spec.ts`, `trace-modal.component.spec.ts`, `analytics-page.component.spec.ts`):** **5/5 file passed, 48/48 tests passed**.
+- **Production Build (`npm run build`):** `ng build --configuration production` thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có: initial bundle `2.06 MB / 2.00 MB` và `list-faculties.component.css` `4.20 kB / 4.00 kB`).
+
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** commit trên nhánh `feat/scope-auth-and-score-overwrite` (xem `git log`)
+
+---
+
+## Phiên #41: Lọc Học phần, Học kỳ, Lớp học phần, CTĐT và Sinh viên theo Lần tính ở Phân tích đa chiều
+
+### 1. Thông tin phiên làm việc
+- **Thời gian:** 2026-11-29
+- **Người thực hiện (`git config user.name`):** `minhat5`
+- **Sinh viên yêu cầu:** Cập nhật trang **Phân tích đa chiều** (`/mng/analytics`) để khi chọn **Lần tính** thì các dropdown **Phiên bản CTĐT**, **Học phần**, **Học kỳ**, **Lớp học phần** và danh sách **Sinh viên** (giảng viên) tự động lọc theo lần tính đã chọn.
+- **Công cụ / mô hình:** Antigravity (Gemini). Không thêm package.
+- **Nhánh:** `feat/scope-auth-and-score-overwrite`
+
+### 2. Các hạng mục đã thực hiện
+1. **Helper dùng chung (`src/app/core/services/course/program-course-select.util.ts`):**
+   - Bổ sung `extractTermsFromSections(sections, search)` để rút trích danh sách học kỳ duy nhất từ các lớp học phần nằm trong lượt tính.
+2. **Phân tích đa chiều (`src/app/mng/analytics/analytics-page.component.ts/.html`):**
+   - Thêm `selectedRun` (`computed`) và `onRunIdChange(runId)`: tự đối soát và loại bỏ giá trị `sectionIds`, `courseId`, `termIds`, `programVersionId` không còn thuộc lần tính mới chọn, đồng thời làm mới lazy-load của `pvSelect`, `courseSelect`, `termSelect`, `sectionSelect` và xóa cache sinh viên giảng viên.
+   - Lọc `pvSelect`, `courseSelect`, `termSelect`, `sectionSelect` và `onLecturerStudentDropdownOpen` theo `scopeRef.sectionIds`, `scopeRef.courseIds`, `scopeRef.termId` và `programVersionId` của `selectedRun()` (giữ nguyên toàn bộ ràng buộc vai trò `ADMIN`/`QA`, `PROGRAM_MANAGER`, `LECTURER` thuần túy).
+   - Đưa ô **Lần tính** (`#f-run`) lên trước **Học phần** / **Học kỳ** / **Lớp học phần**, gắn `(ngModelChange)="onRunIdChange($event)"` và cập nhật placeholder/gợi ý khóa học theo lần tính đang chọn.
+3. **Unit tests (`src/app/mng/analytics/analytics-page.component.spec.ts`):**
+   - Bổ sung 2 test kiểm chứng `onRunIdChange` lọc `courseSelect`, `termSelect`, `sectionSelect` cho `LECTURER` (và khôi phục khi bỏ chọn) và lọc `pvSelect`/`courseSelect`/`sectionSelect` cho lượt tính `PROGRAM` có `programVersionId`.
+
+### 3. Kết quả kiểm chứng
+- **ESLint (`npm run lint`):** `All files pass linting.` (0 lỗi, 0 warning mới).
+- **Targeted unit tests (`analytics-page.component.spec.ts`, `reports-page.component.spec.ts`):** **2/2 file passed, 35/35 tests passed**.
+- **Production Build (`npm run build`):** `ng build --configuration production` thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có: initial bundle `2.06 MB / 2.00 MB` và `list-faculties.component.css` 4.20 kB / 4.00 kB).
+
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** commit trên nhánh `feat/scope-auth-and-score-overwrite` (xem `git log`)
+
+---
+
+## Phiên #42: Cập nhật luồng nhập / ghi đè điểm (`OVERWRITE`), khóa trạng thái và cảnh báo dữ liệu cũ (`isStale`)
+
+### 1. Thông tin phiên làm việc
+- **Thời gian:** 2026-11-29
+- **Người thực hiện (`git config user.name`):** `minhat5`
+- **Sinh viên yêu cầu:** Cập nhật giao diện nhập/sửa điểm trong `LMS-UI` khớp 100% với Backend `LMS-API` (giữ bảng điểm chỉ đọc; sửa điểm qua re-import `OVERWRITE` bắt buộc nhập lý do ≤ 500 ký tự; bỏ `UPDATE_BLANK_ONLY`; kiểm tra khóa theo `CourseSection.status`, `Term.status`, `Assessment.status`, `Syllabus.status`, quyền `LECTURER` phụ trách lớp và **không** chặn theo `Term.startDate`/`Term.endDate`; cập nhật lịch sử lô nhập & cảnh báo `isStale`/`staleReason`).
+- **Công cụ / mô hình:** Antigravity (Gemini). Không thêm package.
+- **Nhánh:** `feat/scope-auth-and-score-overwrite`
+
+### 2. Các hạng mục đã thực hiện
+1. **Model, Constant & Service (`score-import.model.ts`, `assessment-display.constant.ts`, `score-import.service.ts`):**
+   - Bổ sung `reason?: string | null` vào `IImportBatch`; thêm `REIMPORT_POLICY_DISPLAY` (`Nhập mới`, `Ghi đè / sửa điểm`, `Chỉ điền ô trống (cũ)` để hiển thị lịch sử cũ).
+   - Mở rộng `ScoreImportService.createBatch(..., reason?: string)` chỉ append `reason` vào `FormData` khi chuỗi sau `trim()` không rỗng.
+2. **Màn hình nhập / ghi đè điểm (`src/app/mng/assessments/score-import/score-import.component.ts/.html`):**
+   - Gỡ bỏ hoàn toàn tùy chọn `UPDATE_BLANK_ONLY` khỏi dropdown chính sách; giữ 2 tùy chọn `REJECT_ON_CONFLICT` và `OVERWRITE`.
+   - Khi chọn `OVERWRITE`: hiển thị cảnh báo vàng về nhật ký kiểm toán (`SCORE_UPDATE`) & đánh dấu dữ liệu đo lường cũ, cùng ô `textarea#overwriteReason` bắt buộc khác rỗng và ≤ 500 ký tự kèm bộ đếm ký tự trực tiếp; khóa nút Tải lên & Phân tích khi không hợp lệ.
+   - Bổ sung `importBlockReason` (inject `AuthService`, `SectionService`, `TermService`) kiểm tra: chỉ `LECTURER` phụ trách lớp (`section.lecturerIds.includes(userId)`), `Assessment.status` thuộc `LOCKED`/`SCORE_ENTERED`, `Section.status !== 'LOCKED'` (vẫn cho phép `OPEN` và `CLOSED`), `Term.status` không phải `SCORE_LOCKED` hay `CLOSED` (tuyệt đối không xét `startDate`/`endDate`), `Syllabus.status !== 'ARCHIVED'`.
+   - Sau `confirmBatch()` thành công ở chế độ `OVERWRITE`, hiển thị thông báo nhắc nhật ký kiểm toán và việc đánh dấu dữ liệu cũ để chạy lại đo lường; đồng thời ưu tiên hiển thị trực tiếp `serverMessage` từ Backend cho các lỗi `400`, `403`, `409`, `422`.
+3. **Lịch sử nhập điểm, Bảng điểm & Chi tiết bài đánh giá (`import-batches`, `assessment-scores`, `detail-assessment`):**
+   - `ImportBatchesComponent`: thêm cột `Chính sách & Lý do` với `<app-display-chip>` và `reason`; hiển thị chi tiết `Chính sách nhập` + `Lý do ghi đè`; ẩn nút `Nhập điểm mới` và không cho hủy lô nếu không phải `LECTURER`.
+   - `AssessmentScoresComponent`: giữ nguyên chế độ chỉ đọc (không sửa điểm inline), bổ sung banner `#readonly-score-guide` hướng dẫn tải CSV mẫu và re-import với `OVERWRITE`; chỉ hiện nút `Import điểm` với `LECTURER`.
+   - `DetailAssessmentComponent`: ẩn nút `Import điểm` và `Mở khóa ma trận` khi `!canWrite()`.
+4. **Cảnh báo `isStale` & `staleReason` (`calculations-page.component`, `reports-page.component`):**
+   - `CalculationsPageComponent`: đổi badge bảng lịch sử thành `Dữ liệu đã cũ` kèm tooltip `r.staleReason` và gắn `<app-stale-warning [isStale]="run.stale" [reason]="run.staleReason" />` trong khung chi tiết lượt tính.
+   - `ReportsPageComponent`: gắn badge `Dữ liệu đã cũ` trên bảng báo cáo và `<app-stale-warning [isStale]="rep.summary.isStale" />` trong khung chi tiết báo cáo.
+5. **Unit tests:**
+   - Cập nhật và bổ sung kiểm thử cho `score-import.service.spec.ts`, `score-import.component.spec.ts`, `import-batches.component.spec.ts`, `assessment-scores.component.spec.ts`, `detail-assessment.component.spec.ts`, `calculations-page.component.spec.ts`, `reports-page.component.spec.ts`.
+
+### 3. Kết quả kiểm chứng
+- **ESLint (`npm run lint`):** `All files pass linting.` (0 lỗi, 0 warning mới).
+- **Targeted unit tests (`ng test --watch=false` trên 7 tệp spec liên quan):** **7/7 file passed, 75/75 tests passed**.
+- **Production Build (`npm run build`):** `ng build --configuration production` thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có: initial bundle `2.06 MB / 2.00 MB` và `list-faculties.component.css` `4.20 kB / 4.00 kB`).
+
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** commit trên nhánh `feat/scope-auth-and-score-overwrite` (xem `git log`)

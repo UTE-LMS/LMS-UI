@@ -23,7 +23,11 @@ import { IUser } from '@models/user/user.model';
 import { AuthService } from '@services/auth/auth.service';
 import { toUserError } from '@services/common/api-error.util';
 import { CourseService } from '@services/course/course.service';
+import { EnrollmentService } from '@services/course/enrollment.service';
 import {
+  extractCoursesFromSections,
+  extractTermsFromSections,
+  filterLecturerSections,
   formatCourseOptionLabel,
   formatSectionOptionLabel,
   invalidatePaginatedSelect,
@@ -38,6 +42,7 @@ import { ProgramVersionService } from '@services/program/program-version.service
 import { ErrorStateComponent } from '@widget/error-state/error-state.component';
 import { StaleWarningComponent } from '@widget/stale-warning/stale-warning.component';
 import { UnofficialLabelComponent } from '@widget/unofficial-label/unofficial-label.component';
+import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzPaginationModule } from 'ng-zorro-antd/pagination';
@@ -46,7 +51,7 @@ import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { ToastrService } from 'ngx-toastr';
-import { catchError, debounceTime, distinctUntilChanged, EMPTY, finalize, map, of, Subject, switchMap } from 'rxjs';
+import { catchError, debounceTime, distinctUntilChanged, EMPTY, finalize, forkJoin, map, of, Subject, switchMap } from 'rxjs';
 
 /** Chỉ số người dùng chọn để vẽ. Đều là tỷ lệ 0–1 do backend tính sẵn trong từng ô. */
 export type AnalyticsMetric = 'mean' | 'passRate' | 'passRateOfEnrolled';
@@ -63,11 +68,20 @@ export const SERIES_COLORS = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87b
 /** Biểu đồ chỉ vẽ tối đa 8 chuỗi (hàng); nhiều hơn thì đọc ở bảng để không rối mắt và không lặp màu. */
 export const MAX_CHART_SERIES = 8;
 
-/** Các chiều phân tích trong phạm vi lớp học phần dành cho tài khoản Giảng viên thuần túy. */
+/** Các chiều phân tích khả dụng cho tài khoản Giảng viên thuần túy (ẩn COHORT). */
 export const LECTURER_DIMENSIONS: readonly AnalyticsDimension[] = [
   'COURSE_SECTIONS',
   'TIME_TERM',
   'ASSESSMENT_COMPONENT',
+  'CURRICULUM_CLASSIFICATION',
+  'COURSE_LECTURER',
+  'STUDENT',
+];
+
+const LECTURER_SECTION_OR_COURSE_DIMENSIONS: readonly AnalyticsDimension[] = [
+  'TIME_TERM',
+  'ASSESSMENT_COMPONENT',
+  'COURSE_SECTIONS',
   'STUDENT',
 ];
 
@@ -94,6 +108,11 @@ export interface IChartGroup {
   id: string;
   label: string;
   bars: IChartBar[];
+}
+
+export interface ILecturerStudentOption {
+  studentId: string;
+  studentCode: string;
 }
 
 function trimmedNonEmpty(value?: string | null): string | null {
@@ -160,7 +179,7 @@ function fileNameFrom(header: string | null): string | null {
 @Component({
   selector: 'app-analytics-page',
   imports: [
-    FormsModule, DecimalPipe, NzButtonModule, NzInputModule, NzPaginationModule,
+    FormsModule, DecimalPipe, NzAlertModule, NzButtonModule, NzInputModule, NzPaginationModule,
     NzRadioModule, NzSelectModule, NzSpinModule, NzTableModule,
     ErrorStateComponent, StaleWarningComponent, UnofficialLabelComponent,
   ],
@@ -176,37 +195,47 @@ export class AnalyticsPageComponent implements OnInit {
   private readonly courseSvc = inject(CourseService);
   private readonly termSvc = inject(TermService);
   private readonly sectionSvc = inject(SectionService);
+  private readonly enrollmentSvc = inject(EnrollmentService);
   private readonly calcSvc = inject(CalculationService);
   private readonly toastr = inject(ToastrService);
 
   private readonly role = SystemConstant.MNG_ROLE;
   readonly isAdmin = this.authSvc.hasAnyRole([this.role.ADMIN]);
-  readonly isAdminOrQa = this.authSvc.hasAnyRole([this.role.ADMIN, this.role.QA]);
-  readonly isProgramManager = this.authSvc.hasAnyRole([this.role.PROGRAM_MANAGER]);
-  readonly isLecturer = this.authSvc.hasAnyRole([this.role.LECTURER]);
-  readonly canAnalyzeProgramScope = this.isAdminOrQa || this.isProgramManager;
+  readonly isGlobal = this.authSvc.isGlobalAnalyticsReader();
+  readonly isAdminOrQa = this.isGlobal;
+  readonly isProgramManager = this.authSvc.isProgramManager();
+  readonly isPmScoped = this.authSvc.isProgramManagerScoped();
+  readonly isLecturerOnly = this.authSvc.isLecturerOnly();
+  readonly isLecturer = this.isLecturerOnly;
+  readonly canAnalyzeProgramScope = this.authSvc.canAccessProgramScope();
   readonly canLoadLecturers = this.isAdmin || this.isProgramManager;
-  readonly canAccessAnalytics = this.canAnalyzeProgramScope || this.isLecturer;
+  readonly canAccessAnalytics = this.canAnalyzeProgramScope || this.isLecturerOnly;
+  readonly scopedFacultyId = this.authSvc.getScopedFacultyId();
+  readonly currentUserId = this.authSvc.getUserId();
+  readonly currentUserName = this.authSvc.getNameOfLogin?.() || this.authSvc.getUsername?.() || '';
 
   protected readonly dimensionDisplay = ANALYTICS_DIMENSION_DISPLAY;
   protected readonly dimensionIcons = ANALYTICS_DIMENSION_ICON;
-  protected readonly availableDimensions: readonly AnalyticsDimension[] = this.canAnalyzeProgramScope
+  readonly availableDimensions: readonly AnalyticsDimension[] = this.canAnalyzeProgramScope
     ? (Object.keys(ANALYTICS_DIMENSION_DISPLAY) as AnalyticsDimension[])
-    : this.isLecturer
+    : this.isLecturerOnly
       ? LECTURER_DIMENSIONS
       : [];
-  protected readonly availableLevelOptions = this.canAnalyzeProgramScope
+  readonly availableLevelOptions = this.canAnalyzeProgramScope
     ? toOptions(RESULT_LEVEL_LABEL)
-    : toOptions(RESULT_LEVEL_LABEL).filter(o => o.value !== 'PLO');
+    : toOptions(RESULT_LEVEL_LABEL).filter(o => o.value === 'CLO' || o.value === 'ASSESSMENT_CLO');
   protected readonly roleScopeBadge: { label: string; icon: string; tone: 'sky' | 'indigo' | 'emerald' | 'slate'; } =
-    this.isAdminOrQa
+    this.isGlobal
       ? { label: 'Phạm vi: Toàn hệ thống', icon: 'fa-globe', tone: 'sky' }
       : this.isProgramManager
         ? { label: 'Phạm vi: Khoa phụ trách', icon: 'fa-building-columns', tone: 'indigo' }
-        : this.isLecturer
+        : this.isLecturerOnly
           ? { label: 'Phạm vi: Lớp học phần phụ trách', icon: 'fa-chalkboard-user', tone: 'emerald' }
           : { label: 'Chưa được cấp quyền phân tích', icon: 'fa-lock', tone: 'slate' };
-  protected readonly classificationOptions = toOptions(CLASSIFICATION_TYPE_LABEL);
+  readonly availableClassificationOptions = this.canAnalyzeProgramScope
+    ? toOptions(CLASSIFICATION_TYPE_LABEL)
+    : toOptions(CLASSIFICATION_TYPE_LABEL).filter(o => o.value === 'BLOOM_LEVEL');
+  protected readonly classificationOptions = this.availableClassificationOptions;
   protected readonly assessmentTypeOptions = toOptions(ASSESSMENT_TYPE_LABEL);
   protected readonly metricOptions = toOptions(METRIC_LABEL);
   protected readonly placeholder = PLACEHOLDER;
@@ -224,6 +253,10 @@ export class AnalyticsPageComponent implements OnInit {
   readonly loadingLecturers = signal(false);
   private lecturersLoaded = false;
 
+  readonly lecturerStudentOptions = signal<ILecturerStudentOption[]>([]);
+  readonly loadingLecturerStudents = signal(false);
+  readonly selectedStudentIds = signal<string[]>([]);
+
   // Tham số truy vấn
   readonly dimension = signal<AnalyticsDimension>(
     this.availableDimensions.includes('COURSE_SECTIONS')
@@ -238,7 +271,9 @@ export class AnalyticsPageComponent implements OnInit {
   readonly runId = signal<string | null>(null);
   readonly cohortsText = signal('');
   readonly assessmentTypes = signal<AssessmentType[]>([]);
-  readonly classificationType = signal<CurriculumClassificationType>('PLO_CATEGORY');
+  readonly classificationType = signal<CurriculumClassificationType>(
+    this.isLecturerOnly ? 'BLOOM_LEVEL' : 'PLO_CATEGORY',
+  );
   readonly selectedLecturerIds = signal<string[]>([]);
   readonly lecturerIdsText = signal('');
   readonly studentIdsText = signal('');
@@ -248,38 +283,204 @@ export class AnalyticsPageComponent implements OnInit {
   readonly subjectIdsText = signal('');
   readonly passedFilter = signal<'ALL' | 'true' | 'false'>('ALL');
 
+  readonly scopeValidationMessage = computed<string | null>(() => {
+    const dim = this.dimension();
+    if (this.isLecturerOnly) {
+      if (dim === 'CURRICULUM_CLASSIFICATION' && !this.courseId()) {
+        return 'Vui lòng chọn Học phần bạn phụ trách trước khi phân tích theo mức Bloom.';
+      }
+      if (LECTURER_SECTION_OR_COURSE_DIMENSIONS.includes(dim) && !this.courseId() && this.sectionIds().length === 0) {
+        return 'Vui lòng chọn ít nhất một Học phần hoặc Lớp học phần bạn phụ trách trước khi phân tích.';
+      }
+      if (dim === 'COURSE_LECTURER' && !this.currentUserId) {
+        return 'Không xác định được tài khoản giảng viên hiện tại để phân tích.';
+      }
+      return null;
+    }
+    if (this.isPmScoped && !this.programVersionId() && !this.courseId()) {
+      return 'Vui lòng chọn Phiên bản CTĐT hoặc Học phần thuộc Khoa bạn quản lý trước khi phân tích.';
+    }
+    return null;
+  });
+
+  readonly canSubmitQuery = computed(
+    () => this.canAccessAnalytics
+      && this.availableDimensions.includes(this.dimension())
+      && this.scopeValidationMessage() === null,
+  );
+
+  readonly requiresCourseFilter = computed(
+    () => this.isLecturerOnly && this.dimension() === 'CURRICULUM_CLASSIFICATION',
+  );
+  readonly requiresSectionOrCourseFilter = computed(
+    () => this.isLecturerOnly && LECTURER_SECTION_OR_COURSE_DIMENSIONS.includes(this.dimension()),
+  );
+
+  readonly selectedRun = computed<CalculationRunResponse | null>(() => {
+    const id = this.runId();
+    return id ? (this.runs().find(r => r.id === id) ?? null) : null;
+  });
+
   readonly pvSelect = createPaginatedSelect<IProgramVersion>({
-    fetchPage: ({ page, size, search }) => this.programVersionSvc.getProgramVersions(page, size, undefined, undefined, undefined, undefined, search),
+    fetchPage: ({ page, size, search }) => {
+      const runPvId = this.selectedRun()?.programVersionId;
+      return this.programVersionSvc
+        .getProgramVersions(page, size, undefined, this.scopedFacultyId, undefined, undefined, search)
+        .pipe(
+          map(res => (runPvId
+            ? { ...res, content: (res.content ?? []).filter(pv => pv.id === runPvId) }
+            : res)),
+        );
+    },
     getId: pv => pv.id,
     fetchById: id => this.programVersionSvc.getProgramVersionById(id),
   });
 
   readonly courseSelect = createPaginatedSelect<ICourse>({
     fetchPage: ({ page, size, search }) => {
-      const pvId = this.canAnalyzeProgramScope ? this.programVersionId() : null;
-      if (pvId) {
+      const run = this.selectedRun();
+      const runSectionIds = run?.scopeRef?.sectionIds ?? [];
+      const runCourseIds = run?.scopeRef?.courseIds ?? [];
+      const runTermId = run?.scopeRef?.termId;
+      const effectivePvId = this.canAnalyzeProgramScope
+        ? (this.programVersionId() ?? run?.programVersionId ?? null)
+        : null;
+
+      if (this.isLecturerOnly) {
+        return this.sectionSvc.getSections(runTermId, undefined, undefined, 0, 100).pipe(
+          map(res => {
+            let list = filterLecturerSections(res.content ?? [], this.currentUserId);
+            if (runSectionIds.length > 0) {
+              list = list.filter(s => runSectionIds.includes(s.id));
+            }
+            if (runCourseIds.length > 0) {
+              list = list.filter(s => runCourseIds.includes(s.courseId));
+            }
+            return extractCoursesFromSections(list, search);
+          }),
+        );
+      }
+
+      if (runSectionIds.length > 0) {
+        return this.sectionSvc
+          .getSections(runTermId, undefined, undefined, 0, 100, effectivePvId ?? undefined)
+          .pipe(
+            map(res => {
+              let list = (res.content ?? []).filter(s => runSectionIds.includes(s.id));
+              if (runCourseIds.length > 0) {
+                list = list.filter(s => runCourseIds.includes(s.courseId));
+              }
+              return extractCoursesFromSections(list, search);
+            }),
+          );
+      }
+
+      if (runCourseIds.length > 0) {
+        const courses$ = effectivePvId
+          ? this.courseSvc
+            .getProgramCourses(effectivePvId, undefined, undefined, undefined, search, 0, 100)
+            .pipe(map(mapProgramCoursesToCoursePage))
+          : (this.scopedFacultyId
+            ? this.courseSvc.getCourses(0, 100, search, this.scopedFacultyId)
+            : this.courseSvc.getCourses(0, 100, search));
+        return courses$.pipe(
+          map(res => ({
+            ...res,
+            content: (res.content ?? []).filter(c => runCourseIds.includes(c.id)),
+          })),
+        );
+      }
+
+      if (effectivePvId) {
         return this.courseSvc
-          .getProgramCourses(pvId, undefined, undefined, undefined, search, page, size)
+          .getProgramCourses(effectivePvId, undefined, undefined, undefined, search, page, size)
           .pipe(map(mapProgramCoursesToCoursePage));
       }
-      return this.courseSvc.getCourses(page, size, search);
+      return this.scopedFacultyId
+        ? this.courseSvc.getCourses(page, size, search, this.scopedFacultyId)
+        : this.courseSvc.getCourses(page, size, search);
     },
     getId: c => c.id,
     fetchById: id => this.courseSvc.getCourseById(id),
   });
 
   readonly termSelect = createPaginatedSelect<ITerm>({
-    fetchPage: ({ page, size, search }) => this.termSvc.getTerms(search, undefined, page, size),
+    fetchPage: ({ page, size, search }) => {
+      const run = this.selectedRun();
+      const runTermId = run?.scopeRef?.termId;
+      const runSectionIds = run?.scopeRef?.sectionIds ?? [];
+      const runCourseIds = run?.scopeRef?.courseIds ?? [];
+      const effectivePvId = this.canAnalyzeProgramScope
+        ? (this.programVersionId() ?? run?.programVersionId ?? undefined)
+        : undefined;
+
+      if (runTermId) {
+        return this.termSvc.getTerms(search, undefined, page, Math.max(size, 100)).pipe(
+          map(res => ({
+            ...res,
+            content: (res.content ?? []).filter(t => t.id === runTermId),
+          })),
+        );
+      }
+
+      if (runSectionIds.length > 0) {
+        return this.sectionSvc
+          .getSections(undefined, undefined, undefined, 0, 100, effectivePvId)
+          .pipe(
+            map(res => {
+              let list = (res.content ?? []).filter(s => runSectionIds.includes(s.id));
+              if (runCourseIds.length > 0) {
+                list = list.filter(s => runCourseIds.includes(s.courseId));
+              }
+              if (this.isLecturerOnly) {
+                list = filterLecturerSections(list, this.currentUserId);
+              }
+              return extractTermsFromSections(list, search);
+            }),
+          );
+      }
+
+      return this.termSvc.getTerms(search, undefined, page, size);
+    },
     getId: t => t.id,
     fetchById: id => (this.termSvc.getTermById ? this.termSvc.getTermById(id) : EMPTY),
   });
 
   readonly sectionSelect = createPaginatedSelect<ISection>({
     fetchPage: ({ page, size, search }) => {
+      const run = this.selectedRun();
+      const runSectionIds = run?.scopeRef?.sectionIds ?? [];
+      const runCourseIds = run?.scopeRef?.courseIds ?? [];
+      const runTermId = run?.scopeRef?.termId;
       const selectedTerms = this.termIds();
-      const singleTermId = selectedTerms.length === 1 ? selectedTerms[0] : undefined;
-      const pvId = this.canAnalyzeProgramScope ? (this.programVersionId() ?? undefined) : undefined;
-      return this.sectionSvc.getSections(singleTermId, this.courseId() ?? undefined, search, page, size, pvId);
+      const singleTermId = selectedTerms.length === 1 ? selectedTerms[0] : runTermId;
+      const pvId = this.canAnalyzeProgramScope
+        ? (this.programVersionId() ?? run?.programVersionId ?? undefined)
+        : undefined;
+      const fetchSize = runSectionIds.length > 0 || runCourseIds.length > 0 || selectedTerms.length > 1
+        ? Math.max(size, 100)
+        : size;
+
+      return this.sectionSvc
+        .getSections(singleTermId, this.courseId() ?? undefined, search, page, fetchSize, pvId)
+        .pipe(
+          map(res => {
+            let list = res.content ?? [];
+            if (runSectionIds.length > 0) {
+              list = list.filter(s => runSectionIds.includes(s.id));
+            }
+            if (runCourseIds.length > 0) {
+              list = list.filter(s => runCourseIds.includes(s.courseId));
+            }
+            if (selectedTerms.length > 1) {
+              list = list.filter(s => selectedTerms.includes(s.termId));
+            }
+            if (this.isLecturerOnly) {
+              list = filterLecturerSections(list, this.currentUserId);
+            }
+            return { ...res, content: list };
+          }),
+        );
     },
     getId: s => s.id,
     fetchById: id => (this.sectionSvc.getSection ? this.sectionSvc.getSection(id) : EMPTY),
@@ -379,7 +580,7 @@ export class AnalyticsPageComponent implements OnInit {
       )
       .subscribe(() => {
         this.studentPage.set(0);
-        if (this.dimension() === 'STUDENT') {
+        if (this.dimension() === 'STUDENT' && this.canSubmitQuery()) {
           this.analyze();
         }
       });
@@ -388,8 +589,9 @@ export class AnalyticsPageComponent implements OnInit {
       .pipe(
         switchMap(pvId => {
           this.loadingRuns.set(true);
-          return this.calcSvc.getCalculationRuns(pvId ?? undefined, 0, 20).pipe(
-            map(res => (res.content ?? []).filter(r => r.status === 'SUCCESS')),
+          const effectivePvId = this.isLecturerOnly ? undefined : (pvId ?? undefined);
+          return this.calcSvc.getCalculationRuns(effectivePvId, 0, 20).pipe(
+            map(res => (res.content ?? []).filter(r => r.status === 'SUCCESS' && (!this.isLecturerOnly || r.scope === 'SECTION'))),
             catchError(() => of([])),
             finalize(() => this.loadingRuns.set(false)),
           );
@@ -422,6 +624,9 @@ export class AnalyticsPageComponent implements OnInit {
   }
 
   onProgramVersionChange(pvId: string | null): void {
+    if (!this.canAnalyzeProgramScope) {
+      return;
+    }
     this.programVersionId.set(pvId);
     this.pvSelect.syncSelected(pvId);
     this.courseId.set(null);
@@ -441,6 +646,7 @@ export class AnalyticsPageComponent implements OnInit {
     this.sectionIds.set([]);
     this.sectionSelect.syncSelected([]);
     invalidatePaginatedSelect(this.sectionSelect);
+    this.clearLecturerStudentCache();
     this.reconcileSelectedRun();
     this.studentPage.set(0);
   }
@@ -451,6 +657,7 @@ export class AnalyticsPageComponent implements OnInit {
     this.termSelect.syncSelected(ids);
     invalidatePaginatedSelect(this.sectionSelect);
     this.sectionSelect.syncSelected(this.sectionIds());
+    this.clearLecturerStudentCache();
     this.reconcileSelectedRun();
     this.studentPage.set(0);
   }
@@ -459,8 +666,53 @@ export class AnalyticsPageComponent implements OnInit {
     const ids = sectionIds ?? [];
     this.sectionIds.set(ids);
     this.sectionSelect.syncSelected(ids);
+    this.clearLecturerStudentCache();
     this.reconcileSelectedRun();
     this.studentPage.set(0);
+  }
+
+  onRunIdChange(runId: string | null): void {
+    this.runId.set(runId);
+    const run = runId ? (this.runs().find(r => r.id === runId) ?? null) : null;
+    if (run) {
+      const runSectionIds = run.scopeRef?.sectionIds ?? [];
+      if (runSectionIds.length > 0 && this.sectionIds().length > 0) {
+        this.sectionIds.set(this.sectionIds().filter(id => runSectionIds.includes(id)));
+      }
+      const runCourseIds = run.scopeRef?.courseIds ?? [];
+      if (runCourseIds.length > 0 && this.courseId() && !runCourseIds.includes(this.courseId()!)) {
+        this.courseId.set(null);
+      }
+      const runTermId = run.scopeRef?.termId;
+      if (runTermId && this.termIds().length > 0) {
+        this.termIds.set(this.termIds().includes(runTermId) ? [runTermId] : []);
+      }
+      if (
+        this.canAnalyzeProgramScope
+        && run.programVersionId
+        && this.programVersionId()
+        && this.programVersionId() !== run.programVersionId
+      ) {
+        this.programVersionId.set(null);
+      }
+    }
+    if (this.canAnalyzeProgramScope) {
+      invalidatePaginatedSelect(this.pvSelect);
+      this.pvSelect.syncSelected(this.programVersionId());
+    }
+    invalidatePaginatedSelect(this.courseSelect);
+    this.courseSelect.syncSelected(this.courseId());
+    invalidatePaginatedSelect(this.termSelect);
+    this.termSelect.syncSelected(this.termIds());
+    invalidatePaginatedSelect(this.sectionSelect);
+    this.sectionSelect.syncSelected(this.sectionIds());
+    this.clearLecturerStudentCache();
+    this.studentPage.set(0);
+  }
+
+  private clearLecturerStudentCache(): void {
+    this.selectedStudentIds.set([]);
+    this.lecturerStudentOptions.set([]);
   }
 
   onCohortsChange(text: string): void {
@@ -489,6 +741,9 @@ export class AnalyticsPageComponent implements OnInit {
       return;
     }
     this.dimension.set(dimension);
+    if (this.isLecturerOnly && dimension === 'CURRICULUM_CLASSIFICATION') {
+      this.classificationType.set('BLOOM_LEVEL');
+    }
     this.studentPage.set(0);
     this.result.set(null);
     this.error.set(null);
@@ -497,11 +752,15 @@ export class AnalyticsPageComponent implements OnInit {
   resetFilters(): void {
     this.programVersionId.set(null);
     this.pvSelect.syncSelected(null);
+    if (this.canAnalyzeProgramScope) {
+      invalidatePaginatedSelect(this.pvSelect);
+    }
     this.courseId.set(null);
     this.courseSelect.syncSelected(null);
     invalidatePaginatedSelect(this.courseSelect);
     this.termIds.set([]);
     this.termSelect.syncSelected([]);
+    invalidatePaginatedSelect(this.termSelect);
     this.sectionIds.set([]);
     this.sectionSelect.syncSelected([]);
     invalidatePaginatedSelect(this.sectionSelect);
@@ -509,10 +768,11 @@ export class AnalyticsPageComponent implements OnInit {
     this.runId.set(null);
     this.cohortsText.set('');
     this.assessmentTypes.set([]);
-    this.classificationType.set('PLO_CATEGORY');
+    this.classificationType.set(this.isLecturerOnly ? 'BLOOM_LEVEL' : 'PLO_CATEGORY');
     this.selectedLecturerIds.set([]);
     this.lecturerIdsText.set('');
     this.studentIdsText.set('');
+    this.clearLecturerStudentCache();
     this.studentSearch.set('');
     this.studentPage.set(0);
     this.subjectIdsText.set('');
@@ -543,20 +803,28 @@ export class AnalyticsPageComponent implements OnInit {
     if (dimension === 'ASSESSMENT_COMPONENT') {
       query.assessmentTypes = this.assessmentTypes();
     }
-    if (dimension === 'CURRICULUM_CLASSIFICATION' && this.canAnalyzeProgramScope) {
-      query.classificationType = this.classificationType();
+    if (dimension === 'CURRICULUM_CLASSIFICATION') {
+      query.classificationType = this.isLecturerOnly ? 'BLOOM_LEVEL' : this.classificationType();
     } else {
       const subjectIds = splitList(this.subjectIdsText());
       if (subjectIds.length > 0) {
         query.subjectIds = subjectIds;
       }
     }
-    if (dimension === 'COURSE_LECTURER' && this.canAnalyzeProgramScope) {
-      const selected = this.selectedLecturerIds();
-      query.lecturerIds = selected.length > 0 ? selected : splitList(this.lecturerIdsText());
+    if (dimension === 'COURSE_LECTURER') {
+      if (this.isLecturerOnly) {
+        if (this.currentUserId) {
+          query.lecturerIds = [this.currentUserId];
+        }
+      } else if (this.canAnalyzeProgramScope) {
+        const selected = this.selectedLecturerIds();
+        query.lecturerIds = selected.length > 0 ? selected : splitList(this.lecturerIdsText());
+      }
     }
     if (dimension === 'STUDENT') {
-      query.studentIds = splitList(this.studentIdsText());
+      query.studentIds = this.isLecturerOnly
+        ? this.selectedStudentIds()
+        : splitList(this.studentIdsText());
       query.page = this.studentPage();
       query.size = this.studentSize();
       const search = this.studentSearch().trim();
@@ -573,6 +841,11 @@ export class AnalyticsPageComponent implements OnInit {
 
   analyze(): void {
     if (this.loading() || !this.canAccessAnalytics || !this.availableDimensions.includes(this.dimension())) {
+      return;
+    }
+    const validationMsg = this.scopeValidationMessage();
+    if (validationMsg) {
+      this.toastr.warning(validationMsg);
       return;
     }
     this.loading.set(true);
@@ -612,6 +885,11 @@ export class AnalyticsPageComponent implements OnInit {
 
   private runExport(format: ReportExportFormat): void {
     if (this.exporting() || !this.canAccessAnalytics || !this.availableDimensions.includes(this.dimension())) {
+      return;
+    }
+    const validationMsg = this.scopeValidationMessage();
+    if (validationMsg) {
+      this.toastr.warning(validationMsg);
       return;
     }
     this.exportingFormat.set(format);
@@ -669,7 +947,10 @@ export class AnalyticsPageComponent implements OnInit {
       return;
     }
     this.loadingLecturers.set(true);
-    this.sectionSvc.getLecturers().pipe(
+    const req$ = this.isPmScoped
+      ? this.sectionSvc.getLecturers(this.scopedFacultyId)
+      : this.sectionSvc.getLecturers();
+    req$.pipe(
       catchError(() => of(null)),
       finalize(() => this.loadingLecturers.set(false)),
       takeUntilDestroyed(this.destroyRef),
@@ -685,6 +966,70 @@ export class AnalyticsPageComponent implements OnInit {
     if (open) {
       this.ensureLecturersLoaded();
     }
+  }
+
+  onLecturerStudentDropdownOpen(open: boolean): void {
+    if (
+      !open
+      || !this.isLecturerOnly
+      || this.loadingLecturerStudents()
+      || this.lecturerStudentOptions().length > 0
+      || typeof this.enrollmentSvc?.getEnrollments !== 'function'
+    ) {
+      return;
+    }
+    const chosenSectionIds = this.sectionIds();
+    this.loadingLecturerStudents.set(true);
+    const selectedTerms = this.termIds();
+    const run = this.selectedRun();
+    const runSectionIds = run?.scopeRef?.sectionIds ?? [];
+    const runCourseIds = run?.scopeRef?.courseIds ?? [];
+    const singleTermId = selectedTerms.length === 1 ? selectedTerms[0] : run?.scopeRef?.termId;
+
+    const sectionIds$ = chosenSectionIds.length > 0
+      ? of(chosenSectionIds)
+      : this.sectionSvc.getSections(singleTermId, this.courseId() ?? undefined, undefined, 0, 100).pipe(
+        map(res => {
+          let list = filterLecturerSections(res.content ?? [], this.currentUserId);
+          if (runSectionIds.length > 0) {
+            list = list.filter(s => runSectionIds.includes(s.id));
+          }
+          if (runCourseIds.length > 0) {
+            list = list.filter(s => runCourseIds.includes(s.courseId));
+          }
+          return list.map(s => s.id);
+        }),
+        catchError(() => of([] as string[])),
+      );
+
+    sectionIds$.pipe(
+      switchMap(ids => {
+        if (ids.length === 0) {
+          return of([]);
+        }
+        return forkJoin(
+          ids.map(secId => this.enrollmentSvc.getEnrollments(secId, 'ENROLLED', undefined, 0, 100).pipe(
+            map(list => list.enrollments ?? []),
+            catchError(() => of([])),
+          )),
+        ).pipe(map(chunks => chunks.flat()));
+      }),
+      finalize(() => this.loadingLecturerStudents.set(false)),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(enrollments => {
+      const seen = new Map<string, ILecturerStudentOption>();
+      for (const e of enrollments) {
+        const studentId = e.studentId?.trim();
+        if (!studentId || seen.has(studentId)) {
+          continue;
+        }
+        seen.set(studentId, {
+          studentId,
+          studentCode: e.studentCode?.trim() || studentId,
+        });
+      }
+      this.lecturerStudentOptions.set(Array.from(seen.values()));
+    });
   }
 
   protected lecturerOptionLabel(user: IUser): string {

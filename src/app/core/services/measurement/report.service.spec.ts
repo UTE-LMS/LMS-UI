@@ -77,4 +77,32 @@ describe('ReportService', () => {
     expect(xlsxReq.request.responseType).toBe('blob');
     xlsxReq.flush(new Blob(['pk'], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
   });
+
+  it('bỏ qua các trường rỗng/khoảng trắng trong generateReport và listReports', () => {
+    service.generateReport({
+      type: 'SECTION_CLO',
+      runId: ' run-1 ',
+      title: '   ',
+      sectionId: ' sec-1 ',
+      courseId: '',
+      cohort: '  ',
+    }).subscribe();
+    const postReq = httpMock.expectOne(UrlConstant.API.REPORTS);
+    expect(postReq.request.body).toEqual({
+      type: 'SECTION_CLO',
+      runId: 'run-1',
+      sectionId: 'sec-1',
+    });
+    expect(Object.keys(postReq.request.body as object)).not.toContain('title');
+    expect(Object.keys(postReq.request.body as object)).not.toContain('courseId');
+    expect(Object.keys(postReq.request.body as object)).not.toContain('cohort');
+    postReq.flush({ id: 'rep1', type: 'SECTION_CLO' });
+
+    service.listReports(undefined, '   ', '  ', 0, 20).subscribe();
+    const listReq = httpMock.expectOne(r => r.url === UrlConstant.API.REPORTS);
+    expect(listReq.request.params.has('type')).toBe(false);
+    expect(listReq.request.params.has('programVersionId')).toBe(false);
+    expect(listReq.request.params.has('runId')).toBe(false);
+    listReq.flush({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0, last: true });
+  });
 });

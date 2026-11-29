@@ -72,12 +72,14 @@ export class DashboardComponent implements OnInit {
   protected readonly scopeLabel = CALCULATION_SCOPE_LABEL;
 
   readonly username = this.authSvc.getUsername();
+  readonly isLecturerOnly = this.authSvc.isLecturerOnly();
   readonly quickLinks = QUICK_LINKS.filter(l => this.authSvc.hasAnyRole(l.roles));
 
   readonly loading = signal(false);
   readonly loadFailed = signal(false);
   readonly sectionsTotal = signal<number | null>(null);
   readonly runs = signal<CalculationRunResponse[]>([]);
+  readonly cloResults = signal<AggregateResultResponse[]>([]);
   readonly piResults = signal<AggregateResultResponse[]>([]);
   readonly ploResults = signal<AggregateResultResponse[]>([]);
 
@@ -109,10 +111,22 @@ export class DashboardComponent implements OnInit {
   private loadAggregates(): void {
     const run = this.latestRun();
     if (!run) {
+      this.cloResults.set([]);
       this.piResults.set([]);
       this.ploResults.set([]);
       return;
     }
+    if (this.isLecturerOnly) {
+      this.piResults.set([]);
+      this.ploResults.set([]);
+      this.calcSvc.getAggregateResults(run.id, 'CLO', undefined, 0, 100)
+        .pipe(catchError(() => of(null)), takeUntilDestroyed(this.destroyRef))
+        .subscribe(clo => {
+          this.cloResults.set(clo?.content ?? []);
+        });
+      return;
+    }
+    this.cloResults.set([]);
     forkJoin({
       pi: this.calcSvc.getAggregateResults(run.id, 'PI', undefined, 0, 100).pipe(catchError(() => of(null))),
       plo: this.calcSvc.getAggregateResults(run.id, 'PLO', undefined, 0, 100).pipe(catchError(() => of(null))),

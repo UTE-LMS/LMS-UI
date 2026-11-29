@@ -84,4 +84,44 @@ describe('CalculationService', () => {
     badReq.flush({ message: 'Kích thước trang tối đa 100' }, { status: 400, statusText: 'Bad Request' });
     expect(status).toBe(400);
   });
+
+  it('bỏ qua các trường chuỗi rỗng, khoảng trắng, null và mảng rỗng trong body và query params', () => {
+    service.triggerCalculation({
+      scope: 'SECTION',
+      programVersionId: '   ',
+      termId: null,
+      sectionIds: [' s1 ', '  '],
+      courseIds: [],
+      cohorts: [''],
+      official: true,
+    }).subscribe();
+    const postReq = httpMock.expectOne(UrlConstant.API.CALCULATION_RUNS);
+    expect(postReq.request.body).toEqual({
+      scope: 'SECTION',
+      sectionIds: ['s1'],
+      official: true,
+    });
+    expect(Object.keys(postReq.request.body as object)).not.toContain('programVersionId');
+    expect(Object.keys(postReq.request.body as object)).not.toContain('termId');
+    expect(Object.keys(postReq.request.body as object)).not.toContain('courseIds');
+    expect(Object.keys(postReq.request.body as object)).not.toContain('cohorts');
+    postReq.flush({ id: 'run1', status: 'SUCCESS' });
+
+    service.getCalculationRuns('   ', 0, 20).subscribe();
+    const runsReq = httpMock.expectOne(r => r.url === UrlConstant.API.CALCULATION_RUNS);
+    expect(runsReq.request.params.has('programVersionId')).toBe(false);
+    runsReq.flush({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0, last: true });
+
+    service.getAggregateResults('run1', undefined, '  ', 0, 20).subscribe();
+    const aggReq = httpMock.expectOne(r => r.url === UrlConstant.API.CALCULATION_RUN_AGGREGATE_RESULTS('run1'));
+    expect(aggReq.request.params.has('sectionId')).toBe(false);
+    aggReq.flush({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0, last: true });
+
+    service.getStudentResults('run1', { sectionId: ' ', studentId: '  ', subjectId: '' }).subscribe();
+    const stuReq = httpMock.expectOne(r => r.url === UrlConstant.API.CALCULATION_RUN_STUDENT_RESULTS('run1'));
+    expect(stuReq.request.params.has('sectionId')).toBe(false);
+    expect(stuReq.request.params.has('studentId')).toBe(false);
+    expect(stuReq.request.params.has('subjectId')).toBe(false);
+    stuReq.flush({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0, last: true });
+  });
 });

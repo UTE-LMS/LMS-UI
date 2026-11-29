@@ -1,7 +1,7 @@
 import {
   AssessmentPhase, AssessmentStatus, AssessmentType,
 } from '@models/assessment/assessment.model';
-import { ImportBatchStatus } from '@models/assessment/score-import.model';
+import { ImportBatchStatus, ReimportPolicy } from '@models/assessment/score-import.model';
 import { IStatusDisplay } from '@models/common/status-display.model';
 
 /**
@@ -105,6 +105,30 @@ export const IMPORT_BATCH_STATUS_DISPLAY: Record<ImportBatchStatus, IStatusDispl
     icon: 'fa-ban',
     tone: 'neutral',
     lineStyle: 'dotted',
+  },
+};
+
+export const REIMPORT_POLICY_DISPLAY: Record<ReimportPolicy, IStatusDisplay> = {
+  REJECT_ON_CONFLICT: {
+    label: 'Nhập mới',
+    description: 'Từ chối nếu sinh viên đã có điểm ở bài đánh giá này.',
+    icon: 'fa-file-circle-plus',
+    tone: 'info',
+    lineStyle: 'solid',
+  },
+  OVERWRITE: {
+    label: 'Ghi đè / sửa điểm',
+    description: 'Cập nhật điểm cũ, ghi nhật ký kiểm toán SCORE_UPDATE và đánh dấu kết quả đo lường trước đó là dữ liệu cũ.',
+    icon: 'fa-pen-to-square',
+    tone: 'warning',
+    lineStyle: 'solid',
+  },
+  UPDATE_BLANK_ONLY: {
+    label: 'Chỉ điền ô trống (cũ)',
+    description: 'Chính sách cũ từ các lô nhập điểm trước đây.',
+    icon: 'fa-eraser',
+    tone: 'neutral',
+    lineStyle: 'dashed',
   },
 };
 

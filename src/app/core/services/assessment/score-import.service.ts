@@ -26,6 +26,7 @@ export class ScoreImportService {
     columnMapping?: IImportColumnMapping,
     reimportPolicy?: ReimportPolicy,
     sourceSystem?: ImportSourceSystem,
+    reason?: string,
   ): Observable<IImportBatch> {
     const formData = new FormData();
     formData.append('file', file);
@@ -37,6 +38,10 @@ export class ScoreImportService {
     }
     if (sourceSystem) {
       formData.append('sourceSystem', sourceSystem);
+    }
+    const trimmedReason = reason?.trim();
+    if (trimmedReason) {
+      formData.append('reason', trimmedReason);
     }
 
     return this.http.post<IImportBatch>(

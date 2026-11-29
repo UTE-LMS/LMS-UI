@@ -40,7 +40,10 @@ export class AnalyticsService {
     for (const [key, value] of Object.entries(query) as [string, string | number | boolean | string[] | undefined][]) {
       if (Array.isArray(value)) {
         for (const item of value) {
-          params = params.append(key, String(item));
+          const trimmedItem = String(item).trim();
+          if (trimmedItem) {
+            params = params.append(key, trimmedItem);
+          }
         }
       } else if (typeof value === 'string') {
         const trimmed = value.trim();

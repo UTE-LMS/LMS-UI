@@ -41,6 +41,29 @@ describe('ScoreImportService', () => {
     const req = httpMock.expectOne(UrlConstant.API.IMPORT_BATCH_CREATE('sec_1', 'ass_1'));
     expect(req.request.method).toBe('POST');
     expect(req.request.body instanceof FormData).toBe(true);
+    expect((req.request.body as FormData).has('reason')).toBe(false);
+    req.flush(mockBatch);
+  });
+
+  it('gửi reimportPolicy = OVERWRITE và reason đã trim trong FormData khi tạo lô ghi đè', () => {
+    const file = new File(['MSSV,Q1\n20110001,9.0'], 'scores.csv', { type: 'text/csv' });
+    service.createBatch('sec_1', 'ass_1', file, undefined, 'OVERWRITE', 'CSV', '  Phúc khảo giữa kỳ  ').subscribe(res => {
+      expect(res.reason).toBe('Phúc khảo giữa kỳ');
+    });
+
+    const req = httpMock.expectOne(UrlConstant.API.IMPORT_BATCH_CREATE('sec_1', 'ass_1'));
+    const body = req.request.body as FormData;
+    expect(body.get('reimportPolicy')).toBe('OVERWRITE');
+    expect(body.get('reason')).toBe('Phúc khảo giữa kỳ');
+    req.flush({ ...mockBatch, reimportPolicy: 'OVERWRITE', reason: 'Phúc khảo giữa kỳ' });
+  });
+
+  it('không gửi trường reason khi reason chỉ gồm khoảng trắng', () => {
+    const file = new File(['MSSV,Q1\n20110001,8.5'], 'scores.csv', { type: 'text/csv' });
+    service.createBatch('sec_1', 'ass_1', file, undefined, 'REJECT_ON_CONFLICT', 'CSV', '   ').subscribe();
+
+    const req = httpMock.expectOne(UrlConstant.API.IMPORT_BATCH_CREATE('sec_1', 'ass_1'));
+    expect((req.request.body as FormData).has('reason')).toBe(false);
     req.flush(mockBatch);
   });
 

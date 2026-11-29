@@ -8,9 +8,9 @@ import { createPaginatedSelect } from '@builder/paginated-select.builder';
 import {
   REPORT_TYPE_LABEL,
   RESULT_LEVEL_LABEL,
-  RESULT_STATUS_LABEL,
 } from '@constants/analytics-display.constant';
-import { SystemConstant } from '@constants/system.constant';
+import { UrlConstant } from '@constants/url.constant';
+import { IUserError } from '@models/common/user-error.model';
 import { ICourse } from '@models/course/course.model';
 import { ISection } from '@models/course/section.model';
 import { ITerm } from '@models/course/term.model';
@@ -22,11 +22,12 @@ import {
   ReportType,
 } from '@models/measurement/measurement.model';
 import { IProgramVersion, formatProgramVersionLabel } from '@models/program/program-version.model';
-import { TraceModalComponent } from '@mng/reports/trace-modal/trace-modal.component';
 import { AuthService } from '@services/auth/auth.service';
-import { toApiError } from '@services/common/api-error.util';
+import { toApiError, toUserError } from '@services/common/api-error.util';
 import { CourseService } from '@services/course/course.service';
 import {
+  extractCoursesFromSections,
+  filterLecturerSections,
   formatCourseOptionLabel,
   formatSectionOptionLabel,
   invalidatePaginatedSelect,
@@ -38,8 +39,10 @@ import { buildCalculationRunOptions, CalculationRunLookupMaps } from '@services/
 import { CalculationService } from '@services/measurement/calculation.service';
 import { ReportService } from '@services/measurement/report.service';
 import { ProgramVersionService } from '@services/program/program-version.service';
+import { ErrorStateComponent } from '@widget/error-state/error-state.component';
 import { TablePaginateComponent } from '@widget/paginate/paginate.component';
 import { Paginate } from '@widget/paginate/paginate.model';
+import { StaleWarningComponent } from '@widget/stale-warning/stale-warning.component';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzCardModule } from 'ng-zorro-antd/card';
@@ -65,8 +68,9 @@ import { catchError, EMPTY, finalize, map, of, Subject, switchMap } from 'rxjs';
     NzTableModule,
     NzTagModule,
     NzAlertModule,
+    ErrorStateComponent,
     TablePaginateComponent,
-    TraceModalComponent,
+    StaleWarningComponent,
   ],
   templateUrl: './reports-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -84,19 +88,24 @@ export class ReportsPageComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly toastr = inject(ToastrService);
 
-  private readonly role = SystemConstant.MNG_ROLE;
-  readonly canFilterProgramVersion = this.authSvc.hasAnyRole([
-    this.role.ADMIN,
-    this.role.QA,
-    this.role.PROGRAM_MANAGER,
-  ]);
+  readonly isGlobal = this.authSvc.isGlobalAnalyticsReader();
+  readonly isProgramManager = this.authSvc.isProgramManager();
+  readonly isPmScoped = this.authSvc.isProgramManagerScoped();
+  readonly isLecturerOnly = this.authSvc.isLecturerOnly();
+  readonly canFilterProgramVersion = this.authSvc.canAccessProgramScope();
+  readonly scopedFacultyId = this.authSvc.getScopedFacultyId();
+  readonly currentUserId = this.authSvc.getUserId();
 
+  protected readonly reportsRoute = UrlConstant.ROUTE.MANAGEMENT.REPORTS;
   protected readonly reportTypeLabel = REPORT_TYPE_LABEL;
   protected readonly levelLabel = RESULT_LEVEL_LABEL;
-  protected readonly resultStatusLabel = RESULT_STATUS_LABEL;
   protected readonly formatProgramVersionLabel = formatProgramVersionLabel;
   protected readonly formatCourseOptionLabel = formatCourseOptionLabel;
   protected readonly formatSectionOptionLabel = formatSectionOptionLabel;
+
+  readonly availableReportTypes: readonly ReportType[] = this.isLecturerOnly
+    ? ['SECTION_CLO']
+    : ['SECTION_CLO', 'COURSE_PI', 'PROGRAM_PLO'];
 
   readonly reports = signal<ReportResponse[]>([]);
   readonly loadingReports = signal<boolean>(false);
@@ -105,6 +114,8 @@ export class ReportsPageComponent implements OnInit {
   readonly size = signal<number>(20);
   readonly totalElements = signal<number>(0);
   readonly totalPages = signal<number>(1);
+  readonly listFilterType = signal<ReportType | null>(null);
+  readonly listFilterProgramVersionId = signal<string | null>(null);
 
   readonly reportPageConfig = computed(() => new Paginate<ReportResponse>(
     this.page() + 1,
@@ -117,27 +128,113 @@ export class ReportsPageComponent implements OnInit {
   readonly successRuns = signal<CalculationRunResponse[]>([]);
   readonly loadingRuns = signal<boolean>(false);
   readonly pvSelect = createPaginatedSelect<IProgramVersion>({
-    fetchPage: ({ page, size, search }) => this.programVersionSvc.getProgramVersions(page, size, undefined, undefined, undefined, undefined, search),
+    fetchPage: ({ page, size, search }) => {
+      return this.programVersionSvc.getProgramVersions(page, size, undefined, this.scopedFacultyId, undefined, undefined, search);
+    },
+    getId: pv => pv.id,
+    fetchById: id => this.programVersionSvc.getProgramVersionById(id),
+  });
+  readonly listPvSelect = createPaginatedSelect<IProgramVersion>({
+    fetchPage: ({ page, size, search }) => {
+      return this.programVersionSvc.getProgramVersions(page, size, undefined, this.scopedFacultyId, undefined, undefined, search);
+    },
     getId: pv => pv.id,
     fetchById: id => this.programVersionSvc.getProgramVersionById(id),
   });
   readonly courseSelect = createPaginatedSelect<ICourse>({
     fetchPage: ({ page, size, search }) => {
-      const pvId = this.canFilterProgramVersion ? this.selectedProgramVersionId() : null;
-      if (pvId) {
+      const run = this.selectedRun();
+      const runSectionIds = run?.scopeRef?.sectionIds ?? [];
+      const runCourseIds = run?.scopeRef?.courseIds ?? [];
+      const runTermId = run?.scopeRef?.termId;
+      const effectivePvId = this.canFilterProgramVersion
+        ? (this.selectedProgramVersionId() ?? run?.programVersionId ?? null)
+        : null;
+
+      if (this.isLecturerOnly) {
+        return this.sectionSvc.getSections(runTermId, undefined, undefined, 0, 100).pipe(
+          map(res => {
+            let list = filterLecturerSections(res.content ?? [], this.currentUserId);
+            if (runSectionIds.length > 0) {
+              list = list.filter(s => runSectionIds.includes(s.id));
+            }
+            if (runCourseIds.length > 0) {
+              list = list.filter(s => runCourseIds.includes(s.courseId));
+            }
+            return extractCoursesFromSections(list, search);
+          }),
+        );
+      }
+
+      if (runSectionIds.length > 0) {
+        return this.sectionSvc
+          .getSections(runTermId, undefined, undefined, 0, 100, effectivePvId ?? undefined)
+          .pipe(
+            map(res => {
+              let list = (res.content ?? []).filter(s => runSectionIds.includes(s.id));
+              if (runCourseIds.length > 0) {
+                list = list.filter(s => runCourseIds.includes(s.courseId));
+              }
+              return extractCoursesFromSections(list, search);
+            }),
+          );
+      }
+
+      if (runCourseIds.length > 0) {
+        const courses$ = effectivePvId
+          ? this.courseSvc
+            .getProgramCourses(effectivePvId, undefined, undefined, undefined, search, 0, 100)
+            .pipe(map(mapProgramCoursesToCoursePage))
+          : (this.scopedFacultyId
+            ? this.courseSvc.getCourses(0, 100, search, this.scopedFacultyId)
+            : this.courseSvc.getCourses(0, 100, search));
+        return courses$.pipe(
+          map(res => ({
+            ...res,
+            content: (res.content ?? []).filter(c => runCourseIds.includes(c.id)),
+          })),
+        );
+      }
+
+      if (effectivePvId) {
         return this.courseSvc
-          .getProgramCourses(pvId, undefined, undefined, undefined, search, page, size)
+          .getProgramCourses(effectivePvId, undefined, undefined, undefined, search, page, size)
           .pipe(map(mapProgramCoursesToCoursePage));
       }
-      return this.courseSvc.getCourses(page, size, search);
+      return this.scopedFacultyId
+        ? this.courseSvc.getCourses(page, size, search, this.scopedFacultyId)
+        : this.courseSvc.getCourses(page, size, search);
     },
     getId: c => c.id,
     fetchById: id => this.courseSvc.getCourseById(id),
   });
   readonly sectionSelect = createPaginatedSelect<ISection>({
     fetchPage: ({ page, size, search }) => {
-      const pvId = this.canFilterProgramVersion ? (this.selectedProgramVersionId() ?? undefined) : undefined;
-      return this.sectionSvc.getSections(undefined, this.selectedCourseId() ?? undefined, search, page, size, pvId);
+      const run = this.selectedRun();
+      const runSectionIds = run?.scopeRef?.sectionIds ?? [];
+      const runCourseIds = run?.scopeRef?.courseIds ?? [];
+      const runTermId = run?.scopeRef?.termId;
+      const effectivePvId = this.canFilterProgramVersion
+        ? (this.selectedProgramVersionId() ?? run?.programVersionId ?? undefined)
+        : undefined;
+      const fetchSize = runSectionIds.length > 0 || runCourseIds.length > 0 ? Math.max(size, 100) : size;
+      return this.sectionSvc
+        .getSections(runTermId, this.selectedCourseId() ?? undefined, search, page, fetchSize, effectivePvId)
+        .pipe(
+          map(res => {
+            let list = res.content ?? [];
+            if (runSectionIds.length > 0) {
+              list = list.filter(s => runSectionIds.includes(s.id));
+            }
+            if (runCourseIds.length > 0) {
+              list = list.filter(s => runCourseIds.includes(s.courseId));
+            }
+            if (this.isLecturerOnly) {
+              list = filterLecturerSections(list, this.currentUserId);
+            }
+            return { ...res, content: list };
+          }),
+        );
     },
     getId: s => s.id,
     fetchById: id => this.sectionSvc.getSection(id),
@@ -148,7 +245,7 @@ export class ReportsPageComponent implements OnInit {
     fetchById: id => (this.termSvc.getTermById ? this.termSvc.getTermById(id) : EMPTY),
   });
 
-  readonly selectedType = signal<ReportType>('PROGRAM_PLO');
+  readonly selectedType = signal<ReportType>(this.isLecturerOnly ? 'SECTION_CLO' : 'PROGRAM_PLO');
   readonly selectedProgramVersionId = signal<string | null>(null);
   readonly selectedCourseId = signal<string | null>(null);
   readonly selectedRunId = signal<string | null>(null);
@@ -156,6 +253,13 @@ export class ReportsPageComponent implements OnInit {
   readonly reportTitle = signal<string>('');
   readonly generating = signal<boolean>(false);
   readonly exportingKey = signal<string | null>(null);
+
+  readonly selectedRun = computed<CalculationRunResponse | null>(() => {
+    const id = this.selectedRunId();
+    return id ? (this.successRuns().find(r => r.id === id) ?? null) : null;
+  });
+
+  readonly requiresSection = computed(() => this.selectedType() === 'SECTION_CLO');
 
   private readonly runsReload$ = new Subject<string | null>();
 
@@ -178,8 +282,9 @@ export class ReportsPageComponent implements OnInit {
   ));
 
   readonly activeReport = signal<ReportResponse | null>(null);
-  readonly traceVisible = signal<boolean>(false);
-  readonly traceStudentResultId = signal<string | null>(null);
+  readonly deepLinkReportId = signal<string | null>(null);
+  readonly loadingReportDetail = signal<boolean>(false);
+  readonly reportDetailError = signal<IUserError | null>(null);
 
   ngOnInit(): void {
     const qp = this.route.snapshot.queryParamMap;
@@ -192,12 +297,19 @@ export class ReportsPageComponent implements OnInit {
       this.size.set(s);
     }
 
+    const routeId = this.route.snapshot.paramMap?.get('id') ?? qp.get('reportId');
+    if (routeId) {
+      this.deepLinkReportId.set(routeId);
+      this.loadDeepLinkReport(routeId);
+    }
+
     this.runsReload$
       .pipe(
         switchMap(pvId => {
           this.loadingRuns.set(true);
-          return this.calcSvc.getCalculationRuns(pvId ?? undefined, 0, 20).pipe(
-            map(res => (res.content ?? []).filter(r => r.status === 'SUCCESS')),
+          const effectivePvId = this.isLecturerOnly ? undefined : (pvId ?? undefined);
+          return this.calcSvc.getCalculationRuns(effectivePvId, 0, 20).pipe(
+            map(res => (res.content ?? []).filter(r => r.status === 'SUCCESS' && (!this.isLecturerOnly || r.scope === 'SECTION'))),
             catchError(() => of([])),
             finalize(() => this.loadingRuns.set(false)),
           );
@@ -217,6 +329,31 @@ export class ReportsPageComponent implements OnInit {
     this.runsReload$.next(this.canFilterProgramVersion ? this.selectedProgramVersionId() : null);
   }
 
+  loadDeepLinkReport(id: string): void {
+    this.loadingReportDetail.set(true);
+    this.reportDetailError.set(null);
+    this.reportSvc.getReport(id).subscribe({
+      next: rep => {
+        this.loadingReportDetail.set(false);
+        this.activeReport.set(rep);
+      },
+      error: (err: unknown) => {
+        this.loadingReportDetail.set(false);
+        this.activeReport.set(null);
+        const userErr = toUserError(err);
+        if (err instanceof HttpErrorResponse && err.status === 403) {
+          this.reportDetailError.set({
+            ...userErr,
+            title: 'Không có quyền truy cập',
+            message: 'Bạn không có quyền truy cập báo cáo này hoặc báo cáo nằm ngoài phạm vi phụ trách của bạn.',
+          });
+        } else {
+          this.reportDetailError.set(userErr);
+        }
+      },
+    });
+  }
+
   private reconcileSelectedRun(): void {
     const current = this.selectedRunId();
     if (!current || this.successRuns().length === 0) {
@@ -228,11 +365,17 @@ export class ReportsPageComponent implements OnInit {
   }
 
   onTypeChange(type: ReportType): void {
+    if (!this.availableReportTypes.includes(type)) {
+      return;
+    }
     this.selectedType.set(type);
     this.reconcileSelectedRun();
   }
 
   onProgramVersionChange(pvId: string | null): void {
+    if (!this.canFilterProgramVersion) {
+      return;
+    }
     this.selectedProgramVersionId.set(pvId);
     this.pvSelect.syncSelected(pvId);
     this.selectedCourseId.set(null);
@@ -260,17 +403,59 @@ export class ReportsPageComponent implements OnInit {
     this.reconcileSelectedRun();
   }
 
+  onRunChange(runId: string | null): void {
+    this.selectedRunId.set(runId);
+    const run = runId ? (this.successRuns().find(r => r.id === runId) ?? null) : null;
+    if (run) {
+      const runSectionIds = run.scopeRef?.sectionIds ?? [];
+      if (this.selectedSectionId() && runSectionIds.length > 0 && !runSectionIds.includes(this.selectedSectionId()!)) {
+        this.selectedSectionId.set(null);
+      }
+      const runCourseIds = run.scopeRef?.courseIds ?? [];
+      if (this.selectedCourseId() && runCourseIds.length > 0 && !runCourseIds.includes(this.selectedCourseId()!)) {
+        this.selectedCourseId.set(null);
+      }
+    }
+    invalidatePaginatedSelect(this.courseSelect);
+    this.courseSelect.syncSelected(this.selectedCourseId());
+    invalidatePaginatedSelect(this.sectionSelect);
+    this.sectionSelect.syncSelected(this.selectedSectionId());
+  }
+
+  onListFilterTypeChange(type: ReportType | null): void {
+    if (type !== null && !this.availableReportTypes.includes(type)) {
+      return;
+    }
+    this.listFilterType.set(type);
+    this.page.set(0);
+    this.syncQueryParams();
+    this.loadReports();
+  }
+
+  onListFilterProgramVersionChange(pvId: string | null): void {
+    if (!this.canFilterProgramVersion) {
+      return;
+    }
+    this.listFilterProgramVersionId.set(pvId);
+    this.listPvSelect.syncSelected(pvId);
+    this.page.set(0);
+    this.syncQueryParams();
+    this.loadReports();
+  }
+
   loadReports(): void {
     this.loadingReports.set(true);
     this.reportsError.set(null);
-    this.reportSvc.listReports(undefined, undefined, undefined, this.page(), this.size()).subscribe({
+    const typeFilter = this.listFilterType() ?? undefined;
+    const pvFilter = this.canFilterProgramVersion ? (this.listFilterProgramVersionId() ?? undefined) : undefined;
+    this.reportSvc.listReports(typeFilter, pvFilter, undefined, this.page(), this.size()).subscribe({
       next: res => {
         const list = res.content ?? [];
         this.reports.set(list);
         this.totalElements.set(res.totalElements ?? list.length);
         this.totalPages.set(res.totalPages || 1);
         this.loadingReports.set(false);
-        if (list.length > 0 && !this.activeReport()) {
+        if (list.length > 0 && !this.activeReport() && !this.deepLinkReportId() && !this.reportDetailError()) {
           this.activeReport.set(list[0]);
         }
       },
@@ -306,11 +491,15 @@ export class ReportsPageComponent implements OnInit {
   generate(): void {
     const runId = this.selectedRunId();
     const type = this.selectedType();
+    if (!this.availableReportTypes.includes(type)) {
+      this.toastr.warning('Bạn không có quyền sinh loại báo cáo này');
+      return;
+    }
     if (!runId) {
       this.toastr.warning('Vui lòng chọn một lượt tính toán đã hoàn tất');
       return;
     }
-    if (type === 'SECTION_CLO' && !this.selectedSectionId()) {
+    if (this.requiresSection() && !this.selectedSectionId()) {
       this.toastr.warning('Báo cáo CLO theo lớp học phần yêu cầu chọn lớp học phần');
       return;
     }
@@ -320,6 +509,7 @@ export class ReportsPageComponent implements OnInit {
       runId,
       title: this.reportTitle().trim() || undefined,
       sectionId: this.selectedSectionId() ?? undefined,
+      courseId: !this.isLecturerOnly && type === 'COURSE_PI' ? (this.selectedCourseId() ?? undefined) : undefined,
     };
 
     this.generating.set(true);
@@ -327,6 +517,7 @@ export class ReportsPageComponent implements OnInit {
       next: rep => {
         this.toastr.success('Sinh báo cáo thành công');
         this.generating.set(false);
+        this.reportDetailError.set(null);
         this.reports.update(prev => [rep, ...prev]);
         this.activeReport.set(rep);
         this.reportTitle.set('');
@@ -340,6 +531,7 @@ export class ReportsPageComponent implements OnInit {
   }
 
   selectReport(rep: ReportResponse): void {
+    this.reportDetailError.set(null);
     this.activeReport.set(rep);
   }
 
@@ -379,18 +571,5 @@ export class ReportsPageComponent implements OnInit {
 
   exportExcel(rep: ReportResponse): void {
     this.exportReport(rep, 'xlsx');
-  }
-
-  getLevelLabel(level: string): string {
-    return (this.levelLabel as Record<string, string>)[level] ?? level;
-  }
-
-  getResultStatusLabel(status: string): string {
-    return (this.resultStatusLabel as Record<string, string>)[status] ?? status;
-  }
-
-  openTrace(studentResultId: string): void {
-    this.traceStudentResultId.set(studentResultId);
-    this.traceVisible.set(true);
   }
 }

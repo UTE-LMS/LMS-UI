@@ -17,7 +17,19 @@ export class ReportService {
   private http = inject(HttpClient);
 
   generateReport(request: ReportCreateRequest): Observable<ReportResponse> {
-    return this.http.post<ReportResponse>(UrlConstant.API.REPORTS, request);
+    const cleanBody: ReportCreateRequest = {
+      type: request.type,
+      runId: request.runId.trim(),
+    };
+    const title = request.title?.trim();
+    if (title) cleanBody.title = title;
+    const sectionId = request.sectionId?.trim();
+    if (sectionId) cleanBody.sectionId = sectionId;
+    const courseId = request.courseId?.trim();
+    if (courseId) cleanBody.courseId = courseId;
+    const cohort = request.cohort?.trim();
+    if (cohort) cleanBody.cohort = cohort;
+    return this.http.post<ReportResponse>(UrlConstant.API.REPORTS, cleanBody);
   }
 
   listReports(
@@ -31,8 +43,10 @@ export class ReportService {
       .set('page', String(page))
       .set('size', String(size));
     if (type) params = params.set('type', type);
-    if (programVersionId) params = params.set('programVersionId', programVersionId);
-    if (runId) params = params.set('runId', runId);
+    const pvId = programVersionId?.trim();
+    if (pvId) params = params.set('programVersionId', pvId);
+    const trimmedRunId = runId?.trim();
+    if (trimmedRunId) params = params.set('runId', trimmedRunId);
     return this.http.get<IPagedResults<ReportResponse>>(UrlConstant.API.REPORTS, { params });
   }
 

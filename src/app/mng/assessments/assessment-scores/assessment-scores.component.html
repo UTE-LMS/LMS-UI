@@ -20,7 +20,7 @@
     <a nz-button nzType="default" [routerLink]="urlConst.ASSESSMENT_IMPORT_BATCHES(id())">
       <i class="fa-solid fa-clock-rotate-left mr-1.5" aria-hidden="true"></i>Lịch sử nhập điểm
     </a>
-    @if (assessment()?.status === 'LOCKED' || assessment()?.status === 'SCORE_ENTERED') {
+    @if (isLecturer() && (assessment()?.status === 'LOCKED' || assessment()?.status === 'SCORE_ENTERED')) {
       <a nz-button nzType="default" [routerLink]="urlConst.ASSESSMENT_SCORE_IMPORT(id())">
         <i class="fa-solid fa-file-import mr-1.5" aria-hidden="true"></i>Import điểm
       </a>
@@ -44,6 +44,20 @@
       <i class="fa-solid fa-spinner fa-spin mr-1.5" aria-hidden="true"></i>Đang tải bảng điểm…
     </p>
   } @else {
+    @if (assessment()?.status === 'LOCKED' || assessment()?.status === 'SCORE_ENTERED') {
+      <div id="readonly-score-guide" class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-xs text-blue-900" role="note">
+        <span>
+          <i class="fa-solid fa-circle-info mr-1.5 text-blue-700" aria-hidden="true"></i>
+          Bảng điểm chỉ đọc để đảm bảo truy vết tệp gốc và nhật ký kiểm toán. Để sửa điểm đã nhập, vui lòng tải tệp CSV mẫu, chỉnh sửa và import lại với chính sách Ghi đè (<code>OVERWRITE</code>).
+        </span>
+        @if (isLecturer()) {
+          <a class="font-semibold text-blue-800 hover:underline whitespace-nowrap" [routerLink]="urlConst.ASSESSMENT_SCORE_IMPORT(id())">
+            Đi tới nhập / ghi đè điểm →
+          </a>
+        }
+      </div>
+    }
+
     <!-- Thống kê nhanh -->
     <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
       <div class="rounded border border-slate-200 bg-white p-4 shadow-sm">
@@ -99,7 +113,7 @@
     @if (scores().length === 0 && !searchText().trim() && !isLoading()) {
       <div class="mt-6 rounded border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-slate-600">
         <p class="m-0 mb-3">Bài đánh giá này chưa có điểm sinh viên nào được ghi nhận.</p>
-        @if (assessment()?.status === 'LOCKED' || assessment()?.status === 'SCORE_ENTERED') {
+        @if (isLecturer() && (assessment()?.status === 'LOCKED' || assessment()?.status === 'SCORE_ENTERED')) {
           <a nz-button nzType="primary" [routerLink]="urlConst.ASSESSMENT_SCORE_IMPORT(id())">
             <i class="fa-solid fa-file-import mr-1.5" aria-hidden="true"></i>Import điểm
           </a>
