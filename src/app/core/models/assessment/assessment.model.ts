@@ -45,11 +45,32 @@ export interface ICoverageByBloom {
   percentage: number;
 }
 
+export interface IChapterCoverageBrief {
+  id: string;
+  code: string;
+  title: string;
+  cloIds: string[];
+  cloCodes: string[];
+}
+
+export interface IChapterCoverage {
+  chapters: IChapterCoverageBrief[];
+  requiredCloIds: string[];
+  requiredCloCodes: string[];
+  coveredCloIds: string[];
+  coveredCloCodes: string[];
+  missingCloIds: string[];
+  missingCloCodes: string[];
+  covered: boolean;
+  warnings: string[];
+}
+
 /** Độ phủ theo CLO và Bloom do backend tính từ items; UI chỉ hiển thị. */
 export interface ICoverage {
   totalItemsSum: number;
   byClo: ICoverageByClo[];
   byBloom: ICoverageByBloom[];
+  chapterCoverage?: IChapterCoverage | null;
 }
 
 export interface IAssessment {
@@ -66,6 +87,8 @@ export interface IAssessment {
   status: AssessmentStatus;
   /** true khi cấu trúc items[] bị khóa (LOCKED hoặc SCORE_ENTERED). */
   locked: boolean;
+  chapterIds?: string[];
+  chapterCoverage?: IChapterCoverage | null;
   cloWeights: IAssessmentCloWeight[];
   coverageSummary?: ICoverage | null;
   items: IAssessmentItem[];
@@ -80,6 +103,7 @@ export interface IAssessmentRequest {
   scheduledAt?: string;
   /** Chỉ dùng khi tạo bản lớp từ khung; khi đó không gửi items. */
   templateId?: string;
+  chapterIds?: string[];
   cloWeights?: IAssessmentCloWeight[];
   items?: IAssessmentItem[];
 }
@@ -90,7 +114,34 @@ export interface IAssessmentUpdateRequest {
   type?: AssessmentType;
   phase?: AssessmentPhase;
   scheduledAt?: string;
+  chapterIds?: string[];
   cloWeights?: IAssessmentCloWeight[];
+}
+
+export interface IAssessmentImportMetadata {
+  code: string;
+  name: string;
+  type?: AssessmentType;
+  phase?: AssessmentPhase;
+  scheduledAt?: string;
+  chapterIds?: string[];
+}
+
+export interface IAssessmentImportPreview {
+  syllabusId: string;
+  sectionId?: string | null;
+  scope: AssessmentScope;
+  code: string;
+  name: string;
+  type?: AssessmentType | null;
+  phase?: AssessmentPhase | null;
+  scheduledAt?: string | null;
+  chapterIds: string[];
+  items: IAssessmentItem[];
+  cloWeights: IAssessmentCloWeight[];
+  coverageSummary?: ICoverage | null;
+  chapterCoverage?: IChapterCoverage | null;
+  warnings: string[];
 }
 
 export interface IAssessmentItemsRequest {

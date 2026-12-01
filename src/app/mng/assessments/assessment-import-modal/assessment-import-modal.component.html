@@ -1,0 +1,230 @@
+<nz-modal
+  [nzVisible]="isVisible()"
+  [nzTitle]="modalTitle()"
+  [nzFooter]="footerTpl"
+  [nzWidth]="820"
+  [nzMaskClosable]="false"
+  (nzOnCancel)="handleCancel()"
+>
+  <ng-container *nzModalContent>
+    @if (step() === 1) {
+      <div class="mb-4 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-xs text-blue-900">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <strong>Định dạng hỗ trợ:</strong> {{ fileFormatHint }}.
+            Các cột bắt buộc: <code>itemCode</code>, <code>bloomLevel</code>, <code>cloCode</code>, <code>maxScore</code>
+            (tùy chọn: <code>cloWeight</code>, <code>chapterCodes</code>).
+          </div>
+          <div class="flex items-center gap-2">
+            <button nz-button nzSize="small" type="button" (click)="downloadTemplate('csv')">
+              <i class="fa-solid fa-download mr-1" aria-hidden="true"></i>Mẫu CSV
+            </button>
+            <button nz-button nzSize="small" type="button" (click)="downloadTemplate('xlsx')">
+              <i class="fa-solid fa-file-excel mr-1" aria-hidden="true"></i>Mẫu Excel (.xlsx)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <form [formGroup]="form" (keydown.enter)="$event.preventDefault()">
+        <div class="grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-2">
+          @if (mode() !== 'ITEMS') {
+            <div>
+              <label class="mb-1 block text-sm font-medium" for="impCode">Mã bài <span class="text-[#8c2f39]">*</span></label>
+              <input id="impCode" class="h-8 w-full rounded border border-slate-400 px-2 text-sm" formControlName="code"
+                placeholder="Ví dụ: KT_CH1, GK" />
+              @if (form.controls.code.touched && form.controls.code.invalid) {
+                <p class="m-0 mt-1 text-xs text-red-600">Mã bài gồm chữ, số, dấu chấm, gạch ngang (1–40 ký tự).</p>
+              }
+            </div>
+            <div>
+              <label class="mb-1 block text-sm font-medium" for="impName">Tên bài <span class="text-[#8c2f39]">*</span></label>
+              <input id="impName" class="h-8 w-full rounded border border-slate-400 px-2 text-sm" formControlName="name"
+                placeholder="Ví dụ: Kiểm tra Chương 1–2" />
+              @if (form.controls.name.touched && form.controls.name.invalid) {
+                <p class="m-0 mt-1 text-xs text-red-600">Vui lòng nhập tên bài đánh giá (tối đa 200 ký tự).</p>
+              }
+            </div>
+            <div>
+              <label class="mb-1 block text-sm font-medium" for="impType">Loại bài đánh giá</label>
+              <nz-select nzId="impType" class="w-full" formControlName="type" nzAllowClear nzPlaceHolder="Chọn loại">
+                @for (opt of typeOptions; track opt.value) {
+                  <nz-option [nzValue]="opt.value" [nzLabel]="opt.label" />
+                }
+              </nz-select>
+            </div>
+            <div>
+              <label class="mb-1 block text-sm font-medium" for="impPhase">Giai đoạn</label>
+              <nz-select nzId="impPhase" class="w-full" formControlName="phase" nzAllowClear nzPlaceHolder="Chọn giai đoạn">
+                @for (opt of phaseOptions; track opt.value) {
+                  <nz-option [nzValue]="opt.value" [nzLabel]="opt.label" />
+                }
+              </nz-select>
+            </div>
+            <div class="md:col-span-2">
+              <label class="mb-1 block text-sm font-medium" for="impDate">Ngày đánh giá</label>
+              <input id="impDate" type="date" class="h-8 w-full rounded border border-slate-400 px-2 text-sm" formControlName="scheduledDate" />
+            </div>
+          }
+
+          <div class="md:col-span-2">
+            <label class="mb-1 block text-sm font-medium" for="impChapters">
+              Chương của đề cương (chọn 1 đến nhiều chương để kiểm tra độ bao phủ CLO)
+            </label>
+            <nz-select
+              nzId="impChapters"
+              nzMode="multiple"
+              nzShowSearch
+              class="w-full"
+              formControlName="chapterIds"
+              nzPlaceHolder="Chọn 1 hoặc nhiều chương (hoặc khai báo trong cột chapterCodes của tệp)"
+            >
+              @for (ch of chapters(); track ch.id) {
+                <nz-option [nzValue]="ch.id" [nzLabel]="chapterOptionLabel(ch)" />
+              }
+            </nz-select>
+            @if (chapters().length === 0) {
+              <p class="m-0 mt-1 text-xs text-slate-500">
+                Đề cương chưa khai báo danh mục chương. Bạn vẫn có thể import bài kiểm tra hoặc gán chương sau trong chi tiết đề cương.
+              </p>
+            }
+          </div>
+
+          <div class="md:col-span-2">
+            <label class="mb-1 block text-sm font-medium" for="impFile">
+              Tệp ma trận bài kiểm tra (.csv / .xlsx) <span class="text-[#8c2f39]">*</span>
+            </label>
+            <input
+              id="impFile"
+              type="file"
+              [accept]="fileAccept"
+              (change)="onFileSelected($event)"
+              class="block w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
+            />
+            <div class="mt-2">
+              <app-import-file-preview [file]="selectedFile()" />
+            </div>
+          </div>
+        </div>
+      </form>
+    } @else if (preview(); as res) {
+      <!-- Bước 2: Xem trước kết quả kiểm tra bao phủ CLO theo chương -->
+      @if (res.chapterCoverage; as cc) {
+        @if (cc.chapters.length > 0) {
+          @if (!cc.covered) {
+            <div class="mb-4 rounded-lg border-2 border-amber-400 bg-amber-50 p-4 text-sm text-amber-950" role="alert">
+              <div class="font-bold flex items-center gap-2 text-amber-900">
+                <i class="fa-solid fa-triangle-exclamation text-amber-600" aria-hidden="true"></i>
+                <span>Cảnh báo: Bài kiểm tra chưa bao phủ đủ CLO của chương đã chọn!</span>
+              </div>
+              <p class="m-0 mt-1.5 text-xs text-amber-900">
+                Theo quy tắc bao phủ (Superset), bài kiểm tra gắn với chương cần có câu hỏi đo toàn bộ CLO của chương đó.
+                Bạn <strong>vẫn có thể lưu bài kiểm tra</strong> kèm cảnh báo này để bổ sung sau.
+              </p>
+              <div class="mt-2.5 flex flex-wrap gap-1.5">
+                @for (code of cc.coveredCloCodes; track code) {
+                  <span class="inline-flex items-center gap-1 rounded border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800">
+                    <i class="fa-solid fa-circle-check" aria-hidden="true"></i>{{ code }}
+                  </span>
+                }
+                @for (code of cc.missingCloCodes; track code) {
+                  <span class="inline-flex items-center gap-1 rounded border border-rose-300 bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-800">
+                    <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>Thiếu {{ code }}
+                  </span>
+                }
+              </div>
+            </div>
+          } @else {
+            <div class="mb-4 rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-xs text-emerald-900" role="status">
+              <i class="fa-solid fa-circle-check mr-1.5 text-emerald-600" aria-hidden="true"></i>
+              <strong>Đạt yêu cầu bao phủ CLO theo chương:</strong>
+              Đã bao phủ đầy đủ {{ cc.requiredCloCodes.join(', ') }} của chương
+              @for (ch of cc.chapters; track ch.id; let last = $last) {
+                <strong>{{ ch.code }}</strong>@if (!last) {, }
+              }.
+            </div>
+          }
+        }
+      }
+
+      @if (res.warnings && res.warnings.length > 0) {
+        <div class="mb-4 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900" role="status">
+          <div class="font-semibold mb-1">Chi tiết cảnh báo ({{ res.warnings.length }}):</div>
+          <ul class="m-0 list-disc pl-5 space-y-0.5">
+            @for (w of res.warnings; track w) {
+              <li>{{ w }}</li>
+            }
+          </ul>
+        </div>
+      }
+
+      <div class="mb-3 flex flex-wrap items-center gap-4 text-xs text-slate-700">
+        <span>Bài kiểm tra: <strong>{{ res.code }} — {{ res.name }}</strong></span>
+        <span>Số câu hỏi: <strong>{{ res.items.length }}</strong></span>
+        <span>Tổng điểm: <strong class="text-blue-700">{{ formatNumber(res.coverageSummary?.totalItemsSum) }} đ</strong></span>
+      </div>
+
+      @if (res.cloWeights && res.cloWeights.length > 0) {
+        <div class="mb-3 flex flex-wrap items-center gap-2 text-xs">
+          <span class="font-semibold text-slate-600">Trọng số CLO trong tệp:</span>
+          @for (w of res.cloWeights; track w.cloId) {
+            <span class="rounded bg-slate-100 border border-slate-200 px-2 py-0.5 font-medium text-slate-800">
+              {{ cloCodes().get(w.cloId) ?? w.cloId }}: {{ formatWeightPercent(w.weight) }}
+            </span>
+          }
+        </div>
+      }
+
+      <div class="max-h-72 overflow-y-auto rounded border border-slate-200">
+        <table class="w-full border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-slate-200 bg-slate-50 text-left font-semibold text-slate-600">
+              <th class="py-2 px-3">Mã câu</th>
+              <th class="py-2 px-3">Bloom</th>
+              <th class="py-2 px-3">Ánh xạ CLO &amp; Điểm tối đa</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (it of res.items; track it.code) {
+              <tr class="border-b border-slate-100">
+                <td class="py-1.5 px-3 font-semibold text-slate-800">{{ it.code }}</td>
+                <td class="py-1.5 px-3">{{ bloomLabel(it.bloomLevel) }}</td>
+                <td class="py-1.5 px-3">
+                  <div class="flex flex-wrap gap-1">
+                    @for (desc of describeMappings(it, cloCodes()); track desc) {
+                      <span class="rounded bg-blue-50 px-1.5 py-0.5 text-blue-700 font-medium">{{ desc }}</span>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    @if (errorMessage()) {
+      <div class="mt-4 rounded border border-red-300 bg-red-50 p-2.5 text-xs text-red-700" role="alert">
+        {{ errorMessage() }}
+      </div>
+    }
+  </ng-container>
+
+  <ng-template #footerTpl>
+    <div class="flex justify-end gap-2">
+      @if (step() === 1) {
+        <button nz-button nzType="default" type="button" (click)="handleCancel()" [disabled]="isPreviewing()">Hủy</button>
+        <button nz-button nzType="primary" type="button" (click)="runPreview()" [nzLoading]="isPreviewing()">
+          Kiểm tra tệp &amp; độ phủ CLO
+        </button>
+      } @else {
+        <button nz-button nzType="default" type="button" (click)="backToStep1()" [disabled]="isSaving()">
+          Quay lại chọn tệp khác
+        </button>
+        <button nz-button nzType="primary" type="button" (click)="confirmSave()" [nzLoading]="isSaving()">
+          {{ hasChapterMissingWarning() ? 'Vẫn lưu bài kiểm tra (kèm cảnh báo)' : 'Lưu bài kiểm tra' }}
+        </button>
+      }
+    </div>
+  </ng-template>
+</nz-modal>

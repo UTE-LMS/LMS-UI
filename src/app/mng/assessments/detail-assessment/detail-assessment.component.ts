@@ -8,14 +8,16 @@ import {
 import { SystemConstant } from '@constants/system.constant';
 import { UrlConstant } from '@constants/url.constant';
 import {
-  AssessmentPhase, AssessmentType, IAssessment, IAssessmentCloWeight, IAssessmentItem,
+  AssessmentPhase, AssessmentType, IAssessment, IAssessmentCloWeight, IAssessmentItem, IChapterCoverage,
 } from '@models/assessment/assessment.model';
 import { IUserError } from '@models/common/user-error.model';
 import { IClo } from '@models/course/clo.model';
+import { ISyllabusChapter } from '@models/course/syllabus.model';
 import { AssessmentService } from '@services/assessment/assessment.service';
 import { AuthService } from '@services/auth/auth.service';
 import { toUserError } from '@services/common/api-error.util';
 import { CloService } from '@services/course/clo.service';
+import { SyllabusService } from '@services/course/syllabus.service';
 import { ActionDockComponent, DockTone } from '@widget/action-dock/action-dock.component';
 import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
 import { ErrorStateComponent } from '@widget/error-state/error-state.component';
@@ -27,6 +29,7 @@ import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { ToastrService } from 'ngx-toastr';
 import { catchError, map, of } from 'rxjs';
+import { AssessmentImportModalComponent } from '../assessment-import-modal/assessment-import-modal.component';
 import { AssessmentItemModalComponent } from '../assessment-item-modal/assessment-item-modal.component';
 import {
   buildSectionCloWeightMap, cleanOptional, describeMappings, formatNumber, formatWeightPercent,
@@ -48,13 +51,14 @@ import {
   imports: [
     FormsModule, ReactiveFormsModule, RouterLink, NzTableModule, NzButtonModule, NzModalModule, NzSelectModule,
     ActionDockComponent, DisplayChipComponent, ErrorStateComponent, BloomLevelLabelComponent, TestDataFlagComponent,
-    AssessmentItemModalComponent,
+    AssessmentItemModalComponent, AssessmentImportModalComponent,
   ],
 })
 export class DetailAssessmentComponent implements OnInit {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly assessmentSvc = inject(AssessmentService);
   private readonly cloSvc = inject(CloService);
+  private readonly syllabusSvc = inject(SyllabusService, { optional: true });
   private readonly authSvc = inject(AuthService);
   private readonly alert = inject(ToastrService);
   private readonly nzModal = inject(NzModalService);
@@ -76,6 +80,7 @@ export class DetailAssessmentComponent implements OnInit {
   readonly items = signal<IAssessmentItem[]>([]);
   readonly cloWeights = signal<IAssessmentCloWeight[]>([]);
   readonly clos = signal<IClo[]>([]);
+  readonly chapters = signal<ISyllabusChapter[]>([]);
   readonly sectionAssessments = signal<IAssessment[] | null>(null);
   readonly isLoadingSectionAssessments = signal(false);
   readonly sectionAssessmentsError = signal(false);
@@ -90,6 +95,7 @@ export class DetailAssessmentComponent implements OnInit {
   readonly isLocking = signal(false);
 
   readonly isItemModalVisible = signal(false);
+  readonly isImportItemsModalVisible = signal(false);
   readonly editingIndex = signal<number | null>(null);
 
   readonly infoForm = this.fb.group({
@@ -97,9 +103,84 @@ export class DetailAssessmentComponent implements OnInit {
     type: [null as AssessmentType | null],
     phase: [null as AssessmentPhase | null],
     scheduledDate: [''],
+    chapterIds: [[] as string[]],
   });
 
   private readonly infoDirty = toSignal(this.infoForm.valueChanges.pipe(map(() => this.infoForm.dirty)), { initialValue: false });
+  private readonly selectedChapterIdsSignal = toSignal(
+    this.infoForm.controls.chapterIds.valueChanges,
+    { initialValue: [] as string[] },
+  );
+
+  readonly chapterCoverageView = computed<IChapterCoverage | null>(() => {
+    const selectedIds = this.selectedChapterIdsSignal() ?? [];
+    const allChapters = this.chapters();
+    if (selectedIds.length === 0) {
+      return null;
+    }
+    if (allChapters.length === 0) {
+      return this.assessment()?.chapterCoverage ?? null;
+    }
+    const chosen = allChapters.filter(ch => selectedIds.includes(ch.id));
+    if (chosen.length === 0) {
+      return this.assessment()?.chapterCoverage ?? null;
+    }
+    const actualCloIds = new Set<string>();
+    for (const item of this.items()) {
+      for (const m of item.outcomeMappings ?? []) {
+        if (m.cloId) actualCloIds.add(m.cloId);
+      }
+    }
+    const reqMap = new Map<string, string>();
+    const codes = this.cloCodes();
+    for (const ch of chosen) {
+      for (const clo of ch.clos ?? []) {
+        reqMap.set(clo.id, clo.code);
+      }
+      for (const cloId of ch.cloIds ?? []) {
+        if (!reqMap.has(cloId)) {
+          reqMap.set(cloId, codes.get(cloId) ?? cloId);
+        }
+      }
+    }
+    const requiredCloIds = Array.from(reqMap.keys());
+    const requiredCloCodes = Array.from(reqMap.values());
+    const coveredCloIds: string[] = [];
+    const coveredCloCodes: string[] = [];
+    const missingCloIds: string[] = [];
+    const missingCloCodes: string[] = [];
+    for (const [cloId, cloCode] of reqMap.entries()) {
+      if (actualCloIds.has(cloId)) {
+        coveredCloIds.push(cloId);
+        coveredCloCodes.push(cloCode);
+      } else {
+        missingCloIds.push(cloId);
+        missingCloCodes.push(cloCode);
+      }
+    }
+    const warnings: string[] = [];
+    if (missingCloCodes.length > 0) {
+      const chCodes = chosen.map(c => c.code).join(', ');
+      warnings.push(`Bài đánh giá gắn với chương [${chCodes}] nhưng chưa bao phủ các CLO: ${missingCloCodes.join(', ')}.`);
+    }
+    return {
+      chapters: chosen.map(ch => ({
+        id: ch.id,
+        code: ch.code,
+        title: ch.title,
+        cloIds: ch.cloIds ?? [],
+        cloCodes: (ch.clos ?? []).map(c => c.code),
+      })),
+      requiredCloIds,
+      requiredCloCodes,
+      coveredCloIds,
+      coveredCloCodes,
+      missingCloIds,
+      missingCloCodes,
+      covered: missingCloIds.length === 0,
+      warnings,
+    };
+  });
 
   readonly cloCodes = computed<ReadonlyMap<string, string>>(() => new Map(this.clos().map(c => [c.id, c.code])));
 
@@ -237,6 +318,8 @@ export class DetailAssessmentComponent implements OnInit {
         this.isLoading.set(false);
         this.cloSvc.getClosBySyllabus(assessment.syllabusId).pipe(catchError(() => of([] as IClo[])))
           .subscribe(list => this.clos.set(list ?? []));
+        this.syllabusSvc?.getChapters?.(assessment.syllabusId).pipe(catchError(() => of([] as ISyllabusChapter[])))
+          .subscribe(list => this.chapters.set(list ?? []));
         if (assessment.scope === 'SECTION' && assessment.sectionId) {
           this.loadSectionAssessments(assessment.sectionId);
         } else {
@@ -299,6 +382,7 @@ export class DetailAssessmentComponent implements OnInit {
       type: assessment.type ?? null,
       phase: assessment.phase ?? null,
       scheduledDate: assessment.scheduledAt ? assessment.scheduledAt.slice(0, 10) : '',
+      chapterIds: [...(assessment.chapterIds ?? [])],
     });
     if (this.editable()) {
       this.infoForm.enable({ emitEvent: false });
@@ -321,6 +405,7 @@ export class DetailAssessmentComponent implements OnInit {
       type: v.type ?? undefined,
       phase: v.phase ?? undefined,
       scheduledAt: cleanOptional(v.scheduledDate) ? `${v.scheduledDate}T00:00:00Z` : undefined,
+      chapterIds: v.chapterIds ?? [],
       cloWeights: this.cloWeights(),
     }).subscribe({
       next: updated => {
@@ -328,7 +413,13 @@ export class DetailAssessmentComponent implements OnInit {
         this.applyAssessment(updated, false);
         this.syncCurrentInSectionAssessments(updated);
         this.cloWeightsDirty.set(false);
-        this.alert.success('Đã lưu thông tin chung.');
+        if (updated.chapterCoverage && !updated.chapterCoverage.covered) {
+          this.alert.warning(
+            `Đã lưu thông tin (kèm cảnh báo: chưa bao phủ ${updated.chapterCoverage.missingCloCodes.join(', ')}).`,
+          );
+        } else {
+          this.alert.success('Đã lưu thông tin chung.');
+        }
       },
       error: err => {
         this.isSavingInfo.set(false);
@@ -345,9 +436,16 @@ export class DetailAssessmentComponent implements OnInit {
     this.assessmentSvc.replaceItems(a.id, { items: this.items() }).subscribe({
       next: updated => {
         this.isSavingItems.set(false);
+        this.assessment.set(updated);
         this.items.set(updated.items ?? []);
         this.itemsDirty.set(false);
-        this.alert.success('Đã lưu cấu trúc câu hỏi.');
+        if (updated.chapterCoverage && !updated.chapterCoverage.covered) {
+          this.alert.warning(
+            `Đã lưu cấu trúc câu hỏi (kèm cảnh báo: chưa bao phủ ${updated.chapterCoverage.missingCloCodes.join(', ')}).`,
+          );
+        } else {
+          this.alert.success('Đã lưu cấu trúc câu hỏi.');
+        }
       },
       error: err => {
         this.isSavingItems.set(false);
@@ -450,6 +548,20 @@ export class DetailAssessmentComponent implements OnInit {
     }
     this.cloWeights.set(current);
     this.cloWeightsDirty.set(true);
+  }
+
+  chapterOptionLabel(ch: ISyllabusChapter): string {
+    const clos = ch.clos?.map(c => c.code).join(', ');
+    return clos ? `${ch.code} — ${ch.title} (${clos})` : `${ch.code} — ${ch.title}`;
+  }
+
+  openImportItemsModal(): void {
+    this.isImportItemsModalVisible.set(true);
+  }
+
+  onItemsImported(updated: IAssessment): void {
+    this.applyAssessment(updated, true);
+    this.syncCurrentInSectionAssessments(updated);
   }
 
   openCreateItemModal(): void {

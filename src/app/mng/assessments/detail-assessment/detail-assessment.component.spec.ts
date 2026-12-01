@@ -5,6 +5,7 @@ import { AssessmentStatus, IAssessment, IAssessmentItem } from '@models/assessme
 import { AssessmentService } from '@services/assessment/assessment.service';
 import { AuthService } from '@services/auth/auth.service';
 import { CloService } from '@services/course/clo.service';
+import { SyllabusService } from '@services/course/syllabus.service';
 import { ModalOptions, NzModalService } from 'ng-zorro-antd/modal';
 import { ToastrService } from 'ngx-toastr';
 import { of, throwError } from 'rxjs';
@@ -63,6 +64,7 @@ describe('DetailAssessmentComponent (F04 US-15, US-16, ADR 0014)', () => {
         provideRouter([]),
         { provide: AssessmentService, useValue: assessmentSvc },
         { provide: CloService, useValue: cloSvc },
+        { provide: SyllabusService, useValue: { getChapters: vi.fn(() => of([])) } },
         { provide: AuthService, useValue: authSvc },
         { provide: ToastrService, useValue: alertSvc },
         { provide: NzModalService, useValue: modalSvc },

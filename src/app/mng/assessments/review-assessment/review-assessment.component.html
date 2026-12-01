@@ -23,6 +23,46 @@
       </a>
     </div>
 
+    <!-- Cảnh báo / Trạng thái bao phủ CLO theo chương -->
+    @if (coverage()?.chapterCoverage ?? a.chapterCoverage; as cc) {
+      @if (cc.chapters.length > 0) {
+        @if (!cc.covered && cc.missingCloCodes.length > 0) {
+          <div class="mt-4 rounded-lg border-2 border-amber-400 bg-amber-50 p-4 text-sm text-amber-950" role="alert">
+            <div class="font-bold text-amber-900 flex items-center gap-2">
+              <i class="fa-solid fa-triangle-exclamation text-amber-600" aria-hidden="true"></i>
+              <span>Cảnh báo: Bài kiểm tra chưa bao phủ đủ CLO của chương đã gắn!</span>
+            </div>
+            <ul class="m-0 mt-1.5 list-disc pl-5 text-xs text-amber-900 space-y-0.5">
+              @for (w of cc.warnings; track w) {
+                <li>{{ w }}</li>
+              }
+            </ul>
+            <div class="mt-2.5 flex flex-wrap gap-1.5 text-xs">
+              @for (code of cc.coveredCloCodes; track code) {
+                <span class="inline-flex items-center gap-1 rounded border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800">
+                  <i class="fa-solid fa-circle-check" aria-hidden="true"></i>{{ code }}
+                </span>
+              }
+              @for (code of cc.missingCloCodes; track code) {
+                <span class="inline-flex items-center gap-1 rounded border border-rose-300 bg-rose-50 px-2 py-0.5 font-semibold text-rose-800">
+                  <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>Thiếu {{ code }}
+                </span>
+              }
+            </div>
+          </div>
+        } @else {
+          <div class="mt-4 rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-xs text-emerald-900" role="status">
+            <i class="fa-solid fa-circle-check mr-1.5 text-emerald-600" aria-hidden="true"></i>
+            <strong>Đủ CLO theo chương:</strong>
+            Bài kiểm tra đã bao phủ đầy đủ {{ cc.requiredCloCodes.join(', ') }} của chương
+            @for (ch of cc.chapters; track ch.id; let last = $last) {
+              <strong>{{ ch.code }}</strong>@if (!last) {, }
+            }.
+          </div>
+        }
+      }
+    }
+
     <!-- Độ phủ theo CLO và Bloom -->
     <div class="mt-6 grid grid-cols-1 gap-x-12 gap-y-6 md:grid-cols-2">
       <!-- Cột 1: CLO -->

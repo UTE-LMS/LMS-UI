@@ -58,6 +58,15 @@
           <label class="mb-1 block text-sm font-medium" for="newDate">Ngày đánh giá</label>
           <input id="newDate" type="date" class="h-8 w-full rounded border border-slate-400 px-2 text-sm" formControlName="scheduledDate" />
         </div>
+        <div class="md:col-span-2">
+          <label class="mb-1 block text-sm font-medium" for="newChapters">Chương của đề cương (1 – nhiều chương)</label>
+          <nz-select nzId="newChapters" nzMode="multiple" nzShowSearch class="w-full" formControlName="chapterIds"
+            nzPlaceHolder="Chọn chương bài kiểm tra bao phủ (tùy chọn)">
+            @for (ch of chapters(); track ch.id) {
+              <nz-option [nzValue]="ch.id" [nzLabel]="chapterOptionLabel(ch)" />
+            }
+          </nz-select>
+        </div>
       </div>
 
       @if (submitError()) {

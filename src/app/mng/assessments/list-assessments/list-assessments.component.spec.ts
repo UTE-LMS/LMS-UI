@@ -5,8 +5,10 @@ import { AssessmentStatus, IAssessment } from '@models/assessment/assessment.mod
 import { ISection } from '@models/course/section.model';
 import { AssessmentService } from '@services/assessment/assessment.service';
 import { AuthService } from '@services/auth/auth.service';
+import { CloService } from '@services/course/clo.service';
 import { CourseService } from '@services/course/course.service';
 import { SectionService } from '@services/course/section.service';
+import { SyllabusService } from '@services/course/syllabus.service';
 import { ToastrService } from 'ngx-toastr';
 import { of } from 'rxjs';
 import { ListAssessmentsComponent } from './list-assessments.component';
@@ -60,6 +62,8 @@ describe('ListAssessmentsComponent (F04 US-15, ADR 0014)', () => {
         provideRouter([]),
         { provide: AssessmentService, useValue: assessmentSvc },
         { provide: SectionService, useValue: sectionSvc },
+        { provide: SyllabusService, useValue: { getChapters: vi.fn(() => of([])) } },
+        { provide: CloService, useValue: { getClosBySyllabus: vi.fn(() => of([])) } },
         { provide: CourseService, useValue: courseSvc },
         { provide: AuthService, useValue: authSvc },
         { provide: ToastrService, useValue: { success: vi.fn(), error: vi.fn() } },

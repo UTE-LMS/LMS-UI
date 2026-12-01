@@ -8,6 +8,7 @@ import {
 import {
   AssessmentPhase, AssessmentType, IAssessment, IAssessmentRequest,
 } from '@models/assessment/assessment.model';
+import { ISyllabusChapter } from '@models/course/syllabus.model';
 import { toUserError } from '@services/common/api-error.util';
 import { AssessmentService } from '@services/assessment/assessment.service';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -37,6 +38,7 @@ export class AssessmentCreateModalComponent {
   readonly sectionId = input<string | null>(null);
   readonly syllabusId = input<string | null>(null);
   readonly templates = input<IAssessment[]>([]);
+  readonly chapters = input<ISyllabusChapter[]>([]);
   readonly presetTemplateId = input<string | null>(null);
 
   readonly visibleChange = output<boolean>();
@@ -55,6 +57,7 @@ export class AssessmentCreateModalComponent {
     phase: [null as AssessmentPhase | null],
     scheduledDate: [''],
     templateId: [null as string | null],
+    chapterIds: [[] as string[]],
   });
 
   constructor() {
@@ -63,10 +66,15 @@ export class AssessmentCreateModalComponent {
         const preset = this.presetTemplateId();
         untracked(() => {
           this.submitError.set(null);
-          this.form.reset({ templateId: preset });
+          this.form.reset({ templateId: preset, chapterIds: [] });
         });
       }
     });
+  }
+
+  chapterOptionLabel(ch: ISyllabusChapter): string {
+    const clos = ch.clos?.map(c => c.code).join(', ');
+    return clos ? `${ch.code} — ${ch.title} (${clos})` : `${ch.code} — ${ch.title}`;
   }
 
   handleCancel(): void {
@@ -95,6 +103,7 @@ export class AssessmentCreateModalComponent {
       phase: v.phase ?? undefined,
       scheduledAt: cleanOptional(v.scheduledDate) ? `${v.scheduledDate}T00:00:00Z` : undefined,
       templateId: this.mode() === 'SECTION' ? (v.templateId ?? undefined) : undefined,
+      chapterIds: v.chapterIds && v.chapterIds.length > 0 ? v.chapterIds : undefined,
     };
 
     const sectionId = this.sectionId();
