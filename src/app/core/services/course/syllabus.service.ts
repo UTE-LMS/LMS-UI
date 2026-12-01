@@ -6,7 +6,6 @@ import {
   ISyllabus,
   ISyllabusChapter,
   ISyllabusChapterImportResponse,
-  ISyllabusChapterRequest,
   ISyllabusCsvImportResponse,
   ISyllabusStatusUpdateRequest,
   SyllabusStatus,
@@ -167,24 +166,6 @@ export class SyllabusService {
       formData,
       { context: this.inlineErrors() },
     );
-  }
-
-  updateChapter(
-    syllabusId: string,
-    chapterId: string,
-    body: ISyllabusChapterRequest,
-  ): Observable<ISyllabusChapter> {
-    return this.http.put<ISyllabusChapter>(
-      UrlConstant.API.SYLLABUS_CHAPTER_DETAIL(syllabusId, chapterId),
-      body,
-      { context: this.inlineErrors() },
-    );
-  }
-
-  deleteChapter(syllabusId: string, chapterId: string): Observable<void> {
-    return this.http.delete<void>(UrlConstant.API.SYLLABUS_CHAPTER_DETAIL(syllabusId, chapterId), {
-      context: this.inlineErrors(),
-    });
   }
 
   private inlineErrors(): HttpContext {

@@ -12,13 +12,17 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { createPaginatedSelect } from '@builder/paginated-select.builder';
 import { SystemConstant } from '@constants/system.constant';
-import { IPagedResults } from '@models/common/response-data.model';
+import { IPagedResults, IApiFieldError } from '@models/common/response-data.model';
 import { ICourse } from '@models/course/course.model';
-import { ISyllabus, ISyllabusCsvImportResponse } from '@models/course/syllabus.model';
+import {
+  ISyllabus,
+  ISyllabusChapterImportResponse,
+  ISyllabusCsvImportResponse,
+} from '@models/course/syllabus.model';
 import { ITerm } from '@models/course/term.model';
 import { IProgramVersion, formatProgramVersionLabel } from '@models/program/program-version.model';
 import { AuthService } from '@services/auth/auth.service';
-import { toApiError } from '@services/common/api-error.util';
+import { toApiError, toUserError } from '@services/common/api-error.util';
 import { CourseService } from '@services/course/course.service';
 import { SyllabusService } from '@services/course/syllabus.service';
 import { TermService } from '@services/course/term.service';
@@ -41,7 +45,14 @@ import {
   Subject,
   switchMap,
 } from 'rxjs';
-import { ImportTemplateFormat, saveBlobAs, templateFileNameFor } from '@services/common/import-file.util';
+import {
+  IMPORT_FILE_ACCEPT,
+  ImportTemplateFormat,
+  importFileNameError,
+  saveBlobAs,
+  templateFileNameFor,
+} from '@services/common/import-file.util';
+import { IImportFilePreview } from '@services/common/import-preview.util';
 import { ImportFilePreviewComponent } from '@widget/import-file-preview/import-file-preview.component';
 
 @Component({
@@ -108,9 +119,10 @@ export class ListSyllabiComponent implements OnInit {
   readonly isLoadingSyllabi = signal(false);
   readonly hasError = signal(false);
 
-  /** Modal Import CSV Đề cương 2 bước (Chọn tệp -> Xem trước & Xác nhận Import) */
+  /** Modal Import Đề cương 3 bước (Chọn tệp Đề cương -> Xem trước & Xác nhận -> Import Chương có xem trước) */
+  protected readonly importFileAccept = IMPORT_FILE_ACCEPT;
   readonly isImportModalVisible = signal(false);
-  readonly importStep = signal<1 | 2>(1);
+  readonly importStep = signal<1 | 2 | 3>(1);
   readonly importVersion = signal('');
   readonly importProgramVersionId = signal('');
   readonly importEffectiveFromTermId = signal<string | null>(null);
@@ -118,6 +130,47 @@ export class ListSyllabiComponent implements OnInit {
   readonly importPreview = signal<ISyllabusCsvImportResponse | null>(null);
   readonly isImporting = signal(false);
   readonly isConfirmingImport = signal(false);
+
+  /** Bước 3: Import chương ngay sau khi tạo đề cương (có xem trước trước khi xác nhận) */
+  readonly createdSyllabusId = signal<string>('');
+  readonly createdSyllabusVersion = signal<string>('');
+  readonly createdSyllabusCloCodes = signal<string[]>([]);
+  readonly selectedChaptersFile = signal<File | null>(null);
+  readonly chaptersPreview = signal<IImportFilePreview | null>(null);
+  readonly isImportingChapters = signal(false);
+  readonly chaptersImportResult = signal<ISyllabusChapterImportResponse | null>(null);
+  readonly chaptersImportError = signal<string | null>(null);
+  readonly chaptersFieldErrors = signal<IApiFieldError[]>([]);
+
+  readonly unknownPreviewCloCodes = computed<string[]>(() => {
+    const preview = this.chaptersPreview();
+    const known = this.createdSyllabusCloCodes();
+    if (!preview || preview.unreadable || known.length === 0) {
+      return [];
+    }
+    const cloColIdx = preview.headers.findIndex(h => h.trim().toLowerCase() === 'clocodes');
+    if (cloColIdx < 0) {
+      return [];
+    }
+    const knownSet = new Set(known.map(c => c.trim().toLowerCase()).filter(Boolean));
+    const unknown: string[] = [];
+    const seen = new Set<string>();
+    for (const row of preview.rows) {
+      const cell = row[cloColIdx] ?? '';
+      for (const part of cell.split(';')) {
+        const code = part.trim();
+        if (!code) {
+          continue;
+        }
+        const key = code.toLowerCase();
+        if (!knownSet.has(key) && !seen.has(key)) {
+          seen.add(key);
+          unknown.push(code);
+        }
+      }
+    }
+    return unknown;
+  });
 
   readonly isAdmin = computed(() => this.userRoles().includes(SystemConstant.ROLE.ADMIN));
 
@@ -469,6 +522,10 @@ export class ListSyllabiComponent implements OnInit {
     this.termSelect.syncSelected(null);
     this.selectedFile.set(null);
     this.importPreview.set(null);
+    this.createdSyllabusId.set('');
+    this.createdSyllabusVersion.set('');
+    this.createdSyllabusCloCodes.set([]);
+    this.resetChaptersFile();
     this.isImportModalVisible.set(true);
   }
 
@@ -483,6 +540,9 @@ export class ListSyllabiComponent implements OnInit {
   }
 
   closeImportModal(): void {
+    if (this.isImporting() || this.isConfirmingImport() || this.isImportingChapters()) {
+      return;
+    }
     this.isImportModalVisible.set(false);
   }
 
@@ -553,10 +613,15 @@ export class ListSyllabiComponent implements OnInit {
     this.syllabusSvc
       .importSyllabusCsv(courseId, version, pvId, file, this.importEffectiveFromTermId())
       .subscribe({
-        next: () => {
+        next: res => {
           this.isConfirmingImport.set(false);
-          this.isImportModalVisible.set(false);
-          this.alert.success('Import đề cương thành công (Đã kích hoạt & Xác nhận)');
+          const cloSource = res.clos?.length ? res.clos : (this.importPreview()?.clos ?? []);
+          this.createdSyllabusId.set(res.syllabusId);
+          this.createdSyllabusVersion.set(res.version || version);
+          this.createdSyllabusCloCodes.set(cloSource.map(c => c.code));
+          this.resetChaptersFile();
+          this.importStep.set(3);
+          this.alert.success('Import đề cương thành công (Đã kích hoạt & Xác nhận). Bạn có thể tiếp tục import danh sách chương.');
           this.loadSyllabi(this.selectedCourseId());
         },
         error: err => {
@@ -565,5 +630,91 @@ export class ListSyllabiComponent implements OnInit {
           this.alert.error(apiErr?.message ?? 'Import đề cương thất bại');
         },
       });
+  }
+
+  downloadChaptersImportTemplate(format: ImportTemplateFormat = 'csv'): void {
+    const sylId = this.createdSyllabusId();
+    if (!sylId) {
+      return;
+    }
+    this.syllabusSvc.downloadChaptersImportTemplate(sylId, format).subscribe({
+      next: blob => saveBlobAs(blob, templateFileNameFor('syllabus-chapters-template.csv', format)),
+      error: err => {
+        const userErr = toUserError(err);
+        this.alert.error(userErr.message || 'Không thể tải tệp mẫu chương đề cương.');
+      },
+    });
+  }
+
+  onChaptersFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement | null;
+    const file = input?.files?.[0] ?? null;
+    this.chaptersImportResult.set(null);
+    this.chaptersImportError.set(null);
+    this.chaptersFieldErrors.set([]);
+    this.chaptersPreview.set(null);
+
+    if (!file) {
+      this.selectedChaptersFile.set(null);
+      return;
+    }
+    const nameError = importFileNameError(file.name);
+    if (nameError) {
+      this.chaptersImportError.set(nameError);
+      this.selectedChaptersFile.set(null);
+      return;
+    }
+    if (file.size === 0) {
+      this.chaptersImportError.set('Tệp đã chọn rỗng, không có dữ liệu.');
+      this.selectedChaptersFile.set(null);
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      this.chaptersImportError.set('Kích thước tệp vượt quá giới hạn cho phép (10MB).');
+      this.selectedChaptersFile.set(null);
+      return;
+    }
+    this.selectedChaptersFile.set(file);
+  }
+
+  resetChaptersFile(): void {
+    this.selectedChaptersFile.set(null);
+    this.chaptersPreview.set(null);
+    this.chaptersImportResult.set(null);
+    this.chaptersImportError.set(null);
+    this.chaptersFieldErrors.set([]);
+  }
+
+  onChaptersPreviewLoaded(preview: IImportFilePreview | null): void {
+    this.chaptersPreview.set(preview);
+  }
+
+  submitChaptersImport(): void {
+    const sylId = this.createdSyllabusId();
+    const file = this.selectedChaptersFile();
+    if (!sylId || !file || this.isImportingChapters()) {
+      return;
+    }
+    this.isImportingChapters.set(true);
+    this.chaptersImportError.set(null);
+    this.chaptersFieldErrors.set([]);
+
+    this.syllabusSvc.importChapters(sylId, file).subscribe({
+      next: res => {
+        this.isImportingChapters.set(false);
+        this.chaptersImportResult.set(res);
+        this.alert.success(
+          `Import chương thành công: ${res.importedCount} thêm mới, ${res.updatedCount} cập nhật (tổng ${res.totalRows} dòng).`,
+        );
+      },
+      error: err => {
+        this.isImportingChapters.set(false);
+        const userErr = toUserError(err);
+        const msg = userErr.serverMessage ?? userErr.message;
+        this.chaptersImportError.set(msg);
+        this.chaptersFieldErrors.set(userErr.fieldErrors ?? []);
+        this.alert.error(msg);
+      },
+    });
   }
 }
