@@ -21,6 +21,7 @@ describe('DashboardComponent (Tổng quan)', () => {
   let sectionSvc: { getSections: ReturnType<typeof vi.fn>; };
 
   async function setup(roles: string[]): Promise<void> {
+    TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
       imports: [DashboardComponent],
       providers: [
@@ -30,6 +31,10 @@ describe('DashboardComponent (Tổng quan)', () => {
         { provide: AuthService, useValue: {
           getUsername: () => 'gv.test',
           hasAnyRole: (r: readonly string[]) => r.some(x => roles.includes(x)),
+          isLecturerOnly: () => roles.includes('LECTURER')
+            && !roles.includes('ADMIN')
+            && !roles.includes('QA')
+            && !roles.includes('PROGRAM_MANAGER'),
         } },
       ],
     }).compileComponents();
@@ -59,15 +64,21 @@ describe('DashboardComponent (Tổng quan)', () => {
     expect(latestSuccessfulRun([])).toBeNull();
   });
 
-  it('nạp kết quả PI và PLO của lần tính gần nhất và lấy tổng số lớp học phần qua totalElements', async () => {
+  it('nạp kết quả PI và PLO của lần tính gần nhất cho ADMIN/PM và chỉ nạp CLO cho LECTURER thuần túy', async () => {
     sectionSvc.getSections.mockReturnValue(of({ content: [{ id: 's1' }], page: 0, size: 1, totalElements: 42, totalPages: 42, last: false }));
-    await setup(['LECTURER']);
+    await setup(['ADMIN']);
     expect(component.latestRun()?.id).toBe('r2');
     expect(component.sectionsTotal()).toBe(42);
     expect(sectionSvc.getSections).toHaveBeenCalledWith(undefined, undefined, undefined, 0, 1);
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('42');
     expect(calcSvc.getAggregateResults).toHaveBeenCalledWith('r2', 'PI', undefined, 0, 100);
     expect(calcSvc.getAggregateResults).toHaveBeenCalledWith('r2', 'PLO', undefined, 0, 100);
+
+    calcSvc.getAggregateResults.mockClear();
+    await setup(['LECTURER']);
+    expect(calcSvc.getAggregateResults).toHaveBeenCalledWith('r2', 'CLO', undefined, 0, 100);
+    expect(calcSvc.getAggregateResults).not.toHaveBeenCalledWith('r2', 'PI', undefined, 0, 100);
+    expect(calcSvc.getAggregateResults).not.toHaveBeenCalledWith('r2', 'PLO', undefined, 0, 100);
   });
 
   it('lối tắt lọc theo vai trò: giảng viên không thấy Nhật ký thao tác', async () => {

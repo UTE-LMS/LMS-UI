@@ -1,9 +1,11 @@
 import { HttpHeaders, HttpResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { SystemConstant } from '@constants/system.constant';
 import { IAssessment, IAssessmentScoreItem } from '@models/assessment/assessment.model';
 import { IPagedResults } from '@models/common/response-data.model';
 import { AssessmentService } from '@services/assessment/assessment.service';
+import { AuthService } from '@services/auth/auth.service';
 import { ToastrService } from 'ngx-toastr';
 import { of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -98,8 +100,13 @@ describe('AssessmentScoresComponent', () => {
     }))),
   };
 
+  const authSvc = {
+    getRoles: vi.fn(() => [SystemConstant.ROLE.LECTURER]),
+  };
+
   beforeEach(async () => {
     vi.clearAllMocks();
+    authSvc.getRoles.mockReturnValue([SystemConstant.ROLE.LECTURER]);
     assessmentSvc.getAssessment.mockReturnValue(of(mockAssessment));
     assessmentSvc.getScores.mockReturnValue(of(pagedScores(mockScores, 2)));
 
@@ -108,6 +115,7 @@ describe('AssessmentScoresComponent', () => {
       providers: [
         provideRouter([]),
         { provide: AssessmentService, useValue: assessmentSvc },
+        { provide: AuthService, useValue: authSvc },
         { provide: ToastrService, useValue: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } },
       ],
     }).compileComponents();
@@ -164,5 +172,16 @@ describe('AssessmentScoresComponent', () => {
     component.load();
     fixture.detectChanges();
     expect(component.loadError()).not.toBeNull();
+  });
+
+  it('giữ bảng điểm chỉ đọc, hiện hướng dẫn ghi đè OVERWRITE và ẩn nút Import điểm với ADMIN', () => {
+    const guide = (fixture.nativeElement as HTMLElement).querySelector('#readonly-score-guide');
+    expect(guide?.textContent).toContain('OVERWRITE');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Import điểm');
+
+    component.roles.set([SystemConstant.ROLE.ADMIN]);
+    fixture.detectChanges();
+    expect(component.isLecturer()).toBe(false);
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Import điểm');
   });
 });

@@ -10,6 +10,7 @@ import {
   ScoreTraceResponse,
   StudentResultTraceResponse,
 } from '@models/measurement/measurement.model';
+import { isSafeMessage, toApiError } from '@services/common/api-error.util';
 import { ReportService } from '@services/measurement/report.service';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -47,6 +48,7 @@ export class TraceModalComponent {
 
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
+  readonly isForbidden = signal(false);
   readonly traceChain = signal<StudentResultTraceResponse[]>([]);
   readonly scoreTrace = signal<ScoreTraceResponse | null>(null);
 
@@ -66,9 +68,27 @@ export class TraceModalComponent {
     this.drillDownStudentResult(id);
   }
 
+  private resolveError(err: unknown, forbiddenFallback: string, genericFallback: string): void {
+    const apiMsg = toApiError(err)?.message;
+    const rawMsg = (err instanceof HttpErrorResponse && typeof err.error === 'object' && err.error !== null)
+      ? (err.error as { message?: unknown; }).message
+      : undefined;
+    const safeMsg = isSafeMessage(apiMsg) ? apiMsg.trim() : (isSafeMessage(rawMsg) ? rawMsg.trim() : null);
+
+    if (err instanceof HttpErrorResponse && err.status === 403) {
+      this.isForbidden.set(true);
+      this.error.set(safeMsg ?? forbiddenFallback);
+    } else {
+      this.isForbidden.set(false);
+      this.error.set(safeMsg ?? genericFallback);
+    }
+    this.loading.set(false);
+  }
+
   drillDownStudentResult(id: string): void {
     this.loading.set(true);
     this.error.set(null);
+    this.isForbidden.set(false);
     this.reportSvc.traceStudentResult(id).subscribe({
       next: res => {
         this.traceChain.update(chain => {
@@ -77,10 +97,12 @@ export class TraceModalComponent {
         });
         this.loading.set(false);
       },
-      error: (err: HttpErrorResponse) => {
-        const msg = (err.error as { message?: string; } | null)?.message;
-        this.error.set(msg ?? 'Không thể truy vết kết quả này.');
-        this.loading.set(false);
+      error: (err: unknown) => {
+        this.resolveError(
+          err,
+          'Bạn không có quyền truy vết kết quả đo lường này vì kết quả nằm ngoài phạm vi phụ trách của bạn.',
+          'Không thể truy vết kết quả này.',
+        );
       },
     });
   }
@@ -88,15 +110,18 @@ export class TraceModalComponent {
   drillDownScore(scoreId: string): void {
     this.loading.set(true);
     this.error.set(null);
+    this.isForbidden.set(false);
     this.reportSvc.traceScore(scoreId).subscribe({
       next: res => {
         this.scoreTrace.set(res);
         this.loading.set(false);
       },
-      error: (err: HttpErrorResponse) => {
-        const msg = (err.error as { message?: string; } | null)?.message;
-        this.error.set(msg ?? 'Không thể truy vết điểm gốc.');
-        this.loading.set(false);
+      error: (err: unknown) => {
+        this.resolveError(
+          err,
+          'Bạn không có quyền truy vết điểm gốc này vì bản ghi nằm ngoài phạm vi phụ trách của bạn.',
+          'Không thể truy vết điểm gốc.',
+        );
       },
     });
   }

@@ -11,45 +11,67 @@
   <nz-card nzTitle="Khởi chạy lượt đo lường mới" class="rounded-xl shadow-sm">
     <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
       <div>
-        <label class="block text-xs font-medium text-slate-600 mb-1">Phạm vi</label>
-        <nz-select [ngModel]="selectedScope()" (ngModelChange)="selectedScope.set($event)" class="w-full">
-          <nz-option nzValue="SECTION" nzLabel="Theo lớp học phần" />
-          <nz-option nzValue="COHORT" nzLabel="Theo khóa" />
-          <nz-option nzValue="PROGRAM" nzLabel="Theo toàn CTĐT" />
-        </nz-select>
-      </div>
-
-      <div>
-        <label class="block text-xs font-medium text-slate-600 mb-1">Phiên bản CTĐT (để tính PI/PLO)</label>
+        <label class="block text-xs font-medium text-slate-600 mb-1" for="calc-scope">Phạm vi</label>
         <nz-select
-          [ngModel]="selectedProgramVersionId()"
-          (ngModelChange)="onProgramVersionChange($event)"
-          nzAllowClear
-          nzShowSearch
-          [nzServerSearch]="true"
-          [nzLoading]="pvSelect.loading()"
-          [nzDropdownRender]="pvFooterTpl"
-          (nzOpenChange)="pvSelect.onOpenChange($event)"
-          (nzOnSearch)="pvSelect.onSearch($event)"
-          (nzScrollToBottom)="pvSelect.loadMore()"
-          nzPlaceHolder="Chọn phiên bản CTĐT"
+          id="calc-scope"
+          [ngModel]="selectedScope()"
+          (ngModelChange)="onScopeChange($event)"
+          [disabled]="isLecturerOnly"
           class="w-full">
-          @for (pv of pvSelect.options(); track pv.id) {
-            <nz-option [nzValue]="pv.id" [nzLabel]="formatProgramVersionLabel(pv) + ' (' + versionStatusLabel(pv.status) + ')'" />
+          @for (sc of availableScopes; track sc) {
+            <nz-option [nzValue]="sc" [nzLabel]="scopeOptionLabel[sc]" />
           }
         </nz-select>
-        <ng-template #pvFooterTpl>
-          @if (pvSelect.loadingMore()) {
-            <div class="px-3 py-2 text-center text-xs text-slate-500">
-              <nz-spin nzSimple nzSize="small" class="mr-1.5" />Đang tải thêm...
-            </div>
-          }
-        </ng-template>
       </div>
 
+      @if (!isLecturerOnly) {
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1" for="calc-pv">
+            Phiên bản CTĐT (để tính PI/PLO)
+            @if (requiresProgramVersion()) {
+              <span class="text-rose-600">*</span>
+            }
+          </label>
+          <nz-select
+            id="calc-pv"
+            [ngModel]="selectedProgramVersionId()"
+            (ngModelChange)="onProgramVersionChange($event)"
+            nzAllowClear
+            nzShowSearch
+            [nzServerSearch]="true"
+            [nzLoading]="pvSelect.loading()"
+            [nzDropdownRender]="pvFooterTpl"
+            (nzOpenChange)="pvSelect.onOpenChange($event)"
+            (nzOnSearch)="pvSelect.onSearch($event)"
+            (nzScrollToBottom)="pvSelect.loadMore()"
+            nzPlaceHolder="Chọn phiên bản CTĐT"
+            class="w-full">
+            @for (pv of pvSelect.options(); track pv.id) {
+              <nz-option [nzValue]="pv.id" [nzLabel]="formatProgramVersionLabel(pv) + ' (' + versionStatusLabel(pv.status) + ')'" />
+            }
+          </nz-select>
+          @if (requiresProgramVersion() && (triggerForm.controls.programVersionId.touched || triggerSubmitted()) && triggerForm.controls.programVersionId.invalid) {
+            <p class="text-xs text-rose-600 mt-1 mb-0">Bắt buộc chọn phiên bản CTĐT thuộc Khoa của bạn.</p>
+          }
+          <ng-template #pvFooterTpl>
+            @if (pvSelect.loadingMore()) {
+              <div class="px-3 py-2 text-center text-xs text-slate-500">
+                <nz-spin nzSimple nzSize="small" class="mr-1.5" />Đang tải thêm...
+              </div>
+            }
+          </ng-template>
+        </div>
+      }
+
       <div>
-        <label class="block text-xs font-medium text-slate-600 mb-1">Lớp học phần</label>
+        <label class="block text-xs font-medium text-slate-600 mb-1" for="calc-sections">
+          Lớp học phần
+          @if (requiresSectionIds()) {
+            <span class="text-rose-600">*</span>
+          }
+        </label>
         <nz-select
+          id="calc-sections"
           nzMode="multiple"
           [ngModel]="selectedSectionIds()"
           (ngModelChange)="onSectionIdsChange($event)"
@@ -66,6 +88,9 @@
             <nz-option [nzValue]="sec.id" [nzLabel]="sec.code" />
           }
         </nz-select>
+        @if (requiresSectionIds() && (triggerForm.controls.sectionIds.touched || triggerSubmitted()) && triggerForm.controls.sectionIds.invalid) {
+          <p class="text-xs text-rose-600 mt-1 mb-0">Vui lòng chọn ít nhất 1 lớp học phần.</p>
+        }
         <ng-template #sectionFooterTpl>
           @if (sectionSelect.loadingMore()) {
             <div class="px-3 py-2 text-center text-xs text-slate-500">
@@ -76,8 +101,9 @@
       </div>
 
       <div>
-        <label class="block text-xs font-medium text-slate-600 mb-1">Học kỳ (tùy chọn)</label>
+        <label class="block text-xs font-medium text-slate-600 mb-1" for="calc-term">Học kỳ (tùy chọn)</label>
         <nz-select
+          id="calc-term"
           [ngModel]="selectedTermId()"
           (ngModelChange)="onTermChange($event)"
           nzAllowClear
@@ -106,14 +132,17 @@
 
     <div class="mt-4 flex flex-wrap items-center justify-between gap-4">
       <div class="flex items-center gap-4">
-        <div class="w-56">
-          <input
-            nz-input
-            [ngModel]="cohortsText()"
-            (ngModelChange)="cohortsText.set($event)"
-            placeholder="Khóa (VD: K2023, K2024)" />
-        </div>
-        <label nz-checkbox [ngModel]="isOfficial()" (ngModelChange)="isOfficial.set($event)">
+        @if (!isLecturerOnly) {
+          <div class="w-56">
+            <input
+              id="calc-cohorts"
+              nz-input
+              [ngModel]="cohortsText()"
+              (ngModelChange)="onCohortsChange($event)"
+              placeholder="Khóa (VD: K2023, K2024)" />
+          </div>
+        }
+        <label nz-checkbox [ngModel]="isOfficial()" (ngModelChange)="onOfficialChange($event)">
           Lượt chạy chính thức
         </label>
       </div>
@@ -123,7 +152,56 @@
     </div>
   </nz-card>
 
+  @if (loadingDeepLinkRun()) {
+    <nz-card class="rounded-xl shadow-sm">
+      <div class="py-8 flex items-center justify-center gap-2 text-slate-600">
+        <nz-spin nzSimple />
+        <span>Đang tải chi tiết lượt tính toán…</span>
+      </div>
+    </nz-card>
+  } @else if (deepLinkRunError(); as dlErr) {
+    <nz-card class="rounded-xl shadow-sm">
+      <app-error-state
+        [error]="dlErr"
+        [backLink]="calculationsRoute"
+        backLabel="Quay lại danh sách lượt tính"
+        (retry)="loadDeepLinkRun(deepLinkRunId()!)"
+      />
+    </nz-card>
+  }
+
   <nz-card nzTitle="Lịch sử lượt tính toán" class="rounded-xl shadow-sm">
+    @if (!isLecturerOnly) {
+      <div class="mb-3 flex flex-wrap items-center gap-3">
+        <label class="text-xs font-medium text-slate-600" for="calc-filter-pv">Lọc theo Phiên bản CTĐT:</label>
+        <nz-select
+          id="calc-filter-pv"
+          class="w-72"
+          nzAllowClear
+          nzShowSearch
+          [nzServerSearch]="true"
+          [nzLoading]="filterPvSelect.loading()"
+          [nzDropdownRender]="filterPvFooterTpl"
+          [ngModel]="filterProgramVersionId()"
+          (nzOpenChange)="filterPvSelect.onOpenChange($event)"
+          (nzOnSearch)="filterPvSelect.onSearch($event)"
+          (nzScrollToBottom)="filterPvSelect.loadMore()"
+          (ngModelChange)="onRunsFilterProgramVersionChange($event)"
+          nzPlaceHolder="Tất cả phiên bản CTĐT">
+          @for (pv of filterPvSelect.options(); track pv.id) {
+            <nz-option [nzValue]="pv.id" [nzLabel]="formatProgramVersionLabel(pv)" />
+          }
+        </nz-select>
+        <ng-template #filterPvFooterTpl>
+          @if (filterPvSelect.loadingMore()) {
+            <div class="px-3 py-2 text-center text-xs text-slate-500">
+              <nz-spin nzSimple nzSize="small" class="mr-1.5" />Đang tải thêm...
+            </div>
+          }
+        </ng-template>
+      </div>
+    }
+
     @if (runsError(); as errMsg) {
       <nz-alert nzType="error" nzShowIcon [nzMessage]="errMsg" class="mb-3" />
       <button nz-button type="button" (click)="loadRuns()">Thử lại</button>
@@ -151,7 +229,14 @@
                   {{ statusLabel[r.status] || r.status }}
                 </nz-tag>
                 @if (r.stale) {
-                  <nz-tag nzColor="orange">Cần tính lại</nz-tag>
+                  <nz-tag
+                    nzColor="orange"
+                    nz-tooltip
+                    [nzTooltipTitle]="r.staleReason || 'Điểm đã thay đổi sau lần tính. Vui lòng chạy lại đo lường.'"
+                    [attr.title]="r.staleReason || 'Điểm đã thay đổi sau lần tính. Vui lòng chạy lại đo lường.'"
+                  >
+                    Dữ liệu đã cũ
+                  </nz-tag>
                 }
               </td>
               <td>{{ r.official ? 'Chính thức' : 'Thử nghiệm' }}</td>
@@ -180,15 +265,41 @@
 
   @if (selectedRun(); as run) {
     <nz-card [nzTitle]="'Kết quả chi tiết lượt tính #' + run.id" class="rounded-xl shadow-sm">
+      <app-stale-warning class="block mb-4" [isStale]="run.stale" [reason]="run.staleReason" />
       <div class="mb-4 flex flex-wrap items-center gap-3">
-        <span class="text-sm font-medium text-slate-600">Lọc cấp độ:</span>
-        <nz-select [ngModel]="selectedLevel()" (ngModelChange)="onLevelFilterChange($event)" class="w-56">
-          <nz-option nzValue="" nzLabel="Tất cả 4 cấp độ" />
-          <nz-option nzValue="ASSESSMENT_CLO" nzLabel="Cấp 1: CLO theo bài đánh giá" />
-          <nz-option nzValue="CLO" nzLabel="Cấp 2: CLO toàn học phần" />
-          <nz-option nzValue="PI" nzLabel="Cấp 3: PI" />
-          <nz-option nzValue="PLO" nzLabel="Cấp 4: PLO" />
+        <label class="text-sm font-medium text-slate-600" for="calc-detail-level">Lọc cấp độ:</label>
+        <nz-select id="calc-detail-level" [ngModel]="selectedLevel()" (ngModelChange)="onLevelFilterChange($event)" class="w-56">
+          @for (opt of availableLevelOptions; track opt.value) {
+            <nz-option [nzValue]="opt.value" [nzLabel]="opt.label" />
+          }
         </nz-select>
+
+        <label class="text-sm font-medium text-slate-600" for="calc-detail-section">Lớp học phần:</label>
+        <nz-select
+          id="calc-detail-section"
+          class="w-60"
+          nzAllowClear
+          nzShowSearch
+          [nzServerSearch]="true"
+          [nzLoading]="detailSectionSelect.loading()"
+          [nzDropdownRender]="detailSectionFooterTpl"
+          [ngModel]="selectedDetailSectionId()"
+          (nzOpenChange)="detailSectionSelect.onOpenChange($event)"
+          (nzOnSearch)="detailSectionSelect.onSearch($event)"
+          (nzScrollToBottom)="detailSectionSelect.loadMore()"
+          (ngModelChange)="onDetailSectionChange($event)"
+          nzPlaceHolder="Tất cả lớp trong phạm vi">
+          @for (sec of detailSectionSelect.options(); track sec.id) {
+            <nz-option [nzValue]="sec.id" [nzLabel]="sec.code" />
+          }
+        </nz-select>
+        <ng-template #detailSectionFooterTpl>
+          @if (detailSectionSelect.loadingMore()) {
+            <div class="px-3 py-2 text-center text-xs text-slate-500">
+              <nz-spin nzSimple nzSize="small" class="mr-1.5" />Đang tải thêm...
+            </div>
+          }
+        </ng-template>
       </div>
 
       <nz-tabs [nzSelectedIndex]="activeTabIndex()" (nzSelectedIndexChange)="onTabChange($event)">
@@ -250,7 +361,7 @@
               class="w-60"
               nzAllowClear
               nzShowSearch
-              nzPlaceHolder="Chọn chuẩn (CLO/PI/PLO)"
+              [nzPlaceHolder]="isLecturerOnly ? 'Chọn chuẩn (CLO)' : 'Chọn chuẩn (CLO/PI/PLO)'"
               [ngModel]="selectedSubjectId()"
               (ngModelChange)="selectedSubjectId.set($event); onStudentFilterChange()"
             >
@@ -321,9 +432,13 @@
                       }
                     </td>
                     <td>
-                      <button nz-button nzType="link" nzSize="small" (click)="openTrace(sr.id)">
-                        Truy vết ngược
-                      </button>
+                      @if (canTraceResult(sr.level)) {
+                        <button nz-button nzType="link" nzSize="small" (click)="openTrace(sr.id, sr.level)">
+                          Truy vết ngược
+                        </button>
+                      } @else {
+                        <span class="text-xs text-slate-400">—</span>
+                      }
                     </td>
                   </tr>
                 }

@@ -4,10 +4,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ASSESSMENT_STATUS_DISPLAY } from '@constants/assessment-display.constant';
+import { SystemConstant } from '@constants/system.constant';
 import { UrlConstant } from '@constants/url.constant';
 import { IAssessment, IAssessmentScoreItem } from '@models/assessment/assessment.model';
 import { IUserError } from '@models/common/user-error.model';
 import { AssessmentService, ScoreExportFormat } from '@services/assessment/assessment.service';
+import { AuthService } from '@services/auth/auth.service';
 import { toUserError } from '@services/common/api-error.util';
 import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
 import { ErrorStateComponent } from '@widget/error-state/error-state.component';
@@ -58,6 +60,7 @@ function fileNameFromDisposition(header: string | null, fallback: string): strin
 export class AssessmentScoresComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly assessmentSvc = inject(AssessmentService);
+  private readonly authSvc = inject(AuthService);
   private readonly toastr = inject(ToastrService, { optional: true });
 
   readonly id = input.required<string>();
@@ -66,6 +69,8 @@ export class AssessmentScoresComponent implements OnInit {
   protected readonly statusDisplay = ASSESSMENT_STATUS_DISPLAY;
   protected readonly formatNumber = formatNumber;
 
+  readonly roles = signal<string[]>([]);
+  readonly isLecturer = computed(() => this.roles().includes(SystemConstant.ROLE.LECTURER));
   readonly assessment = signal<IAssessment | null>(null);
   readonly scores = signal<IAssessmentScoreItem[]>([]);
   readonly isLoading = signal(true);
@@ -151,6 +156,7 @@ export class AssessmentScoresComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.roles.set(this.authSvc.getRoles());
     this.searchSubject$
       .pipe(
         map(q => q.trim()),

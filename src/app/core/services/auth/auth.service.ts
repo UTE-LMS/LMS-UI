@@ -343,7 +343,29 @@ export class AuthService {
     return this.getAuthData()?.facultyId ?? undefined;
   }
 
+  isGlobalAnalyticsReader(): boolean {
+    return this.hasAnyRole([SystemConstant.ROLE.ADMIN, SystemConstant.ROLE.QA]);
+  }
+
   isProgramManager(): boolean {
     return this.checkRole(SystemConstant.ROLE.PROGRAM_MANAGER);
+  }
+
+  isProgramManagerScoped(): boolean {
+    return this.isProgramManager() && !this.isGlobalAnalyticsReader();
+  }
+
+  isLecturerOnly(): boolean {
+    return this.checkRole(SystemConstant.ROLE.LECTURER)
+      && !this.isGlobalAnalyticsReader()
+      && !this.isProgramManager();
+  }
+
+  canAccessProgramScope(): boolean {
+    return this.isGlobalAnalyticsReader() || this.isProgramManager();
+  }
+
+  getScopedFacultyId(): string | undefined {
+    return this.isProgramManagerScoped() ? this.getFacultyId() : undefined;
   }
 }

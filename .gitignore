@@ -60,3 +60,6 @@ Thumbs.db
 /test-results
 /playwright-report
 /doc/UI.pdf
+
+# Cấu hình môi trường dev cục bộ (tạo từ src/environments/environment.example.ts)
+/src/environments/environment.ts

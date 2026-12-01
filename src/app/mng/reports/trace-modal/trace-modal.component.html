@@ -6,8 +6,12 @@
   (nzOnCancel)="close()">
   <ng-container *nzModalContent>
     <nz-spin [nzSpinning]="loading()">
-      @if (error()) {
-        <nz-alert nzType="error" [nzMessage]="error()!" nzShowIcon class="mb-4" />
+      @if (error(); as errMsg) {
+        @if (isForbidden()) {
+          <nz-alert nzType="error" nzMessage="Không có quyền truy vết" [nzDescription]="errMsg" nzShowIcon class="mb-4" />
+        } @else {
+          <nz-alert nzType="error" [nzMessage]="errMsg" nzShowIcon class="mb-4" />
+        }
       }
 
       @for (node of traceChain(); track node.id; let idx = $index) {

@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import {
@@ -5,22 +6,47 @@ import {
   CalculationRunResponse,
   StudentResultResponse,
 } from '@models/measurement/measurement.model';
+import { AuthService } from '@services/auth/auth.service';
 import { SectionService } from '@services/course/section.service';
 import { TermService } from '@services/course/term.service';
 import { CalculationService } from '@services/measurement/calculation.service';
 import { ReportService } from '@services/measurement/report.service';
 import { ProgramVersionService } from '@services/program/program-version.service';
 import { ToastrService } from 'ngx-toastr';
-import { EMPTY, of } from 'rxjs';
+import { EMPTY, of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CalculationsPageComponent } from './calculations-page.component';
 
 const emptyPage = { content: [], page: 0, size: 20, totalElements: 0, totalPages: 0, last: true };
 
+function createAuthMock(
+  roles: readonly string[],
+  facultyId?: string,
+  userId = 'lec-1',
+) {
+  const isGlobal = roles.includes('ADMIN') || roles.includes('QA');
+  const isPm = roles.includes('PROGRAM_MANAGER');
+  const isPmScoped = isPm && !isGlobal;
+  const isLecOnly = roles.includes('LECTURER') && !isGlobal && !isPm;
+  return {
+    getRoles: () => [...roles],
+    getUserId: () => userId,
+    getFacultyId: () => facultyId,
+    hasAnyRole: (allowed: readonly string[]) => allowed.some(r => roles.includes(r)),
+    isGlobalAnalyticsReader: () => isGlobal,
+    isProgramManager: () => isPm,
+    isProgramManagerScoped: () => isPmScoped,
+    isLecturerOnly: () => isLecOnly,
+    canAccessProgramScope: () => isGlobal || isPm,
+    getScopedFacultyId: () => (isPmScoped ? facultyId : undefined),
+  };
+}
+
 const sampleRuns: CalculationRunResponse[] = [
   {
     id: 'run-1',
     scope: 'SECTION',
+    scopeRef: { sectionIds: ['sec-1', 'sec-2'], termId: 'term-1' },
     programVersionId: 'pv-1',
     programCode: 'CNTT',
     programName: 'Công nghệ thông tin',
@@ -106,6 +132,7 @@ describe('CalculationsPageComponent', () => {
   let component: CalculationsPageComponent;
   let calcSvc: {
     getCalculationRuns: ReturnType<typeof vi.fn>;
+    getCalculationRun: ReturnType<typeof vi.fn>;
     getAggregateResults: ReturnType<typeof vi.fn>;
     getStudentResults: ReturnType<typeof vi.fn>;
     triggerCalculation: ReturnType<typeof vi.fn>;
@@ -113,35 +140,68 @@ describe('CalculationsPageComponent', () => {
   let pvSvc: { getProgramVersions: ReturnType<typeof vi.fn>; getProgramVersionById: ReturnType<typeof vi.fn>; };
   let sectionSvc: { getSections: ReturnType<typeof vi.fn>; getSection: ReturnType<typeof vi.fn>; };
   let termSvc: { getTerms: ReturnType<typeof vi.fn>; getTermById: ReturnType<typeof vi.fn>; };
+  let toastr: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn>; warning: ReturnType<typeof vi.fn>; };
 
-  beforeEach(async () => {
+  async function setup(options: {
+    roles?: readonly string[];
+    facultyId?: string;
+    userId?: string;
+    routeId?: string;
+  } = {}): Promise<void> {
+    TestBed.resetTestingModule();
+    const roles = options.roles ?? ['ADMIN'];
     calcSvc = {
       getCalculationRuns: vi.fn(() => of({ ...emptyPage, content: sampleRuns, totalElements: 1, totalPages: 1 })),
+      getCalculationRun: vi.fn(() => of(sampleRuns[0])),
       getAggregateResults: vi.fn(() => of({ ...emptyPage, content: sampleAggregates, totalElements: 2, totalPages: 1, last: true })),
       getStudentResults: vi.fn(() => of({ ...emptyPage, content: sampleStudents, totalElements: 1, totalPages: 1, last: true })),
-      triggerCalculation: vi.fn(),
+      triggerCalculation: vi.fn(() => of(sampleRuns[0])),
     };
-    pvSvc = { getProgramVersions: vi.fn(() => of(emptyPage)), getProgramVersionById: vi.fn(() => EMPTY) };
-    sectionSvc = { getSections: vi.fn(() => of(emptyPage)), getSection: vi.fn(() => EMPTY) };
+    pvSvc = {
+      getProgramVersions: vi.fn(() => of({
+        ...emptyPage,
+        content: [{ id: 'pv-1', programId: 'p1', version: 'v2024', status: 'ACTIVE' }],
+      })),
+      getProgramVersionById: vi.fn(() => EMPTY),
+    };
+    sectionSvc = {
+      getSections: vi.fn(() => of({
+        ...emptyPage,
+        content: [
+          { id: 'sec-1', code: 'CS101-01', courseId: 'c1', syllabusId: 'sy1', termId: 'term-1', lecturerIds: ['lec-1'], status: 'OPEN' },
+          { id: 'sec-2', code: 'CS101-02', courseId: 'c1', syllabusId: 'sy1', termId: 'term-1', lecturerIds: ['lec-2'], status: 'OPEN' },
+          { id: 'sec-3', code: 'CS102-01', courseId: 'c2', syllabusId: 'sy2', termId: 'term-1', lecturerIds: ['lec-1'], status: 'OPEN' },
+        ],
+      })),
+      getSection: vi.fn(() => EMPTY),
+    };
     termSvc = { getTerms: vi.fn(() => of(emptyPage)), getTermById: vi.fn(() => EMPTY) };
+    toastr = { success: vi.fn(), error: vi.fn(), warning: vi.fn() };
+
+    const paramMap = options.routeId ? convertToParamMap({ id: options.routeId }) : convertToParamMap({});
 
     await TestBed.configureTestingModule({
       imports: [CalculationsPageComponent],
       providers: [
+        { provide: AuthService, useValue: createAuthMock(roles, options.facultyId, options.userId ?? 'lec-1') },
         { provide: CalculationService, useValue: calcSvc },
         { provide: ProgramVersionService, useValue: pvSvc },
         { provide: SectionService, useValue: sectionSvc },
         { provide: TermService, useValue: termSvc },
         { provide: ReportService, useValue: { traceStudentResult: vi.fn(), traceScore: vi.fn() } },
-        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) } } },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap, queryParamMap: convertToParamMap({}) } } },
         { provide: Router, useValue: { navigate: vi.fn(() => Promise.resolve(true)) } },
-        { provide: ToastrService, useValue: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } },
+        { provide: ToastrService, useValue: toastr },
       ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(CalculationsPageComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+  }
+
+  beforeEach(async () => {
+    await setup({ roles: ['ADMIN'] });
   });
 
   it('không tải trước dropdown danh mục lúc mới vào trang và không gọi trùng aggregate-results?size=100 khi trang đầu đã đủ', () => {
@@ -169,5 +229,156 @@ describe('CalculationsPageComponent', () => {
     component.onTabChange(1);
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Giữa kỳ (Giữa kỳ) · CS101-01 · CS101 — Nhập môn lập trình');
+  });
+
+  it('LECTURER (only): cố định scope=SECTION, ẩn programVersionId, lọc lớp giảng viên dạy và KHÔNG gửi programVersionId trong payload', async () => {
+    await setup({ roles: ['LECTURER'], userId: 'lec-1' });
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(component.isLecturerOnly).toBe(true);
+    expect(component.availableScopes).toEqual(['SECTION']);
+    expect(el.querySelector('#calc-pv')).toBeNull();
+    expect(el.querySelector('#calc-cohorts')).toBeNull();
+    expect(el.querySelector('#calc-filter-pv')).toBeNull();
+
+    component.onScopeChange('PROGRAM');
+    expect(component.selectedScope()).toBe('SECTION');
+
+    component.sectionSelect.onOpenChange(true);
+    expect(component.sectionSelect.options().map(s => s.id)).toEqual(['sec-1', 'sec-3']);
+
+    component.triggerRun();
+    expect(toastr.warning).toHaveBeenCalledWith('Vui lòng chọn ít nhất một lớp học phần cho phạm vi lớp học phần');
+    expect(calcSvc.triggerCalculation).not.toHaveBeenCalled();
+
+    component.selectedProgramVersionId.set('pv-leaked');
+    component.onSectionIdsChange(['sec-1']);
+    component.triggerRun();
+
+    expect(calcSvc.triggerCalculation).toHaveBeenCalledTimes(1);
+    const payload = calcSvc.triggerCalculation.mock.calls[0][0] as Record<string, unknown>;
+    expect(payload).toEqual({
+      scope: 'SECTION',
+      sectionIds: ['sec-1'],
+      official: true,
+    });
+    expect(Object.keys(payload)).not.toContain('programVersionId');
+    expect(Object.keys(payload)).not.toContain('cohorts');
+  });
+
+  it('LECTURER (only): mặc định cấp CLO, ẩn PI/PLO, lọc sectionId trong chi tiết và ẩn truy vết PI/PLO', async () => {
+    await setup({ roles: ['LECTURER'], userId: 'lec-1' });
+
+    expect(component.selectedLevel()).toBe('CLO');
+    expect(component.availableLevelOptions.map(o => o.value)).toEqual(['CLO', 'ASSESSMENT_CLO']);
+    expect(calcSvc.getAggregateResults).toHaveBeenCalledWith('run-1', 'CLO', undefined, 0, 20);
+
+    component.onLevelFilterChange('PLO');
+    expect(component.selectedLevel()).toBe('CLO');
+
+    component.detailSectionSelect.onOpenChange(true);
+    expect(component.detailSectionSelect.options().map(s => s.id)).toEqual(['sec-1']);
+
+    component.onDetailSectionChange('sec-1');
+    expect(calcSvc.getAggregateResults).toHaveBeenLastCalledWith('run-1', 'CLO', 'sec-1', 0, 20);
+
+    expect(component.canTraceResult('CLO')).toBe(true);
+    expect(component.canTraceResult('ASSESSMENT_CLO')).toBe(true);
+    expect(component.canTraceResult('PI')).toBe(false);
+    expect(component.canTraceResult('PLO')).toBe(false);
+
+    calcSvc.getStudentResults.mockReturnValue(of({
+      ...emptyPage,
+      content: [
+        ...sampleStudents,
+        { ...sampleStudents[0], id: 'sr-plo', level: 'PLO', subjectId: 'plo-1', subjectCode: 'PLO1' },
+      ],
+      totalElements: 2,
+      totalPages: 1,
+      last: true,
+    }));
+    component.onTabChange(1);
+    fixture.detectChanges();
+    const traceButtons = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'))
+      .filter(b => b.textContent?.includes('Truy vết ngược'));
+    expect(traceButtons.length).toBe(1);
+  });
+
+  it('PROGRAM_MANAGER: lọc CTĐT theo facultyId và bắt buộc chọn programVersionId khi scope là COHORT hoặc PROGRAM', async () => {
+    await setup({ roles: ['PROGRAM_MANAGER'], facultyId: 'fac-cntt' });
+
+    expect(component.isPmScoped).toBe(true);
+    component.pvSelect.onOpenChange(true);
+    expect(pvSvc.getProgramVersions).toHaveBeenCalledWith(0, 20, undefined, 'fac-cntt', undefined, undefined, undefined);
+
+    component.filterPvSelect.onOpenChange(true);
+    expect(pvSvc.getProgramVersions).toHaveBeenCalledWith(0, 20, undefined, 'fac-cntt', undefined, undefined, undefined);
+
+    component.onScopeChange('PROGRAM');
+    expect(component.requiresProgramVersion()).toBe(true);
+    expect(component.triggerForm.controls.programVersionId.invalid).toBe(true);
+
+    component.triggerRun();
+    expect(toastr.warning).toHaveBeenCalledWith('Vui lòng chọn phiên bản CTĐT thuộc Khoa của bạn cho phạm vi này');
+    expect(calcSvc.triggerCalculation).not.toHaveBeenCalled();
+
+    component.onProgramVersionChange('pv-1');
+    expect(component.triggerForm.controls.programVersionId.valid).toBe(true);
+    component.triggerRun();
+    expect(calcSvc.triggerCalculation).toHaveBeenCalledWith(expect.objectContaining({
+      scope: 'PROGRAM',
+      programVersionId: 'pv-1',
+    }));
+  });
+
+  it('phép hợp quyền: ADMIN + LECTURER dùng quyền Global, PM + LECTURER dùng quyền PM (không phải lecturer-only)', async () => {
+    await setup({ roles: ['ADMIN', 'LECTURER'], facultyId: 'fac-1' });
+    expect(component.isGlobal).toBe(true);
+    expect(component.isLecturerOnly).toBe(false);
+    expect(component.availableScopes).toEqual(['SECTION', 'COHORT', 'PROGRAM']);
+
+    await setup({ roles: ['PROGRAM_MANAGER', 'LECTURER'], facultyId: 'fac-1' });
+    expect(component.isPmScoped).toBe(true);
+    expect(component.isLecturerOnly).toBe(false);
+    expect(component.scopedFacultyId).toBe('fac-1');
+  });
+
+  it('xử lý deep-link /calculation-runs/:id nhận 403 Forbidden thân thiện và tắt spinner', async () => {
+    await setup({ roles: ['LECTURER'], routeId: 'run-other' });
+    calcSvc.getCalculationRun.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 403 })));
+    component.loadDeepLinkRun('run-other');
+    fixture.detectChanges();
+
+    expect(component.loadingDeepLinkRun()).toBe(false);
+    expect(component.deepLinkRunError()?.kind).toBe('FORBIDDEN');
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Không có quyền truy cập');
+    expect(text).toContain('Quay lại danh sách lượt tính');
+  });
+
+  it('hiển thị nhãn "Dữ liệu đã cũ" và StaleWarningComponent kèm staleReason khi lượt tính bị stale', async () => {
+    await setup({ roles: ['ADMIN'] });
+    const staleRun: CalculationRunResponse = {
+      ...sampleRuns[0],
+      id: 'run-stale',
+      stale: true,
+      staleReason: 'Điểm vừa được ghi đè do phúc khảo',
+    };
+    calcSvc.getCalculationRuns.mockReturnValue(of({
+      content: [staleRun],
+      page: 0,
+      size: 20,
+      totalElements: 1,
+      totalPages: 1,
+      last: true,
+    }));
+    component.loadRuns();
+    component.selectRun(staleRun);
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Dữ liệu đã cũ');
+    expect(text).toContain('Điểm đã thay đổi sau lần tính');
+    expect(text).toContain('Điểm vừa được ghi đè do phúc khảo');
   });
 });

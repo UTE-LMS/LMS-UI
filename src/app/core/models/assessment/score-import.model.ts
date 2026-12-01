@@ -43,6 +43,7 @@ export interface IImportBatch {
   sourceSystem?: ImportSourceSystem;
   columnMapping?: IImportColumnMapping;
   reimportPolicy?: ReimportPolicy;
+  reason?: string | null;
   status: ImportBatchStatus;
   stats?: IImportBatchStats;
   uploadedBy: string;

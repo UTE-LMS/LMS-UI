@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { UrlConstant } from '@constants/url.constant';
 import { AuthService } from '@services/auth/auth.service';
-import { Observable, of, Subject, throwError } from 'rxjs';
+import { EMPTY, Observable, of, Subject, throwError } from 'rxjs';
 import { LoginComponent } from './login.component';
 
 const unauthorized = (): HttpErrorResponse => new HttpErrorResponse({
@@ -28,6 +28,7 @@ describe('LoginComponent (F01 US-01)', () => {
   let googleUser$: Subject<{ idToken?: string; } | null>;
   const socialStub = {
     authState: undefined as unknown as Observable<{ idToken?: string; } | null>,
+    initState: EMPTY,
     signOut: vi.fn(() => Promise.resolve()),
   };
 
