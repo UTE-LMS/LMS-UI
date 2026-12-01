@@ -94,15 +94,6 @@ describe('DetailSyllabusComponent (F03 US-10, US-11, TD-27, ADR 0010)', () => {
       warnings: [],
       chapters: [],
     })),
-    updateChapter: vi.fn(() => of({
-      id: 'ch_1',
-      syllabusId,
-      code: 'CH1',
-      title: 'Chương 1 cập nhật',
-      cloIds: ['clo_1', 'clo_2'],
-      clos: [],
-    })),
-    deleteChapter: vi.fn(() => of(undefined)),
   };
 
   const courseSvc = {
@@ -236,12 +227,13 @@ describe('DetailSyllabusComponent (F03 US-10, US-11, TD-27, ADR 0010)', () => {
     expect(link?.textContent).toContain('Khung bài đánh giá');
   });
 
-  it('sắp xếp danh sách chương theo code ASC và cho phép ADMIN hoặc PROGRAM_MANAGER trong scope import/sửa/xóa chương', () => {
+  it('sắp xếp danh sách chương theo code ASC, ẩn cột Thao tác và chỉ cho phép ADMIN hoặc PROGRAM_MANAGER trong scope import chương', () => {
     expect(component.sortedChapters().map(c => c.code)).toEqual(['CH1', 'CH2']);
     expect(component.canManageChapters()).toBe(true);
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.textContent).toContain('Import chương (CSV / Excel)');
     expect(compiled.textContent).not.toContain('Thêm chương');
+    expect(compiled.textContent).not.toContain('Thao tác');
 
     // Mở modal import chương và tải lại danh sách khi import xong
     component.openChapterImportModal();
@@ -249,24 +241,6 @@ describe('DetailSyllabusComponent (F03 US-10, US-11, TD-27, ADR 0010)', () => {
     syllabusSvc.getChapters.mockClear();
     component.onChaptersImported();
     expect(syllabusSvc.getChapters).toHaveBeenCalledWith(syllabusId);
-
-    // Sửa chương không gửi orderIndex
-    const ch1 = component.sortedChapters()[0];
-    component.openEditChapterModal(ch1);
-    component.chapterTitle.set('Chương 1 cập nhật');
-    component.chapterCloIds.set(['clo_1', 'clo_2']);
-    component.saveChapter();
-
-    expect(syllabusSvc.updateChapter).toHaveBeenCalledWith(syllabusId, 'ch_1', {
-      code: 'CH1',
-      title: 'Chương 1 cập nhật',
-      description: undefined,
-      cloIds: ['clo_1', 'clo_2'],
-    });
-
-    // Xóa chương
-    component.confirmDeleteChapter(ch1);
-    expect(syllabusSvc.deleteChapter).toHaveBeenCalledWith(syllabusId, 'ch_1');
 
     // ADMIN được quản lý chương khi đề cương chưa ARCHIVED
     component.userRoles.set([SystemConstant.ROLE.ADMIN]);

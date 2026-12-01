@@ -169,7 +169,7 @@
           Danh mục Chương &amp; Phân bổ CLO theo từng chương
         </h2>
         <p class="text-xs text-slate-500 m-0 mt-0.5">
-          Gán các CLO thuộc từng chương của đề cương để đối chiếu mức độ bao phủ khi nhập hoặc soạn bài kiểm tra theo chương.
+          Gán các CLO thuộc từng chương của đề cương để đối chiếu mức độ bao phủ khi nhập hoặc soạn bài kiểm tra theo chương. Import lại cùng mã chương sẽ tự cập nhật nội dung chương đó.
         </p>
       </div>
       <div class="flex items-center gap-3">
@@ -201,13 +201,10 @@
     >
       <thead>
         <tr>
-          <th nzWidth="72px" nzAlign="center">STT</th>
-          <th nzWidth="130px">Mã chương</th>
-          <th nzWidth="320px">Tên chương</th>
-          <th>CLO được gán</th>
-          @if (canManageChapters()) {
-          <th nzWidth="140px" nzAlign="center">Thao tác</th>
-          }
+          <th nzWidth="64px" nzAlign="center">STT</th>
+          <th nzWidth="120px">Mã chương</th>
+          <th>Tên chương</th>
+          <th nzWidth="200px">CLO được gán</th>
         </tr>
       </thead>
       <tbody>
@@ -237,18 +234,6 @@
             <span class="text-xs italic text-amber-700">Chưa gán CLO</span>
             }
           </td>
-          @if (canManageChapters()) {
-          <td nzAlign="center">
-            <div class="flex items-center justify-center gap-3 text-xs font-medium">
-              <button type="button" class="text-blue-600 hover:underline" (click)="openEditChapterModal(ch)">
-                Sửa
-              </button>
-              <button type="button" class="text-rose-600 hover:underline" (click)="confirmDeleteChapter(ch)">
-                Xóa
-              </button>
-            </div>
-          </td>
-          }
         </tr>
         }
       </tbody>
@@ -274,94 +259,6 @@
   (isVisibleChange)="isChapterImportModalVisible.set($event)"
   (imported)="onChaptersImported()"
 />
-
-<!-- Modal Sửa chương -->
-<nz-modal
-  [nzVisible]="isChapterModalVisible()"
-  nzTitle="Chỉnh sửa chương & phân bổ CLO"
-  [nzFooter]="chapterModalFooter"
-  [nzWidth]="620"
-  [nzMaskClosable]="false"
-  (nzOnCancel)="closeChapterModal()"
->
-  <ng-container *nzModalContent>
-    <div class="grid grid-cols-1 gap-4">
-      <div>
-        <label class="mb-1 block text-sm font-medium text-slate-700" for="chapterCode">
-          Mã chương <span class="text-rose-600">*</span>
-        </label>
-        <input
-          id="chapterCode"
-          type="text"
-          class="h-8 w-full rounded border border-slate-300 px-2.5 text-sm"
-          placeholder="Ví dụ: CH1"
-          [ngModel]="chapterCode()"
-          (ngModelChange)="chapterCode.set($event)"
-        />
-      </div>
-      <div>
-        <label class="mb-1 block text-sm font-medium text-slate-700" for="chapterTitle">
-          Tên chương <span class="text-rose-600">*</span>
-        </label>
-        <input
-          id="chapterTitle"
-          type="text"
-          class="h-8 w-full rounded border border-slate-300 px-2.5 text-sm"
-          placeholder="Ví dụ: Chương 1: Tổng quan về lập trình hướng đối tượng"
-          [ngModel]="chapterTitle()"
-          (ngModelChange)="chapterTitle.set($event)"
-        />
-      </div>
-      <div>
-        <label class="mb-1 block text-sm font-medium text-slate-700" for="chapterDesc">
-          Mô tả ngắn (tùy chọn)
-        </label>
-        <textarea
-          id="chapterDesc"
-          rows="2"
-          class="w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm"
-          placeholder="Nội dung chính của chương..."
-          [ngModel]="chapterDescription()"
-          (ngModelChange)="chapterDescription.set($event)"
-        ></textarea>
-      </div>
-      <div>
-        <label class="mb-1 block text-sm font-medium text-slate-700" for="chapterClos">
-          Chuẩn đầu ra (CLO) của chương
-        </label>
-        <nz-select
-          nzId="chapterClos"
-          nzMode="multiple"
-          nzShowSearch
-          class="w-full"
-          nzPlaceHolder="Chọn một hoặc nhiều CLO thuộc chương này"
-          [ngModel]="chapterCloIds()"
-          (ngModelChange)="chapterCloIds.set($event || [])"
-        >
-          @for (clo of sortedClos(); track clo.id) {
-          <nz-option
-            [nzValue]="clo.id"
-            [nzLabel]="clo.code + (clo.contentOriginal ? ' — ' + clo.contentOriginal.slice(0, 70) : '')"
-          />
-          }
-        </nz-select>
-      </div>
-    </div>
-    @if (chapterFormError()) {
-    <div class="mt-3 rounded border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-700" role="alert">
-      {{ chapterFormError() }}
-    </div>
-    }
-  </ng-container>
-  <ng-template #chapterModalFooter>
-    <div class="flex justify-end gap-2">
-      <button nz-button type="button" (click)="closeChapterModal()" [disabled]="isSavingChapter()">Hủy</button>
-      <button nz-button nzType="primary" type="button" (click)="saveChapter()" [nzLoading]="isSavingChapter()">
-        Lưu thay đổi
-      </button>
-    </div>
-  </ng-template>
-</nz-modal>
 
 <ng-template #cloEmptyTpl>
   @if (hasError()) {

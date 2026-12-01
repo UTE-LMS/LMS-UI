@@ -747,10 +747,9 @@ Phản hồi `200`:
 - `POST /courses/{courseId}/syllabi` — Tạo đề cương `DRAFT` (`LECTURER` hoặc `PROGRAM_MANAGER` có quyền ghi học phần).
 - `PUT /syllabi/{id}/status` — Chuyển trạng thái đề cương (`DRAFT -> CONFIRMED -> ARCHIVED`, quyền `PROGRAM_MANAGER`).
 - `GET/POST /syllabi/{syllabusId}/clos`, `PUT/DELETE /clos/{id}` — Quản lý CLO (`LECTURER` hoặc `PROGRAM_MANAGER` khi đề cương ở `DRAFT`).
-- `GET /syllabi/{syllabusId}/chapters` — Danh sách chương đề cương (sắp theo `code ASC`; không còn `orderIndex`). Đã gỡ bỏ `POST /syllabi/{syllabusId}/chapters` (tạo tay từng chương).
+- `GET /syllabi/{syllabusId}/chapters` — Danh sách chương đề cương (sắp theo `code ASC`; không còn `orderIndex`). Đã gỡ bỏ các API tạo/sửa/xóa lẻ từng chương (`POST /syllabi/{syllabusId}/chapters`, `PUT /syllabi/{syllabusId}/chapters/{chapterId}`, `DELETE /syllabi/{syllabusId}/chapters/{chapterId}`).
 - `GET /syllabi/{syllabusId}/chapters/import-template?format=csv|xlsx` — Tải tệp mẫu 4 cột `code,title,description,cloCodes` (`cloCodes` phân tách nhiều CLO bằng `;`, ví dụ `CLO1;CLO2`; `ADMIN` hoặc `PROGRAM_MANAGER` trong khoa quản lý học phần).
-- `POST /syllabi/{syllabusId}/chapters/import` — `multipart/form-data`, field `file` (`.csv` hoặc `.xlsx`; `.xls` trả 400). Kiểm tra all-or-nothing, upsert theo `code` (giữ nguyên ID; bỏ cột `description`/`cloCodes` khỏi header thì giữ nguyên giá trị cũ), chặn khi đề cương `ARCHIVED`. Trả `SyllabusChapterImportResponse { syllabusId, totalRows, importedCount, updatedCount, warnings[], chapters[] }`.
-- `PUT/DELETE /syllabi/{syllabusId}/chapters/{chapterId}` — Cập nhật (`{ code, title, description?, cloIds? }`, không còn `orderIndex`) hoặc xóa chương (`ADMIN` hoặc `PROGRAM_MANAGER` trong khoa quản lý học phần; chặn khi đề cương `ARCHIVED`).
+- `POST /syllabi/{syllabusId}/chapters/import` — `multipart/form-data`, field `file` (`.csv` hoặc `.xlsx`; `.xls` trả 400). Kiểm tra all-or-nothing, upsert theo `code` (trùng mã tự cập nhật nội dung và giữ nguyên ID; bỏ cột `description`/`cloCodes` khỏi header thì giữ nguyên giá trị cũ), chặn khi đề cương `ARCHIVED`. Trả `SyllabusChapterImportResponse { syllabusId, totalRows, importedCount, updatedCount, warnings[], chapters[] }`.
 - `GET/POST /syllabi/{syllabusId}/clo-pi-links`, `DELETE /clo-pi-links/{id}`, `GET /syllabi/{syllabusId}/clo-pi-matrix` — Liên kết CLO–PI (`PROGRAM_MANAGER` thiết lập, **bắt buộc `weight` ∈ `(0, 1]`**; tổng trọng số về 1 PI = `1.0`).
 - `PUT /clo-pi-links/{id}/verification` — Thẩm định liên kết CLO–PI (`QA`).
 

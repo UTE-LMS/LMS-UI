@@ -153,23 +153,4 @@ describe('SyllabusService (F03 Import CSV, Status & Lock)', () => {
     expect(req.request.context.get(INLINE_ERRORS)).toBe(true);
     req.flush({ syllabusId, totalRows: 1, importedCount: 1, updatedCount: 0, warnings: [], chapters: [] });
   });
-
-  it('updateChapter gửi PUT /chapters/{chapterId} không có orderIndex', () => {
-    const payload = { code: 'CH1', title: 'Chương 1 cập nhật', description: 'Mô tả', cloIds: ['clo1'] };
-    service.updateChapter(syllabusId, 'ch1', payload).subscribe();
-    const req = http.expectOne(UrlConstant.API.SYLLABUS_CHAPTER_DETAIL(syllabusId, 'ch1'));
-    expect(req.request.method).toBe('PUT');
-    expect(req.request.body).toEqual(payload);
-    expect('orderIndex' in req.request.body).toBe(false);
-    expect(req.request.context.get(INLINE_ERRORS)).toBe(true);
-    req.flush({ id: 'ch1', syllabusId, ...payload, clos: [] });
-  });
-
-  it('deleteChapter gửi DELETE /chapters/{chapterId}', () => {
-    service.deleteChapter(syllabusId, 'ch1').subscribe();
-    const req = http.expectOne(UrlConstant.API.SYLLABUS_CHAPTER_DETAIL(syllabusId, 'ch1'));
-    expect(req.request.method).toBe('DELETE');
-    expect(req.request.context.get(INLINE_ERRORS)).toBe(true);
-    req.flush(null);
-  });
 });

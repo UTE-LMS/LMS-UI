@@ -61,13 +61,6 @@ export interface ISyllabusChapter {
   updatedAt?: string | null;
 }
 
-export interface ISyllabusChapterRequest {
-  code: string;
-  title: string;
-  description?: string;
-  cloIds?: string[];
-}
-
 export interface ISyllabusChapterImportResponse {
   syllabusId: string;
   totalRows: number;

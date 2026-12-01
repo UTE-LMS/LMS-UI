@@ -1437,3 +1437,69 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
 - **Commit / PR:** commit trên nhánh `feat/chapter-import-and-remove-order-fields` (xem `git log`)
+
+
+---
+
+## Phiên #45: Bổ sung bước Import Chương (kèm xem trước) trong luồng Import Đề cương 3 bước
+
+### 1. Thông tin phiên làm việc
+- **Thời gian:** 2026-12-01
+- **Người thực hiện (`git config user.name`):** `minhat5`
+- **Sinh viên yêu cầu:** Bổ sung bước import chương (có xem trước trước khi xác nhận) ngay trong quy trình import đề cương tại màn hình Danh sách Đề cương.
+- **Công cụ / mô hình:** Antigravity (Gemini 4 Neon High). Không thêm package.
+- **Nhánh:** `feat/remove-chapter-edit-delete` (gộp PR cùng Phiên #46)
+
+### 2. Các hạng mục đã thực hiện
+1. **Nâng cấp modal Import Đề cương thành 3 bước (`src/app/mng/syllabi/list-syllabi/list-syllabi.component.ts/.html`):**
+   - Bước 1 (`Chọn tệp Đề cương`) → Bước 2 (`Xem trước & Xác nhận Đề cương`) → Bước 3 (`Import Chương (Xem trước)`).
+   - Sau khi `confirmImportStep()` tạo/cập nhật đề cương thành công, modal tự chuyển sang Bước 3 (giữ nguyên modal mở, lưu `createdSyllabusId`, `createdSyllabusVersion` và danh sách mã CLO của đề cương).
+   - Tại Bước 3: hỗ trợ tải tệp mẫu chương `.csv` / `.xlsx`, chọn tệp `.csv`/`.xlsx` (chặn `.xls`, tệp rỗng, > 10MB), xem trước nội dung bảng bằng `<app-import-file-preview>` (bắt buộc cột `code`, `title`), cảnh báo sớm nếu trong phần xem trước có mã CLO chưa thấy trong đề cương vừa import (`unknownPreviewCloCodes`), rồi mới bấm **Xác nhận Import chương** (hoặc **Bỏ qua / Hoàn tất**, **Xem chi tiết đề cương**).
+   - Hiển thị kết quả sau import (`totalRows`, `importedCount`, `updatedCount`, `warnings`, danh sách chương đã lưu) và thông báo lỗi chi tiết từ API (`message`, `fieldErrors`).
+2. **Đồng bộ nhãn nút (`src/app/mng/syllabi/chapter-import-modal/chapter-import-modal.component.html`):**
+   - Đổi nhãn nút xác nhận thành `Xác nhận Import chương`.
+3. **Unit tests (`src/app/mng/syllabi/list-syllabi/list-syllabi.component.spec.ts`):**
+   - Cập nhật test chuyển bước `1 -> 2 -> 3` và bổ sung test cho Bước 3 (tải mẫu CSV/XLSX, kiểm tra tệp âm tính, phát hiện CLO lạ trong preview, xác nhận import chương thành công, và hiển thị lỗi 422 + `fieldErrors`).
+
+### 3. Kết quả kiểm chứng
+- **ESLint (`npm run lint`):** `All files pass linting.` (0 lỗi).
+- **Targeted unit tests (`list-syllabi.component.spec.ts`, `chapter-import-modal.component.spec.ts`, `detail-syllabus.component.spec.ts`, `syllabus.service.spec.ts`):** **4/4 file passed, 44/44 tests passed**.
+- **Production Build (`npm run build`):** thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có: initial bundle `2.06 MB / 2.00 MB` và `list-faculties.component.css` `4.20 kB / 4.00 kB`).
+
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** commit trên nhánh `feat/remove-chapter-edit-delete` (xem `git log`)
+
+
+---
+
+## Phiên #46: Gỡ bỏ API sửa (`PUT`) & xóa (`DELETE`) chương đề cương và giao diện liên quan
+
+### 1. Thông tin phiên làm việc
+- **Thời gian:** 2026-12-01
+- **Người thực hiện (`git config user.name`):** `minhat5`
+- **Sinh viên yêu cầu:** Đồng bộ `LMS-UI` với backend sau khi gỡ 2 API `PUT /api/v1/syllabi/{syllabusId}/chapters/{chapterId}` và `DELETE /api/v1/syllabi/{syllabusId}/chapters/{chapterId}` (chỉ còn 3 API: `GET .../chapters`, `GET .../chapters/import-template`, `POST .../chapters/import`); đồng thời điều chỉnh tỷ lệ cột bảng chương để cột Tên chương rộng hơn và thu gọn cột CLO được gán.
+- **Công cụ / mô hình:** Antigravity (Gemini 4 Neon High). Không thêm package.
+- **Nhánh:** `feat/remove-chapter-edit-delete`
+
+### 2. Các hạng mục đã thực hiện
+1. **Constants, Model & Service:**
+   - `src/app/core/constants/url.constant.ts`: gỡ `SYLLABUS_CHAPTER_DETAIL`.
+   - `src/app/core/models/course/syllabus.model.ts`: gỡ `ISyllabusChapterRequest`.
+   - `src/app/core/services/course/syllabus.service.ts`: gỡ `updateChapter()` và `deleteChapter()`, giữ nguyên `getChapters()`, `downloadChaptersImportTemplate()` và `importChapters()`.
+2. **Giao diện Chi tiết Đề cương (`src/app/mng/syllabi/detail-syllabus/detail-syllabus.component.ts/.html`):**
+   - Gỡ bỏ cột `Thao tác` (nút `Sửa`, `Xóa`), modal chỉnh sửa chương, hộp thoại xác nhận xóa chương cùng các state (`isChapterModalVisible`, `editingChapterId`, `chapterCode`, `chapterTitle`, `chapterDescription`, `chapterCloIds`, `chapterFormError`, `isSavingChapter`), hàm (`openEditChapterModal`, `closeChapterModal`, `saveChapter`, `confirmDeleteChapter`) và import không còn dùng (`FormsModule`, `NzSelectModule`).
+   - Giữ nguyên bảng danh sách chương (`STT`, `Mã chương`, `Tên chương`, `CLO được gán`), chức năng tải tệp mẫu & import CSV/XLSX và bổ sung ghi chú ngắn rằng import lại cùng mã chương sẽ tự cập nhật nội dung chương đó; đồng thời mở rộng cột `Tên chương` (co giãn tự do kèm mô tả) và thu gọn cột `CLO được gán` (`200px` ở `detail-syllabus`, `w-40` ở kết quả bước 3 `list-syllabi`).
+3. **Tài liệu & Unit tests:**
+   - Cập nhật `doc/API-CONTRACT.md` (§6.2): chỉ còn 3 API chương (`GET`, `GET .../import-template`, `POST .../import`) và ghi chú đã gỡ `POST`/`PUT`/`DELETE` chương lẻ.
+   - Cập nhật `src/app/core/services/course/syllabus.service.spec.ts` và `src/app/mng/syllabi/detail-syllabus/detail-syllabus.component.spec.ts`.
+
+### 3. Kết quả kiểm chứng
+- **Grep audit (`updateChapter|deleteChapter|SYLLABUS_CHAPTER_DETAIL|ISyllabusChapterRequest|openEditChapterModal|confirmDeleteChapter|isChapterModalVisible|closeChapterModal|saveChapter`):** 0 kết quả còn sót trong `src/`, `e2e/`, `doc/`.
+- **ESLint (`npm run lint`):** `All files pass linting.` (0 lỗi).
+- **Targeted unit tests (`syllabus.service.spec.ts`, `detail-syllabus.component.spec.ts`, `chapter-import-modal.component.spec.ts`, `list-syllabi.component.spec.ts`):** **4/4 file passed, 42/42 tests passed**.
+- **Full unit tests (`npx ng test --watch=false`):** **116/117 file passed, 1242/1243 tests passed** (toàn bộ test nghiệp vụ & `src/app/testing/e2e/tier*.spec.ts` đều pass; 1 ca fail không liên quan ở `src/app/auth/login/login.component.spec.ts` do `src/environments/environment.ts` cục bộ có sẵn `googleClientId` khác rỗng).
+- **Production Build (`npm run build`):** thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có: initial bundle `2.06 MB / 2.00 MB` và `list-faculties.component.css` `4.20 kB / 4.00 kB`).
+- **Kiểm chứng bổ sung sau chỉnh độ rộng cột bảng chương (`npm run lint` & `detail-syllabus.component.spec.ts` + `list-syllabi.component.spec.ts`):** `All files pass linting.`, **2/2 file passed (26/26 tests passed)**.
+
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** commit trên nhánh `feat/remove-chapter-edit-delete` (xem `git log`)
