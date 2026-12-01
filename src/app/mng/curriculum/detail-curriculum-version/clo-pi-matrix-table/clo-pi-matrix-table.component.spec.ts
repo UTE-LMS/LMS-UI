@@ -41,8 +41,8 @@ describe('CloPiMatrixTableComponent (F03 US-12, TD-27, TD-28, Q22)', () => {
       { id: 'clo_1', syllabusId, courseId, code: 'CLO1', bloomLevel: 3, contentOriginal: 'Áp dụng OOP' },
     ],
     pis: [
-      { id: 'pi_1_1', programVersionId: pvId, ploId: 'plo_1', code: 'PI1.1', displayOrder: 1, contentShort: 'Thiết kế PM' },
-      { id: 'pi_1_2', programVersionId: pvId, ploId: 'plo_1', code: 'PI1.2', displayOrder: 2, contentShort: 'Kiểm thử PM' },
+      { id: 'pi_1_1', programVersionId: pvId, ploId: 'plo_1', code: 'PI1.1', contentShort: 'Thiết kế PM' },
+      { id: 'pi_1_2', programVersionId: pvId, ploId: 'plo_1', code: 'PI1.2', contentShort: 'Kiểm thử PM' },
     ],
     links: [
       {

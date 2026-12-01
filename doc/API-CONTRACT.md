@@ -734,8 +734,8 @@ Phản hồi `200`:
 - `GET/POST /programs/{programId}/versions`, `GET/PUT /program-versions/{id}` — Quản lý phiên bản CTĐT (`PROGRAM_MANAGER` trong `scope.programIds`).
 - `PUT /program-versions/{id}/status` — Đổi trạng thái vòng đời `DRAFT -> ACTIVE -> ARCHIVED` (`PROGRAM_MANAGER`).
 - `PUT /program-versions/{id}/verification` — Thẩm định chất lượng CTĐT (`QA` trong `scope.programIds`).
-- `GET/POST /program-versions/{pvId}/plos`, `PUT/DELETE /plos/{id}` — Quản lý PLO (bắt buộc `passThreshold` ∈ `[0, 1]`).
-- `GET/POST /plos/{ploId}/pis`, `GET /program-versions/{pvId}/pis`, `PUT/DELETE /pis/{id}` — Quản lý PI (bắt buộc `passThreshold` ∈ `[0, 1]` và `weight` ∈ `(0, 1]`; tổng `weight` các PI trong cùng PLO = `1.0`).
+- `GET/POST /program-versions/{pvId}/plos`, `PUT/DELETE /plos/{id}` — Quản lý PLO (bắt buộc `passThreshold` ∈ `[0, 1]`; không còn `displayOrder`/`ploDisplayOrder`, sắp xếp mặc định theo `code ASC`).
+- `GET/POST /plos/{ploId}/pis`, `GET /program-versions/{pvId}/pis`, `PUT/DELETE /pis/{id}` — Quản lý PI (bắt buộc `passThreshold` ∈ `[0, 1]` và `weight` ∈ `(0, 1]`; tổng `weight` các PI trong cùng PLO = `1.0`; không còn `displayOrder`, sắp xếp mặc định theo `code ASC`).
 
 ### 6.2. F03: Học Phần, Đề Cương, CLO & Liên Kết CLO–PI
 > **Trạng thái:** đã hiện thực ở backend (ADR 0010, ADR 0014). Tiền tố `/api/v1`.
@@ -747,6 +747,10 @@ Phản hồi `200`:
 - `POST /courses/{courseId}/syllabi` — Tạo đề cương `DRAFT` (`LECTURER` hoặc `PROGRAM_MANAGER` có quyền ghi học phần).
 - `PUT /syllabi/{id}/status` — Chuyển trạng thái đề cương (`DRAFT -> CONFIRMED -> ARCHIVED`, quyền `PROGRAM_MANAGER`).
 - `GET/POST /syllabi/{syllabusId}/clos`, `PUT/DELETE /clos/{id}` — Quản lý CLO (`LECTURER` hoặc `PROGRAM_MANAGER` khi đề cương ở `DRAFT`).
+- `GET /syllabi/{syllabusId}/chapters` — Danh sách chương đề cương (sắp theo `code ASC`; không còn `orderIndex`). Đã gỡ bỏ `POST /syllabi/{syllabusId}/chapters` (tạo tay từng chương).
+- `GET /syllabi/{syllabusId}/chapters/import-template?format=csv|xlsx` — Tải tệp mẫu 4 cột `code,title,description,cloCodes` (`cloCodes` phân tách nhiều CLO bằng `;`, ví dụ `CLO1;CLO2`; `ADMIN` hoặc `PROGRAM_MANAGER` trong khoa quản lý học phần).
+- `POST /syllabi/{syllabusId}/chapters/import` — `multipart/form-data`, field `file` (`.csv` hoặc `.xlsx`; `.xls` trả 400). Kiểm tra all-or-nothing, upsert theo `code` (giữ nguyên ID; bỏ cột `description`/`cloCodes` khỏi header thì giữ nguyên giá trị cũ), chặn khi đề cương `ARCHIVED`. Trả `SyllabusChapterImportResponse { syllabusId, totalRows, importedCount, updatedCount, warnings[], chapters[] }`.
+- `PUT/DELETE /syllabi/{syllabusId}/chapters/{chapterId}` — Cập nhật (`{ code, title, description?, cloIds? }`, không còn `orderIndex`) hoặc xóa chương (`ADMIN` hoặc `PROGRAM_MANAGER` trong khoa quản lý học phần; chặn khi đề cương `ARCHIVED`).
 - `GET/POST /syllabi/{syllabusId}/clo-pi-links`, `DELETE /clo-pi-links/{id}`, `GET /syllabi/{syllabusId}/clo-pi-matrix` — Liên kết CLO–PI (`PROGRAM_MANAGER` thiết lập, **bắt buộc `weight` ∈ `(0, 1]`**; tổng trọng số về 1 PI = `1.0`).
 - `PUT /clo-pi-links/{id}/verification` — Thẩm định liên kết CLO–PI (`QA`).
 
@@ -770,7 +774,7 @@ Phản hồi `200`:
 
 **`AssessmentResponse`:** `id`, `syllabusId`, `sectionId` (null với khung), `templateId`, `code`, `name`, `scope` (`SYLLABUS_TEMPLATE` | `SECTION`), `type` (`QUIZ`, `PRACTICAL`, `PROJECT`, `MIDTERM`, `FINAL`, `OTHER`), `phase` (`FORMATIVE`, `MIDTERM`, `SUMMATIVE`), `scheduledAt`, `status` (`DRAFT`, `LOCKED`, `SCORE_ENTERED`), **`locked`** (boolean: `true` khi `LOCKED` hoặc `SCORE_ENTERED`), `cloWeights` (`[{ cloId, weight }]`), `coverageSummary`, `items[]`, `revision`.
 
-**Phần tử `items[]` (`AssessmentItemDto`):** `id` (tùy chọn), `code` (bắt buộc, `^[A-Za-z0-9._ -]{1,40}$`, không trùng trong bài), `orderIndex` (≥ 1), `bloomLevel` (1–6, bắt buộc theo UI), `outcomeMappings[]` (bắt buộc ≥ 1; mỗi phần tử `{ cloId, maxScore }`, `maxScore > 0`, không trùng CLO trong cùng câu hỏi).
+**Phần tử `items[]` (`AssessmentItemDto`):** `id` (tùy chọn), `code` (bắt buộc, `^[A-Za-z0-9._ -]{1,40}$`, không trùng trong bài), `bloomLevel` (1–6, bắt buộc theo UI), `outcomeMappings[]` (bắt buộc ≥ 1; mỗi phần tử `{ cloId, maxScore }`, `maxScore > 0`, không trùng CLO trong cùng câu hỏi). Không còn `orderIndex`; thứ tự hiển thị giữ theo vị trí phần tử trong mảng `items[]`.
 
 **Quy tắc nghiệp vụ (v0.7):**
 - Câu hỏi chỉ gán **CLO** + **điểm tối đa cho từng CLO** (`{ cloId, maxScore }`); **PI suy ra tự động** từ liên kết CLO–PI (ADR 0011). Một câu hỏi có thể đo nhiều CLO và mỗi CLO có `maxScore` độc lập (nhập điểm riêng cho từng CLO của câu hỏi, không chia theo trọng số).
@@ -831,7 +835,7 @@ Phản hồi `200`:
 
 > **Trạng thái:** đã hiện thực đầy đủ ở backend (`AssessmentController#getScoreTemplateCsv` & `ImportBatchController`). Tiền tố `/api/v1`.
 
-> **Định dạng tệp nhập (ADR 0015):** mọi endpoint nhận tệp `multipart/form-data` (người dùng, khoa, học phần, CTĐT, học phần trong CTĐT, đề cương, lớp, ghi danh, điểm) nhận **`.csv` hoặc `.xlsx`** theo đuôi tên tệp; `.xls` bị từ chối 400. Với `.xlsx`: chỉ đọc trang tính đầu tiên, dòng 1 là tiêu đề, số dòng trong báo lỗi bằng số dòng trong Excel, ô công thức lấy giá trị đã tính. Mọi endpoint tải tệp mẫu (`.../import-template`, `/assessments/{id}/scores/template-csv`) nhận thêm `?format=csv` (mặc định) hoặc `?format=xlsx`; giá trị khác trả 400.
+> **Định dạng tệp nhập (ADR 0015):** mọi endpoint nhận tệp `multipart/form-data` (người dùng, khoa, học phần, CTĐT, học phần trong CTĐT, đề cương, chương đề cương, lớp, ghi danh, điểm) nhận **`.csv` hoặc `.xlsx`** theo đuôi tên tệp; `.xls` bị từ chối 400. Với `.xlsx`: chỉ đọc trang tính đầu tiên, dòng 1 là tiêu đề, số dòng trong báo lỗi bằng số dòng trong Excel, ô công thức lấy giá trị đã tính. Mọi endpoint tải tệp mẫu (`.../import-template`, `/assessments/{id}/scores/template-csv`) nhận thêm `?format=csv` (mặc định) hoặc `?format=xlsx`; giá trị khác trả 400.
 
 | Phương thức | Đường dẫn | Ai gọi được | Ghi chú |
 |---|---|---|---|

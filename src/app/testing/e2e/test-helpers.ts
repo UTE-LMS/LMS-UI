@@ -282,7 +282,6 @@ export function createMockPlo(overrides: Partial<IPlo> = {}): IPlo {
     id: overrides.id ?? 'plo_01',
     programVersionId: overrides.programVersionId ?? 'pv_se_2024',
     code: overrides.code ?? 'PLO1',
-    displayOrder: overrides.displayOrder ?? 1,
     category: overrides.category ?? 'SPECIALIZED',
     contentSummary: overrides.contentSummary ?? 'Khả năng áp dụng kiến thức kỹ thuật phần mềm',
     contentOriginal: overrides.contentOriginal ?? 'Khả năng áp dụng kiến thức kỹ thuật phần mềm vào việc phân tích và thiết kế hệ thống.',
@@ -297,7 +296,6 @@ export function createMockPi(overrides: Partial<IPi> = {}): IPi {
     programVersionId: overrides.programVersionId ?? 'pv_se_2024',
     ploId: overrides.ploId ?? 'plo_01',
     code: overrides.code ?? 'PI1.1',
-    displayOrder: overrides.displayOrder ?? 1,
     contentShort: overrides.contentShort ?? 'Thiết kế kiến trúc phần mềm',
     contentOriginal: overrides.contentOriginal ?? 'Thiết kế cấu trúc và kiến trúc phần mềm đáp ứng yêu cầu người dùng.',
     capabilityLevelRaw: overrides.capabilityLevelRaw ?? 3,
@@ -343,7 +341,6 @@ export function createMockCloPiMatrix(options: {
     programVersionId: 'pv_se_2024',
     ploId: 'plo_01',
     code: `PI1.${j + 1}`,
-    displayOrder: j + 1,
     contentShort: `Chỉ số thực hiện PI 1.${j + 1}`,
   }));
 

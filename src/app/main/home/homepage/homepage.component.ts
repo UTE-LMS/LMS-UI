@@ -241,10 +241,10 @@ export class HomepageComponent implements OnInit {
     () => this.programCourses().find(pc => pc.courseId === this.selectedCourseId()) ?? null,
   );
 
-  // --- Computed Tree Rows for Tab 1 (sorted by displayOrder ascending) ---
+  // --- Computed Tree Rows for Tab 1 (sorted by code ascending) ---
   readonly sortedPlos = computed<IPlo[]>(() => {
     const list = [...this.plos()];
-    return list.sort((a, b) => a.displayOrder - b.displayOrder);
+    return list.sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true, sensitivity: 'base' }));
   });
 
   readonly ploGroups = computed<IPloGroup[]>(() => {
@@ -254,7 +254,7 @@ export class HomepageComponent implements OnInit {
     return currentPlos.map(plo => {
       const childPis = currentPis
         .filter(pi => pi.ploId === plo.id)
-        .sort((a, b) => a.displayOrder - b.displayOrder);
+        .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true, sensitivity: 'base' }));
 
       const summary = plo.contentSummary ?? plo.contentOriginal ?? '';
       const original = plo.contentOriginal !== plo.contentSummary ? plo.contentOriginal : undefined;
@@ -287,7 +287,7 @@ export class HomepageComponent implements OnInit {
     for (const plo of currentPlos) {
       const childPis = currentPis
         .filter(pi => pi.ploId === plo.id)
-        .sort((a, b) => a.displayOrder - b.displayOrder);
+        .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true, sensitivity: 'base' }));
 
       const summary = plo.contentSummary ?? plo.contentOriginal ?? '';
       const original = plo.contentOriginal !== plo.contentSummary ? plo.contentOriginal : undefined;

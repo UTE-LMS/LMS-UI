@@ -51,10 +51,10 @@ describe('AssessmentItemModalComponent (F04 US-15, US-16, ADR 0014)', () => {
     expect(saved.length).toBe(1);
     expect(saved[0]).toEqual({
       code: 'C1',
-      orderIndex: null,
       bloomLevel: 4,
       outcomeMappings: [{ cloId: 'clo1', maxScore: 2.5 }],
     });
+    expect('orderIndex' in saved[0]).toBe(false);
   });
 
   it('tổng điểm câu hỏi bằng tổng maxScore của các CLO', () => {
@@ -96,7 +96,6 @@ describe('AssessmentItemModalComponent (F04 US-15, US-16, ADR 0014)', () => {
     fixture.componentRef.setInput('item', {
       id: 'item-99',
       code: 'C2',
-      orderIndex: 2,
       bloomLevel: 5,
       outcomeMappings: [{ cloId: 'clo2', maxScore: 3.0 }],
     });
@@ -109,7 +108,7 @@ describe('AssessmentItemModalComponent (F04 US-15, US-16, ADR 0014)', () => {
     component.handleSave();
     expect(saved.length).toBe(1);
     expect(saved[0].id).toBe('item-99');
-    expect(saved[0].orderIndex).toBe(2);
+    expect('orderIndex' in saved[0]).toBe(false);
   });
 
   it('bài đã khóa (disabled): không phát ra gì khi lưu', () => {

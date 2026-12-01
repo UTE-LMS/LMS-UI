@@ -95,6 +95,8 @@ export const UrlConstant = {
 
     SYLLABUS_CLOS: (syllabusId: string) => `${environment.serverUrl}api/v1/syllabi/${syllabusId}/clos`,
     SYLLABUS_CHAPTERS: (syllabusId: string) => `${environment.serverUrl}api/v1/syllabi/${syllabusId}/chapters`,
+    SYLLABUS_CHAPTERS_IMPORT_TEMPLATE: (syllabusId: string) => `${environment.serverUrl}api/v1/syllabi/${syllabusId}/chapters/import-template`,
+    SYLLABUS_CHAPTERS_IMPORT: (syllabusId: string) => `${environment.serverUrl}api/v1/syllabi/${syllabusId}/chapters/import`,
     SYLLABUS_CHAPTER_DETAIL: (syllabusId: string, chapterId: string) => `${environment.serverUrl}api/v1/syllabi/${syllabusId}/chapters/${chapterId}`,
     CLO_DETAIL: (id: string) => `${environment.serverUrl}api/v1/clos/${id}`,
 

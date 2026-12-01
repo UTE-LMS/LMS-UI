@@ -33,7 +33,7 @@ import { AssessmentImportModalComponent } from '../assessment-import-modal/asses
 import { AssessmentItemModalComponent } from '../assessment-item-modal/assessment-item-modal.component';
 import {
   buildSectionCloWeightMap, cleanOptional, describeMappings, formatNumber, formatWeightPercent,
-  ISectionCloWeightSummary, isStructureEditable, lockHints, lockReason, renumber, stackedBarWidths,
+  ISectionCloWeightSummary, isStructureEditable, lockHints, lockReason, stackedBarWidths,
   sumCloWeights, sumItemMaxScores,
 } from '../assessments.util';
 
@@ -582,7 +582,7 @@ export class DetailAssessmentComponent implements OnInit {
     } else {
       current[index] = item;
     }
-    this.items.set(renumber(current));
+    this.items.set(current);
     this.itemsDirty.set(true);
 
     // Tự động đồng bộ các CLO mới xuất hiện vào cloWeights nếu chưa có
@@ -605,7 +605,7 @@ export class DetailAssessmentComponent implements OnInit {
   removeItem(index: number): void {
     if (!this.editable()) return;
     const current = this.items().filter((_, i) => i !== index);
-    this.items.set(renumber(current));
+    this.items.set(current);
     this.itemsDirty.set(true);
   }
 }

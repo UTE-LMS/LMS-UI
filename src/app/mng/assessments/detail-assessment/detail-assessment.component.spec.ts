@@ -98,13 +98,21 @@ describe('DetailAssessmentComponent (F04 US-15, US-16, ADR 0014)', () => {
     expect(assessmentSvc.updateAssessment).toHaveBeenCalledWith('a1', expect.objectContaining({ name: 'Tên mới' }));
   });
 
-  it('lưu cấu trúc câu hỏi gọi replaceItems', async () => {
+  it('lưu cấu trúc câu hỏi gọi replaceItems giữ thứ tự mảng và không gửi orderIndex', async () => {
     await setup([SystemConstant.ROLE.LECTURER], make('DRAFT'));
     assessmentSvc.replaceItems.mockReturnValue(of(make('DRAFT')));
     component.onItemSaved(item('C3', 2, 'clo1'));
     expect(component.itemsDirty()).toBe(true);
     component.saveItems();
-    expect(assessmentSvc.replaceItems).toHaveBeenCalledWith('a1', expect.objectContaining({ items: expect.any(Array) }));
+    expect(assessmentSvc.replaceItems).toHaveBeenCalledWith('a1', {
+      items: [
+        expect.objectContaining({ code: 'C1' }),
+        expect.objectContaining({ code: 'C2' }),
+        expect.objectContaining({ code: 'C3' }),
+      ],
+    });
+    const sentPayload = assessmentSvc.replaceItems.mock.calls[0][1] as { items: Record<string, unknown>[]; };
+    expect(sentPayload.items.every(it => !('orderIndex' in it))).toBe(true);
   });
 
   it('khóa ma trận mở hộp thoại xác nhận và gọi lock', async () => {

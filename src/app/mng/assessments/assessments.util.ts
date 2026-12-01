@@ -114,11 +114,6 @@ export function lockHints(
   return hints;
 }
 
-/** Gán lại thứ tự 1..n theo vị trí trong danh sách trước khi lưu. */
-export function renumber(items: readonly IAssessmentItem[]): IAssessmentItem[] {
-  return items.map((item, index) => ({ ...item, orderIndex: index + 1 }));
-}
-
 /** Chiều rộng thanh tỷ lệ: phần trăm API trả về, kẹp trong 0–100. */
 export function meterWidth(percentage: number | null | undefined): string {
   const value = typeof percentage === 'number' && Number.isFinite(percentage) ? Math.min(100, Math.max(0, percentage)) : 0;

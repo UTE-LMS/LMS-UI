@@ -28,7 +28,7 @@ describe('PloPiService (F02 - chỉ đọc)', () => {
 
     const req = httpMock.expectOne(UrlConstant.API.PLOS(versionId));
     expect(req.request.method).toBe('GET');
-    req.flush([{ id: 'plo_1', code: 'PLO1', displayOrder: 1 }]);
+    req.flush([{ id: 'plo_1', code: 'PLO1' }]);
   });
 
   it('lấy danh sách PI gửi GET request', () => {
@@ -38,7 +38,7 @@ describe('PloPiService (F02 - chỉ đọc)', () => {
 
     const req = httpMock.expectOne(UrlConstant.API.PIS(versionId));
     expect(req.request.method).toBe('GET');
-    req.flush([{ id: 'pi_1', code: 'PI1.1', displayOrder: 1 }]);
+    req.flush([{ id: 'pi_1', code: 'PI1.1' }]);
   });
 
   it('lấy danh sách môn học thuộc CTĐT gửi GET request kèm page, size và trả PageResponse', () => {

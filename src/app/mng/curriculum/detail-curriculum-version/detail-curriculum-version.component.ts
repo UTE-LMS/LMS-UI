@@ -87,12 +87,11 @@ export class DetailCurriculumVersionComponent implements OnInit {
   };
 
   /**
-   * Bất biến nghiệp vụ: PLO phải được sắp theo displayOrder quy định của Khoa
-   * (Ví dụ: PLO1, PLO6, PLO7, PLO4, PLO5, PLO2, PLO3), KHÔNG sắp theo mã chuỗi hay thời gian chèn.
+   * Sắp xếp danh sách PLO tăng dần theo mã (`code ASC`) đồng bộ với backend.
    */
   readonly sortedPlos = computed(() => {
     const list = [...this.plos()];
-    return list.sort((a, b) => a.displayOrder - b.displayOrder);
+    return list.sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true, sensitivity: 'base' }));
   });
 
   /** Cấu trúc cây PLO & PI phục vụ bảng hiển thị */
@@ -102,10 +101,10 @@ export class DetailCurriculumVersionComponent implements OnInit {
     const allPis = this.pis();
 
     plosList.forEach(plo => {
-      // Các PI con trực thuộc PLO sắp theo displayOrder
+      // Các PI con trực thuộc PLO sắp theo mã (`code ASC`)
       const subPis = allPis
         .filter(pi => pi.ploId === plo.id)
-        .sort((a, b) => a.displayOrder - b.displayOrder);
+        .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true, sensitivity: 'base' }));
 
       // Dòng PLO cha
       rows.push({
@@ -222,7 +221,7 @@ export class DetailCurriculumVersionComponent implements OnInit {
   getPisOfPlo(ploId: string): IPi[] {
     return this.pis()
       .filter(pi => pi.ploId === ploId)
-      .sort((a, b) => a.displayOrder - b.displayOrder);
+      .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true, sensitivity: 'base' }));
   }
 
   switchTab(tab: 'PLO_PI' | 'PROGRAM_COURSES' | 'CLO_PI_MATRIX'): void {

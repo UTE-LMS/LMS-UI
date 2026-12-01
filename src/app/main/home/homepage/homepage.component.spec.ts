@@ -81,7 +81,6 @@ describe('HomepageComponent — M2 Public Homepage (R1, Q22)', () => {
       id: 'plo_2',
       programVersionId: versionId1,
       code: 'PLO2',
-      displayOrder: 2,
       category: 'SPECIALIZED',
       contentOriginal: 'Thiết kế hệ thống phần mềm phức tạp',
       contentSummary: 'Thiết kế hệ thống phần mềm',
@@ -91,7 +90,6 @@ describe('HomepageComponent — M2 Public Homepage (R1, Q22)', () => {
       id: 'plo_1',
       programVersionId: versionId1,
       code: 'PLO1',
-      displayOrder: 1,
       category: 'GENERAL',
       contentOriginal: 'Áp dụng kiến thức toán và khoa học cơ bản',
       capabilityLevelRaw: 3,
@@ -104,7 +102,6 @@ describe('HomepageComponent — M2 Public Homepage (R1, Q22)', () => {
       programVersionId: versionId1,
       ploId: 'plo_1',
       code: 'PI1.2',
-      displayOrder: 2,
       contentShort: 'Giải quyết bài toán kỹ thuật',
       capabilityLevelRaw: 3,
       targetPassRate: 0.75,
@@ -114,7 +111,6 @@ describe('HomepageComponent — M2 Public Homepage (R1, Q22)', () => {
       programVersionId: versionId1,
       ploId: 'plo_1',
       code: 'PI1.1',
-      displayOrder: 1,
       contentShort: 'Mô hình hóa toán học',
       capabilityLevelRaw: 2,
       targetPassRate: 0.7,
@@ -124,7 +120,6 @@ describe('HomepageComponent — M2 Public Homepage (R1, Q22)', () => {
       programVersionId: versionId1,
       ploId: 'plo_2',
       code: 'PI2.1',
-      displayOrder: 1,
       contentShort: 'Đặc tả kiến trúc phần mềm',
       capabilityLevelRaw: 4,
       targetPassRate: 0.8,
@@ -362,7 +357,7 @@ describe('HomepageComponent — M2 Public Homepage (R1, Q22)', () => {
   });
 
   describe('3. Tab 1: Khung Chuẩn đầu ra (PLO/PI Tree & Bloom levels)', () => {
-    it('renders PLOs and nested PIs sorted by displayOrder ascending with Bloom level badges', () => {
+    it('renders PLOs and nested PIs sorted by code ascending with Bloom level badges', () => {
       const { fixture, component, compiled } = createComponent();
 
       component.onSelectFaculty(facultyId1);
