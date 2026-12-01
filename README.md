@@ -104,7 +104,7 @@ URL backend **không** bake vào bundle production. `index.html` nạp `config.j
 | `API_BASE_URL` | địa chỉ gốc backend, ví dụ `https://api.example.org` (tự thêm `/` cuối); rỗng = cùng nguồn gốc |
 | `FILE_BASE_URL` | địa chỉ gốc dịch vụ tệp (mặc định bằng `API_BASE_URL`) |
 
-Chạy `ng serve` thì dùng `src/environments/environment.ts`. Không đặt secret vào các biến này (giá trị gửi xuống trình duyệt).
+Chạy `ng serve` thì dùng `src/environments/environment.ts` (tệp này đã được `.gitignore`, tự động sao chép từ `src/environments/environment.example.ts` khi chạy các lệnh `npm`, nên có thể điền `googleClientId` cục bộ mà không lo lỡ commit). Không đặt secret vào các biến này (giá trị gửi xuống trình duyệt).
 
 ## Docker và triển khai
 
