@@ -1413,3 +1413,27 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
 - **Commit / PR:** commit trên nhánh `feat/chapter-import-and-remove-order-fields` (xem `git log`)
+
+
+---
+
+## Phiên #44: Khắc phục lỗi CI `npm audit --audit-level=critical` (`cross-spawn`)
+
+### 1. Thông tin phiên làm việc
+- **Thời gian:** 2026-12-01
+- **Người thực hiện (`git config user.name`):** `minhat5`
+- **Sinh viên yêu cầu:** Xử lý cảnh báo bảo mật mức `critical` (`cross-spawn 7.0.0 - 7.0.6`, GHSA-ghv9-86vm-4v8m) khiến bước `npm audit --audit-level=critical` trong CI bị fail.
+- **Công cụ / mô hình:** Antigravity (Gemini 4 Neon High). Không thêm package mới, không dùng `--force`.
+- **Nhánh:** `feat/chapter-import-and-remove-order-fields`
+
+### 2. Các hạng mục đã thực hiện
+- Chạy `npm audit fix` (không `--force`) để cập nhật các phụ thuộc bắc cầu trong `package-lock.json` (giữ nguyên `package.json`), nâng `cross-spawn` từ `7.0.6` lên `7.1.2` và xử lý đồng thời các cảnh báo bắc cầu của `@hono/node-server`, `hono` và một phần `glob`.
+
+### 3. Kết quả kiểm chứng
+- **`npm audit --omit=dev --audit-level=high`:** `found 0 vulnerabilities` (mã thoát 0).
+- **`npm audit --audit-level=critical`:** mã thoát 0 (0 lỗ hổng `critical`/`high`; chỉ còn 13 cảnh báo mức `moderate` ở phụ thuộc bắc cầu của công cụ dev `glob`/`minimatch` không kích hoạt cờ lỗi CI).
+- **ESLint (`npm run lint`):** `All files pass linting.` (0 lỗi).
+- **Production Build (`npm run build`):** thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có: initial bundle `2.06 MB / 2.00 MB` và `list-faculties.component.css` `4.20 kB / 4.00 kB`).
+
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** commit trên nhánh `feat/chapter-import-and-remove-order-fields` (xem `git log`)
