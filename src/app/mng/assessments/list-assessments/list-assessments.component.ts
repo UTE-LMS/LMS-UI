@@ -5,17 +5,23 @@ import { SystemConstant } from '@constants/system.constant';
 import { UrlConstant } from '@constants/url.constant';
 import { IAssessment } from '@models/assessment/assessment.model';
 import { IUserError } from '@models/common/user-error.model';
+import { IClo } from '@models/course/clo.model';
 import { ISection } from '@models/course/section.model';
+import { ISyllabusChapter } from '@models/course/syllabus.model';
 import { AssessmentService } from '@services/assessment/assessment.service';
 import { AuthService } from '@services/auth/auth.service';
 import { toUserError } from '@services/common/api-error.util';
+import { CloService } from '@services/course/clo.service';
 import { SectionService } from '@services/course/section.service';
+import { SyllabusService } from '@services/course/syllabus.service';
 import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
 import { ErrorStateComponent } from '@widget/error-state/error-state.component';
 import { TestDataFlagComponent } from '@widget/test-data-flag/test-data-flag.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzTableModule } from 'ng-zorro-antd/table';
+import { catchError, of } from 'rxjs';
 import { AssessmentCreateMode, AssessmentCreateModalComponent } from '../assessment-create-modal/assessment-create-modal.component';
+import { AssessmentImportModalComponent } from '../assessment-import-modal/assessment-import-modal.component';
 import { formatNumber, isStructureEditable } from '../assessments.util';
 
 export interface IRowAction {
@@ -32,12 +38,14 @@ export interface IRowAction {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink, NzTableModule, NzButtonModule, DisplayChipComponent, ErrorStateComponent,
-    TestDataFlagComponent, AssessmentCreateModalComponent,
+    TestDataFlagComponent, AssessmentCreateModalComponent, AssessmentImportModalComponent,
   ],
 })
 export class ListAssessmentsComponent implements OnInit {
   private readonly assessmentSvc = inject(AssessmentService);
   private readonly sectionSvc = inject(SectionService);
+  private readonly syllabusSvc = inject(SyllabusService, { optional: true });
+  private readonly cloSvc = inject(CloService, { optional: true });
   private readonly authSvc = inject(AuthService);
 
   readonly sectionId = input<string>();
@@ -52,10 +60,13 @@ export class ListAssessmentsComponent implements OnInit {
   readonly section = signal<ISection | null>(null);
   readonly assessments = signal<IAssessment[]>([]);
   readonly templates = signal<IAssessment[]>([]);
+  readonly chapters = signal<ISyllabusChapter[]>([]);
+  readonly clos = signal<IClo[]>([]);
 
   readonly isLoading = signal(true);
   readonly loadError = signal<IUserError | null>(null);
   readonly isCreateVisible = signal(false);
+  readonly isImportVisible = signal(false);
   readonly presetTemplateId = signal<string | null>(null);
 
   readonly mode = computed<AssessmentCreateMode>(() => (this.sectionId() ? 'SECTION' : 'TEMPLATE'));
@@ -87,6 +98,7 @@ export class ListAssessmentsComponent implements OnInit {
           this.section.set(section);
           this.loadAssessments(sectionId);
           this.loadTemplates(section.syllabusId, false);
+          this.loadSyllabusMeta(section.syllabusId);
         },
         error: err => this.fail(err),
       });
@@ -95,7 +107,15 @@ export class ListAssessmentsComponent implements OnInit {
     const syllabusId = this.syllabusId();
     if (syllabusId) {
       this.loadTemplates(syllabusId, true);
+      this.loadSyllabusMeta(syllabusId);
     }
+  }
+
+  private loadSyllabusMeta(syllabusId: string): void {
+    this.syllabusSvc?.getChapters?.(syllabusId).pipe(catchError(() => of([] as ISyllabusChapter[])))
+      .subscribe(list => this.chapters.set(list ?? []));
+    this.cloSvc?.getClosBySyllabus?.(syllabusId).pipe(catchError(() => of([] as IClo[])))
+      .subscribe(list => this.clos.set(list ?? []));
   }
 
   private loadAssessments(sectionId: string): void {
@@ -128,6 +148,10 @@ export class ListAssessmentsComponent implements OnInit {
   openCreate(templateId: string | null = null): void {
     this.presetTemplateId.set(templateId);
     this.isCreateVisible.set(true);
+  }
+
+  openImport(): void {
+    this.isImportVisible.set(true);
   }
 
   onCreated(): void {

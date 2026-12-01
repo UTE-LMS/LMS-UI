@@ -5,12 +5,15 @@ import { INLINE_ERRORS } from '@interceptors/http-context.token';
 import { IPagedResults } from '@models/common/response-data.model';
 import {
   IAssessment,
+  IAssessmentImportMetadata,
+  IAssessmentImportPreview,
   IAssessmentItemsRequest,
   IAssessmentRequest,
   IAssessmentScoreItem,
   IAssessmentUpdateRequest,
   ICoverage,
 } from '@models/assessment/assessment.model';
+import { ImportTemplateFormat, templateRequestParams } from '@services/common/import-file.util';
 import { Observable } from 'rxjs';
 
 export type ScoreExportFormat = 'csv' | 'xlsx';
@@ -80,6 +83,115 @@ export class AssessmentService {
 
   deleteAssessment(id: string): Observable<void> {
     return this.http.delete<void>(UrlConstant.API.ASSESSMENT_DETAIL(id), { context: this.inlineErrors() });
+  }
+
+  downloadImportTemplate(syllabusId: string, format: ImportTemplateFormat = 'csv'): Observable<Blob> {
+    return this.http.get(UrlConstant.API.SYLLABUS_ASSESSMENT_IMPORT_TEMPLATE(syllabusId), {
+      responseType: 'blob',
+      params: templateRequestParams(format),
+      context: this.inlineErrors(),
+    });
+  }
+
+  previewSectionImport(
+    sectionId: string,
+    meta: IAssessmentImportMetadata,
+    file: File,
+  ): Observable<IAssessmentImportPreview> {
+    return this.http.post<IAssessmentImportPreview>(
+      UrlConstant.API.SECTION_ASSESSMENTS_IMPORT_PREVIEW(sectionId),
+      this.buildImportFormData(meta, file),
+      { context: this.inlineErrors() },
+    );
+  }
+
+  importSectionAssessment(
+    sectionId: string,
+    meta: IAssessmentImportMetadata,
+    file: File,
+  ): Observable<IAssessment> {
+    return this.http.post<IAssessment>(
+      UrlConstant.API.SECTION_ASSESSMENTS_IMPORT(sectionId),
+      this.buildImportFormData(meta, file),
+      { context: this.inlineErrors() },
+    );
+  }
+
+  previewTemplateImport(
+    syllabusId: string,
+    meta: IAssessmentImportMetadata,
+    file: File,
+  ): Observable<IAssessmentImportPreview> {
+    return this.http.post<IAssessmentImportPreview>(
+      UrlConstant.API.SYLLABUS_ASSESSMENT_TEMPLATES_IMPORT_PREVIEW(syllabusId),
+      this.buildImportFormData(meta, file),
+      { context: this.inlineErrors() },
+    );
+  }
+
+  importTemplateAssessment(
+    syllabusId: string,
+    meta: IAssessmentImportMetadata,
+    file: File,
+  ): Observable<IAssessment> {
+    return this.http.post<IAssessment>(
+      UrlConstant.API.SYLLABUS_ASSESSMENT_TEMPLATES_IMPORT(syllabusId),
+      this.buildImportFormData(meta, file),
+      { context: this.inlineErrors() },
+    );
+  }
+
+  previewItemsImport(
+    assessmentId: string,
+    file: File,
+    chapterIds?: string[],
+  ): Observable<IAssessmentImportPreview> {
+    return this.http.post<IAssessmentImportPreview>(
+      UrlConstant.API.ASSESSMENT_ITEMS_IMPORT_PREVIEW(assessmentId),
+      this.buildItemsImportFormData(file, chapterIds),
+      { context: this.inlineErrors() },
+    );
+  }
+
+  importItems(
+    assessmentId: string,
+    file: File,
+    chapterIds?: string[],
+  ): Observable<IAssessment> {
+    return this.http.post<IAssessment>(
+      UrlConstant.API.ASSESSMENT_ITEMS_IMPORT(assessmentId),
+      this.buildItemsImportFormData(file, chapterIds),
+      { context: this.inlineErrors() },
+    );
+  }
+
+  private buildImportFormData(meta: IAssessmentImportMetadata, file: File): FormData {
+    const formData = new FormData();
+    formData.append('code', meta.code);
+    formData.append('name', meta.name);
+    if (meta.type) {
+      formData.append('type', meta.type);
+    }
+    if (meta.phase) {
+      formData.append('phase', meta.phase);
+    }
+    if (meta.scheduledAt) {
+      formData.append('scheduledAt', meta.scheduledAt);
+    }
+    for (const chapterId of meta.chapterIds ?? []) {
+      formData.append('chapterIds', chapterId);
+    }
+    formData.append('file', file);
+    return formData;
+  }
+
+  private buildItemsImportFormData(file: File, chapterIds?: string[]): FormData {
+    const formData = new FormData();
+    for (const chapterId of chapterIds ?? []) {
+      formData.append('chapterIds', chapterId);
+    }
+    formData.append('file', file);
+    return formData;
   }
 
   getScores(id: string, search?: string, page = 0, size = 20): Observable<IPagedResults<IAssessmentScoreItem>> {

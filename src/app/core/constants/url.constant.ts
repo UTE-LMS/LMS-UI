@@ -94,6 +94,8 @@ export const UrlConstant = {
     SYLLABUS_STATUS: (id: string) => `${environment.serverUrl}api/v1/syllabi/${id}/status`,
 
     SYLLABUS_CLOS: (syllabusId: string) => `${environment.serverUrl}api/v1/syllabi/${syllabusId}/clos`,
+    SYLLABUS_CHAPTERS: (syllabusId: string) => `${environment.serverUrl}api/v1/syllabi/${syllabusId}/chapters`,
+    SYLLABUS_CHAPTER_DETAIL: (syllabusId: string, chapterId: string) => `${environment.serverUrl}api/v1/syllabi/${syllabusId}/chapters/${chapterId}`,
     CLO_DETAIL: (id: string) => `${environment.serverUrl}api/v1/clos/${id}`,
 
     SYLLABUS_CLO_PI_LINKS: (syllabusId: string) => `${environment.serverUrl}api/v1/syllabi/${syllabusId}/clo-pi-links`,
@@ -117,9 +119,16 @@ export const UrlConstant = {
 
     // F04 - Bài đánh giá & khóa ma trận (API-CONTRACT.md §6.3, OBE v0.7)
     SYLLABUS_ASSESSMENT_TEMPLATES: (syllabusId: string) => `${environment.serverUrl}api/v1/syllabi/${syllabusId}/assessment-templates`,
+    SYLLABUS_ASSESSMENT_TEMPLATES_IMPORT_PREVIEW: (syllabusId: string) => `${environment.serverUrl}api/v1/syllabi/${syllabusId}/assessment-templates/import/preview`,
+    SYLLABUS_ASSESSMENT_TEMPLATES_IMPORT: (syllabusId: string) => `${environment.serverUrl}api/v1/syllabi/${syllabusId}/assessment-templates/import`,
+    SYLLABUS_ASSESSMENT_IMPORT_TEMPLATE: (syllabusId: string) => `${environment.serverUrl}api/v1/syllabi/${syllabusId}/assessments/import-template`,
     SECTION_ASSESSMENTS: (sectionId: string) => `${environment.serverUrl}api/v1/sections/${sectionId}/assessments`,
+    SECTION_ASSESSMENTS_IMPORT_PREVIEW: (sectionId: string) => `${environment.serverUrl}api/v1/sections/${sectionId}/assessments/import/preview`,
+    SECTION_ASSESSMENTS_IMPORT: (sectionId: string) => `${environment.serverUrl}api/v1/sections/${sectionId}/assessments/import`,
     ASSESSMENT_DETAIL: (id: string) => `${environment.serverUrl}api/v1/assessments/${id}`,
     ASSESSMENT_ITEMS: (id: string) => `${environment.serverUrl}api/v1/assessments/${id}/items`,
+    ASSESSMENT_ITEMS_IMPORT_PREVIEW: (id: string) => `${environment.serverUrl}api/v1/assessments/${id}/items/import/preview`,
+    ASSESSMENT_ITEMS_IMPORT: (id: string) => `${environment.serverUrl}api/v1/assessments/${id}/items/import`,
     ASSESSMENT_COVERAGE: (id: string) => `${environment.serverUrl}api/v1/assessments/${id}/coverage`,
     ASSESSMENT_LOCK: (id: string) => `${environment.serverUrl}api/v1/assessments/${id}/lock`,
     ASSESSMENT_UNLOCK: (id: string) => `${environment.serverUrl}api/v1/assessments/${id}/unlock`,

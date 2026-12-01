@@ -26,6 +26,9 @@
       @if (mode() === 'SECTION' && templates().length > 0) {
         <button nz-button type="button" (click)="openCreate(templates()[0].id)">Tạo từ khung mẫu</button>
       }
+      <button nz-button type="button" (click)="openImport()">
+        <i class="fa-solid fa-file-import mr-1.5" aria-hidden="true"></i>Import CSV / XLSX
+      </button>
       <button nz-button nzType="primary" type="button" (click)="openCreate()">
         <i class="fa-solid fa-plus mr-1.5" aria-hidden="true"></i>{{ mode() === 'SECTION' ? 'Bài mới' : 'Khung mới' }}
       </button>
@@ -47,9 +50,10 @@
         <tr>
           <th>Mã bài</th>
           <th>Tên bài đánh giá</th>
-          <th nzWidth="180px">Trạng thái</th>
-          <th nzWidth="100px" nzAlign="right">Số câu</th>
-          <th nzWidth="220px">Cấu trúc ma trận</th>
+          <th nzWidth="200px">Chương &amp; Bao phủ CLO</th>
+          <th nzWidth="170px">Trạng thái</th>
+          <th nzWidth="90px" nzAlign="right">Số câu</th>
+          <th nzWidth="190px">Cấu trúc ma trận</th>
           <th nzWidth="120px" nzAlign="center">Thao tác</th>
         </tr>
       </thead>
@@ -61,6 +65,29 @@
               <a [routerLink]="urlConst.ASSESSMENT_DETAIL(row.id)" class="text-blue-700 hover:underline">
                 {{ row.name }}
               </a>
+            </td>
+            <td>
+              @if (row.chapterCoverage && row.chapterCoverage.chapters.length > 0) {
+                <div class="flex flex-wrap items-center gap-1">
+                  @for (ch of row.chapterCoverage.chapters; track ch.id) {
+                    <span class="rounded bg-slate-100 border border-slate-200 px-1.5 py-0.5 text-xs font-medium text-slate-700">
+                      {{ ch.code }}
+                    </span>
+                  }
+                </div>
+                @if (!row.chapterCoverage.covered && row.chapterCoverage.missingCloCodes.length > 0) {
+                  <div class="mt-1 inline-flex items-center gap-1 rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-900">
+                    <i class="fa-solid fa-triangle-exclamation text-amber-600" aria-hidden="true"></i>
+                    Thiếu: {{ row.chapterCoverage.missingCloCodes.join(', ') }}
+                  </div>
+                } @else {
+                  <div class="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
+                    <i class="fa-solid fa-circle-check" aria-hidden="true"></i>Đủ CLO chương
+                  </div>
+                }
+              } @else {
+                <span class="text-xs text-slate-400">—</span>
+              }
             </td>
             <td>
               <app-display-chip [display]="statusDisplay[row.status]" />
@@ -97,8 +124,20 @@
     [sectionId]="sectionId() ?? null"
     [syllabusId]="effectiveSyllabusId()"
     [templates]="templates()"
+    [chapters]="chapters()"
     [presetTemplateId]="presetTemplateId()"
     (visibleChange)="isCreateVisible.set($event)"
     (created)="onCreated()"
+  />
+
+  <app-assessment-import-modal
+    [isVisible]="isImportVisible()"
+    [mode]="mode()"
+    [sectionId]="sectionId() ?? null"
+    [syllabusId]="effectiveSyllabusId()"
+    [chapters]="chapters()"
+    [clos]="clos()"
+    (visibleChange)="isImportVisible.set($event)"
+    (imported)="onCreated()"
   />
 </div>
