@@ -17,7 +17,6 @@ describe('AssessmentImportModalComponent', () => {
       syllabusId: 'syl1',
       code: 'CH1',
       title: 'Chương 1',
-      orderIndex: 1,
       cloIds: ['clo1', 'clo2'],
       clos: [
         { id: 'clo1', code: 'CLO1', contentOriginal: 'Mô tả 1', bloomLevel: 2 },

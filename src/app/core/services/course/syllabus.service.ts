@@ -5,6 +5,7 @@ import { INLINE_ERRORS } from '@interceptors/http-context.token';
 import {
   ISyllabus,
   ISyllabusChapter,
+  ISyllabusChapterImportResponse,
   ISyllabusChapterRequest,
   ISyllabusCsvImportResponse,
   ISyllabusStatusUpdateRequest,
@@ -150,10 +151,22 @@ export class SyllabusService {
     });
   }
 
-  createChapter(syllabusId: string, body: ISyllabusChapterRequest): Observable<ISyllabusChapter> {
-    return this.http.post<ISyllabusChapter>(UrlConstant.API.SYLLABUS_CHAPTERS(syllabusId), body, {
+  downloadChaptersImportTemplate(syllabusId: string, format: ImportTemplateFormat = 'csv'): Observable<Blob> {
+    return this.http.get(UrlConstant.API.SYLLABUS_CHAPTERS_IMPORT_TEMPLATE(syllabusId), {
+      responseType: 'blob',
+      params: templateRequestParams(format),
       context: this.inlineErrors(),
     });
+  }
+
+  importChapters(syllabusId: string, file: File): Observable<ISyllabusChapterImportResponse> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.post<ISyllabusChapterImportResponse>(
+      UrlConstant.API.SYLLABUS_CHAPTERS_IMPORT(syllabusId),
+      formData,
+      { context: this.inlineErrors() },
+    );
   }
 
   updateChapter(

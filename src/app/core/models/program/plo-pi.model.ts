@@ -6,7 +6,6 @@ export interface IPlo {
   id: string;
   programVersionId: string;
   code: string;
-  displayOrder: number;
   category?: PloCategory;
   contentOriginal?: string;
   contentSummary?: string;
@@ -18,7 +17,6 @@ export interface IPlo {
 
 export interface IPloRequest {
   code: string;
-  displayOrder: number;
   category?: PloCategory;
   contentOriginal?: string;
   contentSummary?: string;
@@ -32,7 +30,6 @@ export interface IPi {
   programVersionId: string;
   ploId: string;
   code: string;
-  displayOrder: number;
   nameOriginalTerm?: string;
   contentOriginal?: string;
   contentShort?: string;
@@ -47,7 +44,6 @@ export interface IPi {
 export interface IPiRequest {
   ploId: string;
   code: string;
-  displayOrder: number;
   nameOriginalTerm?: string;
   contentOriginal?: string;
   contentShort?: string;

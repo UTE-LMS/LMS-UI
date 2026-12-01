@@ -69,25 +69,39 @@ describe('DetailSyllabusComponent (F03 US-10, US-11, TD-27, ADR 0010)', () => {
     ),
     getChapters: vi.fn(() => of([
       {
+        id: 'ch_2',
+        syllabusId,
+        code: 'CH2',
+        title: 'Chương 2: Kế thừa',
+        cloIds: ['clo_2'],
+        clos: [{ id: 'clo_2', code: 'CLO2', contentOriginal: 'Phân tích thiết kế lớp', bloomLevel: 4 }],
+      },
+      {
         id: 'ch_1',
         syllabusId,
         code: 'CH1',
         title: 'Chương 1: Tổng quan',
-        orderIndex: 1,
         cloIds: ['clo_1'],
         clos: [{ id: 'clo_1', code: 'CLO1', contentOriginal: 'Áp dụng đóng gói và kế thừa', bloomLevel: 3 }],
       },
     ])),
-    createChapter: vi.fn(() => of({
-      id: 'ch_2',
+    downloadChaptersImportTemplate: vi.fn(() => of(new Blob(['code,title,description,cloCodes\n']))),
+    importChapters: vi.fn(() => of({
       syllabusId,
-      code: 'CH2',
-      title: 'Chương 2: Kế thừa',
-      orderIndex: 2,
-      cloIds: ['clo_2'],
-      clos: [{ id: 'clo_2', code: 'CLO2', contentOriginal: 'Phân tích thiết kế lớp', bloomLevel: 4 }],
+      totalRows: 1,
+      importedCount: 1,
+      updatedCount: 0,
+      warnings: [],
+      chapters: [],
     })),
-    updateChapter: vi.fn(),
+    updateChapter: vi.fn(() => of({
+      id: 'ch_1',
+      syllabusId,
+      code: 'CH1',
+      title: 'Chương 1 cập nhật',
+      cloIds: ['clo_1', 'clo_2'],
+      clos: [],
+    })),
     deleteChapter: vi.fn(() => of(undefined)),
   };
 
@@ -118,11 +132,7 @@ describe('DetailSyllabusComponent (F03 US-10, US-11, TD-27, ADR 0010)', () => {
     error: vi.fn(),
   };
 
-  const modalSvc = {
-    confirm: vi.fn((opts: { nzOnOk?: () => void; }) => {
-      opts.nzOnOk?.();
-    }),
-  };
+  let confirmSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(async () => {
     vi.clearAllMocks();
@@ -149,14 +159,16 @@ describe('DetailSyllabusComponent (F03 US-10, US-11, TD-27, ADR 0010)', () => {
         { provide: TermService, useValue: termSvc },
         { provide: AuthService, useValue: authSvc },
         { provide: ToastrService, useValue: alertSvc },
-        { provide: NzModalService, useValue: modalSvc },
       ],
-    })
-      .overrideProvider(NzModalService, { useValue: modalSvc })
-      .compileComponents();
+    }).compileComponents();
 
     fixture = TestBed.createComponent(DetailSyllabusComponent);
     component = fixture.componentInstance;
+    const realModal = fixture.debugElement.injector.get(NzModalService);
+    confirmSpy = vi.spyOn(realModal, 'confirm').mockImplementation(((opts?: { nzOnOk?: () => unknown; }) => {
+      opts?.nzOnOk?.();
+      return {} as never;
+    }) as never);
     fixture.detectChanges();
   });
 
@@ -210,7 +222,7 @@ describe('DetailSyllabusComponent (F03 US-10, US-11, TD-27, ADR 0010)', () => {
     component.confirmLockSyllabus();
     fixture.detectChanges();
 
-    expect(modalSvc.confirm).toHaveBeenCalled();
+    expect(confirmSpy).toHaveBeenCalled();
     expect(syllabusSvc.lockSyllabus).toHaveBeenCalledWith(syllabusId);
     expect(component.syllabus()?.status).toBe('ARCHIVED');
     const compiled = fixture.nativeElement as HTMLElement;
@@ -224,20 +236,52 @@ describe('DetailSyllabusComponent (F03 US-10, US-11, TD-27, ADR 0010)', () => {
     expect(link?.textContent).toContain('Khung bài đánh giá');
   });
 
-  it('hiển thị danh sách chương & CLO và cho phép PROGRAM_MANAGER thêm chương mới', () => {
-    expect(component.chapters()).toHaveLength(1);
+  it('sắp xếp danh sách chương theo code ASC và cho phép ADMIN hoặc PROGRAM_MANAGER trong scope import/sửa/xóa chương', () => {
+    expect(component.sortedChapters().map(c => c.code)).toEqual(['CH1', 'CH2']);
     expect(component.canManageChapters()).toBe(true);
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).toContain('Import chương (CSV / Excel)');
+    expect(compiled.textContent).not.toContain('Thêm chương');
 
-    component.openCreateChapterModal();
-    component.chapterCode.set('CH2');
-    component.chapterTitle.set('Chương 2: Kế thừa');
-    component.chapterCloIds.set(['clo_2']);
+    // Mở modal import chương và tải lại danh sách khi import xong
+    component.openChapterImportModal();
+    expect(component.isChapterImportModalVisible()).toBe(true);
+    syllabusSvc.getChapters.mockClear();
+    component.onChaptersImported();
+    expect(syllabusSvc.getChapters).toHaveBeenCalledWith(syllabusId);
+
+    // Sửa chương không gửi orderIndex
+    const ch1 = component.sortedChapters()[0];
+    component.openEditChapterModal(ch1);
+    component.chapterTitle.set('Chương 1 cập nhật');
+    component.chapterCloIds.set(['clo_1', 'clo_2']);
     component.saveChapter();
 
-    expect(syllabusSvc.createChapter).toHaveBeenCalledWith(syllabusId, expect.objectContaining({
-      code: 'CH2',
-      title: 'Chương 2: Kế thừa',
-      cloIds: ['clo_2'],
-    }));
+    expect(syllabusSvc.updateChapter).toHaveBeenCalledWith(syllabusId, 'ch_1', {
+      code: 'CH1',
+      title: 'Chương 1 cập nhật',
+      description: undefined,
+      cloIds: ['clo_1', 'clo_2'],
+    });
+
+    // Xóa chương
+    component.confirmDeleteChapter(ch1);
+    expect(syllabusSvc.deleteChapter).toHaveBeenCalledWith(syllabusId, 'ch_1');
+
+    // ADMIN được quản lý chương khi đề cương chưa ARCHIVED
+    component.userRoles.set([SystemConstant.ROLE.ADMIN]);
+    fixture.detectChanges();
+    expect(component.canManageChapters()).toBe(true);
+
+    // LECTURER, QA và đề cương ARCHIVED bị khóa thao tác ghi chương
+    component.userRoles.set([SystemConstant.ROLE.LECTURER]);
+    expect(component.canManageChapters()).toBe(false);
+    component.userRoles.set([SystemConstant.ROLE.QA]);
+    expect(component.canManageChapters()).toBe(false);
+
+    component.userRoles.set([SystemConstant.ROLE.PROGRAM_MANAGER]);
+    component.syllabus.set({ ...mockActiveSyllabus, status: 'ARCHIVED' });
+    fixture.detectChanges();
+    expect(component.canManageChapters()).toBe(false);
   });
 });

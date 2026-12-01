@@ -50,13 +50,12 @@ describe('DetailCurriculumVersionComponent (F02 US-06, US-07, US-08 UI.pdf Trang
     facultyId: 'fac_cntt_01',
   };
 
-  // PLO với thứ tự Khoa: PLO1, PLO6, PLO7 (displayOrder 1, 2, 3)
+  // PLO sắp xếp mặc định theo code ASC: PLO1, PLO6
   const mockPlos: IPlo[] = [
     {
       id: 'plo_6',
       programVersionId: '671dcba5f123456789abcdef',
       code: 'PLO6',
-      displayOrder: 2,
       category: 'SPECIALIZED',
       capabilityLevelRaw: 4,
       contentSummary: 'Làm việc nhóm',
@@ -65,7 +64,6 @@ describe('DetailCurriculumVersionComponent (F02 US-06, US-07, US-08 UI.pdf Trang
       id: 'plo_1',
       programVersionId: '671dcba5f123456789abcdef',
       code: 'PLO1',
-      displayOrder: 1,
       category: 'GENERAL',
       capabilityLevelRaw: 3,
       contentSummary: 'Kiến thức cơ bản',
@@ -78,7 +76,6 @@ describe('DetailCurriculumVersionComponent (F02 US-06, US-07, US-08 UI.pdf Trang
       programVersionId: '671dcba5f123456789abcdef',
       ploId: 'plo_1',
       code: 'PI1.1',
-      displayOrder: 1,
       contentShort: 'Toán ứng dụng',
       capabilityLevelRaw: 3,
       targetPassRate: 0.7,
@@ -88,7 +85,6 @@ describe('DetailCurriculumVersionComponent (F02 US-06, US-07, US-08 UI.pdf Trang
       programVersionId: '671dcba5f123456789abcdef',
       ploId: 'plo_6',
       code: 'PI6.1',
-      displayOrder: 1,
       contentShort: 'Giao tiếp',
       capabilityLevelRaw: 4,
     },
@@ -197,10 +193,10 @@ describe('DetailCurriculumVersionComponent (F02 US-06, US-07, US-08 UI.pdf Trang
     expect(text).toContain('Công nghệ thông tin (CNTT)');
   });
 
-  it('sắp xếp danh sách PLO theo displayOrder (bất biến nghiệp vụ)', () => {
+  it('sắp xếp danh sách PLO theo code tăng dần', () => {
     const sorted = component.sortedPlos();
-    expect(sorted[0].code).toBe('PLO1'); // displayOrder = 1
-    expect(sorted[1].code).toBe('PLO6'); // displayOrder = 2
+    expect(sorted[0].code).toBe('PLO1');
+    expect(sorted[1].code).toBe('PLO6');
   });
 
   it('dựng cấu trúc cây treeRows đúng với cấp PLO và PI', () => {

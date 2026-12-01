@@ -55,7 +55,6 @@ export interface ISyllabusChapter {
   code: string;
   title: string;
   description?: string | null;
-  orderIndex?: number | null;
   cloIds: string[];
   clos: ISyllabusChapterCloBrief[];
   createdAt?: string | null;
@@ -66,6 +65,14 @@ export interface ISyllabusChapterRequest {
   code: string;
   title: string;
   description?: string;
-  orderIndex?: number;
-  cloIds: string[];
+  cloIds?: string[];
+}
+
+export interface ISyllabusChapterImportResponse {
+  syllabusId: string;
+  totalRows: number;
+  importedCount: number;
+  updatedCount: number;
+  warnings: string[];
+  chapters: ISyllabusChapter[];
 }

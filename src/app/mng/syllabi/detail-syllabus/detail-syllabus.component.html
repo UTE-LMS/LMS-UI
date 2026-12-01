@@ -66,7 +66,7 @@
   @if (syllabus()?.status === 'ARCHIVED') {
   <div class="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900" role="status">
     <i class="fa-solid fa-lock mr-1.5" aria-hidden="true"></i>
-    Đề cương đã khóa lưu trữ: mọi dữ liệu CLO và liên kết CLO–PI chỉ xem, không thể chỉnh sửa hoặc import đè.
+    Đề cương đã khóa lưu trữ: mọi dữ liệu CLO, chương và liên kết CLO–PI chỉ xem, không thể chỉnh sửa hoặc import đè.
   </div>
   }
 
@@ -174,7 +174,7 @@
       </div>
       <div class="flex items-center gap-3">
         <span class="text-xs font-medium text-slate-600">
-          Tổng cộng: <strong>{{ chapters().length }}</strong> chương
+          Tổng cộng: <strong>{{ sortedChapters().length }}</strong> chương
         </span>
         @if (canManageChapters()) {
         <button
@@ -182,9 +182,9 @@
           nzType="primary"
           type="button"
           class="rounded-lg font-medium"
-          (click)="openCreateChapterModal()"
+          (click)="openChapterImportModal()"
         >
-          <i class="fa-solid fa-plus mr-1.5" aria-hidden="true"></i>Thêm chương
+          <i class="fa-solid fa-file-import mr-1.5" aria-hidden="true"></i>Import chương (CSV / Excel)
         </button>
         }
       </div>
@@ -192,7 +192,7 @@
 
     <nz-table
       #chapterTable
-      [nzData]="chapters()"
+      [nzData]="sortedChapters()"
       [nzLoading]="isLoadingChapters()"
       [nzShowPagination]="false"
       [nzFrontPagination]="false"
@@ -201,7 +201,7 @@
     >
       <thead>
         <tr>
-          <th nzWidth="80px" nzAlign="center">Thứ tự</th>
+          <th nzWidth="72px" nzAlign="center">STT</th>
           <th nzWidth="130px">Mã chương</th>
           <th nzWidth="320px">Tên chương</th>
           <th>CLO được gán</th>
@@ -211,9 +211,9 @@
         </tr>
       </thead>
       <tbody>
-        @for (ch of chapters(); track ch.id) {
+        @for (ch of sortedChapters(); track ch.id; let i = $index) {
         <tr>
-          <td nzAlign="center" class="font-semibold text-slate-600">{{ ch.orderIndex ?? '—' }}</td>
+          <td nzAlign="center" class="font-semibold text-slate-600">{{ i + 1 }}</td>
           <td class="font-bold text-blue-900 text-sm">{{ ch.code }}</td>
           <td>
             <div class="font-medium text-slate-900 text-sm">{{ ch.title }}</div>
@@ -261,23 +261,31 @@
     <p class="mb-0">
       Đề cương chưa có chương nào.
       @if (canManageChapters()) {
-      Bấm <strong>Thêm chương</strong> để khai báo chương và gán CLO tương ứng.
+      Bấm <strong>Import chương (CSV / Excel)</strong> để tải tệp mẫu và nhập danh sách chương kèm CLO tương ứng.
       }
     </p>
   </div>
 </ng-template>
 
-<!-- Modal Thêm / Sửa chương -->
+<!-- Modal Import chương (CSV / Excel) -->
+<app-chapter-import-modal
+  [isVisible]="isChapterImportModalVisible()"
+  [syllabusId]="syllabusId()"
+  (isVisibleChange)="isChapterImportModalVisible.set($event)"
+  (imported)="onChaptersImported()"
+/>
+
+<!-- Modal Sửa chương -->
 <nz-modal
   [nzVisible]="isChapterModalVisible()"
-  [nzTitle]="editingChapterId() ? 'Chỉnh sửa chương & phân bổ CLO' : 'Thêm chương mới cho đề cương'"
+  nzTitle="Chỉnh sửa chương & phân bổ CLO"
   [nzFooter]="chapterModalFooter"
   [nzWidth]="620"
   [nzMaskClosable]="false"
   (nzOnCancel)="closeChapterModal()"
 >
   <ng-container *nzModalContent>
-    <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+    <div class="grid grid-cols-1 gap-4">
       <div>
         <label class="mb-1 block text-sm font-medium text-slate-700" for="chapterCode">
           Mã chương <span class="text-rose-600">*</span>
@@ -292,19 +300,6 @@
         />
       </div>
       <div>
-        <label class="mb-1 block text-sm font-medium text-slate-700" for="chapterOrder">
-          Thứ tự
-        </label>
-        <input
-          id="chapterOrder"
-          type="number"
-          min="1"
-          class="h-8 w-full rounded border border-slate-300 px-2.5 text-sm"
-          [ngModel]="chapterOrderIndex()"
-          (ngModelChange)="chapterOrderIndex.set($event ? +$event : null)"
-        />
-      </div>
-      <div class="md:col-span-3">
         <label class="mb-1 block text-sm font-medium text-slate-700" for="chapterTitle">
           Tên chương <span class="text-rose-600">*</span>
         </label>
@@ -317,7 +312,7 @@
           (ngModelChange)="chapterTitle.set($event)"
         />
       </div>
-      <div class="md:col-span-3">
+      <div>
         <label class="mb-1 block text-sm font-medium text-slate-700" for="chapterDesc">
           Mô tả ngắn (tùy chọn)
         </label>
@@ -330,7 +325,7 @@
           (ngModelChange)="chapterDescription.set($event)"
         ></textarea>
       </div>
-      <div class="md:col-span-3">
+      <div>
         <label class="mb-1 block text-sm font-medium text-slate-700" for="chapterClos">
           Chuẩn đầu ra (CLO) của chương
         </label>
@@ -362,7 +357,7 @@
     <div class="flex justify-end gap-2">
       <button nz-button type="button" (click)="closeChapterModal()" [disabled]="isSavingChapter()">Hủy</button>
       <button nz-button nzType="primary" type="button" (click)="saveChapter()" [nzLoading]="isSavingChapter()">
-        {{ editingChapterId() ? 'Lưu thay đổi' : 'Thêm chương' }}
+        Lưu thay đổi
       </button>
     </div>
   </ng-template>

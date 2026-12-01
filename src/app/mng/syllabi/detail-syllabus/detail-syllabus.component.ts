@@ -15,6 +15,7 @@ import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { ToastrService } from 'ngx-toastr';
+import { ChapterImportModalComponent } from '../chapter-import-modal/chapter-import-modal.component';
 
 @Component({
   selector: 'app-detail-syllabus',
@@ -30,6 +31,7 @@ import { ToastrService } from 'ngx-toastr';
     NzSelectModule,
     StatusChipComponent,
     BloomLevelLabelComponent,
+    ChapterImportModalComponent,
   ],
 })
 export class DetailSyllabusComponent implements OnInit {
@@ -47,12 +49,12 @@ export class DetailSyllabusComponent implements OnInit {
   readonly chapters = signal<ISyllabusChapter[]>([]);
   readonly isLoadingChapters = signal(false);
 
+  readonly isChapterImportModalVisible = signal(false);
   readonly isChapterModalVisible = signal(false);
   readonly editingChapterId = signal<string | null>(null);
   readonly chapterCode = signal('');
   readonly chapterTitle = signal('');
   readonly chapterDescription = signal('');
-  readonly chapterOrderIndex = signal<number | null>(1);
   readonly chapterCloIds = signal<string[]>([]);
   readonly chapterFormError = signal<string | null>(null);
   readonly isSavingChapter = signal(false);
@@ -91,8 +93,21 @@ export class DetailSyllabusComponent implements OnInit {
     return this.isActiveOrConfirmed();
   });
 
-  /** Phân quyền quản lý Chương & gán CLO giữ nguyên theo phân quyền đề cương hiện tại. */
-  readonly canManageChapters = computed(() => this.canLockSyllabus());
+  /** Phân quyền quản lý Chương (import/sửa/xóa): ADMIN hoặc PROGRAM_MANAGER trong scope khi đề cương chưa ARCHIVED. */
+  readonly canManageChapters = computed(() => {
+    if (!this.isActiveOrConfirmed()) {
+      return false;
+    }
+    if (this.isAdmin()) {
+      return true;
+    }
+    return this.isCourseInScope();
+  });
+
+  /** Sắp xếp chương tăng dần theo mã chương (`code ASC`). */
+  readonly sortedChapters = computed(() => (
+    [...this.chapters()].sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true, sensitivity: 'base' }))
+  ));
 
   /** Sắp xếp CLO tăng dần theo số thứ tự trong mã CLO1, CLO2, ..., CLO10 */
   readonly sortedClos = computed(() => {
@@ -166,19 +181,15 @@ export class DetailSyllabusComponent implements OnInit {
     });
   }
 
-  openCreateChapterModal(): void {
+  openChapterImportModal(): void {
     if (!this.canManageChapters()) {
       return;
     }
-    const nextOrder = this.chapters().length + 1;
-    this.editingChapterId.set(null);
-    this.chapterCode.set(`CH${nextOrder}`);
-    this.chapterTitle.set('');
-    this.chapterDescription.set('');
-    this.chapterOrderIndex.set(nextOrder);
-    this.chapterCloIds.set([]);
-    this.chapterFormError.set(null);
-    this.isChapterModalVisible.set(true);
+    this.isChapterImportModalVisible.set(true);
+  }
+
+  onChaptersImported(): void {
+    this.loadChapters();
   }
 
   openEditChapterModal(chapter: ISyllabusChapter): void {
@@ -189,7 +200,6 @@ export class DetailSyllabusComponent implements OnInit {
     this.chapterCode.set(chapter.code);
     this.chapterTitle.set(chapter.title);
     this.chapterDescription.set(chapter.description ?? '');
-    this.chapterOrderIndex.set(chapter.orderIndex ?? 1);
     this.chapterCloIds.set([...(chapter.cloIds ?? [])]);
     this.chapterFormError.set(null);
     this.isChapterModalVisible.set(true);
@@ -202,7 +212,8 @@ export class DetailSyllabusComponent implements OnInit {
   }
 
   saveChapter(): void {
-    if (!this.canManageChapters() || this.isSavingChapter()) {
+    const editId = this.editingChapterId();
+    if (!this.canManageChapters() || this.isSavingChapter() || !editId) {
       return;
     }
     const code = this.chapterCode().trim();
@@ -224,22 +235,17 @@ export class DetailSyllabusComponent implements OnInit {
       code,
       title,
       description: this.chapterDescription().trim() || undefined,
-      orderIndex: this.chapterOrderIndex() ?? undefined,
       cloIds: this.chapterCloIds(),
     };
-    const editId = this.editingChapterId();
     const sylId = this.syllabusId();
-    const req$ = editId
-      ? this.syllabusSvc.updateChapter(sylId, editId, payload)
-      : this.syllabusSvc.createChapter(sylId, payload);
 
     this.isSavingChapter.set(true);
     this.chapterFormError.set(null);
-    req$.subscribe({
+    this.syllabusSvc.updateChapter(sylId, editId, payload).subscribe({
       next: () => {
         this.isSavingChapter.set(false);
         this.isChapterModalVisible.set(false);
-        this.alert.success(editId ? `Đã cập nhật chương [${code}].` : `Đã thêm chương [${code}].`);
+        this.alert.success(`Đã cập nhật chương [${code}].`);
         this.loadChapters(sylId);
       },
       error: err => {

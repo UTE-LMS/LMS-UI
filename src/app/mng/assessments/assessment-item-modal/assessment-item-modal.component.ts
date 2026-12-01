@@ -192,7 +192,6 @@ export class AssessmentItemModalComponent {
     const result: IAssessmentItem = {
       ...(this.item()?.id ? { id: this.item()!.id } : {}),
       code: raw.code.trim(),
-      orderIndex: this.item()?.orderIndex ?? null,
       bloomLevel: Number(raw.bloomLevel),
       outcomeMappings,
     };

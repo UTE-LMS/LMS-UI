@@ -1,7 +1,7 @@
 import { IAssessment, IAssessmentItem } from '@models/assessment/assessment.model';
 import {
   buildSectionCloWeightMap, cleanOptional, describeMappings, formatNumber, formatWeightPercent, hasDuplicates,
-  isStructureEditable, lockHints, lockReason, meterWidth, nextItemCode, renumber, stackedBarWidths, sumCloWeights,
+  isStructureEditable, lockHints, lockReason, meterWidth, nextItemCode, stackedBarWidths, sumCloWeights,
   sumItemMaxScores, sumOutcomeScores,
 } from './assessments.util';
 
@@ -86,13 +86,6 @@ describe('assessments.util (F04, ADR 0014)', () => {
       const hints = lockHints({ cloWeights: [] }, [item('C1', 5)], false);
       expect(hints.some(h => h.message.includes('khai báo trọng số'))).toBe(true);
     });
-  });
-
-  it('renumber gán orderIndex 1..n theo vị trí và không sửa mảng gốc', () => {
-    const original = [item('A', 1), item('B', 1)];
-    const result = renumber(original);
-    expect(result.map(i => i.orderIndex)).toEqual([1, 2]);
-    expect(original[0].orderIndex).toBeUndefined();
   });
 
   describe('meterWidth (chỉ hiển thị phần trăm do API trả)', () => {

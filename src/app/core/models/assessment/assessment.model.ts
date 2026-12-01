@@ -23,7 +23,6 @@ export interface IAssessmentCloWeight {
 export interface IAssessmentItem {
   id?: string;
   code: string;
-  orderIndex?: number | null;
   /** Mức Bloom 1–6 (bắt buộc theo v0.7). */
   bloomLevel: number;
   outcomeMappings: IOutcomeMapping[];

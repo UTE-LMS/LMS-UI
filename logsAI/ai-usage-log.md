@@ -1374,3 +1374,42 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
 - **Commit / PR:** commit trên nhánh `feat/scope-auth-and-score-overwrite` (xem `git log`)
+
+
+---
+
+## Phiên #43: Đồng bộ Import chương đề cương (CSV/XLSX) và loại bỏ các trường thứ tự hiển thị (`displayOrder`, `ploDisplayOrder`, `orderIndex`)
+
+### 1. Thông tin phiên làm việc
+- **Thời gian:** 2026-12-01
+- **Người thực hiện (`git config user.name`):** `minhat5`
+- **Sinh viên yêu cầu:** Đồng bộ toàn bộ `LMS-UI` theo nhánh backend `feat/chapter-import-and-remove-order-fields`: thay tạo tay từng chương (`POST /syllabi/{id}/chapters`) bằng tải tệp mẫu & import CSV/XLSX (`GET .../chapters/import-template`, `POST .../chapters/import`), cập nhật phân quyền hiển thị chương (`ADMIN` hoặc `PROGRAM_MANAGER` trong scope khi đề cương chưa `ARCHIVED`), và gỡ bỏ hoàn toàn `displayOrder` (`Plo`, `Pi`), `ploDisplayOrder` (hướng dẫn import CTĐT), `orderIndex` (`SyllabusChapter`, `AssessmentItem`) kèm cập nhật unit/E2E test và `doc/API-CONTRACT.md`.
+- **Công cụ / mô hình:** Antigravity (Gemini 4 Neon High). Không thêm package.
+- **Nhánh:** `feat/chapter-import-and-remove-order-fields`
+
+### 2. Các hạng mục đã thực hiện
+1. **URL Constant, Models & Service:**
+   - `src/app/core/constants/url.constant.ts`: thêm `SYLLABUS_CHAPTERS_IMPORT_TEMPLATE` và `SYLLABUS_CHAPTERS_IMPORT`.
+   - `src/app/core/models/course/syllabus.model.ts`: bỏ `orderIndex` khỏi `ISyllabusChapter` và `ISyllabusChapterRequest` (`cloIds?`), bổ sung `ISyllabusChapterImportResponse`.
+   - `src/app/core/services/course/syllabus.service.ts`: xóa `createChapter()`, thêm `downloadChaptersImportTemplate(syllabusId, format)` và `importChapters(syllabusId, file)`, giữ `getChapters`, `updateChapter`, `deleteChapter`.
+   - `src/app/core/models/program/plo-pi.model.ts`: bỏ `displayOrder` khỏi `IPlo`, `IPloRequest`, `IPi`, `IPiRequest`.
+   - `src/app/core/models/assessment/assessment.model.ts`: bỏ `orderIndex` khỏi `IAssessmentItem`.
+2. **Import chương đề cương & Chi tiết đề cương:**
+   - Tạo `src/app/mng/syllabi/chapter-import-modal/chapter-import-modal.component.ts/.html/.spec.ts`: hỗ trợ tải tệp mẫu `.csv` / `.xlsx` (4 cột `code,title,description,cloCodes`), kiểm tra tệp sớm (chặn `.xls`, tệp rỗng, > 10MB), xem trước dữ liệu bằng `app-import-file-preview`, hiển thị kết quả `totalRows`/`importedCount`/`updatedCount`, danh sách `warnings` và chi tiết lỗi từ API (`message`, `fieldErrors`).
+   - Cập nhật `src/app/mng/syllabi/detail-syllabus/detail-syllabus.component.ts/.html`: thay nút/modal "Thêm chương" bằng **"Import chương (CSV / Excel)"**, cập nhật `canManageChapters` cho `ADMIN` và `PROGRAM_MANAGER` (trong scope) khi chưa `ARCHIVED` (giữ `canLockSyllabus` chỉ cho `PROGRAM_MANAGER`), sắp xếp chương theo `code ASC`, bỏ cột/trường `orderIndex` (hiển thị cột `STT`), giữ chức năng sửa (`PUT`) và xóa (`DELETE`).
+3. **Loại bỏ `displayOrder` & `orderIndex` tại CTĐT, Trang chủ & Bài đánh giá:**
+   - `src/app/mng/curriculum/detail-curriculum-version/detail-curriculum-version.component.ts` & `src/app/main/home/homepage/homepage.component.ts`: chuyển sắp xếp PLO và PI sang `code ASC` (`localeCompare` với `numeric: true`).
+   - `src/app/mng/assessments/assessments.util.ts`, `assessment-item-modal.component.ts`, `detail-assessment.component.ts`: xóa hàm `renumber()` và trường `orderIndex`, giữ nguyên thứ tự mảng `items[]`.
+4. **Tài liệu & Kiểm thử:**
+   - Cập nhật `doc/API-CONTRACT.md` (§6.1, §6.2, §6.3, §6.5).
+   - Cập nhật test & helper: `syllabus.service.spec.ts`, `chapter-import-modal.component.spec.ts`, `detail-syllabus.component.spec.ts`, `plo-pi.service.spec.ts`, `detail-curriculum-version.component.spec.ts`, `clo-pi-matrix-table.component.spec.ts`, `homepage.component.spec.ts`, `assessments.util.spec.ts`, `assessment-item-modal.component.spec.ts`, `detail-assessment.component.spec.ts`, `assessment-import-modal.component.spec.ts`, `src/app/testing/e2e/test-helpers.ts`.
+
+### 3. Kết quả kiểm chứng
+- **Grep audit (`displayOrder|ploDisplayOrder|orderIndex`, `createChapter`):** 0 kết quả còn sót trong mã nguồn `src/` và `e2e/` (ngoại trừ các test khẳng định payload không chứa `orderIndex`, ghi chú lịch sử trong `doc/API-CONTRACT.md`, và tài liệu kế hoạch cũ trong `doc/plan/`).
+- **ESLint (`npm run lint`):** `All files pass linting.` (0 lỗi).
+- **Full Unit Tests (`npx ng test --watch=false`):** **116/117 file passed, 1242/1243 tests passed** (toàn bộ test liên quan và toàn bộ `src/app/testing/e2e/tier*.spec.ts` đều pass; 1 ca fail không liên quan ở `src/app/auth/login/login.component.spec.ts` do tệp `src/environments/environment.ts` cục bộ đang có sẵn `googleClientId` khác rỗng).
+- **Production Build (`npm run build`):** `ng build --configuration production` thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có: initial bundle `2.06 MB / 2.00 MB` và `list-faculties.component.css` `4.20 kB / 4.00 kB`).
+- **Playwright E2E (`npm run e2e`):** chưa chạy được trên môi trường cục bộ vì `playwright` chưa có trong `PATH` (`node_modules/.bin/playwright.cmd` không tồn tại).
+
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** commit trên nhánh `feat/chapter-import-and-remove-order-fields` (xem `git log`)
