@@ -67,6 +67,28 @@ describe('DetailSyllabusComponent (F03 US-10, US-11, TD-27, ADR 0010)', () => {
     lockSyllabus: vi.fn(
       (id: string) => of({ ...mockActiveSyllabus, id, status: 'ARCHIVED' as const }),
     ),
+    getChapters: vi.fn(() => of([
+      {
+        id: 'ch_1',
+        syllabusId,
+        code: 'CH1',
+        title: 'Chương 1: Tổng quan',
+        orderIndex: 1,
+        cloIds: ['clo_1'],
+        clos: [{ id: 'clo_1', code: 'CLO1', contentOriginal: 'Áp dụng đóng gói và kế thừa', bloomLevel: 3 }],
+      },
+    ])),
+    createChapter: vi.fn(() => of({
+      id: 'ch_2',
+      syllabusId,
+      code: 'CH2',
+      title: 'Chương 2: Kế thừa',
+      orderIndex: 2,
+      cloIds: ['clo_2'],
+      clos: [{ id: 'clo_2', code: 'CLO2', contentOriginal: 'Phân tích thiết kế lớp', bloomLevel: 4 }],
+    })),
+    updateChapter: vi.fn(),
+    deleteChapter: vi.fn(() => of(undefined)),
   };
 
   const courseSvc = {
@@ -129,7 +151,9 @@ describe('DetailSyllabusComponent (F03 US-10, US-11, TD-27, ADR 0010)', () => {
         { provide: ToastrService, useValue: alertSvc },
         { provide: NzModalService, useValue: modalSvc },
       ],
-    }).compileComponents();
+    })
+      .overrideProvider(NzModalService, { useValue: modalSvc })
+      .compileComponents();
 
     fixture = TestBed.createComponent(DetailSyllabusComponent);
     component = fixture.componentInstance;
@@ -198,5 +222,22 @@ describe('DetailSyllabusComponent (F03 US-10, US-11, TD-27, ADR 0010)', () => {
     const link = (fixture.nativeElement as HTMLElement).querySelector('a[href$="/mng/assessments/syllabi/' + syllabusId + '"]');
     expect(link).not.toBeNull();
     expect(link?.textContent).toContain('Khung bài đánh giá');
+  });
+
+  it('hiển thị danh sách chương & CLO và cho phép PROGRAM_MANAGER thêm chương mới', () => {
+    expect(component.chapters()).toHaveLength(1);
+    expect(component.canManageChapters()).toBe(true);
+
+    component.openCreateChapterModal();
+    component.chapterCode.set('CH2');
+    component.chapterTitle.set('Chương 2: Kế thừa');
+    component.chapterCloIds.set(['clo_2']);
+    component.saveChapter();
+
+    expect(syllabusSvc.createChapter).toHaveBeenCalledWith(syllabusId, expect.objectContaining({
+      code: 'CH2',
+      title: 'Chương 2: Kế thừa',
+      cloIds: ['clo_2'],
+    }));
   });
 });

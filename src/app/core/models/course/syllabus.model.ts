@@ -41,3 +41,31 @@ export interface ISyllabusCsvImportResponse {
   clos: { id: string; code: string; bloomLevel: number; contentOriginal?: string | null; }[];
   links: unknown[];
 }
+
+export interface ISyllabusChapterCloBrief {
+  id: string;
+  code: string;
+  contentOriginal?: string | null;
+  bloomLevel?: number | null;
+}
+
+export interface ISyllabusChapter {
+  id: string;
+  syllabusId: string;
+  code: string;
+  title: string;
+  description?: string | null;
+  orderIndex?: number | null;
+  cloIds: string[];
+  clos: ISyllabusChapterCloBrief[];
+  createdAt?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface ISyllabusChapterRequest {
+  code: string;
+  title: string;
+  description?: string;
+  orderIndex?: number;
+  cloIds: string[];
+}

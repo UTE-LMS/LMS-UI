@@ -4,6 +4,8 @@ import { UrlConstant } from '@constants/url.constant';
 import { INLINE_ERRORS } from '@interceptors/http-context.token';
 import {
   ISyllabus,
+  ISyllabusChapter,
+  ISyllabusChapterRequest,
   ISyllabusCsvImportResponse,
   ISyllabusStatusUpdateRequest,
   SyllabusStatus,
@@ -138,6 +140,36 @@ export class SyllabusService {
   updateSyllabusStatus(id: string, status: SyllabusStatus): Observable<ISyllabus> {
     const body: ISyllabusStatusUpdateRequest = { status };
     return this.http.put<ISyllabus>(UrlConstant.API.SYLLABUS_STATUS(id), body, {
+      context: this.inlineErrors(),
+    });
+  }
+
+  getChapters(syllabusId: string): Observable<ISyllabusChapter[]> {
+    return this.http.get<ISyllabusChapter[]>(UrlConstant.API.SYLLABUS_CHAPTERS(syllabusId), {
+      context: this.inlineErrors(),
+    });
+  }
+
+  createChapter(syllabusId: string, body: ISyllabusChapterRequest): Observable<ISyllabusChapter> {
+    return this.http.post<ISyllabusChapter>(UrlConstant.API.SYLLABUS_CHAPTERS(syllabusId), body, {
+      context: this.inlineErrors(),
+    });
+  }
+
+  updateChapter(
+    syllabusId: string,
+    chapterId: string,
+    body: ISyllabusChapterRequest,
+  ): Observable<ISyllabusChapter> {
+    return this.http.put<ISyllabusChapter>(
+      UrlConstant.API.SYLLABUS_CHAPTER_DETAIL(syllabusId, chapterId),
+      body,
+      { context: this.inlineErrors() },
+    );
+  }
+
+  deleteChapter(syllabusId: string, chapterId: string): Observable<void> {
+    return this.http.delete<void>(UrlConstant.API.SYLLABUS_CHAPTER_DETAIL(syllabusId, chapterId), {
       context: this.inlineErrors(),
     });
   }
