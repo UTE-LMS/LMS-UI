@@ -5,6 +5,7 @@ import { ISyllabus } from '@models/course/syllabus.model';
 import { CloService } from '@services/course/clo.service';
 import { CourseService } from '@services/course/course.service';
 import { SyllabusService } from '@services/course/syllabus.service';
+import { ToastrService } from 'ngx-toastr';
 import { of } from 'rxjs';
 import { CloPiMatrixTableComponent } from './clo-pi-matrix-table.component';
 
@@ -83,6 +84,7 @@ describe('CloPiMatrixTableComponent (F03 US-12, TD-27, TD-28, Q22)', () => {
         { provide: SyllabusService, useValue: syllabusSvc },
         { provide: CloService, useValue: cloSvc },
         { provide: CourseService, useValue: courseSvc },
+        { provide: ToastrService, useValue: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } },
       ],
     }).compileComponents();
 
@@ -104,5 +106,23 @@ describe('CloPiMatrixTableComponent (F03 US-12, TD-27, TD-28, Q22)', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.textContent).toContain('W: —');
     expect(compiled.textContent).not.toContain('— (Nối)');
+    expect(compiled.textContent).not.toContain('Import liên kết CLO–PI');
+  });
+
+  it('hiện nút Import liên kết CLO–PI khi canManageLinks = true và nạp lại ma trận khi import xong', () => {
+    fixture.componentRef.setInput('canManageLinks', true);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).toContain('Import liên kết CLO–PI');
+    expect(component.canImportLinks()).toBe(true);
+
+    component.openImportLinksModal();
+    expect(component.isImportModalVisible()).toBe(true);
+
+    cloSvc.getCloPiMatrix.mockClear();
+    component.onLinksImported();
+    expect(component.isImportModalVisible()).toBe(false);
+    expect(cloSvc.getCloPiMatrix).toHaveBeenCalledWith(syllabusId, pvId);
   });
 });

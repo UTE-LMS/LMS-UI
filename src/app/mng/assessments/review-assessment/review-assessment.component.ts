@@ -9,10 +9,12 @@ import { UrlConstant } from '@constants/url.constant';
 import { IAssessment, ICoverage } from '@models/assessment/assessment.model';
 import { IUserError } from '@models/common/user-error.model';
 import { IClo } from '@models/course/clo.model';
+import { ISection } from '@models/course/section.model';
 import { AssessmentService } from '@services/assessment/assessment.service';
 import { AuthService } from '@services/auth/auth.service';
 import { toUserError } from '@services/common/api-error.util';
 import { CloService } from '@services/course/clo.service';
+import { SectionService } from '@services/course/section.service';
 import { ActionDockComponent, DockTone } from '@widget/action-dock/action-dock.component';
 import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
 import { ErrorStateComponent } from '@widget/error-state/error-state.component';
@@ -42,6 +44,7 @@ import {
 export class ReviewAssessmentComponent implements OnInit {
   private readonly assessmentSvc = inject(AssessmentService);
   private readonly cloSvc = inject(CloService);
+  private readonly sectionSvc = inject(SectionService, { optional: true });
   private readonly authSvc = inject(AuthService);
   private readonly alert = inject(ToastrService);
   private readonly nzModal = inject(NzModalService);
@@ -57,7 +60,9 @@ export class ReviewAssessmentComponent implements OnInit {
   protected readonly describeMappings = describeMappings;
 
   readonly roles = signal<string[]>([]);
+  readonly currentUserId = signal('');
   readonly assessment = signal<IAssessment | null>(null);
+  readonly section = signal<ISection | null>(null);
   readonly coverage = signal<ICoverage | null>(null);
   readonly clos = signal<IClo[]>([]);
   readonly sectionAssessments = signal<IAssessment[] | null>(null);
@@ -86,14 +91,31 @@ export class ReviewAssessmentComponent implements OnInit {
     );
   });
 
+  readonly canLockUnlock = computed(() => {
+    const a = this.assessment();
+    const roles = this.roles();
+    if (a?.scope !== 'SECTION') {
+      return false;
+    }
+    if (roles.includes(SystemConstant.ROLE.ADMIN)) {
+      return true;
+    }
+    if (!roles.includes(SystemConstant.ROLE.LECTURER)) {
+      return false;
+    }
+    const sec = this.section();
+    const uid = this.currentUserId();
+    return sec && uid ? sec.lecturerIds.includes(uid) : true;
+  });
+
   readonly canLock = computed(() => {
     const a = this.assessment();
-    return !!a && a.status === 'DRAFT' && this.roles().includes(SystemConstant.ROLE.LECTURER);
+    return !!a && a.status === 'DRAFT' && this.canLockUnlock();
   });
 
   readonly canUnlock = computed(() => {
     const a = this.assessment();
-    return !!a && a.status === 'LOCKED' && this.roles().includes(SystemConstant.ROLE.LECTURER);
+    return !!a && a.status === 'LOCKED' && this.canLockUnlock();
   });
 
   readonly dock = computed<{ tone: DockTone; message: string; }>(() => {
@@ -106,6 +128,7 @@ export class ReviewAssessmentComponent implements OnInit {
 
   ngOnInit(): void {
     this.roles.set(this.authSvc.getRoles());
+    this.currentUserId.set(this.authSvc.getUserId?.() ?? '');
     this.load();
   }
 
@@ -121,7 +144,13 @@ export class ReviewAssessmentComponent implements OnInit {
         this.loadCoverage(assessment.id);
         if (assessment.scope === 'SECTION' && assessment.sectionId) {
           this.loadSectionAssessments(assessment.sectionId);
+          if (this.sectionSvc && typeof this.sectionSvc.getSection === 'function') {
+            this.sectionSvc.getSection(assessment.sectionId).pipe(catchError(() => of(null))).subscribe(sec => {
+              this.section.set(sec);
+            });
+          }
         } else {
+          this.section.set(null);
           this.sectionAssessments.set(null);
           this.sectionAssessmentsError.set(false);
         }

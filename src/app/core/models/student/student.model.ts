@@ -2,6 +2,7 @@ export type StudentStatus = 'ACTIVE' | 'SUSPENDED' | 'GRADUATED' | 'DROPPED_OUT'
 
 export interface StudentResponse {
   id: string;
+  facultyId?: string | null;
   studentCode: string;
   fullName: string;
   cohort: string;
@@ -14,6 +15,7 @@ export interface StudentFilter {
   search?: string;
   cohort?: string;
   status?: StudentStatus | null;
+  facultyId?: string | null;
 }
 
 export interface StudentStatusUpdateRequest {

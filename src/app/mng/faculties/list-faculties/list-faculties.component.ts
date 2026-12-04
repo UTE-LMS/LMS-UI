@@ -7,7 +7,7 @@ import { SystemConstant } from '@constants/system.constant';
 import {
   IFaculty,
   IFacultyRequest,
-  IFacultyTransferPmRequest,
+  IFacultyTransferManagerRequest,
   IFacultyUpdateRequest,
 } from '@models/faculty/faculty.model';
 import { IUser } from '@models/user/user.model';
@@ -47,7 +47,7 @@ import { catchError, of } from 'rxjs';
 })
 export class ListFacultiesComponent implements OnInit {
   private readonly facultySvc = inject(FacultyService);
-  private readonly userSvc = inject(UserService);
+  private readonly userSvc = inject(UserService, { optional: true });
   private readonly authSvc = inject(AuthService);
   private readonly fb = inject(FormBuilder);
   private readonly alert = inject(ToastrService);
@@ -59,6 +59,9 @@ export class ListFacultiesComponent implements OnInit {
   );
 
   readonly isAdmin = signal(false);
+  readonly isFacultyManager = signal(false);
+  readonly userFacultyId = signal<string | undefined>(undefined);
+  readonly showActionColumn = computed(() => this.isAdmin() || this.isFacultyManager());
   readonly isImportModalVisible = signal(false);
   readonly searchKeyword = signal('');
 
@@ -144,9 +147,33 @@ export class ListFacultiesComponent implements OnInit {
   ngOnInit(): void {
     const roles = this.authSvc.getRoles();
     this.isAdmin.set(roles.includes(SystemConstant.ROLE.ADMIN));
+    this.isFacultyManager.set(
+      roles.includes(SystemConstant.ROLE.DEAN) || roles.includes(SystemConstant.ROLE.VICE_DEAN),
+    );
+    this.userFacultyId.set(this.authSvc.getFacultyId?.());
 
     this.initForm();
     this.manager.triggerReload();
+  }
+
+  canViewManagers(faculty: IFaculty): boolean {
+    if (this.isAdmin()) {
+      return true;
+    }
+    const fid = this.userFacultyId();
+    return this.isFacultyManager() && Boolean(fid) && faculty.id === fid;
+  }
+
+  formatManagerRoles(user: Pick<IUser, 'roles'>): string {
+    const titles: string[] = [];
+    for (const role of user.roles ?? []) {
+      if (role === SystemConstant.ROLE.DEAN) {
+        titles.push('Trưởng khoa');
+      } else if (role === SystemConstant.ROLE.VICE_DEAN) {
+        titles.push('Phó trưởng khoa');
+      }
+    }
+    return titles.join(', ');
   }
 
   private initForm(): void {
@@ -323,10 +350,13 @@ export class ListFacultiesComponent implements OnInit {
   }
 
   // ==========================================================================
-  // 3. Quản lý Program Manager (1 PM = 1 Khoa): Gán / Gỡ / Điều chuyển
+  // 3. Quản lý Nhân sự Khoa (DEAN / VICE_DEAN): Xem (cùng Khoa) / Gán / Gỡ / Điều chuyển (ADMIN)
   // ==========================================================================
 
   openPmModal(faculty: IFaculty): void {
+    if (!this.canViewManagers(faculty)) {
+      return;
+    }
     this.selectedFaculty.set(faculty);
     this.conflictError.set(null);
     this.selectedPmUserId.set('');
@@ -336,8 +366,12 @@ export class ListFacultiesComponent implements OnInit {
     this.isPmModalVisible.set(true);
 
     this.loadAssignedPms(faculty.id);
-    this.loadPmCandidates();
-    this.loadAllFaculties();
+    if (this.isAdmin()) {
+      this.loadPmCandidates();
+      this.loadAllFaculties();
+    } else {
+      this.pmCandidates.set([]);
+    }
   }
 
   closePmModal(): void {
@@ -350,7 +384,7 @@ export class ListFacultiesComponent implements OnInit {
 
   loadAssignedPms(facultyId: string): void {
     this.isPmsLoading.set(true);
-    this.facultySvc.getProgramManagers(facultyId).pipe(
+    this.facultySvc.getFacultyManagers(facultyId).pipe(
       catchError(() => of([] as IUser[])),
     ).subscribe(users => {
       this.assignedPms.set(users || []);
@@ -359,13 +393,18 @@ export class ListFacultiesComponent implements OnInit {
   }
 
   private loadPmCandidates(): void {
+    if (!this.isAdmin() || !this.userSvc) {
+      this.pmCandidates.set([]);
+      return;
+    }
     this.userSvc.filter(0, 100).pipe(
       catchError(() => of({ content: [] as IUser[], page: 0, size: 100, totalElements: 0, totalPages: 0, last: true })),
     ).subscribe(res => {
-      const pms = (res.content || []).filter(
-        u => u.status === 'ACTIVE' && u.roles?.includes(SystemConstant.ROLE.PROGRAM_MANAGER),
+      const managers = (res.content || []).filter(
+        u => u.status === 'ACTIVE'
+          && u.roles?.some(r => r === SystemConstant.ROLE.DEAN || r === SystemConstant.ROLE.VICE_DEAN),
       );
-      this.pmCandidates.set(pms);
+      this.pmCandidates.set(managers);
     });
   }
 
@@ -382,18 +421,18 @@ export class ListFacultiesComponent implements OnInit {
   assignPm(): void {
     const faculty = this.selectedFaculty();
     const userId = this.selectedPmUserId().trim();
-    if (!faculty || !userId) {
+    if (!this.isAdmin() || !faculty || !userId) {
       return;
     }
 
     this.isAssigningPm.set(true);
     this.conflictError.set(null);
 
-    this.facultySvc.assignProgramManager(faculty.id, { userId }).subscribe({
+    this.facultySvc.assignFacultyManager(faculty.id, { userId }).subscribe({
       next: () => {
         this.isAssigningPm.set(false);
         this.selectedPmUserId.set('');
-        this.alert.success('Gán Program Manager cho Khoa thành công');
+        this.alert.success('Gán nhân sự quản lý Khoa thành công');
         this.loadAssignedPms(faculty.id);
         this.manager.triggerReload();
       },
@@ -403,11 +442,11 @@ export class ListFacultiesComponent implements OnInit {
         if (apiErr.status === 409 || apiErr.code === 'PM_ALREADY_ASSIGNED') {
           const msg =
             apiErr.message ||
-            'Người dùng đã là Program Manager của Khoa khác. Vi phạm ràng buộc 1 PM = 1 Khoa.';
+            'Người dùng đã là nhân sự quản lý của Khoa khác. Vi phạm ràng buộc 1 nhân sự = 1 Khoa.';
           this.conflictError.set(msg);
           this.alert.error(msg);
         } else {
-          this.alert.error(apiErr.message || 'Không thể gán Program Manager');
+          this.alert.error(apiErr.message || 'Không thể gán nhân sự quản lý Khoa');
         }
       },
     });
@@ -415,16 +454,16 @@ export class ListFacultiesComponent implements OnInit {
 
   confirmRemovePm(pm: IUser): void {
     const faculty = this.selectedFaculty();
-    if (!faculty) {
+    if (!this.isAdmin() || !faculty) {
       return;
     }
 
     this.nzModalSvc.confirm({
       nzWidth: 420,
-      nzTitle: `Gỡ Program Manager ${pm.fullName || pm.username}?`,
+      nzTitle: `Gỡ nhân sự quản lý ${pm.fullName || pm.username}?`,
       nzContent: `Người dùng "${pm.fullName || pm.username}" sẽ không còn phụ trách "${faculty.name}".`,
       nzCancelText: 'Hủy',
-      nzOkText: 'Gỡ PM',
+      nzOkText: 'Gỡ nhân sự',
       nzOkDanger: true,
       nzOnOk: () => this.removePm(pm.id),
     });
@@ -432,24 +471,27 @@ export class ListFacultiesComponent implements OnInit {
 
   removePm(userId: string): void {
     const faculty = this.selectedFaculty();
-    if (!faculty) {
+    if (!this.isAdmin() || !faculty) {
       return;
     }
 
-    this.facultySvc.removeProgramManager(faculty.id, userId).subscribe({
+    this.facultySvc.removeFacultyManager(faculty.id, userId).subscribe({
       next: () => {
-        this.alert.success('Đã gỡ Program Manager khỏi Khoa');
+        this.alert.success('Đã gỡ nhân sự quản lý khỏi Khoa');
         this.loadAssignedPms(faculty.id);
         this.manager.triggerReload();
       },
       error: (err: unknown) => {
         const apiErr = this.extractError(err);
-        this.alert.error(apiErr.message || 'Không thể gỡ Program Manager');
+        this.alert.error(apiErr.message || 'Không thể gỡ nhân sự quản lý Khoa');
       },
     });
   }
 
   openTransferModal(pm: IUser): void {
+    if (!this.isAdmin()) {
+      return;
+    }
     this.transferringPm.set(pm);
     this.transferTargetFacultyId.set('');
     this.transferReason.set('');
@@ -465,21 +507,21 @@ export class ListFacultiesComponent implements OnInit {
   confirmTransfer(): void {
     const pm = this.transferringPm();
     const faculty = this.selectedFaculty();
-    if (!pm || !faculty || !this.canConfirmTransfer()) {
+    if (!this.isAdmin() || !pm || !faculty || !this.canConfirmTransfer()) {
       return;
     }
 
-    const dto: IFacultyTransferPmRequest = {
+    const dto: IFacultyTransferManagerRequest = {
       userId: pm.id,
       targetFacultyId: this.transferTargetFacultyId().trim(),
       transferReason: this.transferReason().trim(),
     };
 
     this.isSubmittingTransfer.set(true);
-    this.facultySvc.transferProgramManager(dto).subscribe({
+    this.facultySvc.transferFacultyManager(dto).subscribe({
       next: () => {
         this.isSubmittingTransfer.set(false);
-        this.alert.success('Điều chuyển Program Manager thành công');
+        this.alert.success('Điều chuyển nhân sự quản lý Khoa thành công');
         this.cancelTransfer();
         this.loadAssignedPms(faculty.id);
         this.manager.triggerReload();
@@ -487,7 +529,7 @@ export class ListFacultiesComponent implements OnInit {
       error: (err: unknown) => {
         this.isSubmittingTransfer.set(false);
         const apiErr = this.extractError(err);
-        this.alert.error(apiErr.message || 'Điều chuyển Program Manager không thành công');
+        this.alert.error(apiErr.message || 'Điều chuyển nhân sự quản lý Khoa không thành công');
       },
     });
   }

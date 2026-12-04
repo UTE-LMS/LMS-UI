@@ -73,14 +73,15 @@ export class CourseModalComponent implements OnInit {
       if (visible) {
         untracked(() => {
           const roles = this.authSvc?.getRoles?.() ?? [];
-          const isPmOnly =
-            roles.includes(SystemConstant.ROLE.PROGRAM_MANAGER)
-            && !roles.includes(SystemConstant.ROLE.ADMIN);
-          const pmFacultyId = this.authSvc?.getFacultyId?.() ?? '';
+          const isFacultyManagerOnly = (
+            roles.includes(SystemConstant.ROLE.DEAN)
+            || roles.includes(SystemConstant.ROLE.VICE_DEAN)
+          ) && !roles.includes(SystemConstant.ROLE.ADMIN);
+          const managerFacultyId = this.authSvc?.getFacultyId?.() ?? '';
 
           if (current) {
             this.courseForm.reset({
-              facultyId: current.facultyId ?? (isPmOnly ? pmFacultyId : ''),
+              facultyId: current.facultyId ?? (isFacultyManagerOnly ? managerFacultyId : ''),
               code: current.code,
               name: current.name,
               credits: current.credits ?? null,
@@ -88,14 +89,14 @@ export class CourseModalComponent implements OnInit {
             this.courseForm.get('code')?.disable();
           } else {
             this.courseForm.reset({
-              facultyId: isPmOnly ? pmFacultyId : '',
+              facultyId: isFacultyManagerOnly ? managerFacultyId : '',
               code: '',
               name: '',
               credits: null,
             });
             this.courseForm.get('code')?.enable();
           }
-          if (isPmOnly) {
+          if (isFacultyManagerOnly) {
             this.courseForm.get('facultyId')?.disable();
           } else {
             this.courseForm.get('facultyId')?.enable();

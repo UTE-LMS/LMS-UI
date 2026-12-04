@@ -51,17 +51,17 @@ export class ListProgramsComponent implements OnInit {
   readonly urlConst = UrlConstant;
 
   readonly isAdmin = signal(false);
-  readonly isProgramManager = signal(false);
-  readonly canManage = computed(() => this.isProgramManager());
+  readonly isFacultyManager = signal(false);
+  readonly isFacultyManagerScoped = computed(() => this.isFacultyManager() && !this.isAdmin());
+  readonly canManage = computed(() => this.isAdmin() || this.isFacultyManager());
   readonly faculties = signal<IFaculty[]>([]);
 
   /** Quản lý danh sách phân trang (UI 1-indexed, backend 0-indexed) */
   readonly manager = createListManagerNoFilter<IProgram>(
     (page: number, size: number) => {
-      const facultyId =
-        this.isProgramManager() && !this.isAdmin()
-          ? this.authSvc.getFacultyId?.()
-          : undefined;
+      const facultyId = this.isFacultyManagerScoped()
+        ? this.authSvc.getFacultyId?.()
+        : undefined;
       return facultyId
         ? this.programSvc.getPrograms(page - 1, size, facultyId)
         : this.programSvc.getPrograms(page - 1, size);
@@ -97,7 +97,9 @@ export class ListProgramsComponent implements OnInit {
   ngOnInit(): void {
     const roles = this.authSvc.getRoles();
     this.isAdmin.set(roles.includes(SystemConstant.ROLE.ADMIN));
-    this.isProgramManager.set(roles.includes(SystemConstant.ROLE.PROGRAM_MANAGER));
+    this.isFacultyManager.set(
+      roles.includes(SystemConstant.ROLE.DEAN) || roles.includes(SystemConstant.ROLE.VICE_DEAN),
+    );
 
     this.initForm();
     if (this.canManage()) {
@@ -116,12 +118,12 @@ export class ListProgramsComponent implements OnInit {
   }
 
   private initForm(): void {
-    const defaultFacultyId =
-      this.isProgramManager() && !this.isAdmin()
-        ? (this.authSvc.getFacultyId?.() ?? '')
-        : '';
+    const defaultFacultyId = this.isFacultyManagerScoped()
+      ? (this.authSvc.getFacultyId?.() ?? '')
+      : '';
+    const facultyValidators = this.isAdmin() ? [Validators.required] : [];
     this.programForm = this.fb.group({
-      facultyId: [defaultFacultyId],
+      facultyId: [defaultFacultyId, facultyValidators],
       code: ['', [Validators.required, Validators.pattern(/^[A-Za-z0-9_-]{2,20}$/)]],
       name: ['', [Validators.required, Validators.maxLength(200)]],
       level: ['Đại học', [Validators.required]],
@@ -137,18 +139,18 @@ export class ListProgramsComponent implements OnInit {
     if (!this.canManage()) {
       return;
     }
-    const isPmOnly = this.isProgramManager() && !this.isAdmin();
-    const pmFacultyId = this.authSvc.getFacultyId?.() ?? '';
+    const isScoped = this.isFacultyManagerScoped();
+    const scopedFacultyId = this.authSvc.getFacultyId?.() ?? '';
     this.editingProgramId.set(null);
     this.programForm.reset({
-      facultyId: isPmOnly ? pmFacultyId : '',
+      facultyId: isScoped ? scopedFacultyId : '',
       code: '',
       name: '',
       level: 'Đại học',
       degree: 'Kỹ sư',
     });
     this.programForm.get('code')?.enable();
-    if (isPmOnly) {
+    if (isScoped) {
       this.programForm.get('facultyId')?.disable();
     } else {
       this.programForm.get('facultyId')?.enable();
@@ -160,11 +162,11 @@ export class ListProgramsComponent implements OnInit {
     if (!this.canManage()) {
       return;
     }
-    const isPmOnly = this.isProgramManager() && !this.isAdmin();
-    const pmFacultyId = this.authSvc.getFacultyId?.() ?? '';
+    const isScoped = this.isFacultyManagerScoped();
+    const scopedFacultyId = this.authSvc.getFacultyId?.() ?? '';
     this.editingProgramId.set(item.id);
     this.programForm.reset({
-      facultyId: item.facultyId ?? (isPmOnly ? pmFacultyId : ''),
+      facultyId: item.facultyId ?? (isScoped ? scopedFacultyId : ''),
       code: item.code,
       name: item.name,
       level: item.level,
@@ -172,7 +174,7 @@ export class ListProgramsComponent implements OnInit {
     });
     // Không sửa mã chương trình đã có
     this.programForm.get('code')?.disable();
-    if (isPmOnly) {
+    if (isScoped) {
       this.programForm.get('facultyId')?.disable();
     } else {
       this.programForm.get('facultyId')?.enable();

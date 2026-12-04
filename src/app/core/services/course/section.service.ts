@@ -16,7 +16,7 @@ import { ImportTemplateFormat, templateRequestParams } from '@services/common/im
 
 /**
  * Lớp học phần (F05a US-19). Backend: GET /sections phân trang (`page`, `size`) và chỉ trả lớp
- * người gọi đọc/quản lý được; mở/sửa/đổi trạng thái lớp do ADMIN hoặc PROGRAM_MANAGER đúng phạm vi CTĐT.
+ * người gọi đọc/quản lý được; mở/sửa/đổi trạng thái lớp do ADMIN, DEAN hoặc VICE_DEAN đúng phạm vi Khoa.
  */
 @Injectable({
   providedIn: 'root',

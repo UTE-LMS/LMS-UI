@@ -42,6 +42,11 @@ export function formatUserFacultyLabel(
   return user.facultyId ? 'Đã gán Khoa' : null;
 }
 
+/** Kiểm tra vai trò quản lý cấp Khoa (Trưởng khoa / Phó trưởng khoa). */
+export function isFacultyManagerRole(role: string): boolean {
+  return role === SystemConstant.ROLE.DEAN || role === SystemConstant.ROLE.VICE_DEAN;
+}
+
 /** Mô tả phạm vi quản lý/truy cập theo vai trò phẳng và Khoa phụ trách. */
 export function describeRoleScope(
   role: Role,
@@ -51,9 +56,8 @@ export function describeRoleScope(
   switch (role) {
     case SystemConstant.ROLE.ADMIN:
       return 'Toàn hệ thống';
-    case SystemConstant.ROLE.QA:
-      return 'Đọc toàn hệ thống';
-    case SystemConstant.ROLE.PROGRAM_MANAGER:
+    case SystemConstant.ROLE.DEAN:
+    case SystemConstant.ROLE.VICE_DEAN:
       return formatUserFacultyLabel(user, facultyMap) ?? 'Chưa gán Khoa';
     case SystemConstant.ROLE.LECTURER:
       return 'Theo lớp học phần';

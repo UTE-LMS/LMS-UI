@@ -33,8 +33,8 @@ describe('DashboardComponent (Tổng quan)', () => {
           hasAnyRole: (r: readonly string[]) => r.some(x => roles.includes(x)),
           isLecturerOnly: () => roles.includes('LECTURER')
             && !roles.includes('ADMIN')
-            && !roles.includes('QA')
-            && !roles.includes('PROGRAM_MANAGER'),
+            && !roles.includes('DEAN')
+            && !roles.includes('VICE_DEAN'),
         } },
       ],
     }).compileComponents();
@@ -64,7 +64,7 @@ describe('DashboardComponent (Tổng quan)', () => {
     expect(latestSuccessfulRun([])).toBeNull();
   });
 
-  it('nạp kết quả PI và PLO của lần tính gần nhất cho ADMIN/PM và chỉ nạp CLO cho LECTURER thuần túy', async () => {
+  it('nạp kết quả PI và PLO của lần tính gần nhất cho ADMIN/DEAN/VICE_DEAN và chỉ nạp CLO cho LECTURER thuần túy', async () => {
     sectionSvc.getSections.mockReturnValue(of({ content: [{ id: 's1' }], page: 0, size: 1, totalElements: 42, totalPages: 42, last: false }));
     await setup(['ADMIN']);
     expect(component.latestRun()?.id).toBe('r2');

@@ -7,9 +7,11 @@ import { createListManagerNoFilter } from '@builder/list-mng-no-filter.builder';
 import { SystemConstant } from '@constants/system.constant';
 import { ICourse } from '@models/course/course.model';
 import { ITerm, TermStatus } from '@models/course/term.model';
+import { IUser } from '@models/user/user.model';
 import { AuthService } from '@services/auth/auth.service';
 import { toApiError } from '@services/common/api-error.util';
 import { CourseService } from '@services/course/course.service';
+import { SectionService } from '@services/course/section.service';
 import { TermService } from '@services/course/term.service';
 import { TablePaginateComponent } from '@widget/paginate/paginate.component';
 import { StatusChipComponent } from '@widget/status-chip/status-chip.component';
@@ -17,9 +19,10 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
 import { NzSelectModule } from 'ng-zorro-antd/select';
+import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { ToastrService } from 'ngx-toastr';
-import { debounceTime, distinctUntilChanged, map, Subject } from 'rxjs';
+import { catchError, debounceTime, distinctUntilChanged, map, of, Subject } from 'rxjs';
 import { CourseImportModalComponent } from '../course-import-modal/course-import-modal.component';
 import { CourseModalComponent } from '../course-modal/course-modal.component';
 import { TermModalComponent } from '../term-modal/term-modal.component';
@@ -38,6 +41,7 @@ import { TermModalComponent } from '../term-modal/term-modal.component';
     NzInputModule,
     NzModalModule,
     NzSelectModule,
+    NzSpinModule,
     TablePaginateComponent,
     StatusChipComponent,
     CourseModalComponent,
@@ -48,6 +52,7 @@ import { TermModalComponent } from '../term-modal/term-modal.component';
 export class ListCoursesComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly courseSvc = inject(CourseService);
+  private readonly sectionSvc = inject(SectionService, { optional: true });
   private readonly termSvc = inject(TermService);
   private readonly authSvc = inject(AuthService);
   private readonly alert = inject(ToastrService);
@@ -56,27 +61,32 @@ export class ListCoursesComponent implements OnInit {
 
   readonly activeTab = signal<'COURSES' | 'TERMS'>('COURSES');
   readonly userRoles = signal<string[]>([]);
+  readonly userFacultyId = signal<string | undefined>(undefined);
 
   /** Quản trị viên cấp trường */
   readonly isAdmin = computed(() => this.userRoles().includes(SystemConstant.ROLE.ADMIN));
 
-  /** Quản lý Chương trình đào tạo (thuộc Khoa phụ trách) */
-  readonly isProgramManager = computed(() => this.userRoles().includes(SystemConstant.ROLE.PROGRAM_MANAGER));
+  /** Quản lý cấp Khoa (Trưởng khoa / Phó trưởng khoa) */
+  readonly isFacultyManager = computed(() => (
+    this.userRoles().includes(SystemConstant.ROLE.DEAN)
+    || this.userRoles().includes(SystemConstant.ROLE.VICE_DEAN)
+  ));
 
-  /** ADMIN hoặc PROGRAM_MANAGER được thêm/sửa học phần thuộc phạm vi quản lý */
-  readonly canManageCourses = computed(() => this.isAdmin() || this.isProgramManager());
+  /** ADMIN hoặc Trưởng khoa / Phó trưởng khoa được thêm/sửa học phần thuộc phạm vi quản lý */
+  readonly canManageCourses = computed(() => this.isAdmin() || this.isFacultyManager());
 
   /** Chỉ ADMIN được quản lý học kỳ */
   readonly canManageTerms = computed(() => this.isAdmin());
 
-  /** Quản lý phân trang danh mục Học phần cấp trường / theo Khoa của PM */
+  /** Quản lý phân trang danh mục Học phần cấp trường / theo Khoa của DEAN / VICE_DEAN */
   readonly manager = createListManagerNoFilter<ICourse>(
     (page, size, search) => {
       const roles = this.userRoles().length > 0 ? this.userRoles() : this.authSvc.getRoles();
-      const isPmOnly =
-        roles.includes(SystemConstant.ROLE.PROGRAM_MANAGER)
-        && !roles.includes(SystemConstant.ROLE.ADMIN);
-      const facultyId = isPmOnly ? this.authSvc.getFacultyId?.() : undefined;
+      const isFacultyManagerOnly = (
+        roles.includes(SystemConstant.ROLE.DEAN)
+        || roles.includes(SystemConstant.ROLE.VICE_DEAN)
+      ) && !roles.includes(SystemConstant.ROLE.ADMIN);
+      const facultyId = isFacultyManagerOnly ? this.authSvc.getFacultyId?.() : undefined;
       return facultyId
         ? this.courseSvc.getCourses(page - 1, size, search, facultyId)
         : this.courseSvc.getCourses(page - 1, size, search);
@@ -87,6 +97,14 @@ export class ListCoursesComponent implements OnInit {
   readonly isCourseModalVisible = signal(false);
   readonly editingCourse = signal<ICourse | null>(null);
   readonly isImportModalVisible = signal(false);
+
+  /** Modal Chỉ định giảng viên biên soạn đề cương (ADR 0017) */
+  readonly isAssignLecturersModalVisible = signal(false);
+  readonly assigningCourse = signal<ICourse | null>(null);
+  readonly availableLecturers = signal<IUser[]>([]);
+  readonly isLoadingLecturers = signal(false);
+  readonly selectedSyllabusLecturerIds = signal<string[]>([]);
+  readonly isSavingLecturers = signal(false);
 
   /** Danh sách Học kỳ (F05a) */
   readonly terms = signal<ITerm[]>([]);
@@ -113,6 +131,7 @@ export class ListCoursesComponent implements OnInit {
       this.activeTab.set('TERMS');
     }
     this.userRoles.set(this.authSvc.getRoles());
+    this.userFacultyId.set(this.authSvc.getFacultyId?.());
 
     this.termSearchSubject$
       .pipe(
@@ -156,6 +175,69 @@ export class ListCoursesComponent implements OnInit {
   openEditCourseModal(course: ICourse): void {
     this.editingCourse.set(course);
     this.isCourseModalVisible.set(true);
+  }
+
+  canManageCourse(course: ICourse): boolean {
+    if (this.isAdmin()) {
+      return true;
+    }
+    if (!this.isFacultyManager()) {
+      return false;
+    }
+    const fid = this.userFacultyId() ?? this.authSvc.getFacultyId?.();
+    return Boolean(fid && (!course.facultyId || course.facultyId === fid));
+  }
+
+  openAssignLecturersModal(course: ICourse): void {
+    if (!this.canManageCourse(course)) {
+      return;
+    }
+    this.assigningCourse.set(course);
+    this.selectedSyllabusLecturerIds.set([...(course.assignedLecturerIds ?? [])]);
+    this.isAssignLecturersModalVisible.set(true);
+
+    if (this.sectionSvc && typeof this.sectionSvc.getLecturers === 'function') {
+      this.isLoadingLecturers.set(true);
+      this.sectionSvc.getLecturers().pipe(
+        catchError(() => of([] as IUser[])),
+      ).subscribe(list => {
+        const activeLecturers = (list ?? []).filter(
+          u => u.status === 'ACTIVE' && u.roles?.includes(SystemConstant.ROLE.LECTURER),
+        );
+        this.availableLecturers.set(activeLecturers);
+        this.isLoadingLecturers.set(false);
+      });
+    }
+  }
+
+  closeAssignLecturersModal(): void {
+    if (this.isSavingLecturers()) {
+      return;
+    }
+    this.isAssignLecturersModalVisible.set(false);
+    this.assigningCourse.set(null);
+  }
+
+  submitSyllabusLecturers(): void {
+    const course = this.assigningCourse();
+    if (!course || !this.canManageCourse(course) || this.isSavingLecturers()) {
+      return;
+    }
+    this.isSavingLecturers.set(true);
+    this.courseSvc.updateSyllabusLecturers(course.id, this.selectedSyllabusLecturerIds()).subscribe({
+      next: () => {
+        this.isSavingLecturers.set(false);
+        this.isAssignLecturersModalVisible.set(false);
+        this.assigningCourse.set(null);
+        this.alert.success(`Đã cập nhật giảng viên biên soạn đề cương cho ${course.code}`);
+        this.manager.triggerReload();
+      },
+      error: err => {
+        this.isSavingLecturers.set(false);
+        const apiErr = toApiError(err);
+        this.alert.error(apiErr?.message ?? 'Không thể cập nhật phân công giảng viên soạn đề cương');
+      },
+    });
   }
 
   onCourseSaved(): void {

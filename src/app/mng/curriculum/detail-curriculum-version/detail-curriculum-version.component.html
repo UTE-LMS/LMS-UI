@@ -251,9 +251,10 @@
   } @else {
   <app-clo-pi-matrix-table
     [versionId]="versionId()"
+    [programVersionLabel]="programVersionDisplayLabel()"
     [programCourses]="courses()"
     [initialCourseId]="selectedMatrixCourseId()"
-    [canManageLinks]="false"
+    [canManageLinks]="canManageCloPiLinks()"
   />
   }
 </div>

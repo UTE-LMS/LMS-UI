@@ -60,42 +60,42 @@ describe('AuthService (F01 US-01 & M01 Faculty Scope)', () => {
     expect(service.getUsername()).toBe('admin');
     expect(service.getRoles()).toEqual(['ADMIN', 'LECTURER']);
     expect(service.checkRole(SystemConstant.ROLE.ADMIN)).toBe(true);
-    expect(service.checkRole(SystemConstant.ROLE.QA)).toBe(false);
+    expect(service.checkRole(SystemConstant.ROLE.DEAN)).toBe(false);
   });
 
-  it('lưu trữ và trích xuất facultyId, nhận diện PROGRAM_MANAGER chính xác', () => {
+  it('lưu trữ và trích xuất facultyId, nhận diện DEAN / VICE_DEAN (isFacultyManager) chính xác', () => {
     expect(service.getFacultyId()).toBeUndefined();
-    expect(service.isProgramManager()).toBe(false);
+    expect(service.isFacultyManager()).toBe(false);
 
-    service.login({ username: 'pm_user', password: 'Password123!' }).subscribe();
+    service.login({ username: 'dean_user', password: 'Password123!' }).subscribe();
     const req = http.expectOne(UrlConstant.API.AUTH_LOGIN);
-    req.flush(loginResponse(3600, '671dcba5f123456789abcde0', ['PROGRAM_MANAGER']));
+    req.flush(loginResponse(3600, '671dcba5f123456789abcde0', ['DEAN']));
 
     expect(service.getFacultyId()).toBe('671dcba5f123456789abcde0');
-    expect(service.isProgramManager()).toBe(true);
+    expect(service.isFacultyManager()).toBe(true);
   });
 
-  it('xác định chính xác phép hợp quyền (Global, PM scoped, Lecturer-only) và getScopedFacultyId', () => {
+  it('xác định chính xác phép hợp quyền (Admin, FacultyManager scoped, Lecturer-only) và getScopedFacultyId', () => {
     const cases: {
       roles: Role[];
       facultyId?: string;
+      admin: boolean;
       global: boolean;
-      pm: boolean;
-      pmScoped: boolean;
+      fm: boolean;
+      fmScoped: boolean;
       lecOnly: boolean;
       programScope: boolean;
       scopedFacultyId: string | undefined;
     }[] = [
-      { roles: ['ADMIN'], facultyId: 'fac-1', global: true, pm: false, pmScoped: false, lecOnly: false, programScope: true, scopedFacultyId: undefined },
-      { roles: ['QA'], facultyId: 'fac-1', global: true, pm: false, pmScoped: false, lecOnly: false, programScope: true, scopedFacultyId: undefined },
-      { roles: ['PROGRAM_MANAGER'], facultyId: 'fac-1', global: false, pm: true, pmScoped: true, lecOnly: false, programScope: true, scopedFacultyId: 'fac-1' },
-      { roles: ['LECTURER'], facultyId: 'fac-1', global: false, pm: false, pmScoped: false, lecOnly: true, programScope: false, scopedFacultyId: undefined },
-      { roles: ['ADMIN', 'LECTURER'], facultyId: 'fac-1', global: true, pm: false, pmScoped: false, lecOnly: false, programScope: true, scopedFacultyId: undefined },
-      { roles: ['QA', 'LECTURER'], facultyId: 'fac-1', global: true, pm: false, pmScoped: false, lecOnly: false, programScope: true, scopedFacultyId: undefined },
-      { roles: ['ADMIN', 'PROGRAM_MANAGER'], facultyId: 'fac-1', global: true, pm: true, pmScoped: false, lecOnly: false, programScope: true, scopedFacultyId: undefined },
-      { roles: ['QA', 'PROGRAM_MANAGER'], facultyId: 'fac-1', global: true, pm: true, pmScoped: false, lecOnly: false, programScope: true, scopedFacultyId: undefined },
-      { roles: ['PROGRAM_MANAGER', 'LECTURER'], facultyId: 'fac-1', global: false, pm: true, pmScoped: true, lecOnly: false, programScope: true, scopedFacultyId: 'fac-1' },
-      { roles: [], facultyId: 'fac-1', global: false, pm: false, pmScoped: false, lecOnly: false, programScope: false, scopedFacultyId: undefined },
+      { roles: ['ADMIN'], facultyId: 'fac-1', admin: true, global: true, fm: false, fmScoped: false, lecOnly: false, programScope: true, scopedFacultyId: undefined },
+      { roles: ['DEAN'], facultyId: 'fac-1', admin: false, global: false, fm: true, fmScoped: true, lecOnly: false, programScope: true, scopedFacultyId: 'fac-1' },
+      { roles: ['VICE_DEAN'], facultyId: 'fac-2', admin: false, global: false, fm: true, fmScoped: true, lecOnly: false, programScope: true, scopedFacultyId: 'fac-2' },
+      { roles: ['LECTURER'], facultyId: 'fac-1', admin: false, global: false, fm: false, fmScoped: false, lecOnly: true, programScope: false, scopedFacultyId: undefined },
+      { roles: ['ADMIN', 'LECTURER'], facultyId: 'fac-1', admin: true, global: true, fm: false, fmScoped: false, lecOnly: false, programScope: true, scopedFacultyId: undefined },
+      { roles: ['ADMIN', 'DEAN'], facultyId: 'fac-1', admin: true, global: true, fm: true, fmScoped: false, lecOnly: false, programScope: true, scopedFacultyId: undefined },
+      { roles: ['DEAN', 'LECTURER'], facultyId: 'fac-1', admin: false, global: false, fm: true, fmScoped: true, lecOnly: false, programScope: true, scopedFacultyId: 'fac-1' },
+      { roles: ['VICE_DEAN', 'LECTURER'], facultyId: 'fac-1', admin: false, global: false, fm: true, fmScoped: true, lecOnly: false, programScope: true, scopedFacultyId: 'fac-1' },
+      { roles: [], facultyId: 'fac-1', admin: false, global: false, fm: false, fmScoped: false, lecOnly: false, programScope: false, scopedFacultyId: undefined },
     ];
 
     for (const c of cases) {
@@ -110,9 +110,10 @@ describe('AuthService (F01 US-01 & M01 Faculty Scope)', () => {
         facultyId: c.facultyId,
       });
 
+      expect(service.isAdmin()).toBe(c.admin);
       expect(service.isGlobalAnalyticsReader()).toBe(c.global);
-      expect(service.isProgramManager()).toBe(c.pm);
-      expect(service.isProgramManagerScoped()).toBe(c.pmScoped);
+      expect(service.isFacultyManager()).toBe(c.fm);
+      expect(service.isFacultyManagerScoped()).toBe(c.fmScoped);
       expect(service.isLecturerOnly()).toBe(c.lecOnly);
       expect(service.canAccessProgramScope()).toBe(c.programScope);
       expect(service.getScopedFacultyId()).toBe(c.scopedFacultyId);

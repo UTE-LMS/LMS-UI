@@ -7,6 +7,7 @@ import {
   ICourse,
   ICourseImportResultResponse,
   ICourseRequest,
+  ICourseSyllabusLecturersRequest,
   ICourseUpdateRequest,
   IProgramCourse,
   IProgramCourseCsvImportResponse,
@@ -78,6 +79,15 @@ export class CourseService {
       .pipe(map(item => this.normalizeCourse(item)));
   }
 
+  updateSyllabusLecturers(courseId: string, lecturerIds: string[]): Observable<ICourse> {
+    const body: ICourseSyllabusLecturersRequest = { lecturerIds };
+    return this.http
+      .put<ICourse>(UrlConstant.API.COURSE_SYLLABUS_LECTURERS(courseId), body, {
+        context: this.inlineErrors(),
+      })
+      .pipe(map(item => this.normalizeCourse(item)));
+  }
+
   deleteCourse(id: string): Observable<void> {
     return this.http.delete<void>(UrlConstant.API.COURSE_DETAIL(id), {
       context: this.inlineErrors(),
@@ -103,7 +113,7 @@ export class CourseService {
     });
   }
 
-  // ========== Học phần thuộc Phiên bản CTĐT (program_courses - PROGRAM_MANAGER) ==========
+  // ========== Học phần thuộc Phiên bản CTĐT (program_courses - ADMIN / DEAN / VICE_DEAN) ==========
 
   getProgramCourses(
     programVersionId: string,

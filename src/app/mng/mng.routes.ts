@@ -33,14 +33,14 @@ export const mngRoutes: Routes = [
       {
         path: 'students',
         canActivate: [canActiveGuard],
-        data: { listRoles: [SystemConstant.MNG_ROLE.ADMIN], rolesRelation: 'OR' },
+        data: { listRoles: ALL_MNG_ROLES, rolesRelation: 'OR' },
         loadChildren: () => import('./students/students.routes').then(m => m.studentsRoutes),
         title: `Quản lý Sinh viên | ${SystemConstant.WEB_NAME}`,
       },
       {
         path: 'faculties',
         canActivate: [canActiveGuard],
-        data: { listRoles: [SystemConstant.MNG_ROLE.ADMIN], rolesRelation: 'OR' },
+        data: { listRoles: ALL_MNG_ROLES, rolesRelation: 'OR' },
         loadChildren: () => import('./faculties/faculties.routes').then(m => m.facultiesRoutes),
         title: `Quản lý Khoa | ${SystemConstant.WEB_NAME}`,
       },
@@ -50,7 +50,8 @@ export const mngRoutes: Routes = [
         data: {
           listRoles: [
             SystemConstant.MNG_ROLE.ADMIN,
-            SystemConstant.MNG_ROLE.PROGRAM_MANAGER,
+            SystemConstant.MNG_ROLE.DEAN,
+            SystemConstant.MNG_ROLE.VICE_DEAN,
           ],
           rolesRelation: 'OR',
         },
@@ -138,7 +139,14 @@ export const mngRoutes: Routes = [
       {
         path: 'audit-logs',
         canActivate: [canActiveGuard],
-        data: { listRoles: [SystemConstant.MNG_ROLE.ADMIN], rolesRelation: 'OR' },
+        data: {
+          listRoles: [
+            SystemConstant.MNG_ROLE.ADMIN,
+            SystemConstant.MNG_ROLE.DEAN,
+            SystemConstant.MNG_ROLE.VICE_DEAN,
+          ],
+          rolesRelation: 'OR',
+        },
         loadChildren: () => import('./audit-logs/audit-logs.routes').then(m => m.auditLogsRoutes),
         title: `Nhật ký thao tác | ${SystemConstant.WEB_NAME}`,
       },

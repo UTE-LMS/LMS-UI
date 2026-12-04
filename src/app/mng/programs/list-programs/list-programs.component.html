@@ -171,14 +171,17 @@
           formControlName="facultyId"
           class="w-full custom-select"
           nzPlaceHolder="Chọn Khoa quản lý..."
-          [nzDisabled]="isProgramManager() && !isAdmin()"
+          [nzDisabled]="isFacultyManagerScoped()"
         >
           @for (fac of faculties(); track fac.id) {
           <nz-option [nzValue]="fac.id" [nzLabel]="fac.code + ' - ' + fac.name"></nz-option>
           }
         </nz-select>
-        @if (isProgramManager() && !isAdmin()) {
-        <small class="form-hint">Khoa quản lý được cố định theo phạm vi phân quyền của Quản lý CTĐT.</small>
+        @if (isFacultyManagerScoped()) {
+        <small class="form-hint">Khoa quản lý được cố định theo phạm vi Khoa của Trưởng khoa / Phó trưởng khoa.</small>
+        }
+        @if (programForm.get('facultyId')?.dirty && programForm.get('facultyId')?.hasError('required')) {
+        <div class="text-rose-600 text-xs mt-1">Vui lòng chọn Khoa quản lý.</div>
         }
       </div>
 
@@ -241,7 +244,7 @@
 
       <div class="mt-4 p-3 rounded-lg bg-slate-50 border border-slate-200/80 text-xs text-slate-500 leading-relaxed">
         <i class="fa-solid fa-circle-info text-blue-500 mr-1.5"></i>
-        Khởi tạo danh mục chương trình thuộc Khoa phụ trách. Sau khi tạo, Quản lý CTĐT có thể khởi tạo các phiên bản để thiết lập chuẩn đầu ra và kế hoạch đào tạo.
+        Khởi tạo danh mục chương trình thuộc Khoa phụ trách. Sau khi tạo, Quản trị viên hoặc Trưởng khoa / Phó trưởng khoa có thể khởi tạo các phiên bản để thiết lập chuẩn đầu ra và kế hoạch đào tạo.
       </div>
     </form>
   </ng-template>

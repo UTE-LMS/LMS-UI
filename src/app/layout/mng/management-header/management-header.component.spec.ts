@@ -72,25 +72,29 @@ describe('ManagementHeaderComponent (Header Admin Layout)', () => {
     expect(titles).not.toContain('Báo cáo');
   });
 
-  it('người dùng không phải ADMIN thì không thấy mục Người dùng, Khoa và Danh mục CTĐT', () => {
+  it('hiển thị menu phù hợp cho LECTURER (có Khoa, Sinh viên nhưng không có Người dùng, Danh mục CTĐT, Nhật ký)', () => {
     component.roles.set([SystemConstant.ROLE.LECTURER]);
     fixture.detectChanges();
 
     const titles = component.visibleNavItems().map(i => i.title);
-    expect(titles).not.toContain('Khoa');
+    expect(titles).toContain('Khoa');
+    expect(titles).toContain('Sinh viên');
     expect(titles).not.toContain('Người dùng');
-    expect(titles).not.toContain('Sinh viên');
     expect(titles).not.toContain('Danh mục CTĐT');
+    expect(titles).not.toContain('Nhật ký thao tác');
     expect(titles).toContain('Tổng quan');
     expect(titles).toContain('Khung CTĐT & Chuẩn đầu ra');
   });
 
-  it('hiển thị đúng chữ cái viết tắt vai trò (QT cho ADMIN, QL cho PROGRAM_MANAGER)', () => {
+  it('hiển thị đúng chữ cái viết tắt vai trò (QT, TK, PK, GV)', () => {
     component.roles.set([SystemConstant.ROLE.ADMIN]);
     expect(component.roleBadgeText()).toBe('QT');
 
-    component.roles.set([SystemConstant.ROLE.PROGRAM_MANAGER]);
-    expect(component.roleBadgeText()).toBe('QL');
+    component.roles.set([SystemConstant.ROLE.DEAN]);
+    expect(component.roleBadgeText()).toBe('TK');
+
+    component.roles.set([SystemConstant.ROLE.VICE_DEAN]);
+    expect(component.roleBadgeText()).toBe('PK');
 
     component.roles.set([SystemConstant.ROLE.LECTURER]);
     expect(component.roleBadgeText()).toBe('GV');

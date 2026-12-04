@@ -113,6 +113,7 @@ export interface IChartGroup {
 export interface ILecturerStudentOption {
   studentId: string;
   studentCode: string;
+  studentName?: string | null;
 }
 
 function trimmedNonEmpty(value?: string | null): string | null {
@@ -202,13 +203,12 @@ export class AnalyticsPageComponent implements OnInit {
   private readonly role = SystemConstant.MNG_ROLE;
   readonly isAdmin = this.authSvc.hasAnyRole([this.role.ADMIN]);
   readonly isGlobal = this.authSvc.isGlobalAnalyticsReader();
-  readonly isAdminOrQa = this.isGlobal;
-  readonly isProgramManager = this.authSvc.isProgramManager();
-  readonly isPmScoped = this.authSvc.isProgramManagerScoped();
+  readonly isFacultyManager = this.authSvc.isFacultyManager();
+  readonly isFacultyScoped = this.authSvc.isFacultyManagerScoped();
   readonly isLecturerOnly = this.authSvc.isLecturerOnly();
   readonly isLecturer = this.isLecturerOnly;
   readonly canAnalyzeProgramScope = this.authSvc.canAccessProgramScope();
-  readonly canLoadLecturers = this.isAdmin || this.isProgramManager;
+  readonly canLoadLecturers = this.isAdmin || this.isFacultyManager;
   readonly canAccessAnalytics = this.canAnalyzeProgramScope || this.isLecturerOnly;
   readonly scopedFacultyId = this.authSvc.getScopedFacultyId();
   readonly currentUserId = this.authSvc.getUserId();
@@ -227,7 +227,7 @@ export class AnalyticsPageComponent implements OnInit {
   protected readonly roleScopeBadge: { label: string; icon: string; tone: 'sky' | 'indigo' | 'emerald' | 'slate'; } =
     this.isGlobal
       ? { label: 'Phạm vi: Toàn hệ thống', icon: 'fa-globe', tone: 'sky' }
-      : this.isProgramManager
+      : this.isFacultyManager
         ? { label: 'Phạm vi: Khoa phụ trách', icon: 'fa-building-columns', tone: 'indigo' }
         : this.isLecturerOnly
           ? { label: 'Phạm vi: Lớp học phần phụ trách', icon: 'fa-chalkboard-user', tone: 'emerald' }
@@ -297,7 +297,7 @@ export class AnalyticsPageComponent implements OnInit {
       }
       return null;
     }
-    if (this.isPmScoped && !this.programVersionId() && !this.courseId()) {
+    if (this.isFacultyScoped && !this.programVersionId() && !this.courseId()) {
       return 'Vui lòng chọn Phiên bản CTĐT hoặc Học phần thuộc Khoa bạn quản lý trước khi phân tích.';
     }
     return null;
@@ -947,7 +947,7 @@ export class AnalyticsPageComponent implements OnInit {
       return;
     }
     this.loadingLecturers.set(true);
-    const req$ = this.isPmScoped
+    const req$ = this.isFacultyScoped
       ? this.sectionSvc.getLecturers(this.scopedFacultyId)
       : this.sectionSvc.getLecturers();
     req$.pipe(
@@ -1026,6 +1026,7 @@ export class AnalyticsPageComponent implements OnInit {
         seen.set(studentId, {
           studentId,
           studentCode: e.studentCode?.trim() || studentId,
+          studentName: trimmedNonEmpty(e.studentName),
         });
       }
       this.lecturerStudentOptions.set(Array.from(seen.values()));

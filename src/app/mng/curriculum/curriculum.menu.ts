@@ -5,10 +5,10 @@ import { ISiderMenu } from '@models/common/sider-menu.model';
 export const curriculumMngMenu: ISiderMenu[] = [
   {
     roles: [
-      SystemConstant.MNG_ROLE.PROGRAM_MANAGER,
-      SystemConstant.MNG_ROLE.LECTURER,
-      SystemConstant.MNG_ROLE.QA,
       SystemConstant.MNG_ROLE.ADMIN,
+      SystemConstant.MNG_ROLE.DEAN,
+      SystemConstant.MNG_ROLE.VICE_DEAN,
+      SystemConstant.MNG_ROLE.LECTURER,
     ],
     icon: 'fa-solid fa-book-bookmark',
     title: 'Khung CTĐT & Chuẩn đầu ra',

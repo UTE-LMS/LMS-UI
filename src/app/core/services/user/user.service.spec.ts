@@ -54,7 +54,7 @@ describe('UserService (API-CONTRACT.md §5.3)', () => {
   });
 
   it('update dùng PUT /users/{id}', () => {
-    service.update({ email: 'a@b.vn', fullName: 'A', roles: ['QA'] }, userId).subscribe();
+    service.update({ email: 'a@b.vn', fullName: 'A', roles: ['DEAN'] }, userId).subscribe();
     const req = http.expectOne(`${base}/${userId}`);
     expect(req.request.method).toBe('PUT');
     expect(req.request.context.get(INLINE_ERRORS)).toBe(true);

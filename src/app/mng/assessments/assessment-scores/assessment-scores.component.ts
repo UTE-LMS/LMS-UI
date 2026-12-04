@@ -70,6 +70,10 @@ export class AssessmentScoresComponent implements OnInit {
   protected readonly formatNumber = formatNumber;
 
   readonly roles = signal<string[]>([]);
+  readonly canImportScores = computed(() => (
+    this.roles().includes(SystemConstant.ROLE.ADMIN)
+    || this.roles().includes(SystemConstant.ROLE.LECTURER)
+  ));
   readonly isLecturer = computed(() => this.roles().includes(SystemConstant.ROLE.LECTURER));
   readonly assessment = signal<IAssessment | null>(null);
   readonly scores = signal<IAssessmentScoreItem[]>([]);

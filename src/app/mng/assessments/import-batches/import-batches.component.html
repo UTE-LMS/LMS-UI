@@ -13,7 +13,7 @@
     <a nz-button nzType="default" [routerLink]="urlConst.ASSESSMENT_SCORES(a.id)">
       <i class="fa-solid fa-table-list mr-1.25" aria-hidden="true"></i>Xem bảng điểm
     </a>
-    @if (isLecturer()) {
+    @if (canManageBatches()) {
       <a nz-button nzType="primary" [routerLink]="urlConst.ASSESSMENT_SCORE_IMPORT(a.id)">
         <i class="fa-solid fa-file-import mr-1.25" aria-hidden="true"></i>Nhập điểm mới
       </a>
@@ -27,7 +27,7 @@
   <p class="text-slate-600"><i class="fa-solid fa-spinner fa-spin mr-1.25" aria-hidden="true"></i>Đang tải lịch sử nhập điểm…</p>
 } @else if (sortedBatches().length === 0) {
   <p class="rounded-md border border-dashed border-slate-300 p-4 text-slate-600">
-    Bài này chưa có lần nhập điểm nào.@if (isLecturer()) { Bấm <b>Nhập điểm mới</b> để tải tệp điểm đầu tiên.}
+    Bài này chưa có lần nhập điểm nào.@if (canManageBatches()) { Bấm <b>Nhập điểm mới</b> để tải tệp điểm đầu tiên.}
   </p>
 } @else {
   <nz-table class="table-border table-cell-middle table-margin-bot" nzSize="middle" nzShowPagination="false"

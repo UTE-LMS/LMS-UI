@@ -10,7 +10,6 @@ import { AuthService } from '@services/auth/auth.service';
 import { CourseService } from '@services/course/course.service';
 import { SyllabusService } from '@services/course/syllabus.service';
 import { TermService } from '@services/course/term.service';
-import { ProgramVersionService } from '@services/program/program-version.service';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { ToastrService } from 'ngx-toastr';
 import { of, throwError } from 'rxjs';
@@ -94,13 +93,10 @@ describe('ListSyllabiComponent (Server-side Course Search & ADR 0010)', () => {
     getTerms: ReturnType<typeof vi.fn>;
     getTermById: ReturnType<typeof vi.fn>;
   };
-  let pvSvcMock: {
-    getProgramVersions: ReturnType<typeof vi.fn>;
-    getProgramVersionById: ReturnType<typeof vi.fn>;
-  };
   let authSvcMock: {
     getRoles: ReturnType<typeof vi.fn>;
     getFacultyId: ReturnType<typeof vi.fn>;
+    getUserId: ReturnType<typeof vi.fn>;
   };
   let alertSvcMock: {
     success: ReturnType<typeof vi.fn>;
@@ -118,7 +114,6 @@ describe('ListSyllabiComponent (Server-side Course Search & ADR 0010)', () => {
         { provide: CourseService, useValue: courseSvcMock },
         { provide: SyllabusService, useValue: syllabusSvcMock },
         { provide: TermService, useValue: termSvcMock },
-        { provide: ProgramVersionService, useValue: pvSvcMock },
         { provide: AuthService, useValue: authSvcMock },
         { provide: ToastrService, useValue: alertSvcMock },
         {
@@ -191,20 +186,10 @@ describe('ListSyllabiComponent (Server-side Course Search & ADR 0010)', () => {
       })),
       getTermById: vi.fn(() => of(mockTerms[0])),
     };
-    pvSvcMock = {
-      getProgramVersions: vi.fn(() => of({
-        content: [{ id: 'pv-1', programId: 'p1', version: '2026', status: 'ACTIVE' }],
-        page: 0,
-        size: 20,
-        totalElements: 1,
-        totalPages: 1,
-        last: true,
-      })),
-      getProgramVersionById: vi.fn(() => of({ id: 'pv-1', programId: 'p1', version: '2026', status: 'ACTIVE' })),
-    };
     authSvcMock = {
       getRoles: vi.fn(() => [SystemConstant.ROLE.ADMIN]),
       getFacultyId: vi.fn(() => undefined),
+      getUserId: vi.fn(() => 'u_admin'),
     };
     alertSvcMock = {
       success: vi.fn(),
@@ -213,13 +198,12 @@ describe('ListSyllabiComponent (Server-side Course Search & ADR 0010)', () => {
     };
   });
 
-  it('khởi tạo thành công, tải danh sách học phần ban đầu (20 môn) và không gọi N+1 term/pv', async () => {
+  it('khởi tạo thành công, tải danh sách học phần ban đầu (20 môn) và không gọi N+1 term', async () => {
     await createComponent();
     fixture.detectChanges();
 
     expect(termSvcMock.getTerms).not.toHaveBeenCalled();
     expect(termSvcMock.getTermById).not.toHaveBeenCalled();
-    expect(pvSvcMock.getProgramVersions).not.toHaveBeenCalled();
     expect(courseSvcMock.getCourses).toHaveBeenCalledWith(0, 20);
     expect(component.allCourses()).toEqual(mockCourses);
     expect(component.selectedCourseId()).toBe('course-1');
@@ -238,14 +222,14 @@ describe('ListSyllabiComponent (Server-side Course Search & ADR 0010)', () => {
     expect(syllabusSvcMock.getSyllabiByCourse).toHaveBeenCalledWith('course-105');
   });
 
-  describe('Program Manager có facultyId phụ trách và nút toggleShowAllCourses', () => {
+  describe('DEAN / VICE_DEAN có facultyId phụ trách và nút toggleShowAllCourses', () => {
     beforeEach(() => {
-      authSvcMock.getRoles.mockReturnValue([SystemConstant.ROLE.PROGRAM_MANAGER]);
+      authSvcMock.getRoles.mockReturnValue([SystemConstant.ROLE.DEAN]);
       authSvcMock.getFacultyId.mockReturnValue('fac-cntt');
       courseSvcMock.getCourses.mockReturnValue(of(pagedResponse([...mockCourses, mockCourseOOP])));
     });
 
-    it('lọc môn theo facultyId của PM và tự động chọn môn đầu tiên thuộc Khoa', async () => {
+    it('lọc môn theo facultyId của Khoa và tự động chọn môn đầu tiên thuộc Khoa', async () => {
       await createComponent();
       fixture.detectChanges();
 
@@ -271,7 +255,7 @@ describe('ListSyllabiComponent (Server-side Course Search & ADR 0010)', () => {
       expect(component.isCourseInScope()).toBe(true);
     });
 
-    it('PM mở deep link ?courseId thuộc Khoa khác: bật showAllCourses=true và nạp toàn bộ môn học', async () => {
+    it('DEAN / VICE_DEAN mở deep link ?courseId thuộc Khoa khác: bật showAllCourses=true và nạp toàn bộ môn học', async () => {
       queryParamMapStub = convertToParamMap({ courseId: 'course-1' });
       courseSvcMock.getCourses
         .mockReturnValueOnce(of(pagedResponse([mockCourseOOP])))
@@ -463,13 +447,13 @@ describe('ListSyllabiComponent (Server-side Course Search & ADR 0010)', () => {
     });
   });
 
-  describe('M4: Quy trình Import CSV 2 bước và Khóa Đề cương', () => {
+  describe('ADR 0017: Quy trình Import Đề cương độc lập (CSV/XLSX) và Khóa Đề cương', () => {
     beforeEach(() => {
-      authSvcMock.getRoles.mockReturnValue([SystemConstant.ROLE.PROGRAM_MANAGER]);
+      authSvcMock.getRoles.mockReturnValue([SystemConstant.ROLE.DEAN]);
       authSvcMock.getFacultyId.mockReturnValue('fac-other');
     });
 
-    it('chỉ PROGRAM_MANAGER mới có quyền canImportSyllabus và nút tải mẫu chỉ nằm trong modal Import Đề cương', async () => {
+    it('ADMIN, DEAN/VICE_DEAN cùng Khoa và LECTURER được phân công có quyền canImportSyllabus', async () => {
       await createComponent();
       fixture.detectChanges();
       expect(component.canImportSyllabus()).toBe(true);
@@ -479,21 +463,22 @@ describe('ListSyllabiComponent (Server-side Course Search & ADR 0010)', () => {
       expect(headerText).not.toContain('Tải CSV mẫu');
       expect(headerText).not.toContain('Tải Excel mẫu');
 
-      component.userRoles.set([SystemConstant.ROLE.QA]);
-      expect(component.canImportSyllabus()).toBe(false);
-
       component.userRoles.set([SystemConstant.ROLE.ADMIN]);
+      expect(component.canImportSyllabus()).toBe(true);
+
+      // LECTURER chưa phân công không được import đề cương
+      component.userRoles.set([SystemConstant.ROLE.LECTURER]);
+      component.currentUserId.set('gv_unassigned');
       expect(component.canImportSyllabus()).toBe(false);
     });
 
-    it('previewImportStep gọi previewImportSyllabusCsv và confirmImportStep chuyển sang bước 3 Import Chương (có xem trước)', async () => {
+    it('previewImportStep gọi previewImportSyllabusCsv (không kèm programVersionId) và confirmImportStep chuyển sang bước 3', async () => {
       await createComponent();
       fixture.detectChanges();
 
       component.onCourseChange('course-1');
       component.openImportModal();
       const csvFile = new File(['code,bloomLevel,content'], 'syllabus.csv', { type: 'text/csv' });
-      component.importProgramVersionId.set('pv-1');
       component.importVersion.set('2026-v1');
       component.selectedFile.set(csvFile);
 
@@ -501,7 +486,6 @@ describe('ListSyllabiComponent (Server-side Course Search & ADR 0010)', () => {
       expect(syllabusSvcMock.previewImportSyllabusCsv).toHaveBeenCalledWith(
         'course-1',
         '2026-v1',
-        'pv-1',
         csvFile,
         undefined,
       );
@@ -512,7 +496,6 @@ describe('ListSyllabiComponent (Server-side Course Search & ADR 0010)', () => {
       expect(syllabusSvcMock.importSyllabusCsv).toHaveBeenCalledWith(
         'course-1',
         '2026-v1',
-        'pv-1',
         csvFile,
         null,
       );
@@ -529,7 +512,6 @@ describe('ListSyllabiComponent (Server-side Course Search & ADR 0010)', () => {
 
       component.onCourseChange('course-1');
       component.openImportModal();
-      component.importProgramVersionId.set('pv-1');
       component.importVersion.set('2026-v1');
       component.selectedFile.set(new File(['code,bloomLevel'], 'syllabus.csv', { type: 'text/csv' }));
       component.confirmImportStep();
@@ -609,7 +591,6 @@ describe('ListSyllabiComponent (Server-side Course Search & ADR 0010)', () => {
 
       component.onCourseChange('course-1');
       component.openImportModal();
-      component.importProgramVersionId.set('pv-1');
       component.importVersion.set('2026-v1');
       component.selectedFile.set(new File(['code,bloomLevel'], 'syllabus.csv', { type: 'text/csv' }));
       component.confirmImportStep();

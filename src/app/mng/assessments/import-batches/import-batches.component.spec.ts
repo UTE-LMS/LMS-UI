@@ -110,10 +110,17 @@ describe('ImportBatchesComponent (F05b lịch sử nhập điểm)', () => {
     expect(detailText).toContain('Phúc khảo bài thi giữa kỳ');
   });
 
-  it('vai trò ADMIN không có quyền hủy lô hoặc thấy nút Nhập điểm mới', () => {
+  it('vai trò ADMIN có quyền quản lý lô nhập điểm; DEAN / VICE_DEAN không có quyền hủy lô hoặc thấy nút Nhập điểm mới', () => {
     component.roles.set([SystemConstant.ROLE.ADMIN]);
     fixture.detectChanges();
+    expect(component.canManageBatches()).toBe(true);
+    expect(component.canRollback(batch('x', 'HAS_ERRORS', ''))).toBe(true);
+    expect((fixture.nativeElement as HTMLElement).textContent ?? '').toContain('Nhập điểm mới');
+
+    component.roles.set([SystemConstant.ROLE.DEAN]);
+    fixture.detectChanges();
     expect(component.isLecturer()).toBe(false);
+    expect(component.canManageBatches()).toBe(false);
     expect(component.canRollback(batch('x', 'HAS_ERRORS', ''))).toBe(false);
     expect((fixture.nativeElement as HTMLElement).textContent ?? '').not.toContain('Nhập điểm mới');
   });

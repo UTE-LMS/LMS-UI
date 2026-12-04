@@ -35,15 +35,23 @@ describe('DetailSectionComponent (F05a US-19, US-20)', () => {
     enrolledCount: 3,
     status: 'OPEN',
   };
-  const enrollment = (id: string, ref: string, status: IEnrollment['status']): IEnrollment => ({
-    id, sectionId: 'sec1', studentId: `st-${id}`, studentCode: ref, status, enrolledAt: '2026-09-07T00:00:00Z',
+  const enrollment = (
+    id: string,
+    ref: string,
+    status: IEnrollment['status'],
+    studentName: string | null = null,
+  ): IEnrollment => ({
+    id, sectionId: 'sec1', studentId: `st-${id}`, studentCode: ref, studentName, status, enrolledAt: '2026-09-07T00:00:00Z',
   });
   // 3 đang học, 2 đã rút: số liệu tự đặt để kiểm tra hiển thị đúng giá trị API, không phải kết quả đo thật
   const roster: IEnrollmentList = {
     sectionId: 'sec1', enrolled: 3, withdrawn: 2,
     enrollments: [
-      enrollment('e1', 'SV-0001', 'ENROLLED'), enrollment('e2', 'SV-0002', 'ENROLLED'), enrollment('e3', 'SV-0003', 'ENROLLED'),
-      enrollment('e4', 'SV-0004', 'WITHDRAWN'), enrollment('e5', 'SV-0005', 'WITHDRAWN'),
+      enrollment('e1', 'SV-0001', 'ENROLLED', 'Nguyễn Văn Thử'),
+      enrollment('e2', 'SV-0002', 'ENROLLED', null),
+      enrollment('e3', 'SV-0003', 'ENROLLED', '   '),
+      enrollment('e4', 'SV-0004', 'WITHDRAWN', 'Trần Thị Bốn'),
+      enrollment('e5', 'SV-0005', 'WITHDRAWN', null),
     ],
     page: 0,
     size: 20,
@@ -172,16 +180,42 @@ describe('DetailSectionComponent (F05a US-19, US-20)', () => {
     }
   });
 
-  it('giảng viên của lớp rút sinh viên: gọi API đổi sang WITHDRAWN rồi tải lại số đếm', async () => {
-    await setup([SystemConstant.ROLE.LECTURER]);
-    enrollmentSvc.updateStatus.mockReturnValue(of(enrollment('e1', 'SV-0001', 'WITHDRAWN')));
-    component.changeEnrollment(roster.enrollments[0], 'WITHDRAWN');
-    expect(enrollmentSvc.updateStatus).toHaveBeenCalledWith('e1', 'WITHDRAWN');
-    expect(enrollmentSvc.getEnrollments).toHaveBeenCalledTimes(2);
+  it('hiển thị cột Họ và tên ngay sau MSSV (fallback "—" khi studentName là null/rỗng) và placeholder tìm theo MSSV hoặc họ tên', async () => {
+    await setup([SystemConstant.ROLE.ADMIN]);
+
+    const headers = Array.from(el().querySelectorAll('thead th')).map(th => (th.textContent ?? '').trim());
+    expect(headers.slice(0, 2)).toEqual(['Mã số sinh viên (MSSV)', 'Họ và tên']);
+
+    const searchInput = el().querySelector<HTMLInputElement>('input[type="search"]');
+    expect(searchInput?.placeholder).toContain('MSSV hoặc họ tên');
+
+    const rows = Array.from(el().querySelectorAll('tbody tr'));
+    expect(rows.length).toBe(5);
+    const firstCells = Array.from(rows[0].querySelectorAll('td')).map(td => (td.textContent ?? '').trim());
+    expect(firstCells.slice(0, 2)).toEqual(['SV-0001', 'Nguyễn Văn Thử']);
+
+    const nullNameCells = Array.from(rows[1].querySelectorAll('td')).map(td => (td.textContent ?? '').trim());
+    expect(nullNameCells.slice(0, 2)).toEqual(['SV-0002', '—']);
+
+    const blankNameCells = Array.from(rows[2].querySelectorAll('td')).map(td => (td.textContent ?? '').trim());
+    expect(blankNameCells.slice(0, 2)).toEqual(['SV-0003', '—']);
   });
 
-  it('ẩn thao tác rút/ghi danh lại và nhập danh sách với vai trò không phải ADMIN hoặc giảng viên của lớp', async () => {
-    await setup([SystemConstant.ROLE.QA]);
+  it('giảng viên của lớp rút / ghi danh lại sinh viên: gọi API, hiển thị studentName trong toast và fallback về MSSV khi null', async () => {
+    await setup([SystemConstant.ROLE.LECTURER]);
+    enrollmentSvc.updateStatus.mockReturnValue(of(enrollment('e1', 'SV-0001', 'WITHDRAWN', 'Nguyễn Văn Thử')));
+    component.changeEnrollment(roster.enrollments[0], 'WITHDRAWN');
+    expect(enrollmentSvc.updateStatus).toHaveBeenCalledWith('e1', 'WITHDRAWN');
+    expect(alertSvc.success).toHaveBeenCalledWith('Đã rút SV-0001 — Nguyễn Văn Thử khỏi lớp');
+    expect(enrollmentSvc.getEnrollments).toHaveBeenCalledTimes(2);
+
+    enrollmentSvc.updateStatus.mockReturnValue(of(enrollment('e5', 'SV-0005', 'ENROLLED', null)));
+    component.changeEnrollment(roster.enrollments[4], 'ENROLLED');
+    expect(alertSvc.success).toHaveBeenCalledWith('Đã ghi danh lại SV-0005');
+  });
+
+  it('ẩn thao tác rút/ghi danh lại và nhập danh sách với giảng viên không phụ trách lớp (và DEAN/VICE_DEAN khác Khoa)', async () => {
+    await setup([SystemConstant.ROLE.LECTURER], { section: { ...section, lecturerIds: ['other'] } });
     expect(component.canEditRoster()).toBe(false);
     expect(buttonByLabel('Rút SV-0001 khỏi lớp')).toBeUndefined();
     expect(el().textContent).not.toContain('Nhập danh sách lớp');
@@ -242,7 +276,7 @@ describe('DetailSectionComponent (F05a US-19, US-20)', () => {
 
   it('403 khi tải lớp: hiện trạng thái hết quyền và không hiện dữ liệu', async () => {
     vi.clearAllMocks();
-    authSvc.getRoles.mockReturnValue([SystemConstant.ROLE.QA]);
+    authSvc.getRoles.mockReturnValue([SystemConstant.ROLE.DEAN]);
     sectionSvc.getSection.mockReturnValue(throwError(() => new HttpErrorResponse({
       status: 403, error: { status: 403, code: 'FORBIDDEN', message: 'Bạn không có quyền truy cập tài nguyên này' },
     })));
@@ -296,7 +330,7 @@ describe('DetailSectionComponent (F05a US-19, US-20)', () => {
       expect(sectionSvc.updateStatus).toHaveBeenCalledWith('sec1', { status: 'CLOSED' });
     });
 
-    it('chỉ ADMIN hoặc PROGRAM_MANAGER thấy nút đổi trạng thái và đổi giảng viên', async () => {
+    it('chỉ ADMIN, DEAN hoặc VICE_DEAN cùng Khoa thấy nút đổi trạng thái và đổi giảng viên', async () => {
       await setup([SystemConstant.ROLE.LECTURER]);
       expect(component.canManage()).toBe(false);
       expect(buttonByLabel('Đổi trạng thái lớp')).toBeUndefined();
@@ -319,10 +353,11 @@ describe('DetailSectionComponent (F05a US-19, US-20)', () => {
       expect(el().textContent).not.toContain('gv.locked');
     });
 
-    it('PROGRAM_MANAGER thấy fullName từ section.lecturers và gọi sectionSvc.getLecturers()', async () => {
-      await setup([SystemConstant.ROLE.PROGRAM_MANAGER]);
+    it('DEAN / VICE_DEAN cùng Khoa thấy fullName từ section.lecturers, gọi sectionSvc.getLecturers() và có quyền sửa danh sách lớp', async () => {
+      await setup([SystemConstant.ROLE.DEAN]);
       expect(sectionSvc.getLecturers).toHaveBeenCalled();
       expect(component.lecturerListAvailable()).toBe(true);
+      expect(component.canEditRoster()).toBe(true);
       expect(el().textContent).toContain('Nguyễn Văn Thử');
     });
 
@@ -351,9 +386,9 @@ describe('DetailSectionComponent (F05a US-19, US-20)', () => {
       expect(el().textContent).toContain('Lê Văn Giảng');
     });
 
-    it('QA KHÔNG gọi sectionSvc.getLecturers() và hiển thị tên giảng viên trực tiếp từ section.lecturers', async () => {
-      await setup([SystemConstant.ROLE.QA]);
-      expect(sectionSvc.getLecturers).not.toHaveBeenCalled();
+    it('VICE_DEAN cùng Khoa gọi sectionSvc.getLecturers() và hiển thị tên giảng viên trực tiếp từ section.lecturers', async () => {
+      await setup([SystemConstant.ROLE.VICE_DEAN]);
+      expect(sectionSvc.getLecturers).toHaveBeenCalled();
       expect(el().textContent).toContain('Nguyễn Văn Thử');
     });
   });

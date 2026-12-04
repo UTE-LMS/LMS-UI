@@ -58,15 +58,15 @@ describe('ProfilePageComponent (Tài khoản của tôi)', () => {
     expect(nav).toHaveBeenCalledWith('/auth/login');
   });
 
-  it('tra cứu tên Khoa cho hồ sơ PROGRAM_MANAGER chỉ có facultyId', () => {
+  it('tra cứu tên Khoa cho hồ sơ DEAN chỉ có facultyId', () => {
     authSvc.getProfile.mockReturnValue(of({
       id: 'pm1',
-      username: 'pm.fit',
-      email: 'pm.fit@hcmute.edu.vn',
-      fullName: 'Quản lý CTĐT',
+      username: 'dean.fit',
+      email: 'dean.fit@hcmute.edu.vn',
+      fullName: 'Trưởng khoa CNTT',
       status: 'ACTIVE',
       facultyId: 'fac_fit_01',
-      roles: ['PROGRAM_MANAGER'],
+      roles: ['DEAN'],
     }));
     fixture.detectChanges();
     expect(facultySvc.getFacultyById).toHaveBeenCalledWith('fac_fit_01');

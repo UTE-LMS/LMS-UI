@@ -5,10 +5,10 @@ import { INLINE_ERRORS } from '@interceptors/http-context.token';
 import { ICsvImportResultResponse, IPagedResults } from '@models/common/response-data.model';
 import {
   IFaculty,
-  IFacultyAssignPmRequest,
+  IFacultyAssignManagerRequest,
   IFacultyRequest,
   IFacultyStatusUpdateRequest,
-  IFacultyTransferPmRequest,
+  IFacultyTransferManagerRequest,
   IFacultyUpdateRequest,
 } from '@models/faculty/faculty.model';
 import { IUser } from '@models/user/user.model';
@@ -78,26 +78,26 @@ export class FacultyService {
       .pipe(map(item => this.normalizeFaculty(item)));
   }
 
-  getProgramManagers(facultyId: string): Observable<IUser[]> {
-    return this.http.get<IUser[]>(UrlConstant.API.FACULTY_PMS(facultyId), {
+  getFacultyManagers(facultyId: string): Observable<IUser[]> {
+    return this.http.get<IUser[]>(UrlConstant.API.FACULTY_MANAGERS(facultyId), {
       context: this.inlineErrors(),
     });
   }
 
-  assignProgramManager(facultyId: string, dto: IFacultyAssignPmRequest): Observable<void> {
-    return this.http.post<void>(UrlConstant.API.FACULTY_PMS(facultyId), dto, {
+  assignFacultyManager(facultyId: string, dto: IFacultyAssignManagerRequest): Observable<IUser | void> {
+    return this.http.post<IUser | void>(UrlConstant.API.FACULTY_MANAGERS(facultyId), dto, {
       context: this.inlineErrors(),
     });
   }
 
-  removeProgramManager(facultyId: string, userId: string): Observable<void> {
-    return this.http.delete<void>(UrlConstant.API.FACULTY_PM_DETAIL(facultyId, userId), {
+  removeFacultyManager(facultyId: string, userId: string): Observable<void> {
+    return this.http.delete<void>(UrlConstant.API.FACULTY_MANAGER_DETAIL(facultyId, userId), {
       context: this.inlineErrors(),
     });
   }
 
-  transferProgramManager(dto: IFacultyTransferPmRequest): Observable<void> {
-    return this.http.post<void>(UrlConstant.API.FACULTY_TRANSFER_PM, dto, {
+  transferFacultyManager(dto: IFacultyTransferManagerRequest): Observable<IUser | void> {
+    return this.http.post<IUser | void>(UrlConstant.API.FACULTY_TRANSFER_MANAGER, dto, {
       context: this.inlineErrors(),
     });
   }

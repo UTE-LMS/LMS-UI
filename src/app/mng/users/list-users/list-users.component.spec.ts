@@ -26,7 +26,7 @@ const makeUser = (id: string, username: string, status: 'ACTIVE' | 'LOCKED', rol
 
 const ME = makeUser('me', 'admin', 'ACTIVE', 'ADMIN');
 const OTHER = makeUser('other', 'gv.oop01', 'ACTIVE');
-const LOCKED = makeUser('locked', 'qa.01', 'LOCKED', 'QA');
+const LOCKED = makeUser('locked', 'vd.01', 'LOCKED', 'VICE_DEAN');
 
 const page = (content: IUser[]): IPagedResults<IUser> => ({
   content, page: 0, size: 10, totalElements: content.length, totalPages: content.length ? 1 : 0, last: true,
@@ -112,7 +112,7 @@ describe('ListUsersComponent (F01 US-02)', () => {
     const content = text();
     expect(content).toContain('gv.oop01');
     expect(content).toContain('Giảng viên');
-    expect(content).toContain('Cán bộ ĐBCL & Khảo thí');
+    expect(content).toContain('Phó trưởng khoa');
     expect(content).toContain('(bạn)');
     expect(content).toContain('Bị khóa');
     // Không hiển thị ô nào có thể chứa băm mật khẩu
@@ -121,11 +121,11 @@ describe('ListUsersComponent (F01 US-02)', () => {
 
   it('hiển thị Khoa phụ trách trực tiếp từ DTO và KHÔNG gọi FacultyService (size=100)', async () => {
     const pmAssigned: IUser = {
-      ...makeUser('pm1', 'pm.fit', 'ACTIVE', 'PROGRAM_MANAGER'),
+      ...makeUser('pm1', 'dean.fit', 'ACTIVE', 'DEAN'),
       facultyCode: 'FIT',
       facultyName: 'Khoa Công nghệ Thông tin',
     };
-    const pmUnassigned: IUser = makeUser('pm2', 'pm.none', 'ACTIVE', 'PROGRAM_MANAGER');
+    const pmUnassigned: IUser = makeUser('pm2', 'vd.none', 'ACTIVE', 'VICE_DEAN');
     userSvc.filter.mockImplementation(() => of(page([pmAssigned, pmUnassigned])));
 
     await setup();
@@ -186,7 +186,7 @@ describe('ListUsersComponent (F01 US-02)', () => {
       await setup();
       component.changeStatus(LOCKED);
       const options = confirmSpy.mock.calls[0][0] as { nzTitle: string; nzOkDanger: boolean; nzOnOk: () => void; };
-      expect(options.nzTitle).toBe('Mở khóa qa.01?');
+      expect(options.nzTitle).toBe('Mở khóa vd.01?');
       expect(options.nzOkDanger).toBe(false);
       options.nzOnOk();
       expect(userSvc.updateStatus).toHaveBeenCalledWith('locked', 'ACTIVE');

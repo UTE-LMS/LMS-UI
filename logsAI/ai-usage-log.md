@@ -1503,3 +1503,94 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
 - **Commit / PR:** commit trên nhánh `feat/remove-chapter-edit-delete` (xem `git log`)
+
+
+---
+
+## Phiên #47: Hiển thị `studentName` trong danh sách ghi danh lớp học phần (`EnrollmentResponse`)
+
+### 1. Thông tin phiên làm việc
+- **Thời gian:** 2026-12-03
+- **Người thực hiện (`git config user.name`):** `minhat5`
+- **Sinh viên yêu cầu:** Đồng bộ `LMS-UI` với `LMS-API` sau khi bổ sung `studentName: string | null` vào `EnrollmentResponse` (`GET /api/v1/sections/{sectionId}/enrollments` và `PUT /api/v1/enrollments/{id}/status`).
+- **Công cụ / mô hình:** Antigravity (Gemini 4 Neon High). Không thêm package.
+- **Nhánh:** `main` (chưa commit)
+
+### 2. Các hạng mục đã thực hiện
+1. **Model & Tài liệu hợp đồng API:**
+   - `src/app/core/models/course/section.model.ts`: bổ sung `studentName?: string | null;` vào `IEnrollment` (nhất quán với `IAssessmentScoreItem.studentName`).
+   - `doc/API-CONTRACT.md` (§6.4): cập nhật mô tả `GET /sections/{id}/enrollments` (`search` tìm theo `studentCode` và `fullName`), `PUT /enrollments/{id}/status` trả `EnrollmentResponse` và bổ sung `studentName` (`string | null`) vào mô tả `EnrollmentListResponse`.
+2. **Giao diện Danh sách ghi danh lớp & Bộ lọc sinh viên của giảng viên:**
+   - `src/app/mng/sections/detail-section/detail-section.component.html`: thêm cột **Họ và tên** ngay sau cột **Mã số sinh viên (MSSV)**, fallback hiển thị `—` khi `studentName` là `null` hoặc chuỗi trống; giữ nguyên ô tìm kiếm `Tìm theo MSSV hoặc họ tên…` và cập nhật dòng chú thích dưới bảng.
+   - `src/app/mng/sections/detail-section/detail-section.component.ts`: cập nhật `changeEnrollment()` lấy `studentName` từ phản hồi `PUT /enrollments/{id}/status` (fallback sang dữ liệu dòng hiện tại hoặc chỉ `studentCode` khi `null`) để hiển thị trong thông báo toast sau khi rút/ghi danh lại.
+   - `src/app/mng/analytics/analytics-page.component.ts/.html`: bổ sung `studentName?: string | null` vào `ILecturerStudentOption` và hiển thị `studentCode — studentName` trong dropdown chọn sinh viên của giảng viên khi có `studentName`.
+3. **Unit tests:**
+   - `src/app/core/services/course/enrollment.service.spec.ts`: kiểm tra `getEnrollments` và `updateStatus` nhận `studentName` (cả có giá trị và `null`).
+   - `src/app/mng/sections/detail-section/detail-section.component.spec.ts`: kiểm tra cột `Họ và tên` ngay sau MSSV, fallback `—` khi `null`/`   `, placeholder tìm kiếm và toast rút/ghi danh lại kèm `studentName` hoặc chỉ MSSV khi `null`.
+   - `src/app/mng/analytics/analytics-page.component.spec.ts`: kiểm tra `lecturerStudentOptions` giữ `studentName` và `null`.
+
+### 3. Kết quả kiểm chứng
+- **ESLint (`npm run lint`):** `All files pass linting.` (0 lỗi).
+- **Targeted unit tests (`enrollment.service.spec.ts`, `detail-section.component.spec.ts`, `analytics-page.component.spec.ts`):** **3/3 file passed, 51/51 tests passed**.
+- **Production Build (`npm run build`):** thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có: initial bundle `2.06 MB / 2.00 MB` và `list-faculties.component.css` `4.20 kB / 4.00 kB`).
+
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** chưa commit
+
+---
+
+## Phiên #48: Lập kế hoạch đồng bộ giao diện (`LMS-UI`) theo phân quyền 4 vai trò và luồng Import mới từ Backend
+
+### 1. Thông tin phiên làm việc
+- **Thời gian:** 2026-12-04
+- **Người thực hiện (`git config user.name`):** `minhat5`
+- **Sinh viên yêu cầu:** Viết file kế hoạch Markdown chi tiết cho `LMS-UI` để đồng bộ với các thay đổi vừa hoàn tất bên `LMS-API` (chốt nút "Import liên kết CLO–PI" đặt trong Chi tiết Phiên bản CTĐT).
+- **Công cụ / mô hình:** Antigravity, Gemini 4 Neon / Claude Sonnet.
+- **Nhánh:** `main` (chưa commit)
+
+### 2. Các hạng mục đã thực hiện
+1. Rà soát toàn bộ service, model, constant, route, menu, component và spec trong `LMS-UI` liên quan tới `PROGRAM_MANAGER`, `QA`, `/program-managers`, `program-versions/import`, `syllabi/import` và `clo-pi-links`.
+2. Tạo tài liệu kế hoạch `doc/plan/ke-hoach-cap-nhat-phan-quyen-va-import-ui.md` gồm 7 mục: mục tiêu, bảng ánh xạ hiển thị theo 16 nhóm chức năng (`ADMIN`, `DEAN`, `VICE_DEAN`, `LECTURER`), chi tiết Phần A (vai trò, `/managers`, `assignedLecturerIds`, Sinh viên, Audit Logs, Assessment/ImportBatch), Phần B (Import CTĐT `.xlsx` 2 sheet & `.csv` Phương án A), Phần C (bỏ `programVersionId` khi import Đề cương + `CloPiLinksImportModalComponent` đặt trong Tab Ma trận CLO–PI của Chi tiết Phiên bản CTĐT), lộ trình 5 đợt & lệnh kiểm chứng.
+
+### 3. Kết quả kiểm chứng
+- Đọc lại toàn bộ `doc/plan/ke-hoach-cap-nhat-phan-quyen-va-import-ui.md` và phần cuối `logsAI/ai-usage-log.md` để kiểm tra tính đầy đủ, nhất quán với mã nguồn `LMS-UI` hiện tại và encoding UTF-8.
+
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** chưa commit
+
+
+---
+
+## Phiên #49: Thực thi đồng bộ giao diện (`LMS-UI`) theo phân quyền 4 vai trò và luồng Import mới (Phiên bản CTĐT 2 sheet, Đề cương độc lập & CLO–PI liên khoa)
+
+### 1. Thông tin phiên làm việc
+- **Thời gian:** 2026-12-04
+- **Người thực hiện (`git config user.name`):** `minhat5`
+- **Sinh viên yêu cầu:** Code lại giao diện `LMS-UI` theo kế hoạch `doc/plan/ke-hoach-cap-nhat-phan-quyen-va-import-ui.md`.
+- **Công cụ / mô hình:** Antigravity. Không cài thêm thư viện ngoài.
+- **Nhánh:** `feat/rbac-4-roles-and-import-ui`
+
+### 2. Các hạng mục đã thực hiện
+1. **Phần A — Phân quyền 4 vai trò (`ADMIN`, `DEAN`, `VICE_DEAN`, `LECTURER`):**
+   - Cập nhật `Role`, `ROLE`, `MNG_ROLE`, `ROLE_TITLE` (`DEAN` / `VICE_DEAN`), badge header (`QT`, `TK`, `PK`, `GV`), quick links dashboard, `AuthService` (`isAdmin`, `isFacultyManager`, `isFacultyManagerScoped`, bỏ `isProgramManager`/`isProgramManagerScoped`), `mng.routes.ts` và tất cả menu `*.menu.ts`.
+   - Cập nhật endpoint quản lý nhân sự Khoa sang `/api/v1/faculties/{id}/managers` & `/transfer-manager`, bổ sung chế độ xem chỉ đọc cho `DEAN`/`VICE_DEAN` cùng Khoa và giữ gọi `GET /api/v1/users` chỉ cho `ADMIN`.
+   - Bổ sung `assignedLecturerIds` và modal phân công giảng viên biên soạn đề cương tại `ListCoursesComponent` (`PUT /api/v1/courses/{id}/syllabus-lecturers`).
+   - Cập nhật `Students` (lọc `facultyId` cho `ADMIN`, chế độ chỉ đọc cho `LECTURER`), `Audit Logs` (thêm `facultyId`, chặn gọi `/api/v1/users` đối với `DEAN`/`VICE_DEAN`), và đồng bộ phân quyền các màn `Programs`, `Curriculum`, `Sections`, `Assessments` (`canLockUnlock`/`canImportScores` chỉ bật cho `ADMIN` và `LECTURER` phụ trách lớp), `Analytics`, `Calculations`, `Reports`.
+2. **Phần B — Import Phiên bản CTĐT (`.xlsx` 2 sheet & `.csv`):**
+   - Cập nhật UI tải mẫu `.xlsx` (2 sheet `PLOs` & `PIs`) và `.csv` (Phương án A), kèm nhận diện danh sách sheet trong `import-preview.util.ts` và `ImportFilePreviewComponent`.
+3. **Phần C — Đề cương độc lập & Import liên kết `CLO–PI` liên khoa:**
+   - Bỏ `programVersionId` khỏi `SyllabusService` (`previewImportSyllabusCsv` / `importSyllabusCsv`) và modal Import Đề cương; thêm bộ lọc `programVersionId` trên `DetailSyllabusComponent`.
+   - Tạo `CloPiLinksImportModalComponent` (kèm unit test `clo-pi-links-import-modal.component.spec.ts`) và tích hợp nút **"Import liên kết CLO–PI"** duy nhất tại `CloPiMatrixTableComponent` trong `DetailCurriculumVersionComponent`.
+4. **Hợp đồng API & Kiểm thử:**
+   - Cập nhật `doc/API-CONTRACT.md` và toàn bộ bộ unit tests + harness E2E nội bộ (`src/**/*.spec.ts`, `src/app/testing/e2e/test-helpers.ts`) sang mô hình 4 vai trò và API mới.
+
+### 3. Kết quả kiểm chứng
+- **Quét ký hiệu cũ trong `src/` (`.ts`, `.html`):** **0** kết quả khớp cho `PROGRAM_MANAGER`, `isProgramManager`, `isPmScoped`, `isAdminOrQa`, `ROLE.QA`, `program-managers`, `transfer-program-manager`, `CLO_PI_LINK_DETAIL`, v.v.
+- **ESLint (`npm run lint`):** `All files pass linting.` (exit code `0`, `0` lỗi).
+- **Development Build (`npm run build:dev`):** thành công (exit code `0`).
+- **Production Build (`npm run build`):** thành công tại `dist/` (exit code `0`; 2 cảnh báo budget sẵn có: initial bundle `2.06 MB / 2.00 MB`, `list-faculties.component.css` `4.20 kB / 4.00 kB`).
+- **Unit & Integration Tests (`npm run test:ci`):** **118/118 test files passed, 1260/1260 tests passed** (100%, 0 failed, 0 skipped); coverage: Statements `91.17%` (`1839/2017`), Branches `82.99%` (`1196/1441`), Functions `91.92%` (`478/520`), Lines `90.99%` (`1648/1811`).
+- *(Lưu ý: `package.json` có script `check:tailwind` trỏ tới `scripts/check-tailwind.mjs`, nhưng file này không tồn tại trong repo.)*
+
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** chưa commit

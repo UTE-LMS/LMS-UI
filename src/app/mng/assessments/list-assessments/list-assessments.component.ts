@@ -6,12 +6,14 @@ import { UrlConstant } from '@constants/url.constant';
 import { IAssessment } from '@models/assessment/assessment.model';
 import { IUserError } from '@models/common/user-error.model';
 import { IClo } from '@models/course/clo.model';
+import { ICourse } from '@models/course/course.model';
 import { ISection } from '@models/course/section.model';
-import { ISyllabusChapter } from '@models/course/syllabus.model';
+import { ISyllabus, ISyllabusChapter } from '@models/course/syllabus.model';
 import { AssessmentService } from '@services/assessment/assessment.service';
 import { AuthService } from '@services/auth/auth.service';
 import { toUserError } from '@services/common/api-error.util';
 import { CloService } from '@services/course/clo.service';
+import { CourseService } from '@services/course/course.service';
 import { SectionService } from '@services/course/section.service';
 import { SyllabusService } from '@services/course/syllabus.service';
 import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
@@ -45,6 +47,7 @@ export class ListAssessmentsComponent implements OnInit {
   private readonly assessmentSvc = inject(AssessmentService);
   private readonly sectionSvc = inject(SectionService);
   private readonly syllabusSvc = inject(SyllabusService, { optional: true });
+  private readonly courseSvc = inject(CourseService, { optional: true });
   private readonly cloSvc = inject(CloService, { optional: true });
   private readonly authSvc = inject(AuthService);
 
@@ -58,6 +61,8 @@ export class ListAssessmentsComponent implements OnInit {
   readonly roles = signal<string[]>([]);
   readonly currentUserId = signal('');
   readonly section = signal<ISection | null>(null);
+  readonly syllabus = signal<ISyllabus | null>(null);
+  readonly course = signal<ICourse | null>(null);
   readonly assessments = signal<IAssessment[]>([]);
   readonly templates = signal<IAssessment[]>([]);
   readonly chapters = signal<ISyllabusChapter[]>([]);
@@ -73,13 +78,40 @@ export class ListAssessmentsComponent implements OnInit {
   readonly effectiveSyllabusId = computed(() => this.section()?.syllabusId ?? this.syllabusId() ?? null);
   readonly rows = computed(() => (this.mode() === 'SECTION' ? this.assessments() : this.templates()));
 
+  readonly isSameFaculty = computed(() => {
+    const getFid = this.authSvc.getFacultyId;
+    if (typeof getFid !== 'function') {
+      return true;
+    }
+    const uFid = getFid.call(this.authSvc);
+    const cFid = this.course()?.facultyId;
+    if (uFid && cFid) {
+      return uFid === cFid;
+    }
+    return Boolean(uFid);
+  });
+
   readonly canCreate = computed(() => {
     const roles = this.roles();
+    if (roles.includes(SystemConstant.ROLE.ADMIN)) {
+      return true;
+    }
+    const isFacultyMgr = roles.includes(SystemConstant.ROLE.DEAN) || roles.includes(SystemConstant.ROLE.VICE_DEAN);
+    if (isFacultyMgr && this.isSameFaculty()) {
+      return true;
+    }
+    if (!roles.includes(SystemConstant.ROLE.LECTURER)) {
+      return false;
+    }
     if (this.mode() === 'SECTION') {
       const section = this.section();
-      return roles.includes(SystemConstant.ROLE.LECTURER) && !!section && section.lecturerIds.includes(this.currentUserId());
+      return !!section && section.lecturerIds.includes(this.currentUserId());
     }
-    return roles.includes(SystemConstant.ROLE.LECTURER) || roles.includes(SystemConstant.ROLE.PROGRAM_MANAGER);
+    const loadedCourse = this.course();
+    if (loadedCourse) {
+      return Boolean(this.currentUserId() && loadedCourse.assignedLecturerIds?.includes(this.currentUserId()));
+    }
+    return false;
   });
 
   ngOnInit(): void {
@@ -96,6 +128,7 @@ export class ListAssessmentsComponent implements OnInit {
       this.sectionSvc.getSection(sectionId).subscribe({
         next: section => {
           this.section.set(section);
+          this.loadCourseMeta(section.courseId);
           this.loadAssessments(sectionId);
           this.loadTemplates(section.syllabusId, false);
           this.loadSyllabusMeta(section.syllabusId);
@@ -106,9 +139,32 @@ export class ListAssessmentsComponent implements OnInit {
     }
     const syllabusId = this.syllabusId();
     if (syllabusId) {
+      if (this.syllabusSvc && typeof this.syllabusSvc.getSyllabusById === 'function') {
+        this.syllabusSvc.getSyllabusById(syllabusId).pipe(catchError(() => of(null))).subscribe(syl => {
+          this.syllabus.set(syl);
+          if (syl?.courseId) {
+            this.loadCourseMeta(syl.courseId);
+          }
+        });
+      }
       this.loadTemplates(syllabusId, true);
       this.loadSyllabusMeta(syllabusId);
     }
+  }
+
+  private loadCourseMeta(courseId?: string): void {
+    const roles = this.roles();
+    const isFacultyMgr = roles.includes(SystemConstant.ROLE.DEAN) || roles.includes(SystemConstant.ROLE.VICE_DEAN);
+    const needsCourseMeta = (!roles.includes(SystemConstant.ROLE.ADMIN) && isFacultyMgr)
+      || (this.mode() === 'TEMPLATE' && !roles.includes(SystemConstant.ROLE.ADMIN));
+    if (!needsCourseMeta || !courseId || !this.courseSvc || typeof this.courseSvc.getCourseById !== 'function') {
+      return;
+    }
+    this.courseSvc.getCourseById(courseId).pipe(catchError(() => of(null))).subscribe(c => {
+      if (c) {
+        this.course.set(c);
+      }
+    });
   }
 
   private loadSyllabusMeta(syllabusId: string): void {

@@ -41,7 +41,7 @@
       </div>
     </div>
 
-    <!-- Nút hành động: Khung bài đánh giá (F04) & Khóa đề cương cho PROGRAM_MANAGER (M4) -->
+    <!-- Nút hành động: Khung bài đánh giá (F04) & Khóa đề cương cho ADMIN / DEAN / VICE_DEAN -->
     <div class="flex flex-wrap items-center gap-2.5">
       <!-- F04: khung bài đánh giá theo đề cương (mẫu để sao chép sang bài của từng lớp) -->
       @if (syllabus()) {
@@ -72,7 +72,7 @@
 
   <!-- Bảng Danh sách Chuẩn đầu ra Học phần (CLO) -->
   <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-2xs">
-    <div class="flex items-center justify-between mb-4">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
       <div>
         <h2 class="text-base font-bold text-slate-900 m-0">
           Danh mục Chuẩn đầu ra Học phần (CLO)
@@ -81,8 +81,24 @@
           Mã CLO chỉ có ý nghĩa trong phạm vi một đề cương học phần. Mức Bloom (1–6) biểu thị bậc nhận thức, không quy đổi thành điểm số.
         </p>
       </div>
-      <div class="text-xs font-medium text-slate-600">
-        Tổng cộng: <strong>{{ sortedClos().length }}</strong> CLO
+      <div class="flex flex-wrap items-center gap-3">
+        @if (availableProgramVersions().length > 0) {
+        <nz-select
+          id="syllabusPvFilter"
+          class="w-64"
+          nzAllowClear
+          nzPlaceHolder="Lọc liên kết CLO–PI theo CTĐT..."
+          [ngModel]="selectedProgramVersionId()"
+          (ngModelChange)="onProgramVersionFilterChange($event)"
+        >
+          @for (pv of availableProgramVersions(); track pv.id) {
+          <nz-option [nzValue]="pv.id" [nzLabel]="pv.label" />
+          }
+        </nz-select>
+        }
+        <div class="text-xs font-medium text-slate-600">
+          Tổng cộng: <strong>{{ sortedClos().length }}</strong> CLO
+        </div>
       </div>
     </div>
 

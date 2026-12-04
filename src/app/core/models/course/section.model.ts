@@ -60,6 +60,8 @@ export interface IEnrollment {
   studentId: string;
   /** Mã số sinh viên (MSSV). */
   studentCode: string;
+  /** Họ và tên sinh viên (có thể null nếu dữ liệu sinh viên mồ côi hoặc chưa có họ tên). */
+  studentName?: string | null;
   cohort?: string | null;
   status: EnrollmentStatus;
   enrolledAt?: string | null;

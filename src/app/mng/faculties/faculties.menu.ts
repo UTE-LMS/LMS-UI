@@ -4,7 +4,7 @@ import { ISiderMenu } from '@models/common/sider-menu.model';
 
 export const facultiesMngMenu: ISiderMenu[] = [
   {
-    roles: [SystemConstant.MNG_ROLE.ADMIN],
+    roles: Object.values(SystemConstant.MNG_ROLE),
     icon: 'fa-solid fa-building-columns',
     title: 'Khoa',
     routerLink: UrlConstant.ROUTE.MANAGEMENT.FACULTIES,

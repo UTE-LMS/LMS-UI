@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { UrlConstant } from '@constants/url.constant';
+import { environment } from '@env';
 import { AuthService } from '@services/auth/auth.service';
 import { EMPTY, Observable, of, Subject, throwError } from 'rxjs';
 import { LoginComponent } from './login.component';
@@ -175,10 +176,16 @@ describe('LoginComponent (F01 US-01)', () => {
 
   describe('đăng nhập bằng Google (ADR 0016)', () => {
     it('chưa cấu hình client ID: ẩn nút Google và dải phân cách "Hoặc"', async () => {
-      await setup();
-      const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-      expect((fixture.nativeElement as HTMLElement).querySelector('asl-google-signin-button')).toBeNull();
-      expect(text).not.toContain('Hoặc');
+      const prevClientId = environment.googleClientId;
+      environment.googleClientId = '';
+      try {
+        await setup();
+        const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+        expect((fixture.nativeElement as HTMLElement).querySelector('asl-google-signin-button')).toBeNull();
+        expect(text).not.toContain('Hoặc');
+      } finally {
+        environment.googleClientId = prevClientId;
+      }
     });
 
     it('nhận ID token từ nút Google: đổi lấy phiên rồi vào trang quản lý và xóa người dùng Google đã lưu', async () => {

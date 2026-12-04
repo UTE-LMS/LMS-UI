@@ -167,8 +167,8 @@ describe('ListSectionsComponent (F05a US-19)', () => {
     expect(fixture.componentInstance.lecturerListAvailable()).toBe(false);
   });
 
-  it('PROGRAM_MANAGER thấy nút "Thêm lớp" & "Import Lớp học phần", và gọi sectionSvc.getLecturers()', async () => {
-    await setup([SystemConstant.ROLE.PROGRAM_MANAGER]);
+  it('DEAN / VICE_DEAN thấy nút "Thêm lớp" & "Import Lớp học phần", và gọi sectionSvc.getLecturers()', async () => {
+    await setup([SystemConstant.ROLE.DEAN]);
     expect(text()).toContain('Thêm lớp');
     expect(text()).toContain('Import Lớp học phần');
     expect(sectionSvc.getLecturers).toHaveBeenCalled();
@@ -203,11 +203,11 @@ describe('ListSectionsComponent (F05a US-19)', () => {
     expect(text()).toContain('Nguyễn Văn Thử');
   });
 
-  it('QA không gọi sectionSvc.getLecturers() và không thấy nút tạo/import lớp', async () => {
-    await setup([SystemConstant.ROLE.QA]);
-    expect(sectionSvc.getLecturers).not.toHaveBeenCalled();
-    expect(text()).not.toContain('Thêm lớp');
-    expect(text()).not.toContain('Import Lớp học phần');
+  it('VICE_DEAN cũng thấy nút "Thêm lớp" & "Import Lớp học phần" và gọi sectionSvc.getLecturers()', async () => {
+    await setup([SystemConstant.ROLE.VICE_DEAN]);
+    expect(sectionSvc.getLecturers).toHaveBeenCalled();
+    expect(text()).toContain('Thêm lớp');
+    expect(text()).toContain('Import Lớp học phần');
   });
 
   it('trạng thái rỗng: hướng dẫn việc kế tiếp theo vai trò', async () => {
@@ -223,7 +223,7 @@ describe('ListSectionsComponent (F05a US-19)', () => {
   });
 
   it('403: hiện trạng thái hết quyền, không hiện bảng', async () => {
-    await setup([SystemConstant.ROLE.QA]);
+    await setup([SystemConstant.ROLE.LECTURER]);
     sectionSvc.getSections.mockReturnValue(throwError(() => new HttpErrorResponse({
       status: 403, error: { status: 403, code: 'FORBIDDEN', message: 'Bạn không có quyền truy cập tài nguyên này' },
     })));

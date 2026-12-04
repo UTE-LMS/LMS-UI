@@ -146,8 +146,8 @@ export class ManagementHeaderComponent implements OnInit {
   readonly roleBadgeText = computed(() => {
     const userRoles = this.roles();
     if (userRoles.includes(SystemConstant.ROLE.ADMIN)) return 'QT';
-    if (userRoles.includes(SystemConstant.ROLE.PROGRAM_MANAGER)) return 'QL';
-    if (userRoles.includes(SystemConstant.ROLE.QA)) return 'QA';
+    if (userRoles.includes(SystemConstant.ROLE.DEAN)) return 'TK';
+    if (userRoles.includes(SystemConstant.ROLE.VICE_DEAN)) return 'PK';
     if (userRoles.includes(SystemConstant.ROLE.LECTURER)) return 'GV';
     return 'ND';
   });

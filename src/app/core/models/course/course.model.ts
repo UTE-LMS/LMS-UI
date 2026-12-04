@@ -19,7 +19,12 @@ export interface ICourse {
   isActive?: boolean;
   /** Backend Jackson serializes Lombok `boolean isActive` getter `isActive()` as `active` in JSON */
   active?: boolean;
+  assignedLecturerIds?: string[];
   extra?: Record<string, unknown>;
+}
+
+export interface ICourseSyllabusLecturersRequest {
+  lecturerIds: string[];
 }
 
 export interface ICourseRequest {

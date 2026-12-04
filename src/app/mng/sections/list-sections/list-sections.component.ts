@@ -34,7 +34,7 @@ import { displayEnrolledCount, sectionLecturersText } from '../sections.util';
 
 /**
  * Danh sách lớp học phần (F05a US-19). Giảng viên chỉ thấy lớp mình phụ trách: do API lọc, UI không tự lọc quyền.
- * Tên giảng viên hiển thị trực tiếp từ `section.lecturers` do backend nạp sẵn; danh sách giảng viên ACTIVE chỉ tải cho ADMIN/PROGRAM_MANAGER khi mở hoặc sửa lớp.
+ * Tên giảng viên hiển thị trực tiếp từ `section.lecturers` do backend nạp sẵn; danh sách giảng viên ACTIVE chỉ tải cho ADMIN/DEAN/VICE_DEAN khi mở hoặc sửa lớp.
  */
 @Component({
   selector: 'app-list-sections',
@@ -77,7 +77,12 @@ export class ListSectionsComponent implements OnInit {
   });
 
   readonly courseSelect = createPaginatedSelect<ICourse>({
-    fetchPage: ({ page, size, search }) => this.courseSvc.getCourses(page, size, search),
+    fetchPage: ({ page, size, search }) => {
+      const facultyId = this.authSvc.getScopedFacultyId?.();
+      return facultyId
+        ? this.courseSvc.getCourses(page, size, search, facultyId)
+        : this.courseSvc.getCourses(page, size, search);
+    },
     getId: c => c.id,
     fetchById: id => (this.courseSvc.getCourseById ? this.courseSvc.getCourseById(id) : EMPTY),
   });
@@ -90,28 +95,33 @@ export class ListSectionsComponent implements OnInit {
   readonly isSectionImportVisible = signal(false);
   readonly isBulkEnrollmentImportVisible = signal(false);
 
-  /** Chỉ để ẩn nút: ADMIN hoặc PROGRAM_MANAGER mở lớp; backend kiểm tra lại đúng phạm vi CTĐT (D1). */
+  /** Chỉ để ẩn nút: ADMIN, DEAN hoặc VICE_DEAN mở lớp; backend kiểm tra lại đúng phạm vi Khoa (ADR 0017). */
+  readonly isFacultyManager = computed(() => {
+    const roles = this.roles();
+    return roles.includes(SystemConstant.ROLE.DEAN) || roles.includes(SystemConstant.ROLE.VICE_DEAN);
+  });
+
   readonly canCreate = computed(() => {
     const roles = this.roles();
-    return roles.includes(SystemConstant.ROLE.ADMIN) || roles.includes(SystemConstant.ROLE.PROGRAM_MANAGER);
+    return roles.includes(SystemConstant.ROLE.ADMIN) || this.isFacultyManager();
   });
 
   readonly canBulkImportEnrollments = computed(() => {
     const roles = this.roles();
     return roles.includes(SystemConstant.ROLE.ADMIN)
-      || roles.includes(SystemConstant.ROLE.PROGRAM_MANAGER)
+      || this.isFacultyManager()
       || roles.includes(SystemConstant.ROLE.LECTURER);
   });
 
-  readonly isProgramManagerOnly = computed(() => {
+  readonly isFacultyManagerOnly = computed(() => {
     const roles = this.roles();
-    return roles.includes(SystemConstant.ROLE.PROGRAM_MANAGER) && !roles.includes(SystemConstant.ROLE.ADMIN);
+    return this.isFacultyManager() && !roles.includes(SystemConstant.ROLE.ADMIN);
   });
 
   readonly sectionImportGuideText = computed(() => {
     const base = 'Các cột: code, courseCode, syllabusVersion, termCode, lecturerUsernames (nhiều giảng viên ngăn cách bằng dấu ;).';
-    return this.isProgramManagerOnly()
-      ? `${base} Lưu ý: Trưởng chương trình đào tạo chỉ được import lớp cho các học phần thuộc khoa của mình.`
+    return this.isFacultyManagerOnly()
+      ? `${base} Lưu ý: Trưởng khoa / Phó trưởng khoa chỉ được import lớp cho các học phần thuộc khoa của mình.`
       : base;
   });
 

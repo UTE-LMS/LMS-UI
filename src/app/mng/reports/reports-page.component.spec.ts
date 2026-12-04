@@ -21,21 +21,21 @@ function createAuthMock(
   facultyId?: string,
   userId = 'lec-1',
 ) {
-  const isGlobal = roles.includes('ADMIN') || roles.includes('QA');
-  const isPm = roles.includes('PROGRAM_MANAGER');
-  const isPmScoped = isPm && !isGlobal;
-  const isLecOnly = roles.includes('LECTURER') && !isGlobal && !isPm;
+  const isGlobal = roles.includes('ADMIN');
+  const isFm = roles.includes('DEAN') || roles.includes('VICE_DEAN');
+  const isFacultyScoped = isFm && !isGlobal;
+  const isLecOnly = roles.includes('LECTURER') && !isGlobal && !isFm;
   return {
     getRoles: () => [...roles],
     getUserId: () => userId,
     getFacultyId: () => facultyId,
     hasAnyRole: (allowed: readonly string[]) => allowed.some(r => roles.includes(r)),
     isGlobalAnalyticsReader: () => isGlobal,
-    isProgramManager: () => isPm,
-    isProgramManagerScoped: () => isPmScoped,
+    isFacultyManager: () => isFm,
+    isFacultyManagerScoped: () => isFacultyScoped,
     isLecturerOnly: () => isLecOnly,
-    canAccessProgramScope: () => isGlobal || isPm,
-    getScopedFacultyId: () => (isPmScoped ? facultyId : undefined),
+    canAccessProgramScope: () => isGlobal || isFm,
+    getScopedFacultyId: () => (isFacultyScoped ? facultyId : undefined),
   };
 }
 
@@ -270,7 +270,7 @@ describe('ReportsPageComponent', () => {
     expect(text).toContain('83.3%');
     expect(text).toContain('75.0%');
 
-    await setupWithRoles(['QA']);
+    await setupWithRoles(['ADMIN']);
     expect(component.availableReportTypes).toEqual(['SECTION_CLO', 'COURSE_PI', 'PROGRAM_PLO']);
   });
 
@@ -311,8 +311,8 @@ describe('ReportsPageComponent', () => {
     expect(reportSvc.generateReport).not.toHaveBeenCalled();
   });
 
-  it('PROGRAM_MANAGER: truyền facultyId vào pvSelect, listPvSelect và courseSelect khi chưa chọn PV', async () => {
-    await setupWithRoles(['PROGRAM_MANAGER'], 'fac-cntt');
+  it('DEAN / VICE_DEAN: truyền facultyId vào pvSelect, listPvSelect và courseSelect khi chưa chọn PV', async () => {
+    await setupWithRoles(['DEAN'], 'fac-cntt');
 
     component.pvSelect.onOpenChange(true);
     expect(pvSvc.getProgramVersions).toHaveBeenCalledWith(0, 20, undefined, 'fac-cntt', undefined, undefined, undefined);

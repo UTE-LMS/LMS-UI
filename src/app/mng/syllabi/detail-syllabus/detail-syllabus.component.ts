@@ -1,18 +1,25 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { SystemConstant } from '@constants/system.constant';
 import { IClo, ICloPiLink } from '@models/course/clo.model';
+import { ICourse } from '@models/course/course.model';
 import { ISyllabus, ISyllabusChapter } from '@models/course/syllabus.model';
+import { formatProgramVersionLabel } from '@models/program/program-version.model';
 import { AuthService } from '@services/auth/auth.service';
 import { toApiError } from '@services/common/api-error.util';
 import { CloService } from '@services/course/clo.service';
+import { CourseService } from '@services/course/course.service';
 import { SyllabusService } from '@services/course/syllabus.service';
+import { ProgramVersionService } from '@services/program/program-version.service';
 import { BloomLevelLabelComponent } from '@widget/level-label/bloom-level-label.component';
 import { StatusChipComponent } from '@widget/status-chip/status-chip.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
+import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { ToastrService } from 'ngx-toastr';
+import { catchError, forkJoin, of } from 'rxjs';
 import { ChapterImportModalComponent } from '../chapter-import-modal/chapter-import-modal.component';
 
 @Component({
@@ -21,10 +28,12 @@ import { ChapterImportModalComponent } from '../chapter-import-modal/chapter-imp
   styleUrl: './detail-syllabus.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    FormsModule,
     RouterLink,
     NzTableModule,
     NzButtonModule,
     NzModalModule,
+    NzSelectModule,
     StatusChipComponent,
     BloomLevelLabelComponent,
     ChapterImportModalComponent,
@@ -34,14 +43,19 @@ export class DetailSyllabusComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly syllabusSvc = inject(SyllabusService);
   private readonly cloSvc = inject(CloService);
+  private readonly courseSvc = inject(CourseService, { optional: true });
+  private readonly programVersionSvc = inject(ProgramVersionService, { optional: true });
   private readonly authSvc = inject(AuthService);
   private readonly alert = inject(ToastrService);
   private readonly modal = inject(NzModalService, { optional: true });
 
   readonly syllabusId = signal<string>('');
   readonly syllabus = signal<ISyllabus | null>(null);
+  readonly course = signal<ICourse | null>(null);
   readonly clos = signal<IClo[]>([]);
   readonly cloPiLinks = signal<ICloPiLink[]>([]);
+  readonly selectedProgramVersionId = signal<string | null>(null);
+  readonly availableProgramVersions = signal<{ id: string; label: string; }[]>([]);
   readonly chapters = signal<ISyllabusChapter[]>([]);
   readonly isLoadingChapters = signal(false);
 
@@ -50,8 +64,14 @@ export class DetailSyllabusComponent implements OnInit {
   readonly isLoading = signal(false);
   readonly hasError = signal(false);
   readonly userRoles = signal<string[]>([]);
+  readonly currentUserId = signal<string>('');
 
   readonly isAdmin = computed(() => this.userRoles().includes(SystemConstant.ROLE.ADMIN));
+
+  readonly isFacultyManager = computed(() => (
+    this.userRoles().includes(SystemConstant.ROLE.DEAN)
+    || this.userRoles().includes(SystemConstant.ROLE.VICE_DEAN)
+  ));
 
   readonly isActiveOrConfirmed = computed(() => {
     const st = this.syllabus()?.status as string | undefined;
@@ -60,36 +80,43 @@ export class DetailSyllabusComponent implements OnInit {
 
   readonly isCourseInScope = computed(() => {
     const cid = this.syllabus()?.courseId;
-    if (!cid || !this.userRoles().includes(SystemConstant.ROLE.PROGRAM_MANAGER)) {
+    if (!cid || !this.isFacultyManager()) {
       return false;
     }
-    return Boolean(this.authSvc.getFacultyId?.());
+    const userFacultyId = this.authSvc.getFacultyId?.();
+    const courseFacultyId = this.course()?.facultyId;
+    if (userFacultyId && courseFacultyId) {
+      return userFacultyId === courseFacultyId;
+    }
+    return Boolean(userFacultyId);
+  });
+
+  readonly isAssignedLecturer = computed(() => {
+    if (!this.userRoles().includes(SystemConstant.ROLE.LECTURER)) {
+      return false;
+    }
+    const uid = this.currentUserId();
+    const assigned = this.course()?.assignedLecturerIds ?? [];
+    return Boolean(uid && assigned.includes(uid));
   });
 
   /**
    * Quyền Khóa đề cương chuyển sang Lưu trữ (ARCHIVED):
-   * Chỉ duy nhất PROGRAM_MANAGER có môn học trong scope và đề cương đang ACTIVE / CONFIRMED.
-   * QA, ADMIN và LECTURER hoàn toàn chỉ đọc (Read-only).
+   * Chỉ ADMIN hoặc DEAN/VICE_DEAN cùng Khoa khi đề cương đang ACTIVE / CONFIRMED (ẩn với LECTURER).
    */
   readonly canLockSyllabus = computed(() => {
-    if (this.isAdmin() || !this.userRoles().includes(SystemConstant.ROLE.PROGRAM_MANAGER)) {
+    if (!this.isActiveOrConfirmed()) {
       return false;
     }
-    if (!this.isCourseInScope()) {
-      return false;
-    }
-    return this.isActiveOrConfirmed();
+    return this.isAdmin() || this.isCourseInScope();
   });
 
-  /** Phân quyền quản lý Chương (tải tệp mẫu & import CSV/XLSX): ADMIN hoặc PROGRAM_MANAGER trong scope khi đề cương chưa ARCHIVED. */
+  /** Phân quyền quản lý Chương (tải tệp mẫu & import CSV/XLSX): ADMIN, DEAN/VICE_DEAN cùng Khoa hoặc LECTURER được phân công. */
   readonly canManageChapters = computed(() => {
     if (!this.isActiveOrConfirmed()) {
       return false;
     }
-    if (this.isAdmin()) {
-      return true;
-    }
-    return this.isCourseInScope();
+    return this.isAdmin() || this.isCourseInScope() || this.isAssignedLecturer();
   });
 
   /** Sắp xếp chương tăng dần theo mã chương (`code ASC`). */
@@ -109,6 +136,7 @@ export class DetailSyllabusComponent implements OnInit {
 
   ngOnInit(): void {
     this.userRoles.set(this.authSvc.getRoles());
+    this.currentUserId.set(this.authSvc.getUserId?.() ?? '');
 
     const id = this.route.snapshot.paramMap.get('syllabusId');
     if (id) {
@@ -123,10 +151,20 @@ export class DetailSyllabusComponent implements OnInit {
     }
     this.isLoading.set(true);
     this.hasError.set(false);
+    this.course.set(null);
+    this.selectedProgramVersionId.set(null);
+    this.availableProgramVersions.set([]);
 
     this.syllabusSvc.getSyllabusById(id).subscribe({
       next: syl => {
         this.syllabus.set(syl);
+        if (!this.isAdmin() && syl.courseId && this.courseSvc && typeof this.courseSvc.getCourseById === 'function') {
+          this.courseSvc.getCourseById(syl.courseId).pipe(catchError(() => of(null))).subscribe(c => {
+            if (c) {
+              this.course.set(c);
+            }
+          });
+        }
         this.cloSvc.getClosBySyllabus(id).subscribe({
           next: list => {
             this.isLoading.set(false);
@@ -139,7 +177,9 @@ export class DetailSyllabusComponent implements OnInit {
         });
         this.cloSvc.getCloPiLinks?.(id).subscribe({
           next: links => {
-            this.cloPiLinks.set(links || []);
+            const safeLinks = links || [];
+            this.cloPiLinks.set(safeLinks);
+            this.resolveProgramVersionOptions(safeLinks);
           },
           error: () => this.cloPiLinks.set([]),
         });
@@ -149,6 +189,42 @@ export class DetailSyllabusComponent implements OnInit {
         this.isLoading.set(false);
         this.hasError.set(true);
       },
+    });
+  }
+
+  onProgramVersionFilterChange(pvId: string | null): void {
+    this.selectedProgramVersionId.set(pvId);
+    const id = this.syllabusId();
+    if (!id || !this.cloSvc.getCloPiLinks) {
+      return;
+    }
+    this.cloSvc.getCloPiLinks(id, pvId ?? undefined).subscribe({
+      next: links => this.cloPiLinks.set(links || []),
+      error: () => this.cloPiLinks.set([]),
+    });
+  }
+
+  private resolveProgramVersionOptions(links: ICloPiLink[]): void {
+    const pvIds = [...new Set(links.map(l => l.programVersionId).filter(Boolean))];
+    if (pvIds.length === 0) {
+      this.availableProgramVersions.set([]);
+      return;
+    }
+    this.availableProgramVersions.set(pvIds.map(pvId => ({ id: pvId, label: pvId })));
+    if (!this.programVersionSvc || typeof this.programVersionSvc.getProgramVersionById !== 'function') {
+      return;
+    }
+    forkJoin(
+      pvIds.map(pvId => this.programVersionSvc!.getProgramVersionById(pvId).pipe(catchError(() => of(null)))),
+    ).subscribe(versions => {
+      const options = pvIds.map((pvId, idx) => {
+        const ver = versions[idx];
+        return {
+          id: pvId,
+          label: ver ? formatProgramVersionLabel(ver) : pvId,
+        };
+      });
+      this.availableProgramVersions.set(options);
     });
   }
 

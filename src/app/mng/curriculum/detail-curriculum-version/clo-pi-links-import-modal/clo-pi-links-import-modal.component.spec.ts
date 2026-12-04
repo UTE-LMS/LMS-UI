@@ -1,0 +1,136 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { IClo, ICloPiLinkImportResponse } from '@models/course/clo.model';
+import { CloService } from '@services/course/clo.service';
+import { ToastrService } from 'ngx-toastr';
+import { of, throwError } from 'rxjs';
+import { CloPiLinksImportModalComponent } from './clo-pi-links-import-modal.component';
+
+describe('CloPiLinksImportModalComponent (ADR 0017: Import liên kết CLO–PI liên khoa)', () => {
+  let fixture: ComponentFixture<CloPiLinksImportModalComponent>;
+  let component: CloPiLinksImportModalComponent;
+
+  const mockClos: IClo[] = [
+    {
+      id: 'clo_1',
+      syllabusId: 'syl_1',
+      courseId: 'course_1',
+      code: 'CLO1',
+      bloomLevel: 3,
+      contentOriginal: 'Áp dụng cấu trúc dữ liệu',
+    },
+  ];
+
+  const mockImportRes: ICloPiLinkImportResponse = {
+    syllabusId: 'syl_1',
+    programVersionId: 'pv_1',
+    linkCount: 1,
+    preview: true,
+    warnings: ['Cảnh báo thử nghiệm 1'],
+    links: [
+      {
+        id: 'link_1',
+        programVersionId: 'pv_1',
+        syllabusId: 'syl_1',
+        cloId: 'clo_1',
+        piId: 'pi_1',
+        piCode: 'PI1.1',
+        weight: 0.5,
+      },
+    ],
+  };
+
+  const cloSvc = {
+    downloadCloPiLinksImportTemplate: vi.fn(() => of(new Blob(['cloCode,piCode,weight\n']))),
+    previewImportCloPiLinks: vi.fn(() => of(mockImportRes)),
+    importCloPiLinks: vi.fn(() => of(mockImportRes)),
+  };
+
+  const alertSvc = {
+    success: vi.fn(),
+    error: vi.fn(),
+    warning: vi.fn(),
+  };
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    await TestBed.configureTestingModule({
+      imports: [CloPiLinksImportModalComponent],
+      providers: [
+        { provide: CloService, useValue: cloSvc },
+        { provide: ToastrService, useValue: alertSvc },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(CloPiLinksImportModalComponent);
+    fixture.componentRef.setInput('visible', true);
+    fixture.componentRef.setInput('syllabusId', 'syl_1');
+    fixture.componentRef.setInput('programVersionId', 'pv_1');
+    fixture.componentRef.setInput('syllabusLabel', 'CS101 - v1');
+    fixture.componentRef.setInput('programVersionLabel', 'CNTT — 2026');
+    fixture.componentRef.setInput('clos', mockClos);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('tải tệp mẫu theo cả hai định dạng csv và xlsx', () => {
+    component.downloadTemplate('csv');
+    expect(cloSvc.downloadCloPiLinksImportTemplate).toHaveBeenCalledWith('syl_1', 'csv');
+
+    component.downloadTemplate('xlsx');
+    expect(cloSvc.downloadCloPiLinksImportTemplate).toHaveBeenCalledWith('syl_1', 'xlsx');
+  });
+
+  it('kiểm tra định dạng tệp hợp lệ (.csv/.xlsx) và từ chối .pdf/.xls', () => {
+    const pdfFile = new File(['abc'], 'links.pdf', { type: 'application/pdf' });
+    component.onFileSelected({ target: { files: [pdfFile] } } as unknown as Event);
+    expect(component.selectedFile()).toBeNull();
+    expect(component.errorMessage()).toBeTruthy();
+
+    const xlsxFile = new File(['xlsx'], 'links.xlsx', { type: 'application/octet-stream' });
+    component.onFileSelected({ target: { files: [xlsxFile] } } as unknown as Event);
+    expect(component.selectedFile()).toBe(xlsxFile);
+    expect(component.errorMessage()).toBeNull();
+  });
+
+  it('chạy Bước 1 -> Bước 2 xem trước và ánh xạ cloId sang mã CLO từ clos input', () => {
+    const csvFile = new File(['cloCode,piCode,weight\nCLO1,PI1.1,0.5'], 'links.csv', { type: 'text/csv' });
+    component.selectedFile.set(csvFile);
+
+    component.previewLinks();
+    expect(cloSvc.previewImportCloPiLinks).toHaveBeenCalledWith('syl_1', 'pv_1', csvFile);
+    expect(component.step()).toBe(2);
+    expect(component.previewResult()?.linkCount).toBe(1);
+    expect(component.resolveCloCode('clo_1')).toBe('CLO1');
+    expect(component.resolveCloCode('clo_unknown')).toBe('clo_unknown');
+  });
+
+  it('xác nhận Import gọi importCloPiLinks, phát sự kiện imported và đóng modal', () => {
+    const csvFile = new File(['cloCode,piCode,weight\nCLO1,PI1.1,0.5'], 'links.csv', { type: 'text/csv' });
+    component.selectedFile.set(csvFile);
+    const importedSpy = vi.spyOn(component.imported, 'emit');
+    const closedSpy = vi.spyOn(component.closed, 'emit');
+
+    component.confirmImport();
+    expect(cloSvc.importCloPiLinks).toHaveBeenCalledWith('syl_1', 'pv_1', csvFile);
+    expect(alertSvc.success).toHaveBeenCalledWith(expect.stringContaining('1 liên kết CLO–PI'));
+    expect(importedSpy).toHaveBeenCalledWith(mockImportRes);
+    expect(closedSpy).toHaveBeenCalled();
+  });
+
+  it('hiển thị thông báo lỗi HTTP 422 khi xem trước thất bại', () => {
+    const csvFile = new File(['cloCode,piCode\n'], 'links.csv', { type: 'text/csv' });
+    component.selectedFile.set(csvFile);
+    cloSvc.previewImportCloPiLinks.mockReturnValueOnce(
+      throwError(() => new HttpErrorResponse({
+        status: 422,
+        error: { status: 422, code: 'VALIDATION_ERROR', message: 'Tổng trọng số vượt quá 1.0' },
+      })),
+    );
+
+    component.previewLinks();
+    expect(component.isPreviewLoading()).toBe(false);
+    expect(component.step()).toBe(1);
+    expect(component.errorMessage()).toBe('Tổng trọng số vượt quá 1.0');
+  });
+});

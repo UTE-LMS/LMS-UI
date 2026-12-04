@@ -3,6 +3,8 @@ import localeVi from '@angular/common/locales/vi';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { IAuditLog } from '@models/common/audit-log.model';
 import { AuditLogService } from '@services/user/audit-log.service';
+import { AuthService } from '@services/auth/auth.service';
+import { FacultyService } from '@services/faculty/faculty.service';
 import { UserService } from '@services/user/user.service';
 import { vi as viDate } from 'date-fns/locale';
 import { NZ_DATE_LOCALE, NZ_I18N, vi_VN } from 'ng-zorro-antd/i18n';
@@ -25,12 +27,19 @@ describe('ListAuditLogsComponent (F01 nhật ký thao tác)', () => {
   let component: ListAuditLogsComponent;
   let auditSvc: { filter: ReturnType<typeof vi.fn>; };
   let userSvc: { filter: ReturnType<typeof vi.fn>; getById: ReturnType<typeof vi.fn>; };
+  let facultySvc: { getFaculties: ReturnType<typeof vi.fn>; getFacultyById: ReturnType<typeof vi.fn>; };
+  let roles: string[];
 
   beforeEach(async () => {
+    roles = ['ADMIN'];
     auditSvc = { filter: vi.fn(() => of(page([log]))) };
     userSvc = {
       filter: vi.fn(() => of({ ...page([]), content: [{ id: 'u1', username: 'gv.test', fullName: 'Giảng viên Thử' }] })),
       getById: vi.fn(),
+    };
+    facultySvc = {
+      getFaculties: vi.fn(() => of({ ...page([]), content: [{ id: 'fac_1', code: 'FIT', name: 'Khoa CNTT', status: 'ACTIVE' }] })),
+      getFacultyById: vi.fn(),
     };
     await TestBed.configureTestingModule({
       imports: [ListAuditLogsComponent],
@@ -40,6 +49,8 @@ describe('ListAuditLogsComponent (F01 nhật ký thao tác)', () => {
         { provide: NZ_DATE_LOCALE, useValue: viDate },
         { provide: AuditLogService, useValue: auditSvc },
         { provide: UserService, useValue: userSvc },
+        { provide: FacultyService, useValue: facultySvc },
+        { provide: AuthService, useValue: { getRoles: () => roles } },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(ListAuditLogsComponent);
@@ -86,5 +97,18 @@ describe('ListAuditLogsComponent (F01 nhật ký thao tác)', () => {
     component.manager.triggerReload();
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Thử lại');
+  });
+
+  it('DEAN và VICE_DEAN không thấy bộ lọc người thực hiện/Khoa và không bao giờ gọi UserService', () => {
+    roles = ['DEAN'];
+    const deanFixture = TestBed.createComponent(ListAuditLogsComponent);
+    const deanComp = deanFixture.componentInstance;
+    deanFixture.detectChanges();
+
+    expect(deanComp.isAdmin()).toBe(false);
+    deanComp.userSelect.onOpenChange(true);
+    deanComp.facultySelect.onOpenChange(true);
+    expect(userSvc.filter).not.toHaveBeenCalled();
+    expect(facultySvc.getFaculties).not.toHaveBeenCalled();
   });
 });

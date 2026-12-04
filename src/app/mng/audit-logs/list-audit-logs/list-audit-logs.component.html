@@ -1,7 +1,13 @@
 <div class="page-header mb-6">
   <h1 class="text-2xl font-bold text-slate-900 tracking-tight m-0">Nhật ký thao tác</h1>
   <div class="title-underline"></div>
-  <p class="text-sm text-slate-600 mt-2">Chỉ Quản trị viên xem được. Nhật ký chỉ đọc, không sửa hoặc xóa.</p>
+  <p class="text-sm text-slate-600 mt-2">
+    @if (isAdmin()) {
+      Quản trị viên tra cứu toàn hệ thống. Nhật ký chỉ đọc, không sửa hoặc xóa.
+    } @else {
+      Trưởng khoa / Phó trưởng khoa tra cứu nhật ký trong phạm vi Khoa phụ trách. Nhật ký chỉ đọc, không sửa hoặc xóa.
+    }
+  </p>
 </div>
 
 <section aria-label="Bộ lọc" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -27,6 +33,7 @@
     <input id="a-entity-id" nz-input maxlength="64" placeholder="ID bản ghi" [(ngModel)]="manager.filter.entityId"
       (keyup.enter)="search()" />
   </div>
+  @if (isAdmin()) {
   <div>
     <label class="font-medium text-sm" for="a-user">Người thực hiện</label>
     <nz-select
@@ -52,6 +59,35 @@
       }
     </ng-template>
   </div>
+  <div>
+    <label class="font-medium text-sm" for="a-faculty">Khoa</label>
+    <nz-select
+      id="a-faculty"
+      class="w-full"
+      nzAllowClear
+      nzShowSearch
+      [nzServerSearch]="true"
+      [nzLoading]="facultySelect.loading()"
+      [nzDropdownRender]="facultyFooterTpl"
+      nzPlaceHolder="Mọi Khoa"
+      [ngModel]="manager.filter.facultyId || null"
+      (nzOpenChange)="facultySelect.onOpenChange($event)"
+      (nzOnSearch)="facultySelect.onSearch($event)"
+      (nzScrollToBottom)="facultySelect.loadMore()"
+      (ngModelChange)="onFacultyFilterChange($event)">
+      @for (f of facultySelect.options(); track f.id) {
+        <nz-option [nzLabel]="f.code + ' - ' + f.name" [nzValue]="f.id" />
+      }
+    </nz-select>
+    <ng-template #facultyFooterTpl>
+      @if (facultySelect.loadingMore()) {
+        <div class="px-3 py-2 text-center text-xs text-slate-500">
+          <nz-spin nzSimple nzSize="small" class="mr-1.5" />Đang tải thêm...
+        </div>
+      }
+    </ng-template>
+  </div>
+  }
   <div>
     <label class="font-medium text-sm" for="a-from">Từ thời điểm</label>
     <nz-date-picker id="a-from" class="w-full" nzShowTime nzFormat="dd/MM/yyyy HH:mm"
@@ -80,7 +116,7 @@
     <p class="py-8 text-center text-slate-600"><i class="fa-solid fa-spinner fa-spin mr-1.25" aria-hidden="true"></i>Đang tải nhật ký…</p>
   } @else if (manager.hasError()) {
     <div class="py-8 text-center" role="alert">
-      <p class="mb-3 text-red-700 font-medium">Không tải được nhật ký. Kiểm tra kết nối hoặc quyền Quản trị viên.</p>
+      <p class="mb-3 text-red-700 font-medium">Không tải được nhật ký. Kiểm tra kết nối hoặc quyền truy cập.</p>
       <button nz-button type="button" (click)="manager.triggerReload()">
         <i class="fa-solid fa-rotate-right mr-1.25" aria-hidden="true"></i>Thử lại
       </button>

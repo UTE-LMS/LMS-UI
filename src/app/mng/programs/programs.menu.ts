@@ -6,7 +6,8 @@ export const programsMngMenu: ISiderMenu[] = [
   {
     roles: [
       SystemConstant.MNG_ROLE.ADMIN,
-      SystemConstant.MNG_ROLE.PROGRAM_MANAGER,
+      SystemConstant.MNG_ROLE.DEAN,
+      SystemConstant.MNG_ROLE.VICE_DEAN,
     ],
     icon: 'fa-solid fa-graduation-cap',
     title: 'Danh mục CTĐT',

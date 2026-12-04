@@ -395,8 +395,13 @@ describe('ScoreImportComponent', () => {
     expect(component.canImportScores()).toBe(true);
   });
 
-  it('chặn nhập điểm khi vai trò không phải LECTURER hoặc LECTURER không phụ trách lớp', () => {
+  it('chặn nhập điểm khi vai trò là DEAN/VICE_DEAN hoặc LECTURER không phụ trách lớp; cho phép ADMIN', () => {
     component.roles.set([SystemConstant.ROLE.ADMIN]);
+    fixture.detectChanges();
+    expect(component.importBlockReason()).toBeNull();
+    expect(component.canImportScores()).toBe(true);
+
+    component.roles.set([SystemConstant.ROLE.DEAN]);
     fixture.detectChanges();
     expect(component.importBlockReason()).toContain('giảng viên phụ trách');
     expect(component.canImportScores()).toBe(false);

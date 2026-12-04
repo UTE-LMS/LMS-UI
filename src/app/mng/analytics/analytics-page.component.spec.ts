@@ -49,10 +49,10 @@ function createAuthMock(
   userId = 'lec-1',
   fullName = 'TS. Nguyễn Văn A',
 ) {
-  const isGlobal = roles.includes('ADMIN') || roles.includes('QA');
-  const isPm = roles.includes('PROGRAM_MANAGER');
-  const isPmScoped = isPm && !isGlobal;
-  const isLecOnly = roles.includes('LECTURER') && !isGlobal && !isPm;
+  const isGlobal = roles.includes('ADMIN');
+  const isFm = roles.includes('DEAN') || roles.includes('VICE_DEAN');
+  const isFacultyScoped = isFm && !isGlobal;
+  const isLecOnly = roles.includes('LECTURER') && !isGlobal && !isFm;
   return {
     getRoles: () => [...roles],
     getUserId: () => userId,
@@ -61,11 +61,11 @@ function createAuthMock(
     getFacultyId: () => facultyId,
     hasAnyRole: (allowed: readonly string[]) => allowed.some(r => roles.includes(r)),
     isGlobalAnalyticsReader: () => isGlobal,
-    isProgramManager: () => isPm,
-    isProgramManagerScoped: () => isPmScoped,
+    isFacultyManager: () => isFm,
+    isFacultyManagerScoped: () => isFacultyScoped,
     isLecturerOnly: () => isLecOnly,
-    canAccessProgramScope: () => isGlobal || isPm,
-    getScopedFacultyId: () => (isPmScoped ? facultyId : undefined),
+    canAccessProgramScope: () => isGlobal || isFm,
+    getScopedFacultyId: () => (isFacultyScoped ? facultyId : undefined),
   };
 }
 
@@ -128,8 +128,8 @@ describe('AnalyticsPageComponent', () => {
         enrolled: 2,
         withdrawn: 0,
         enrollments: [
-          { id: 'e1', sectionId: 'sec-1', studentId: 'st-1', studentCode: 'SV001', status: 'ENROLLED' },
-          { id: 'e2', sectionId: 'sec-1', studentId: 'st-2', studentCode: 'SV002', status: 'ENROLLED' },
+          { id: 'e1', sectionId: 'sec-1', studentId: 'st-1', studentCode: 'SV001', studentName: 'Nguyễn Văn A', status: 'ENROLLED' },
+          { id: 'e2', sectionId: 'sec-1', studentId: 'st-2', studentCode: 'SV002', studentName: null, status: 'ENROLLED' },
         ],
         page: 0,
         size: 100,
@@ -342,7 +342,10 @@ describe('AnalyticsPageComponent', () => {
     component.onSectionIdsChange(['sec-1']);
     component.onLecturerStudentDropdownOpen(true);
     expect(enrollmentSvc.getEnrollments).toHaveBeenCalledWith('sec-1', 'ENROLLED', undefined, 0, 100);
-    expect(component.lecturerStudentOptions().map(s => s.studentId)).toEqual(['st-1', 'st-2']);
+    expect(component.lecturerStudentOptions()).toEqual([
+      { studentId: 'st-1', studentCode: 'SV001', studentName: 'Nguyễn Văn A' },
+      { studentId: 'st-2', studentCode: 'SV002', studentName: null },
+    ]);
     component.selectedStudentIds.set(['st-1']);
     expect(component.buildQuery().studentIds).toEqual(['st-1']);
   });
@@ -362,11 +365,11 @@ describe('AnalyticsPageComponent', () => {
     expect(component.sectionSelect.options().map(s => s.id)).toEqual(['sec-1']);
   });
 
-  it('PROGRAM_MANAGER: đủ 7 chiều, lọc dropdown theo Khoa và chặn gọi API khi chưa chọn CTĐT hoặc Học phần', async () => {
-    await setupWithRoles(['PROGRAM_MANAGER'], 'fac-cntt');
+  it('DEAN / VICE_DEAN: đủ 7 chiều, lọc dropdown theo Khoa và chặn gọi API khi chưa chọn CTĐT hoặc Học phần', async () => {
+    await setupWithRoles(['DEAN'], 'fac-cntt');
     const el = fixture.nativeElement as HTMLElement;
     expect(component.canAnalyzeProgramScope).toBe(true);
-    expect(component.isPmScoped).toBe(true);
+    expect(component.isFacultyScoped).toBe(true);
     expect(programVersionSvc.getProgramVersions).not.toHaveBeenCalled();
     expect(el.querySelector('#f-pv')).not.toBeNull();
     expect(el.textContent).toContain('Phạm vi: Khoa phụ trách');
@@ -397,8 +400,8 @@ describe('AnalyticsPageComponent', () => {
     expect(analyticsSvc.getMatrix).toHaveBeenCalledTimes(1);
   });
 
-  it('QA và ADMIN+LECTURER giữ toàn quyền 7 chiều và nhãn phạm vi Toàn hệ thống', async () => {
-    await setupWithRoles(['QA']);
+  it('ADMIN và ADMIN+LECTURER giữ toàn quyền 7 chiều và nhãn phạm vi Toàn hệ thống', async () => {
+    await setupWithRoles(['ADMIN']);
     const el = fixture.nativeElement as HTMLElement;
     expect(component.canAnalyzeProgramScope).toBe(true);
     expect(el.textContent).toContain('Phạm vi: Toàn hệ thống');
@@ -738,7 +741,7 @@ describe('AnalyticsPageComponent', () => {
     expect(text).toContain('1 giảng viên · 1 chuẩn');
   });
 
-  it('COURSE_LECTURER tự tra cứu fullName từ getLecturers khi thiếu name cho ADMIN/PM nhưng không gọi với QA', async () => {
+  it('COURSE_LECTURER tự tra cứu fullName từ getLecturers khi thiếu name cho ADMIN/DEAN nhưng không gọi với LECTURER thuần túy', async () => {
     sectionSvc.getLecturers.mockReturnValue(of([
       {
         id: 'u1', username: 'gv.an', email: 'an@fit.edu', fullName: 'Nguyễn Văn An',
@@ -767,7 +770,7 @@ describe('AnalyticsPageComponent', () => {
     expect(component.chartGroups()[0].label).toBe('Nguyễn Văn An');
     expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('gv.an');
 
-    await setupWithRoles(['QA']);
+    await setupWithRoles(['LECTURER']);
     analyticsSvc.getMatrix.mockReturnValue(of({
       dimension: 'COURSE_LECTURER',
       level: 'CLO',

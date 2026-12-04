@@ -20,7 +20,7 @@ export interface IProgramVersionImportMetadata {
 
 /**
  * Quản lý Phiên bản CTĐT (F02, ADR 0005, ADR 0014).
- * Import CSV & đổi trạng thái: PROGRAM_MANAGER trong scope.
+ * Import CSV/XLSX & đổi trạng thái: ADMIN hoặc DEAN / VICE_DEAN trong phạm vi Khoa.
  * Đọc: Mọi vai trò đã đăng nhập.
  */
 @Injectable({

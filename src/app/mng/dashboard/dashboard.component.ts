@@ -29,18 +29,18 @@ const ROUTE = UrlConstant.ROUTE.MANAGEMENT;
 /** Lối tắt theo vai trò; chỉ để tiện điều hướng, quyền thật do backend kiểm tra. */
 export const QUICK_LINKS: readonly IQuickLink[] = [
   { title: 'Lớp học phần', hint: 'Danh sách lớp, ghi danh, bài đánh giá', icon: 'fa-users', link: ROUTE.SECTIONS,
-    roles: [ROLE.ADMIN, ROLE.PROGRAM_MANAGER, ROLE.LECTURER, ROLE.QA] },
+    roles: [ROLE.ADMIN, ROLE.DEAN, ROLE.VICE_DEAN, ROLE.LECTURER] },
   { title: 'Đo lường', hint: 'Chạy tính và xem kết quả CLO, PI, PLO', icon: 'fa-calculator', link: ROUTE.CALCULATIONS,
-    roles: [ROLE.ADMIN, ROLE.PROGRAM_MANAGER, ROLE.LECTURER, ROLE.QA] },
+    roles: [ROLE.ADMIN, ROLE.DEAN, ROLE.VICE_DEAN, ROLE.LECTURER] },
   { title: 'Báo cáo & truy vết', hint: 'Lập báo cáo, xuất CSV, truy về điểm gốc', icon: 'fa-chart-pie', link: ROUTE.REPORTS,
-    roles: [ROLE.ADMIN, ROLE.PROGRAM_MANAGER, ROLE.LECTURER, ROLE.QA] },
+    roles: [ROLE.ADMIN, ROLE.DEAN, ROLE.VICE_DEAN, ROLE.LECTURER] },
   { title: 'Phân tích đa chiều', hint: 'So sánh theo học kỳ, lớp, khóa, giảng viên…', icon: 'fa-chart-column',
-    link: ROUTE.ANALYTICS, roles: [ROLE.ADMIN, ROLE.PROGRAM_MANAGER, ROLE.LECTURER, ROLE.QA] },
+    link: ROUTE.ANALYTICS, roles: [ROLE.ADMIN, ROLE.DEAN, ROLE.VICE_DEAN, ROLE.LECTURER] },
   { title: 'Chương trình đào tạo', hint: 'Phiên bản CTĐT, PLO, PI', icon: 'fa-book-open', link: ROUTE.CURRICULUM,
-    roles: [ROLE.ADMIN, ROLE.PROGRAM_MANAGER, ROLE.QA] },
+    roles: [ROLE.ADMIN, ROLE.DEAN, ROLE.VICE_DEAN] },
   { title: 'Người dùng', hint: 'Tài khoản, vai trò, phạm vi', icon: 'fa-user-shield', link: ROUTE.USERS, roles: [ROLE.ADMIN] },
   { title: 'Nhật ký thao tác', hint: 'Ai đã làm gì, khi nào', icon: 'fa-clock-rotate-left', link: ROUTE.AUDIT_LOGS,
-    roles: [ROLE.ADMIN] },
+    roles: [ROLE.ADMIN, ROLE.DEAN, ROLE.VICE_DEAN] },
 ];
 
 /** Lần tính xong gần nhất (theo thời điểm kết thúc, rồi bắt đầu). */

@@ -24,21 +24,21 @@ function createAuthMock(
   facultyId?: string,
   userId = 'lec-1',
 ) {
-  const isGlobal = roles.includes('ADMIN') || roles.includes('QA');
-  const isPm = roles.includes('PROGRAM_MANAGER');
-  const isPmScoped = isPm && !isGlobal;
-  const isLecOnly = roles.includes('LECTURER') && !isGlobal && !isPm;
+  const isGlobal = roles.includes('ADMIN');
+  const isFm = roles.includes('DEAN') || roles.includes('VICE_DEAN');
+  const isFacultyScoped = isFm && !isGlobal;
+  const isLecOnly = roles.includes('LECTURER') && !isGlobal && !isFm;
   return {
     getRoles: () => [...roles],
     getUserId: () => userId,
     getFacultyId: () => facultyId,
     hasAnyRole: (allowed: readonly string[]) => allowed.some(r => roles.includes(r)),
     isGlobalAnalyticsReader: () => isGlobal,
-    isProgramManager: () => isPm,
-    isProgramManagerScoped: () => isPmScoped,
+    isFacultyManager: () => isFm,
+    isFacultyManagerScoped: () => isFacultyScoped,
     isLecturerOnly: () => isLecOnly,
-    canAccessProgramScope: () => isGlobal || isPm,
-    getScopedFacultyId: () => (isPmScoped ? facultyId : undefined),
+    canAccessProgramScope: () => isGlobal || isFm,
+    getScopedFacultyId: () => (isFacultyScoped ? facultyId : undefined),
   };
 }
 
@@ -304,10 +304,10 @@ describe('CalculationsPageComponent', () => {
     expect(traceButtons.length).toBe(1);
   });
 
-  it('PROGRAM_MANAGER: lọc CTĐT theo facultyId và bắt buộc chọn programVersionId khi scope là COHORT hoặc PROGRAM', async () => {
-    await setup({ roles: ['PROGRAM_MANAGER'], facultyId: 'fac-cntt' });
+  it('DEAN / VICE_DEAN: lọc CTĐT theo facultyId và bắt buộc chọn programVersionId khi scope là COHORT hoặc PROGRAM', async () => {
+    await setup({ roles: ['DEAN'], facultyId: 'fac-cntt' });
 
-    expect(component.isPmScoped).toBe(true);
+    expect(component.isFacultyScoped).toBe(true);
     component.pvSelect.onOpenChange(true);
     expect(pvSvc.getProgramVersions).toHaveBeenCalledWith(0, 20, undefined, 'fac-cntt', undefined, undefined, undefined);
 
@@ -331,14 +331,14 @@ describe('CalculationsPageComponent', () => {
     }));
   });
 
-  it('phép hợp quyền: ADMIN + LECTURER dùng quyền Global, PM + LECTURER dùng quyền PM (không phải lecturer-only)', async () => {
+  it('phép hợp quyền: ADMIN + LECTURER dùng quyền Global, DEAN/VICE_DEAN + LECTURER dùng quyền Khoa (không phải lecturer-only)', async () => {
     await setup({ roles: ['ADMIN', 'LECTURER'], facultyId: 'fac-1' });
     expect(component.isGlobal).toBe(true);
     expect(component.isLecturerOnly).toBe(false);
     expect(component.availableScopes).toEqual(['SECTION', 'COHORT', 'PROGRAM']);
 
-    await setup({ roles: ['PROGRAM_MANAGER', 'LECTURER'], facultyId: 'fac-1' });
-    expect(component.isPmScoped).toBe(true);
+    await setup({ roles: ['VICE_DEAN', 'LECTURER'], facultyId: 'fac-1' });
+    expect(component.isFacultyScoped).toBe(true);
     expect(component.isLecturerOnly).toBe(false);
     expect(component.scopedFacultyId).toBe('fac-1');
   });

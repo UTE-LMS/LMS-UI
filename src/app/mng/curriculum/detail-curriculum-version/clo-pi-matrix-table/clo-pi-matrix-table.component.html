@@ -74,10 +74,27 @@
       <app-status-chip label="Lưu trữ" tone="neutral" icon="fa-box-archive" />
       }
     </div>
-    <div>
+    <div class="flex items-center gap-2">
+      @if (canImportLinks()) {
+      <button
+        id="btnOpenImportCloPiLinks"
+        nz-button
+        nzType="primary"
+        nzSize="small"
+        type="button"
+        (click)="openImportLinksModal()"
+      >
+        <i class="fa-solid fa-file-import mr-1.5" aria-hidden="true"></i>Import liên kết CLO–PI
+      </button>
+      } @else if (syl.status === 'ARCHIVED') {
       <span class="text-slate-600">
-        Ma trận liên kết CLO–PI chỉ xem (cập nhật thông qua Import Đề cương).
+        Đề cương đã lưu trữ, không thể cập nhật liên kết CLO–PI.
       </span>
+      } @else {
+      <span class="text-slate-600">
+        Ma trận liên kết CLO–PI ở chế độ chỉ xem.
+      </span>
+      }
     </div>
   </div>
   }
@@ -157,3 +174,14 @@
   </div>
   }
 </div>
+
+<app-clo-pi-links-import-modal
+  [visible]="isImportModalVisible()"
+  [syllabusId]="selectedSyllabusId()"
+  [programVersionId]="versionId()"
+  [syllabusLabel]="selectedSyllabusLabel()"
+  [programVersionLabel]="programVersionLabel()"
+  [clos]="matrixClos()"
+  (closed)="isImportModalVisible.set(false)"
+  (imported)="onLinksImported()"
+/>

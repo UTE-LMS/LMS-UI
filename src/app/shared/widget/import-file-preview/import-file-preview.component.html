@@ -48,6 +48,15 @@
     </div>
     }
 
+    @if (pv.sheetNames && pv.sheetNames.length > 1) {
+    <div class="rounded-lg border border-blue-200 bg-blue-50/70 px-3 py-2 text-blue-900 flex items-start gap-2" role="status">
+      <i class="fa-solid fa-layer-group text-blue-600 mt-0.5 shrink-0" aria-hidden="true"></i>
+      <span>
+        Tệp Excel gồm {{ pv.sheetNames.length }} sheet (<strong>{{ pv.sheetNames.join(', ') }}</strong>) — bảng dưới hiển thị nhanh sheet đầu tiên; toàn bộ cấu trúc nhiều sheet sẽ được máy chủ kiểm tra ở bước Xem trước.
+      </span>
+    </div>
+    }
+
     @if (pv.headers.length > 0) {
     <div class="max-h-60 overflow-auto rounded-lg border border-slate-200">
       <table class="min-w-full border-collapse text-left text-xs">

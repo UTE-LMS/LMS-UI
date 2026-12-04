@@ -52,6 +52,10 @@ export class ImportBatchesComponent implements OnInit {
   protected readonly errorsPageSize = ERRORS_PAGE_SIZE;
 
   readonly roles = signal<string[]>([]);
+  readonly canManageBatches = computed(() => (
+    this.roles().includes(SystemConstant.ROLE.ADMIN)
+    || this.roles().includes(SystemConstant.ROLE.LECTURER)
+  ));
   readonly isLecturer = computed(() => this.roles().includes(SystemConstant.ROLE.LECTURER));
   readonly assessment = signal<IAssessment | null>(null);
   readonly batches = signal<IImportBatch[]>([]);
@@ -137,7 +141,7 @@ export class ImportBatchesComponent implements OnInit {
   }
 
   canRollback(batch: IImportBatch): boolean {
-    return this.isLecturer() && ROLLBACKABLE_STATUSES.includes(batch.status);
+    return this.canManageBatches() && ROLLBACKABLE_STATUSES.includes(batch.status);
   }
 
   confirmRollback(batch: IImportBatch): void {

@@ -113,7 +113,7 @@
         <td>
           @for (role of item.roles; track role) {
           <div class="user-scope-text">
-            @if (role === 'PROGRAM_MANAGER') {
+            @if (role === 'DEAN' || role === 'VICE_DEAN') {
               @if (hasAssignedFaculty(item)) {
                 <span class="text-slate-800 font-medium">{{ describeRoleScope(role, item) }}</span>
               } @else {
@@ -218,7 +218,7 @@
   (isVisibleChange)="isImportModalVisible.set($event)"
   nzTitle="Import Người dùng"
   guideTitle="Quy cách tệp nhập danh sách Người dùng (.csv hoặc .xlsx)"
-  guideText="Các cột: username, email, password, fullName, roles (phân cách nhiều vai trò bằng dấu ; ví dụ LECTURER;QA), facultyCode (tùy chọn để gán Khoa cho PROGRAM_MANAGER). Tất cả tài khoản sau khi import mặc định ở trạng thái Hoạt động và bắt buộc đổi mật khẩu ở lần đăng nhập đầu."
+  guideText="Các cột: username, email, password, fullName, roles (phân cách nhiều vai trò bằng dấu ; ví dụ LECTURER;DEAN), facultyCode (tùy chọn để gán Khoa cho DEAN/VICE_DEAN). Tất cả tài khoản sau khi import mặc định ở trạng thái Hoạt động và bắt buộc đổi mật khẩu ở lần đăng nhập đầu."
   templateFileName="users-template.csv"
   keyColumnLabel="Username"
   entityLabel="người dùng"

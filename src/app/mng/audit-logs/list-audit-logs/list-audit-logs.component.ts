@@ -5,8 +5,12 @@ import { createListManagerFilter } from '@builder/list-mng-filter.builder';
 import { createPaginatedSelect } from '@builder/paginated-select.builder';
 import { AUDIT_ACTION_LABEL, AUDIT_ENTITY_LABEL } from '@constants/analytics-display.constant';
 import { toOptions } from '@constants/assessment-display.constant';
+import { SystemConstant } from '@constants/system.constant';
 import { AuditAction, IAuditLog, IAuditLogFilter } from '@models/common/audit-log.model';
+import { IFaculty } from '@models/faculty/faculty.model';
 import { IUser } from '@models/user/user.model';
+import { AuthService } from '@services/auth/auth.service';
+import { FacultyService } from '@services/faculty/faculty.service';
 import { AuditLogService } from '@services/user/audit-log.service';
 import { UserService } from '@services/user/user.service';
 import { TablePaginateComponent } from '@widget/paginate/paginate.component';
@@ -57,17 +61,42 @@ export function buildDiff(log: IAuditLog | null): IAuditDiffRow[] {
 })
 export class ListAuditLogsComponent {
   private readonly auditLogSvc = inject(AuditLogService);
-  private readonly userSvc = inject(UserService);
+  private readonly authSvc = inject(AuthService, { optional: true });
+  private readonly userSvc = inject(UserService, { optional: true });
+  private readonly facultySvc = inject(FacultyService, { optional: true });
 
   protected readonly actionLabel = AUDIT_ACTION_LABEL;
   protected readonly actionOptions = toOptions(AUDIT_ACTION_LABEL);
   protected readonly entityLabel = AUDIT_ENTITY_LABEL;
   protected readonly entityOptions = Object.entries(AUDIT_ENTITY_LABEL).map(([value, label]) => ({ value, label }));
 
+  readonly userRoles = signal<string[]>(this.authSvc?.getRoles?.() ?? []);
+  readonly isAdmin = computed(() => {
+    const roles = this.userRoles();
+    if (roles.length === 0 && !this.authSvc) {
+      return true;
+    }
+    return roles.includes(SystemConstant.ROLE.ADMIN);
+  });
+
   readonly userSelect = createPaginatedSelect<IUser>({
-    fetchPage: ({ page, size }) => this.userSvc.filter(page, size),
+    fetchPage: ({ page, size }) => (this.isAdmin() && this.userSvc ? this.userSvc.filter(page, size) : EMPTY),
     getId: u => u.id,
-    fetchById: id => (this.userSvc.getById ? this.userSvc.getById(id) : EMPTY),
+    fetchById: id => (this.isAdmin() && this.userSvc?.getById ? this.userSvc.getById(id) : EMPTY),
+  });
+
+  readonly facultySelect = createPaginatedSelect<IFaculty>({
+    fetchPage: ({ page, size, search }) => (
+      this.isAdmin() && this.facultySvc
+        ? this.facultySvc.getFaculties(page, size, search)
+        : EMPTY
+    ),
+    getId: f => f.id,
+    fetchById: id => (
+      this.isAdmin() && this.facultySvc?.getFacultyById
+        ? this.facultySvc.getFacultyById(id)
+        : EMPTY
+    ),
   });
 
   /** Khoảng thời gian giữ dạng Date cho date-picker; chỉ đổi sang ISO khi áp dụng bộ lọc. */
@@ -90,6 +119,11 @@ export class ListAuditLogsComponent {
   onUserFilterChange(userId: string | null): void {
     this.manager.filter.userId = userId ?? '';
     this.userSelect.syncSelected(userId);
+  }
+
+  onFacultyFilterChange(facultyId: string | null): void {
+    this.manager.filter.facultyId = facultyId ?? '';
+    this.facultySelect.syncSelected(facultyId);
   }
 
   search(): void {

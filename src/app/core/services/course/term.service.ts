@@ -14,7 +14,7 @@ import { Observable } from 'rxjs';
 
 /**
  * Quản lý Danh mục Học kỳ (F05a US-18, phục vụ hiệu lực Đề cương F03 US-10).
- * Quyền ghi: ADMIN, PROGRAM_MANAGER (riêng xóa: ADMIN).
+ * Quyền ghi: chỉ ADMIN.
  * Quyền đọc: Mọi vai trò đã xác thực.
  */
 @Injectable({

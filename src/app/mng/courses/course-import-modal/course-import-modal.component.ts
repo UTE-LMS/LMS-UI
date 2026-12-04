@@ -27,7 +27,7 @@ import { ImportTemplateFormat, importFileNameError, saveBlobAs, templateFileName
 import { ImportFilePreviewComponent } from '@widget/import-file-preview/import-file-preview.component';
 
 /**
- * Modal nạp danh mục học phần hàng loạt từ tệp CSV (F03 US-09/AC-4, ADR 0010 - ADMIN & PROGRAM_MANAGER).
+ * Modal nạp danh mục học phần hàng loạt từ tệp CSV (F03 US-09/AC-4, ADR 0017 - ADMIN, DEAN, VICE_DEAN).
  */
 @Component({
   selector: 'app-course-import-modal',
@@ -57,9 +57,13 @@ export class CourseImportModalComponent {
   readonly selectedFacultyId = signal<string | null>(null);
 
   readonly isAdmin = computed(() => this.authSvc?.getRoles().includes(SystemConstant.ROLE.ADMIN) ?? false);
-  readonly isPmOnly = computed(
-    () => (this.authSvc?.getRoles().includes(SystemConstant.ROLE.PROGRAM_MANAGER) ?? false) && !this.isAdmin(),
-  );
+  readonly isFacultyManagerOnly = computed(() => {
+    const roles = this.authSvc?.getRoles() ?? [];
+    return (
+      roles.includes(SystemConstant.ROLE.DEAN)
+      || roles.includes(SystemConstant.ROLE.VICE_DEAN)
+    ) && !this.isAdmin();
+  });
 
   constructor() {
     effect(() => {

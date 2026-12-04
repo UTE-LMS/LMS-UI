@@ -94,7 +94,7 @@ describe('ListCurriculumVersionsComponent (F02 US-05, M4 2-Step CSV Import & Loc
     importProgramCsv: vi.fn(() => of(mockImportResponse)),
     confirmImport: vi.fn(() => of(mockImportResponse)),
     lockProgramVersion: vi.fn(() => of({ ...mockVersions[0], status: 'ARCHIVED' as const })),
-    downloadImportTemplate: vi.fn(),
+    downloadImportTemplate: vi.fn(() => of(new Blob(['template']))),
     updateProgramVersionStatus: vi.fn(() => of(mockVersions[0])),
   };
 
@@ -115,7 +115,7 @@ describe('ListCurriculumVersionsComponent (F02 US-05, M4 2-Step CSV Import & Loc
   };
 
   const authSvc = {
-    getRoles: vi.fn<() => string[]>(() => [SystemConstant.ROLE.PROGRAM_MANAGER]),
+    getRoles: vi.fn<() => string[]>(() => [SystemConstant.ROLE.DEAN]),
     getFacultyId: vi.fn<() => string | undefined>(() => 'fac_cntt_01'),
   };
 
@@ -133,7 +133,7 @@ describe('ListCurriculumVersionsComponent (F02 US-05, M4 2-Step CSV Import & Loc
 
   beforeEach(async () => {
     vi.clearAllMocks();
-    authSvc.getRoles.mockReturnValue([SystemConstant.ROLE.PROGRAM_MANAGER]);
+    authSvc.getRoles.mockReturnValue([SystemConstant.ROLE.DEAN]);
     authSvc.getFacultyId.mockReturnValue('fac_cntt_01');
 
     await TestBed.configureTestingModule({
@@ -173,8 +173,16 @@ describe('ListCurriculumVersionsComponent (F02 US-05, M4 2-Step CSV Import & Loc
     expect(text).toContain('18');
   });
 
-  it('hiển thị canManage = true khi Program Manager có quyền trong scope', () => {
+  it('hiển thị canManage = true khi DEAN / VICE_DEAN có quyền trong scope', () => {
     expect(component.canManage()).toBe(true);
+  });
+
+  it('hỗ trợ tải tệp mẫu Excel (.xlsx 2 sheet) và CSV (Phương thức A)', () => {
+    component.downloadImportTemplate('xlsx');
+    expect(versionSvc.downloadImportTemplate).toHaveBeenCalledWith('xlsx');
+
+    component.downloadImportTemplate('csv');
+    expect(versionSvc.downloadImportTemplate).toHaveBeenCalledWith('csv');
   });
 
   it('mở modal Import CSV CTĐT reset về bước 1 (index 0)', () => {
@@ -251,7 +259,7 @@ describe('ListCurriculumVersionsComponent (F02 US-05, M4 2-Step CSV Import & Loc
     expect(component.canManage()).toBe(false);
     component.confirmActivateVersion(mockVersions[1]);
     expect(alertSvc.error).toHaveBeenCalledWith(
-      expect.stringContaining('Chỉ Trưởng chương trình đào tạo mới có quyền phê duyệt đưa phiên bản CTĐT vào áp dụng'),
+      expect.stringContaining('Chỉ Quản trị viên hoặc Trưởng khoa / Phó trưởng khoa mới có quyền phê duyệt đưa phiên bản CTĐT vào áp dụng'),
     );
 
     alertSvc.error.mockClear();
@@ -261,8 +269,8 @@ describe('ListCurriculumVersionsComponent (F02 US-05, M4 2-Step CSV Import & Loc
     );
   });
 
-  it('ADMIN chỉ được xem, không có quyền quản lý phiên bản (canManage = false)', () => {
+  it('ADMIN có toàn quyền quản lý phiên bản CTĐT (canManage = true)', () => {
     component.userRoles.set([SystemConstant.ROLE.ADMIN]);
-    expect(component.canManage()).toBe(false);
+    expect(component.canManage()).toBe(true);
   });
 });

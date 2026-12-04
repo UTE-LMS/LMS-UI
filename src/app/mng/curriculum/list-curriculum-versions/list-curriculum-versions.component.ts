@@ -82,18 +82,22 @@ export class ListCurriculumVersionsComponent implements OnInit {
     return this.programs().find(p => p.id === id) ?? null;
   });
 
-  /** Kiểm tra quyền ghi: chỉ PROGRAM_MANAGER có quyền trong scope Khoa (M4 Decentralization) */
+  /** Kiểm tra quyền ghi: ADMIN toàn quyền, DEAN / VICE_DEAN trong phạm vi Khoa */
   readonly canManage = computed(() => {
     const roles = this.userRoles();
-    if (!roles.includes(SystemConstant.ROLE.PROGRAM_MANAGER)) {
+    if (roles.includes(SystemConstant.ROLE.ADMIN)) {
+      return true;
+    }
+    const isFacultyMgr = roles.includes(SystemConstant.ROLE.DEAN) || roles.includes(SystemConstant.ROLE.VICE_DEAN);
+    if (!isFacultyMgr) {
       return false;
     }
-    const pmFacultyId = this.authSvc.getFacultyId?.();
+    const userFacultyId = this.authSvc.getFacultyId?.();
     const progFacultyId = this.selectedProgram()?.facultyId;
-    if (pmFacultyId && progFacultyId) {
-      return pmFacultyId === progFacultyId;
+    if (userFacultyId && progFacultyId) {
+      return userFacultyId === progFacultyId;
     }
-    return Boolean(pmFacultyId);
+    return Boolean(userFacultyId);
   });
 
   // Modal Import CSV CTĐT 3 bước (Chọn tệp & Phiên bản -> Xem trước & Xác nhận PLO/PI -> Khung học phần)
@@ -167,10 +171,10 @@ export class ListCurriculumVersionsComponent implements OnInit {
 
   loadPrograms(): void {
     const roles = this.userRoles();
-    const isPmOnly =
-      roles.includes(SystemConstant.ROLE.PROGRAM_MANAGER)
-      && !roles.includes(SystemConstant.ROLE.ADMIN);
-    const facultyId = isPmOnly ? this.authSvc.getFacultyId?.() : undefined;
+    const isFacultyMgrOnly = (
+      roles.includes(SystemConstant.ROLE.DEAN) || roles.includes(SystemConstant.ROLE.VICE_DEAN)
+    ) && !roles.includes(SystemConstant.ROLE.ADMIN);
+    const facultyId = isFacultyMgrOnly ? this.authSvc.getFacultyId?.() : undefined;
     const req$ = facultyId
       ? this.programSvc.getPrograms(0, 100, facultyId)
       : this.programSvc.getPrograms(0, 100);
@@ -455,7 +459,7 @@ export class ListCurriculumVersionsComponent implements OnInit {
 
   confirmActivateVersion(version: IProgramVersion): void {
     if (!this.canManage()) {
-      this.alert.error('Chỉ Trưởng chương trình đào tạo mới có quyền phê duyệt đưa phiên bản CTĐT vào áp dụng.');
+      this.alert.error('Chỉ Quản trị viên hoặc Trưởng khoa / Phó trưởng khoa mới có quyền phê duyệt đưa phiên bản CTĐT vào áp dụng.');
       return;
     }
 

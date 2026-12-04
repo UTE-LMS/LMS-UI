@@ -15,7 +15,7 @@ import { ImportTemplateFormat } from '@services/common/import-file.util';
 import { Observable } from 'rxjs';
 
 /**
- * Quản lý hồ sơ sinh viên và trạng thái học tập (toàn bộ endpoint chỉ dành cho ADMIN).
+ * Quản lý hồ sơ sinh viên và trạng thái học tập (ADMIN toàn hệ thống, DEAN/VICE_DEAN theo Khoa, LECTURER chỉ đọc theo lớp).
  */
 @Injectable({
   providedIn: 'root',
@@ -38,6 +38,10 @@ export class StudentService {
     }
     if (filter?.status) {
       params = params.set('status', filter.status);
+    }
+    const facultyId = filter?.facultyId?.trim();
+    if (facultyId) {
+      params = params.set('facultyId', facultyId);
     }
 
     return this.http.get<IPagedResults<StudentResponse>>(UrlConstant.API.STUDENTS, {

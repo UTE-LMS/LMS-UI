@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, HostListener, inject, input, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, HostListener, inject, input, OnInit, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -12,11 +12,15 @@ import {
 } from '@models/assessment/assessment.model';
 import { IUserError } from '@models/common/user-error.model';
 import { IClo } from '@models/course/clo.model';
+import { ICourse } from '@models/course/course.model';
+import { ISection } from '@models/course/section.model';
 import { ISyllabusChapter } from '@models/course/syllabus.model';
 import { AssessmentService } from '@services/assessment/assessment.service';
 import { AuthService } from '@services/auth/auth.service';
 import { toUserError } from '@services/common/api-error.util';
 import { CloService } from '@services/course/clo.service';
+import { CourseService } from '@services/course/course.service';
+import { SectionService } from '@services/course/section.service';
 import { SyllabusService } from '@services/course/syllabus.service';
 import { ActionDockComponent, DockTone } from '@widget/action-dock/action-dock.component';
 import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
@@ -59,6 +63,8 @@ export class DetailAssessmentComponent implements OnInit {
   private readonly assessmentSvc = inject(AssessmentService);
   private readonly cloSvc = inject(CloService);
   private readonly syllabusSvc = inject(SyllabusService, { optional: true });
+  private readonly sectionSvc = inject(SectionService, { optional: true });
+  private readonly courseSvc = inject(CourseService, { optional: true });
   private readonly authSvc = inject(AuthService);
   private readonly alert = inject(ToastrService);
   private readonly nzModal = inject(NzModalService);
@@ -76,7 +82,10 @@ export class DetailAssessmentComponent implements OnInit {
   protected readonly describeMappings = describeMappings;
 
   readonly roles = signal<string[]>([]);
+  readonly currentUserId = signal('');
   readonly assessment = signal<IAssessment | null>(null);
+  readonly section = signal<ISection | null>(null);
+  readonly course = signal<ICourse | null>(null);
   readonly items = signal<IAssessmentItem[]>([]);
   readonly cloWeights = signal<IAssessmentCloWeight[]>([]);
   readonly clos = signal<IClo[]>([]);
@@ -184,18 +193,84 @@ export class DetailAssessmentComponent implements OnInit {
 
   readonly cloCodes = computed<ReadonlyMap<string, string>>(() => new Map(this.clos().map(c => [c.id, c.code])));
 
+  readonly isSameFaculty = computed(() => {
+    const getFid = this.authSvc.getFacultyId;
+    if (typeof getFid !== 'function') {
+      return true;
+    }
+    const uFid = getFid.call(this.authSvc);
+    const cFid = this.course()?.facultyId;
+    if (uFid && cFid) {
+      return uFid === cFid;
+    }
+    return Boolean(uFid);
+  });
+
   readonly canWrite = computed(() => {
     const a = this.assessment();
     const roles = this.roles();
     if (!a) return false;
-    const lecturer = roles.includes(SystemConstant.ROLE.LECTURER);
-    return a.scope === 'SYLLABUS_TEMPLATE' ? lecturer || roles.includes(SystemConstant.ROLE.PROGRAM_MANAGER) : lecturer;
+    if (roles.includes(SystemConstant.ROLE.ADMIN)) return true;
+    const isFacultyMgr = roles.includes(SystemConstant.ROLE.DEAN) || roles.includes(SystemConstant.ROLE.VICE_DEAN);
+    if (isFacultyMgr) {
+      return this.isSameFaculty();
+    }
+    if (!roles.includes(SystemConstant.ROLE.LECTURER)) {
+      return false;
+    }
+    const uid = this.currentUserId();
+    if (a.scope === 'SECTION') {
+      const sec = this.section();
+      return sec && uid ? sec.lecturerIds.includes(uid) : true;
+    }
+    const loadedCourse = this.course();
+    if (loadedCourse && uid) {
+      return Boolean(loadedCourse.assignedLecturerIds?.includes(uid));
+    }
+    return !this.courseSvc;
   });
+
+  /** Khóa / mở khóa ma trận và nhập điểm: chỉ ADMIN hoặc LECTURER phụ trách lớp (DEAN/VICE_DEAN bị chặn ở BE). */
+  readonly canLockUnlock = computed(() => {
+    const a = this.assessment();
+    const roles = this.roles();
+    if (a?.scope !== 'SECTION') {
+      return false;
+    }
+    if (roles.includes(SystemConstant.ROLE.ADMIN)) {
+      return true;
+    }
+    if (!roles.includes(SystemConstant.ROLE.LECTURER)) {
+      return false;
+    }
+    const sec = this.section();
+    const uid = this.currentUserId();
+    return sec && uid ? sec.lecturerIds.includes(uid) : true;
+  });
+
+  readonly canImportScores = computed(() => this.canLockUnlock());
 
   readonly editable = computed(() => {
     const a = this.assessment();
     return !!a && this.canWrite() && isStructureEditable(a);
   });
+
+  constructor() {
+    effect(() => {
+      const canEdit = this.editable();
+      const hasAssessment = !!this.assessment();
+      if (!hasAssessment) {
+        return;
+      }
+      untracked(() => {
+        if (canEdit) {
+          this.infoForm.enable({ emitEvent: false });
+        } else {
+          this.infoForm.disable({ emitEvent: false });
+        }
+      });
+    });
+  }
 
   readonly lockMessage = computed(() => {
     const a = this.assessment();
@@ -290,6 +365,7 @@ export class DetailAssessmentComponent implements OnInit {
 
   ngOnInit(): void {
     this.roles.set(this.authSvc.getRoles());
+    this.currentUserId.set(this.authSvc.getUserId?.() ?? '');
     this.load();
   }
 
@@ -322,10 +398,26 @@ export class DetailAssessmentComponent implements OnInit {
           .subscribe(list => this.chapters.set(list ?? []));
         if (assessment.scope === 'SECTION' && assessment.sectionId) {
           this.loadSectionAssessments(assessment.sectionId);
+          if (this.sectionSvc && typeof this.sectionSvc.getSection === 'function') {
+            this.sectionSvc.getSection(assessment.sectionId).pipe(catchError(() => of(null))).subscribe(sec => {
+              this.section.set(sec);
+              if (sec?.courseId) {
+                this.loadCourseMeta(sec.courseId);
+              }
+            });
+          }
         } else {
+          this.section.set(null);
           this.sectionAssessments.set(null);
           this.isLoadingSectionAssessments.set(false);
           this.sectionAssessmentsError.set(false);
+          if (this.syllabusSvc && typeof this.syllabusSvc.getSyllabusById === 'function') {
+            this.syllabusSvc.getSyllabusById(assessment.syllabusId).pipe(catchError(() => of(null))).subscribe(syl => {
+              if (syl?.courseId) {
+                this.loadCourseMeta(syl.courseId);
+              }
+            });
+          }
         }
       },
       error: err => {
@@ -340,6 +432,17 @@ export class DetailAssessmentComponent implements OnInit {
     if (sectionId) {
       this.loadSectionAssessments(sectionId);
     }
+  }
+
+  private loadCourseMeta(courseId: string): void {
+    if (!this.courseSvc || typeof this.courseSvc.getCourseById !== 'function') {
+      return;
+    }
+    this.courseSvc.getCourseById(courseId).pipe(catchError(() => of(null))).subscribe(c => {
+      if (c) {
+        this.course.set(c);
+      }
+    });
   }
 
   private loadSectionAssessments(sectionId: string): void {
@@ -456,7 +559,7 @@ export class DetailAssessmentComponent implements OnInit {
 
   lockAssessment(): void {
     const a = this.assessment();
-    if (!a || !this.editable() || this.isLocking()) return;
+    if (!a || !this.editable() || !this.canLockUnlock() || this.isLocking()) return;
     if (this.hasUnsavedChanges()) {
       this.alert.warning('Vui lòng lưu thay đổi trước khi khóa ma trận.');
       return;
@@ -486,7 +589,7 @@ export class DetailAssessmentComponent implements OnInit {
 
   unlockAssessment(): void {
     const a = this.assessment();
-    if (a?.status !== 'LOCKED' || this.isLocking()) {
+    if (!this.canLockUnlock() || a?.status !== 'LOCKED' || this.isLocking()) {
       return;
     }
     this.nzModal.confirm({

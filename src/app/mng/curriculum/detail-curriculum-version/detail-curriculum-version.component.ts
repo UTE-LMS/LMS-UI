@@ -66,20 +66,36 @@ export class DetailCurriculumVersionComponent implements OnInit {
 
   readonly canManage = computed(() => {
     const roles = this.userRoles();
-    if (!roles.includes(SystemConstant.ROLE.PROGRAM_MANAGER)) {
+    if (roles.includes(SystemConstant.ROLE.ADMIN)) {
+      return true;
+    }
+    const isFacultyMgr = roles.includes(SystemConstant.ROLE.DEAN) || roles.includes(SystemConstant.ROLE.VICE_DEAN);
+    if (!isFacultyMgr) {
       return false;
     }
-    const pmFacultyId = this.authSvc?.getFacultyId?.();
+    const userFacultyId = this.authSvc?.getFacultyId?.();
     const progFacultyId = this.version()?.facultyId;
-    if (pmFacultyId && progFacultyId) {
-      return pmFacultyId === progFacultyId;
+    if (userFacultyId && progFacultyId) {
+      return userFacultyId === progFacultyId;
     }
-    return Boolean(pmFacultyId);
+    return Boolean(userFacultyId);
   });
 
   readonly canImportProgramCourses = computed(() => (
     this.version()?.status === 'ACTIVE' && this.canManage()
   ));
+
+  readonly canManageCloPiLinks = computed(() => (
+    this.version()?.status === 'ACTIVE' && this.canManage()
+  ));
+
+  readonly programVersionDisplayLabel = computed(() => {
+    const ver = this.version();
+    if (!ver) {
+      return '';
+    }
+    return ver.programCode ? `${ver.programCode} — ${ver.version}` : ver.version;
+  });
 
   private readonly ploCategoryLabels: Record<string, string> = {
     GENERAL: 'Kiến thức chung',

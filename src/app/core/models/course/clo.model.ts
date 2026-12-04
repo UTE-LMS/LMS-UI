@@ -63,3 +63,12 @@ export interface ICloPiMatrix {
   pis: IPi[];
   links: ICloPiLinkCell[];
 }
+
+export interface ICloPiLinkImportResponse {
+  syllabusId: string;
+  programVersionId: string;
+  linkCount: number;
+  preview: boolean;
+  warnings: string[];
+  links: ICloPiLink[];
+}

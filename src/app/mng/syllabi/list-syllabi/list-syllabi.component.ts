@@ -20,13 +20,11 @@ import {
   ISyllabusCsvImportResponse,
 } from '@models/course/syllabus.model';
 import { ITerm } from '@models/course/term.model';
-import { IProgramVersion, formatProgramVersionLabel } from '@models/program/program-version.model';
 import { AuthService } from '@services/auth/auth.service';
 import { toApiError, toUserError } from '@services/common/api-error.util';
 import { CourseService } from '@services/course/course.service';
 import { SyllabusService } from '@services/course/syllabus.service';
 import { TermService } from '@services/course/term.service';
-import { ProgramVersionService } from '@services/program/program-version.service';
 import { StatusChipComponent } from '@widget/status-chip/status-chip.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
@@ -77,7 +75,6 @@ export class ListSyllabiComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly courseSvc = inject(CourseService);
   private readonly syllabusSvc = inject(SyllabusService);
-  private readonly programVersionSvc = inject(ProgramVersionService);
   private readonly termSvc = inject(TermService);
   private readonly authSvc = inject(AuthService);
   private readonly alert = inject(ToastrService);
@@ -95,6 +92,7 @@ export class ListSyllabiComponent implements OnInit {
   readonly currentCourseSearch = signal('');
 
   readonly userRoles = signal<string[]>([]);
+  readonly currentUserId = signal<string>('');
   readonly pmFacultyId = signal<string | undefined>(undefined);
   readonly showAllCourses = signal(false);
 
@@ -103,16 +101,10 @@ export class ListSyllabiComponent implements OnInit {
     const fid = this.pmFacultyId();
     return fid ? this.allCourses().filter(c => c.facultyId === fid) : [];
   });
-  protected readonly formatProgramVersionLabel = formatProgramVersionLabel;
   readonly termSelect = createPaginatedSelect<ITerm>({
     fetchPage: ({ page, size, search }) => this.termSvc.getTerms(search, undefined, page, size),
     getId: t => t.id,
     fetchById: id => (this.termSvc.getTermById ? this.termSvc.getTermById(id) : EMPTY),
-  });
-  readonly pvSelect = createPaginatedSelect<IProgramVersion>({
-    fetchPage: ({ page, size, search }) => this.programVersionSvc.getProgramVersions(page, size, undefined, undefined, undefined, undefined, search),
-    getId: pv => pv.id,
-    fetchById: id => this.programVersionSvc.getProgramVersionById(id),
   });
   readonly selectedCourseId = signal<string>('');
   readonly syllabi = signal<ISyllabus[]>([]);
@@ -124,7 +116,6 @@ export class ListSyllabiComponent implements OnInit {
   readonly isImportModalVisible = signal(false);
   readonly importStep = signal<1 | 2 | 3>(1);
   readonly importVersion = signal('');
-  readonly importProgramVersionId = signal('');
   readonly importEffectiveFromTermId = signal<string | null>(null);
   readonly selectedFile = signal<File | null>(null);
   readonly importPreview = signal<ISyllabusCsvImportResponse | null>(null);
@@ -174,6 +165,13 @@ export class ListSyllabiComponent implements OnInit {
 
   readonly isAdmin = computed(() => this.userRoles().includes(SystemConstant.ROLE.ADMIN));
 
+  readonly isFacultyManager = computed(() => (
+    this.userRoles().includes(SystemConstant.ROLE.DEAN)
+    || this.userRoles().includes(SystemConstant.ROLE.VICE_DEAN)
+  ));
+
+  readonly isLecturer = computed(() => this.userRoles().includes(SystemConstant.ROLE.LECTURER));
+
   readonly filteredCourses = computed(() => {
     const fid = this.pmFacultyId();
     if (this.showAllCourses() || this.isAdmin() || !fid) {
@@ -190,36 +188,55 @@ export class ListSyllabiComponent implements OnInit {
     return this.allCourses().find(c => c.id === id) ?? null;
   });
 
-  /** Kiểm tra môn đang chọn có thuộc Khoa phụ trách của PM hay không */
+  /** Kiểm tra môn đang chọn có thuộc phạm vi Khoa phụ trách (ADMIN hoặc DEAN/VICE_DEAN cùng Khoa) */
   readonly isCourseInScope = computed(() => {
     const cid = this.selectedCourseId();
-    if (!cid || !this.userRoles().includes(SystemConstant.ROLE.PROGRAM_MANAGER)) {
+    if (!cid) {
       return false;
     }
-    const pmFacId = this.pmFacultyId();
-    const courseFacId = this.selectedCourse()?.facultyId;
-    if (pmFacId && courseFacId) {
-      return pmFacId === courseFacId;
+    if (this.isAdmin()) {
+      return true;
     }
-    return Boolean(pmFacId);
+    if (!this.isFacultyManager()) {
+      return false;
+    }
+    const mgrFacId = this.pmFacultyId();
+    const courseFacId = this.selectedCourse()?.facultyId;
+    if (mgrFacId && courseFacId) {
+      return mgrFacId === courseFacId;
+    }
+    return Boolean(mgrFacId);
+  });
+
+  /** Giảng viên được phân công biên soạn đề cương cho học phần đang chọn (Course.assignedLecturerIds). */
+  readonly isAssignedLecturer = computed(() => {
+    if (!this.isLecturer()) {
+      return false;
+    }
+    const uid = this.currentUserId();
+    const course = this.selectedCourse();
+    return Boolean(uid && course?.assignedLecturerIds?.includes(uid));
   });
 
   /**
-   * Quyền Import CSV đề cương: chỉ PROGRAM_MANAGER (QA và ADMIN chỉ đọc).
+   * Quyền Import/re-import Đề cương: ADMIN, DEAN/VICE_DEAN cùng Khoa học phần, hoặc LECTURER được phân công.
    */
-  readonly canImportSyllabus = computed(() => {
-    if (!this.selectedCourseId() || this.isAdmin()) {
+  readonly canEditCourseSyllabus = computed(() => {
+    if (!this.selectedCourseId()) {
       return false;
     }
-    return this.userRoles().includes(SystemConstant.ROLE.PROGRAM_MANAGER);
+    return this.isAdmin() || this.isCourseInScope() || this.isAssignedLecturer();
   });
+
+  readonly canImportSyllabus = computed(() => this.canEditCourseSyllabus());
 
   isActiveOrConfirmed(s: ISyllabus): boolean {
     return (s.status as string) === 'ACTIVE' || s.status === 'CONFIRMED';
   }
 
+  /** Chỉ ADMIN và DEAN/VICE_DEAN cùng Khoa mới có quyền Khóa/Đổi trạng thái (ẩn với LECTURER). */
   canLockSyllabus(s: ISyllabus): boolean {
-    if (this.isAdmin() || !this.userRoles().includes(SystemConstant.ROLE.PROGRAM_MANAGER)) {
+    if (!this.isAdmin() && !this.isFacultyManager()) {
       return false;
     }
     if (!this.isCourseInScope()) {
@@ -254,6 +271,7 @@ export class ListSyllabiComponent implements OnInit {
 
   ngOnInit(): void {
     this.userRoles.set(this.authSvc.getRoles());
+    this.currentUserId.set(this.authSvc.getUserId?.() ?? '');
     this.pmFacultyId.set(this.authSvc.getFacultyId?.());
 
     const queryCourseId = this.route.snapshot.queryParamMap.get('courseId');
@@ -358,7 +376,7 @@ export class ListSyllabiComponent implements OnInit {
   }
 
   private activeFacultyFilter(): string | undefined {
-    if (this.showAllCourses() || this.isAdmin()) {
+    if (this.showAllCourses() || this.isAdmin() || !this.isFacultyManager()) {
       return undefined;
     }
     return this.pmFacultyId();
@@ -513,11 +531,7 @@ export class ListSyllabiComponent implements OnInit {
   openImportModal(): void {
     this.importStep.set(1);
     this.importVersion.set('');
-    this.pvSelect.loadInitial();
     this.termSelect.loadInitial();
-    const defaultPvId = this.pvSelect.options()[0]?.id ?? '';
-    this.importProgramVersionId.set(defaultPvId);
-    this.pvSelect.syncSelected(defaultPvId);
     this.importEffectiveFromTermId.set(null);
     this.termSelect.syncSelected(null);
     this.selectedFile.set(null);
@@ -527,11 +541,6 @@ export class ListSyllabiComponent implements OnInit {
     this.createdSyllabusCloCodes.set([]);
     this.resetChaptersFile();
     this.isImportModalVisible.set(true);
-  }
-
-  onImportPvChange(pvId: string): void {
-    this.importProgramVersionId.set(pvId);
-    this.pvSelect.syncSelected(pvId);
   }
 
   onImportTermChange(termId: string | null): void {
@@ -571,16 +580,15 @@ export class ListSyllabiComponent implements OnInit {
   previewImportStep(): void {
     const courseId = this.selectedCourseId();
     const version = this.importVersion().trim();
-    const pvId = this.importProgramVersionId();
     const file = this.selectedFile();
-    if (!courseId || !version || !pvId || !file) {
-      this.alert.warning('Vui lòng chọn Phiên bản CTĐT, nhập mã phiên bản đề cương và chọn tệp (.csv hoặc .xlsx)');
+    if (!courseId || !version || !file) {
+      this.alert.warning('Vui lòng nhập mã phiên bản đề cương và chọn tệp (.csv hoặc .xlsx)');
       return;
     }
 
     this.isImporting.set(true);
     this.syllabusSvc
-      .previewImportSyllabusCsv(courseId, version, pvId, file, this.importEffectiveFromTermId() ?? undefined)
+      .previewImportSyllabusCsv(courseId, version, file, this.importEffectiveFromTermId() ?? undefined)
       .subscribe({
         next: res => {
           this.isImporting.set(false);
@@ -602,16 +610,15 @@ export class ListSyllabiComponent implements OnInit {
   confirmImportStep(): void {
     const courseId = this.selectedCourseId();
     const version = this.importVersion().trim();
-    const pvId = this.importProgramVersionId();
     const file = this.selectedFile();
-    if (!courseId || !version || !pvId || !file) {
+    if (!courseId || !version || !file) {
       this.alert.warning('Thông tin import không hợp lệ');
       return;
     }
 
     this.isConfirmingImport.set(true);
     this.syllabusSvc
-      .importSyllabusCsv(courseId, version, pvId, file, this.importEffectiveFromTermId())
+      .importSyllabusCsv(courseId, version, file, this.importEffectiveFromTermId())
       .subscribe({
         next: res => {
           this.isConfirmingImport.set(false);
