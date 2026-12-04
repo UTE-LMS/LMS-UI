@@ -15,7 +15,7 @@ import { ToastrService } from 'ngx-toastr';
 import { Observable, of, throwError } from 'rxjs';
 import { ListFacultiesComponent } from './list-faculties.component';
 
-describe('ListFacultiesComponent (M3: Admin Faculty Management & PM 1-1 Assignment)', () => {
+describe('ListFacultiesComponent (M3: Admin Faculty Management & Nhân sự Quản lý Khoa)', () => {
   let fixture: ComponentFixture<ListFacultiesComponent>;
   let component: ListFacultiesComponent;
   let modalSvc: NzModalService;
@@ -61,25 +61,25 @@ describe('ListFacultiesComponent (M3: Admin Faculty Management & PM 1-1 Assignme
 
   const mockPmUser1: IUser = {
     id: 'usr_pm_01',
-    username: 'pm.fit',
-    email: 'pm.fit@hcmute.edu.vn',
+    username: 'dean.fit',
+    email: 'dean.fit@hcmute.edu.vn',
     fullName: 'TS. Nguyễn Văn Nam',
     status: 'ACTIVE',
     facultyId: 'fac_fit_01',
     facultyCode: 'FIT',
     facultyName: 'Khoa Công nghệ Thông tin',
-    roles: ['PROGRAM_MANAGER'],
+    roles: ['DEAN'],
     createdAt: '2026-10-01T08:00:00Z',
     updatedAt: '2026-10-01T08:00:00Z',
   };
 
   const mockPmCandidate: IUser = {
     id: 'usr_pm_02',
-    username: 'pm.new',
-    email: 'pm.new@hcmute.edu.vn',
+    username: 'vicedean.new',
+    email: 'vicedean.new@hcmute.edu.vn',
     fullName: 'PGS. TS. Trần Thu Hương',
     status: 'ACTIVE',
-    roles: ['PROGRAM_MANAGER'],
+    roles: ['VICE_DEAN'],
     createdAt: '2026-10-01T08:00:00Z',
     updatedAt: '2026-10-01T08:00:00Z',
   };
@@ -108,10 +108,10 @@ describe('ListFacultiesComponent (M3: Admin Faculty Management & PM 1-1 Assignme
     createFaculty: vi.fn((): Observable<IFaculty> => of(mockFaculties[0])),
     updateFaculty: vi.fn((): Observable<IFaculty> => of(mockFaculties[0])),
     updateFacultyStatus: vi.fn((): Observable<IFaculty> => of(mockFaculties[0])),
-    getProgramManagers: vi.fn((): Observable<IUser[]> => of([mockPmUser1])),
-    assignProgramManager: vi.fn((): Observable<void> => of(undefined)),
-    removeProgramManager: vi.fn((): Observable<void> => of(undefined)),
-    transferProgramManager: vi.fn((): Observable<void> => of(undefined)),
+    getFacultyManagers: vi.fn((): Observable<IUser[]> => of([mockPmUser1])),
+    assignFacultyManager: vi.fn((): Observable<void> => of(undefined)),
+    removeFacultyManager: vi.fn((): Observable<void> => of(undefined)),
+    transferFacultyManager: vi.fn((): Observable<void> => of(undefined)),
     downloadImportTemplate: vi.fn((): Observable<Blob> => of(new Blob(['code,name,description\n']))),
     importFaculties: vi.fn(() => of({ totalRows: 1, successCount: 1, failureCount: 0, errors: [] })),
   };
@@ -121,7 +121,8 @@ describe('ListFacultiesComponent (M3: Admin Faculty Management & PM 1-1 Assignme
   };
 
   const authSvc = {
-    getRoles: vi.fn(() => [SystemConstant.ROLE.ADMIN]),
+    getRoles: vi.fn<() => string[]>(() => [SystemConstant.ROLE.ADMIN]),
+    getFacultyId: vi.fn<() => string | undefined>(() => undefined),
   };
 
   const alert = {
@@ -140,14 +141,15 @@ describe('ListFacultiesComponent (M3: Admin Faculty Management & PM 1-1 Assignme
     facultySvc.createFaculty.mockImplementation(() => of(mockFaculties[0]));
     facultySvc.updateFaculty.mockImplementation(() => of(mockFaculties[0]));
     facultySvc.updateFacultyStatus.mockImplementation(() => of(mockFaculties[0]));
-    facultySvc.getProgramManagers.mockImplementation(() => of([mockPmUser1]));
-    facultySvc.assignProgramManager.mockImplementation(() => of(undefined));
-    facultySvc.removeProgramManager.mockImplementation(() => of(undefined));
-    facultySvc.transferProgramManager.mockImplementation(() => of(undefined));
+    facultySvc.getFacultyManagers.mockImplementation(() => of([mockPmUser1]));
+    facultySvc.assignFacultyManager.mockImplementation(() => of(undefined));
+    facultySvc.removeFacultyManager.mockImplementation(() => of(undefined));
+    facultySvc.transferFacultyManager.mockImplementation(() => of(undefined));
     facultySvc.downloadImportTemplate.mockImplementation(() => of(new Blob(['code,name,description\n'])));
     facultySvc.importFaculties.mockImplementation(() => of({ totalRows: 1, successCount: 1, failureCount: 0, errors: [] }));
     userSvc.filter.mockImplementation(() => of(pagedUsers()));
     authSvc.getRoles.mockReturnValue([SystemConstant.ROLE.ADMIN]);
+    authSvc.getFacultyId.mockReturnValue(undefined);
 
     await TestBed.configureTestingModule({
       imports: [ListFacultiesComponent],
@@ -322,15 +324,15 @@ describe('ListFacultiesComponent (M3: Admin Faculty Management & PM 1-1 Assignme
   });
 
   // ==========================================================================
-  // 4. Program Manager Assignment, Conflict 409, Removal & Transfer
+  // 4. Quản lý Nhân sự Khoa (DEAN / VICE_DEAN), Lỗi 409, Gỡ & Điều chuyển
   // ==========================================================================
-  describe('Quản lý Program Manager (1 PM = 1 Khoa)', () => {
-    it('mở modal Quản lý PM tải danh sách PM hiện tại của Khoa và danh sách ứng viên PM', () => {
+  describe('Quản lý Nhân sự Khoa (DEAN / VICE_DEAN)', () => {
+    it('mở modal Quản lý Nhân sự Khoa tải danh sách hiện tại và danh sách ứng viên DEAN / VICE_DEAN', () => {
       component.openPmModal(mockFaculties[0]);
       fixture.detectChanges();
 
       expect(component.isPmModalVisible()).toBe(true);
-      expect(facultySvc.getProgramManagers).toHaveBeenCalledWith('fac_fit_01');
+      expect(facultySvc.getFacultyManagers).toHaveBeenCalledWith('fac_fit_01');
       expect(component.assignedPms().length).toBe(1);
       expect(component.assignedPms()[0].fullName).toBe('TS. Nguyễn Văn Nam');
 
@@ -338,24 +340,24 @@ describe('ListFacultiesComponent (M3: Admin Faculty Management & PM 1-1 Assignme
       expect(el.querySelectorAll('.pm-item').length).toBe(1);
     });
 
-    it('gán PM mới thành công vào Khoa', () => {
+    it('gán DEAN / VICE_DEAN mới thành công vào Khoa', () => {
       component.openPmModal(mockFaculties[2]); // FEE
       component.selectedPmUserId.set('usr_pm_02');
       fixture.detectChanges();
 
       component.assignPm();
 
-      expect(facultySvc.assignProgramManager).toHaveBeenCalledWith('fac_fee_03', { userId: 'usr_pm_02' });
-      expect(alert.success).toHaveBeenCalledWith('Gán Program Manager cho Khoa thành công');
+      expect(facultySvc.assignFacultyManager).toHaveBeenCalledWith('fac_fee_03', { userId: 'usr_pm_02' });
+      expect(alert.success).toHaveBeenCalledWith('Gán nhân sự quản lý Khoa thành công');
       expect(component.selectedPmUserId()).toBe('');
     });
 
-    it('bắt lỗi HTTP 409 PM_ALREADY_ASSIGNED khi gán PM đã thuộc Khoa khác và hiện #pmConflictAlert', () => {
-      facultySvc.assignProgramManager.mockImplementation(() => throwError(() => new HttpErrorResponse({
+    it('bắt lỗi HTTP 409 PM_ALREADY_ASSIGNED khi gán nhân sự đã thuộc Khoa khác và hiện #pmConflictAlert', () => {
+      facultySvc.assignFacultyManager.mockImplementation(() => throwError(() => new HttpErrorResponse({
         status: 409,
         error: {
           code: 'PM_ALREADY_ASSIGNED',
-          message: 'Người dùng đã là Program Manager của Khoa khác. Vi phạm ràng buộc 1 PM = 1 Khoa.',
+          message: 'Người dùng đã là nhân sự quản lý của Khoa khác. Vi phạm ràng buộc 1 nhân sự = 1 Khoa.',
         },
       })));
 
@@ -364,14 +366,14 @@ describe('ListFacultiesComponent (M3: Admin Faculty Management & PM 1-1 Assignme
       component.assignPm();
       fixture.detectChanges();
 
-      expect(component.conflictError()).toContain('Vi phạm ràng buộc 1 PM = 1 Khoa');
+      expect(component.conflictError()).toContain('Vi phạm ràng buộc 1 nhân sự = 1 Khoa');
       const el = fixture.nativeElement as HTMLElement;
       const conflictBanner = el.querySelector('#pmConflictAlert');
       expect(conflictBanner).not.toBeNull();
-      expect(conflictBanner?.textContent).toContain('Người dùng đã là Program Manager của Khoa khác');
+      expect(conflictBanner?.textContent).toContain('Người dùng đã là nhân sự quản lý của Khoa khác');
     });
 
-    it('gỡ PM khỏi Khoa có xác nhận và gọi removeProgramManager', () => {
+    it('gỡ nhân sự khỏi Khoa có xác nhận và gọi removeFacultyManager', () => {
       component.openPmModal(mockFaculties[0]);
       component.confirmRemovePm(mockPmUser1);
 
@@ -379,11 +381,11 @@ describe('ListFacultiesComponent (M3: Admin Faculty Management & PM 1-1 Assignme
       const confirmOpts = confirmSpy.mock.calls[0][0] as { nzOnOk: () => void; };
       confirmOpts.nzOnOk();
 
-      expect(facultySvc.removeProgramManager).toHaveBeenCalledWith('fac_fit_01', 'usr_pm_01');
-      expect(alert.success).toHaveBeenCalledWith('Đã gỡ Program Manager khỏi Khoa');
+      expect(facultySvc.removeFacultyManager).toHaveBeenCalledWith('fac_fit_01', 'usr_pm_01');
+      expect(alert.success).toHaveBeenCalledWith('Đã gỡ nhân sự quản lý khỏi Khoa');
     });
 
-    it('điều chuyển PM loại trừ Khoa hiện tại và Khoa bị vô hiệu hóa, bắt buộc nhập lý do (#btnConfirmTransfer)', () => {
+    it('điều chuyển nhân sự loại trừ Khoa hiện tại và Khoa bị vô hiệu hóa, bắt buộc nhập lý do (#btnConfirmTransfer)', () => {
       component.openPmModal(mockFaculties[0]); // FIT
       component.openTransferModal(mockPmUser1);
       fixture.detectChanges();
@@ -408,13 +410,35 @@ describe('ListFacultiesComponent (M3: Admin Faculty Management & PM 1-1 Assignme
       expect(btnConfirm.disabled).toBe(false);
 
       component.confirmTransfer();
-      expect(facultySvc.transferProgramManager).toHaveBeenCalledWith({
+      expect(facultySvc.transferFacultyManager).toHaveBeenCalledWith({
         userId: 'usr_pm_01',
         targetFacultyId: 'fac_fee_03',
         transferReason: 'Điều động nhân sự quản lý CTĐT học kỳ mới',
       });
-      expect(alert.success).toHaveBeenCalledWith('Điều chuyển Program Manager thành công');
+      expect(alert.success).toHaveBeenCalledWith('Điều chuyển nhân sự quản lý Khoa thành công');
       expect(component.transferringPm()).toBeNull();
+    });
+
+    it('DEAN / VICE_DEAN chỉ xem được nhân sự Khoa mình ở chế độ chỉ đọc và không gọi UserService', () => {
+      authSvc.getRoles.mockReturnValue([SystemConstant.ROLE.DEAN]);
+      authSvc.getFacultyId.mockReturnValue('fac_fit_01');
+      component.ngOnInit();
+      fixture.detectChanges();
+
+      expect(component.isAdmin()).toBe(false);
+      expect(component.isFacultyManager()).toBe(true);
+      expect(component.canViewManagers(mockFaculties[0])).toBe(true);
+      expect(component.canViewManagers(mockFaculties[1])).toBe(false);
+
+      component.openPmModal(mockFaculties[1]);
+      expect(component.isPmModalVisible()).toBe(false);
+
+      userSvc.filter.mockClear();
+      component.openPmModal(mockFaculties[0]);
+      fixture.detectChanges();
+      expect(component.isPmModalVisible()).toBe(true);
+      expect(facultySvc.getFacultyManagers).toHaveBeenCalledWith('fac_fit_01');
+      expect(userSvc.filter).not.toHaveBeenCalled();
     });
   });
 

@@ -1,0 +1,218 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
+import { IClo, ICloPiLinkImportResponse } from '@models/course/clo.model';
+import { toApiError } from '@services/common/api-error.util';
+import {
+  IMPORT_FILE_ACCEPT,
+  ImportTemplateFormat,
+  importFileNameError,
+  saveBlobAs,
+  templateFileNameFor,
+} from '@services/common/import-file.util';
+import { CloService } from '@services/course/clo.service';
+import { ImportFilePreviewComponent } from '@widget/import-file-preview/import-file-preview.component';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzModalModule } from 'ng-zorro-antd/modal';
+import { NzTableModule } from 'ng-zorro-antd/table';
+import { ToastrService } from 'ngx-toastr';
+
+/**
+ * Modal 2 bước import liên kết CLO–PI liên khoa theo Phiên bản CTĐT (ADR 0017).
+ * Chỉ đặt tại Tab "Ma trận CLO–PI" trong Chi tiết Phiên bản CTĐT.
+ */
+@Component({
+  selector: 'app-clo-pi-links-import-modal',
+  templateUrl: './clo-pi-links-import-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NzModalModule, NzButtonModule, NzTableModule, ImportFilePreviewComponent],
+})
+export class CloPiLinksImportModalComponent {
+  private readonly cloSvc = inject(CloService);
+  private readonly alert = inject(ToastrService, { optional: true });
+
+  readonly visible = input<boolean>(false);
+  readonly syllabusId = input<string>('');
+  readonly programVersionId = input<string>('');
+  readonly syllabusLabel = input<string>('');
+  readonly programVersionLabel = input<string>('');
+  readonly clos = input<readonly IClo[]>([]);
+
+  readonly closed = output<void>();
+  readonly imported = output<ICloPiLinkImportResponse>();
+
+  protected readonly importFileAccept = IMPORT_FILE_ACCEPT;
+
+  readonly step = signal<1 | 2>(1);
+  readonly selectedFile = signal<File | null>(null);
+  readonly isPreviewLoading = signal(false);
+  readonly isImporting = signal(false);
+  readonly errorMessage = signal<string | null>(null);
+  readonly previewResult = signal<ICloPiLinkImportResponse | null>(null);
+
+  readonly cloCodeMap = computed<ReadonlyMap<string, string>>(
+    () => new Map(this.clos().map(c => [c.id, c.code])),
+  );
+
+  constructor() {
+    effect(() => {
+      if (this.visible()) {
+        untracked(() => this.resetState());
+      }
+    });
+  }
+
+  resolveCloCode(cloId: string): string {
+    return this.cloCodeMap().get(cloId) ?? cloId;
+  }
+
+  handleCancel(): void {
+    if (this.isPreviewLoading() || this.isImporting()) {
+      return;
+    }
+    this.resetState();
+    this.closed.emit();
+  }
+
+  onVisibleChange(nextVisible: boolean): void {
+    if (!nextVisible && this.visible()) {
+      this.handleCancel();
+    }
+  }
+
+  downloadTemplate(format: ImportTemplateFormat = 'csv'): void {
+    const sylId = this.syllabusId();
+    if (!sylId) {
+      return;
+    }
+    this.cloSvc.downloadCloPiLinksImportTemplate(sylId, format).subscribe({
+      next: blob => saveBlobAs(blob, templateFileNameFor('clo-pi-links-template.csv', format)),
+      error: err => {
+        const apiErr = toApiError(err);
+        this.alert?.error(apiErr?.message ?? 'Không thể tải tệp mẫu liên kết CLO–PI');
+      },
+    });
+  }
+
+  onFileSelected(event: Event): void {
+    const inputEl = event.target as HTMLInputElement | null;
+    const file = inputEl?.files?.[0] ?? null;
+    this.errorMessage.set(null);
+    this.previewResult.set(null);
+
+    if (!file) {
+      this.selectedFile.set(null);
+      return;
+    }
+
+    const nameErr = importFileNameError(file.name);
+    if (nameErr) {
+      this.errorMessage.set(nameErr);
+      this.selectedFile.set(null);
+      return;
+    }
+
+    if (file.size === 0) {
+      this.errorMessage.set('Tệp đã chọn rỗng, không có dữ liệu.');
+      this.selectedFile.set(null);
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      this.errorMessage.set('Kích thước tệp vượt quá giới hạn cho phép (10MB).');
+      this.selectedFile.set(null);
+      return;
+    }
+
+    this.selectedFile.set(file);
+  }
+
+  removeSelectedFile(fileInput?: HTMLInputElement): void {
+    this.selectedFile.set(null);
+    this.errorMessage.set(null);
+    this.previewResult.set(null);
+    if (fileInput) {
+      fileInput.value = '';
+    }
+  }
+
+  previewLinks(): void {
+    const sylId = this.syllabusId();
+    const pvId = this.programVersionId();
+    const file = this.selectedFile();
+    if (!sylId || !pvId || !file || this.isPreviewLoading()) {
+      this.errorMessage.set('Vui lòng chọn tệp (.csv hoặc .xlsx) trước khi xem trước.');
+      return;
+    }
+
+    this.isPreviewLoading.set(true);
+    this.errorMessage.set(null);
+    this.cloSvc.previewImportCloPiLinks(sylId, pvId, file).subscribe({
+      next: res => {
+        this.isPreviewLoading.set(false);
+        this.previewResult.set(res);
+        this.step.set(2);
+      },
+      error: err => {
+        this.isPreviewLoading.set(false);
+        const apiErr = toApiError(err);
+        const msg = apiErr?.message ?? 'Xem trước tệp liên kết CLO–PI thất bại';
+        this.errorMessage.set(msg);
+        this.alert?.error(msg);
+      },
+    });
+  }
+
+  backToStep1(): void {
+    if (this.isImporting()) {
+      return;
+    }
+    this.errorMessage.set(null);
+    this.step.set(1);
+  }
+
+  confirmImport(): void {
+    const sylId = this.syllabusId();
+    const pvId = this.programVersionId();
+    const file = this.selectedFile();
+    if (!sylId || !pvId || !file || this.isImporting()) {
+      return;
+    }
+
+    this.isImporting.set(true);
+    this.errorMessage.set(null);
+    this.cloSvc.importCloPiLinks(sylId, pvId, file).subscribe({
+      next: res => {
+        this.isImporting.set(false);
+        this.alert?.success(`Đã cập nhật ${res.linkCount} liên kết CLO–PI cho phiên bản CTĐT hiện tại.`);
+        this.imported.emit(res);
+        this.resetState();
+        this.closed.emit();
+      },
+      error: err => {
+        this.isImporting.set(false);
+        const apiErr = toApiError(err);
+        const msg = apiErr?.message ?? 'Import liên kết CLO–PI thất bại';
+        this.errorMessage.set(msg);
+        this.alert?.error(msg);
+      },
+    });
+  }
+
+  private resetState(): void {
+    this.step.set(1);
+    this.selectedFile.set(null);
+    this.isPreviewLoading.set(false);
+    this.isImporting.set(false);
+    this.errorMessage.set(null);
+    this.previewResult.set(null);
+  }
+}

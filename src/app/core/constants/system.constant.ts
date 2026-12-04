@@ -15,27 +15,27 @@ export class SystemConstant {
     VIEW: 'VIEW',
   };
 
-  // 4 vai trò cốt lõi của backend (OBE v0.7 / ADR 0014). Không thêm tiền tố ROLE_.
+  // 4 vai trò cốt lõi của backend (ADR 0017). Không thêm tiền tố ROLE_.
   public static ROLE = {
     ADMIN: 'ADMIN',
-    PROGRAM_MANAGER: 'PROGRAM_MANAGER',
+    DEAN: 'DEAN',
+    VICE_DEAN: 'VICE_DEAN',
     LECTURER: 'LECTURER',
-    QA: 'QA',
   } as const;
 
   // Vai trò được vào khu quản lý (/mng).
   public static MNG_ROLE = {
     ADMIN: SystemConstant.ROLE.ADMIN,
-    PROGRAM_MANAGER: SystemConstant.ROLE.PROGRAM_MANAGER,
+    DEAN: SystemConstant.ROLE.DEAN,
+    VICE_DEAN: SystemConstant.ROLE.VICE_DEAN,
     LECTURER: SystemConstant.ROLE.LECTURER,
-    QA: SystemConstant.ROLE.QA,
   } as const;
 
   public static ROLE_TITLE = [
     { id: SystemConstant.ROLE.ADMIN, title: { vi: 'Quản trị viên', en: 'Administrator' } },
-    { id: SystemConstant.ROLE.PROGRAM_MANAGER, title: { vi: 'Quản lý CTĐT', en: 'Program manager' } },
+    { id: SystemConstant.ROLE.DEAN, title: { vi: 'Trưởng khoa', en: 'Dean' } },
+    { id: SystemConstant.ROLE.VICE_DEAN, title: { vi: 'Phó trưởng khoa', en: 'Vice dean' } },
     { id: SystemConstant.ROLE.LECTURER, title: { vi: 'Giảng viên', en: 'Lecturer' } },
-    { id: SystemConstant.ROLE.QA, title: { vi: 'Cán bộ ĐBCL & Khảo thí', en: 'QA officer' } },
   ];
 
   // Khớp rule 03 của backend: ObjectId là chuỗi 24 ký tự hex (API-CONTRACT.md §1.3).

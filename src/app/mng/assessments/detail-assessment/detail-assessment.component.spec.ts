@@ -223,14 +223,24 @@ describe('DetailAssessmentComponent (F04 US-15, US-16, ADR 0014)', () => {
     expect(component.cloWeights().find(c => c.cloId === 'clo1')?.weight).toBe(0);
   });
 
-  it('chỉ giảng viên mới thấy nút Import điểm ở chi tiết bài đánh giá của lớp', async () => {
+  it('ADMIN và LECTURER thấy nút Import điểm và khóa/mở khóa; DEAN / VICE_DEAN chỉ sửa cấu trúc chứ không khóa hoặc import điểm', async () => {
     await setup([SystemConstant.ROLE.ADMIN], make('LOCKED'));
-    expect(component.canWrite()).toBe(false);
+    expect(component.canWrite()).toBe(true);
+    expect(component.canLockUnlock()).toBe(true);
+    expect(component.canImportScores()).toBe(true);
+    expect((fixture.nativeElement as HTMLElement).textContent ?? '').toContain('Import điểm');
+
+    component.roles.set([SystemConstant.ROLE.DEAN]);
+    fixture.detectChanges();
+    expect(component.canLockUnlock()).toBe(false);
+    expect(component.canImportScores()).toBe(false);
     expect((fixture.nativeElement as HTMLElement).textContent ?? '').not.toContain('Import điểm');
 
     component.roles.set([SystemConstant.ROLE.LECTURER]);
     fixture.detectChanges();
     expect(component.canWrite()).toBe(true);
+    expect(component.canLockUnlock()).toBe(true);
+    expect(component.canImportScores()).toBe(true);
     expect((fixture.nativeElement as HTMLElement).textContent ?? '').toContain('Import điểm');
   });
 });

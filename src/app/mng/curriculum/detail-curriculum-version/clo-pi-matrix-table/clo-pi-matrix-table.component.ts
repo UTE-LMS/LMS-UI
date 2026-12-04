@@ -22,6 +22,7 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { EMPTY, of } from 'rxjs';
+import { CloPiLinksImportModalComponent } from '../clo-pi-links-import-modal/clo-pi-links-import-modal.component';
 
 @Component({
   selector: 'app-clo-pi-matrix-table',
@@ -34,6 +35,7 @@ import { EMPTY, of } from 'rxjs';
     NzButtonModule,
     StatusChipComponent,
     BloomLevelLabelComponent,
+    CloPiLinksImportModalComponent,
   ],
 })
 export class CloPiMatrixTableComponent {
@@ -42,6 +44,7 @@ export class CloPiMatrixTableComponent {
   private readonly courseSvc = inject(CourseService, { optional: true });
 
   readonly versionId = input.required<string>();
+  readonly programVersionLabel = input<string>('');
   readonly programCourses = input<IProgramCourse[]>([]);
   readonly initialCourseId = input<string | null>(null);
   readonly canManageLinks = input<boolean>(false);
@@ -82,10 +85,27 @@ export class CloPiMatrixTableComponent {
 
   readonly isLoading = signal(false);
   readonly hasError = signal(false);
+  readonly isImportModalVisible = signal(false);
 
   readonly selectedSyllabus = computed(
     () => this.syllabi().find(s => s.id === this.selectedSyllabusId()) ?? null,
   );
+
+  readonly canImportLinks = computed(() => (
+    this.canManageLinks()
+    && !!this.selectedSyllabus()
+    && this.selectedSyllabus()!.status !== 'ARCHIVED'
+  ));
+
+  readonly selectedSyllabusLabel = computed(() => {
+    const syl = this.selectedSyllabus();
+    if (!syl) {
+      return '';
+    }
+    const pc = this.courseOptions().find(c => c.courseId === this.selectedCourseId());
+    const courseCode = pc?.course?.code ?? syl.courseCode ?? '';
+    return courseCode ? `${courseCode} — ${syl.version}` : syl.version;
+  });
 
   readonly matrixClos = computed(() => this.matrix()?.clos ?? []);
   readonly matrixPis = computed(() => this.matrix()?.pis ?? []);
@@ -170,5 +190,17 @@ export class CloPiMatrixTableComponent {
 
   getLinkCell(cloId: string, piId: string): ICloPiLinkCell | undefined {
     return this.matrix()?.links?.find(l => l.cloId === cloId && l.piId === piId);
+  }
+
+  openImportLinksModal(): void {
+    if (!this.canImportLinks()) {
+      return;
+    }
+    this.isImportModalVisible.set(true);
+  }
+
+  onLinksImported(): void {
+    this.isImportModalVisible.set(false);
+    this.loadMatrix();
   }
 }

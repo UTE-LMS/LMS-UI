@@ -38,7 +38,7 @@ describe('Tier 3 Opaque-Box: Cross-Feature Combinations & State Machine Interact
     email: 'cross.pm@hcmute.edu.vn',
     fullName: 'TS. Hoàng Minh Trí',
     status: 'ACTIVE',
-    roles: ['PROGRAM_MANAGER'],
+    roles: ['DEAN'],
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
   };
@@ -249,7 +249,7 @@ describe('Tier 3 Opaque-Box: Cross-Feature Combinations & State Machine Interact
     const anon = createPmAuthService('fac_cntt_01');
     expect(anon.isAuthenticated()).toBe(true);
     expect(anon.getFacultyId()).toBe('fac_cntt_01');
-    expect(anon.hasAnyRole(['PROGRAM_MANAGER'])).toBe(true);
+    expect(anon.hasAnyRole(['DEAN'])).toBe(true);
   });
 
   it('XF-10: Pairwise PM to Admin Transition: chuyển đổi tài khoản từ PM sang ADMIN mở rộng phạm vi đại học', () => {

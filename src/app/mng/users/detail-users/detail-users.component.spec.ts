@@ -17,7 +17,7 @@ const user: IUser = {
   email: 'gv.oop01@example.test',
   fullName: 'Giảng viên thử nghiệm',
   status: 'ACTIVE',
-  roles: ['QA'],
+  roles: ['VICE_DEAN'],
   createdAt: '2026-10-27T05:00:00Z',
   updatedAt: '2026-10-27T05:00:00Z',
 };

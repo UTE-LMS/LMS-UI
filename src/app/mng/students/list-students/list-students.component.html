@@ -4,7 +4,13 @@
       <p class="m-0 mb-1 text-xs font-semibold uppercase tracking-wider text-blue-600">Hệ thống</p>
       <h1 class="m-0 text-2xl font-bold tracking-tight text-slate-900">Quản lý Sinh viên</h1>
       <div class="title-underline"></div>
+      @if (!canWrite()) {
+      <p class="m-0 mt-2 text-xs text-slate-600">
+        Chế độ chỉ đọc: hiển thị sinh viên đang ghi danh trong các lớp học phần bạn phụ trách.
+      </p>
+      }
     </div>
+    @if (canWrite()) {
     <div class="flex flex-wrap items-center gap-2.5">
       <button
         id="btnOpenImportStudentStatuses"
@@ -25,6 +31,7 @@
         <i class="fa-solid fa-file-import mr-1.5" aria-hidden="true"></i>Import sinh viên mới
       </button>
     </div>
+    }
   </div>
 
   <!-- Thanh tìm kiếm & bộ lọc -->
@@ -72,6 +79,25 @@
         </nz-select>
       </div>
 
+      @if (isAdmin()) {
+      <div class="w-full sm:w-56">
+        <nz-select
+          id="studentFacultyFilter"
+          class="w-full"
+          nzAllowClear
+          nzShowSearch
+          nzPlaceHolder="Tất cả Khoa"
+          aria-label="Lọc theo Khoa"
+          [ngModel]="facultyFilter()"
+          (ngModelChange)="facultyFilter.set($event); applyFilters()"
+        >
+          @for (fac of faculties(); track fac.id) {
+          <nz-option [nzValue]="fac.id" [nzLabel]="fac.code + ' - ' + fac.name" />
+          }
+        </nz-select>
+      </div>
+      }
+
       <button id="btnSearchStudents" nz-button nzType="primary" type="button" (click)="applyFilters()">
         <i class="fa-solid fa-magnifying-glass mr-1.5" aria-hidden="true"></i>Tìm kiếm
       </button>
@@ -85,7 +111,7 @@
   </div>
 
   <!-- Thanh thao tác hàng loạt khi có ít nhất 1 sinh viên được chọn -->
-  @if (selectedCount() > 0) {
+  @if (canWrite() && selectedCount() > 0) {
   <div
     id="studentBatchActionBar"
     class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-slate-900"
@@ -150,6 +176,7 @@
     >
       <thead>
         <tr>
+          @if (canWrite()) {
           <th nzWidth="48px" nzAlign="center">
             <input
               id="chkSelectAllStudents"
@@ -162,17 +189,24 @@
               (change)="toggleAllCurrentPage($any($event.target).checked)"
             />
           </th>
+          }
           <th nzWidth="150px">MSSV</th>
           <th>Họ và tên</th>
+          @if (isAdmin()) {
+          <th nzWidth="200px">Khoa</th>
+          }
           <th nzWidth="120px">Khóa</th>
           <th nzWidth="200px">Trạng thái</th>
           <th nzWidth="160px">Cập nhật</th>
+          @if (canWrite()) {
           <th nzWidth="160px" nzAlign="right">Thao tác</th>
+          }
         </tr>
       </thead>
       <tbody>
         @for (item of students(); track item.id) {
         <tr class="ui-pdf-row">
+          @if (canWrite()) {
           <td nzAlign="center">
             <input
               type="checkbox"
@@ -182,8 +216,12 @@
               (change)="toggleRowSelection(item.id, $any($event.target).checked)"
             />
           </td>
+          }
           <td class="font-mono font-semibold text-slate-900">{{ item.studentCode }}</td>
           <td class="text-slate-800">{{ item.fullName || '—' }}</td>
+          @if (isAdmin()) {
+          <td class="text-slate-700 text-xs">{{ facultyLabel(item.facultyId) }}</td>
+          }
           <td class="text-slate-700">{{ item.cohort || '—' }}</td>
           <td>
             <app-display-chip [display]="studentStatusDisplay[item.status]" />
@@ -192,6 +230,7 @@
             @let displayDate = item.updatedAt ?? item.createdAt;
             {{ displayDate ? (displayDate | date: 'dd/MM/yyyy HH:mm') : '—' }}
           </td>
+          @if (canWrite()) {
           <td nzAlign="right">
             <button
               nz-button
@@ -223,6 +262,7 @@
               </ul>
             </nz-dropdown-menu>
           </td>
+          }
         </tr>
         }
       </tbody>
@@ -245,10 +285,12 @@
     <p class="mb-2 text-sm">Không tìm thấy sinh viên nào khớp bộ lọc.</p>
     <button nz-button nzType="link" type="button" (click)="resetFilters()">Đặt lại bộ lọc</button>
     } @else {
-    <p class="mb-3 text-sm">Chưa có sinh viên nào trong hệ thống.</p>
+    <p class="mb-3 text-sm">Chưa có sinh viên nào trong phạm vi hiển thị.</p>
+    @if (canWrite()) {
     <button nz-button nzType="primary" type="button" (click)="isCreateImportVisible.set(true)">
       <i class="fa-solid fa-file-import mr-1.5" aria-hidden="true"></i>Import sinh viên mới
     </button>
+    }
     }
   </div>
 </ng-template>
@@ -259,7 +301,7 @@
   (isVisibleChange)="isCreateImportVisible.set($event)"
   nzTitle="Import sinh viên mới"
   guideTitle="Quy cách tệp nhập sinh viên mới (.csv hoặc .xlsx)"
-  guideText="Cả 3 cột bắt buộc: studentCode, fullName, cohort (không được bỏ trống). Không có cột status — tất cả sinh viên tạo mới mặc định ở trạng thái ACTIVE (Đang học)."
+  guideText="Các cột bắt buộc: studentCode, fullName, cohort (không được bỏ trống). Cột tùy chọn: facultyCode (mã Khoa cho Quản trị viên; với Trưởng khoa / Phó trưởng khoa, hệ thống tự gán theo Khoa hiện tại). Không có cột status — tất cả sinh viên tạo mới mặc định ở trạng thái ACTIVE (Đang học)."
   templateFileName="students-template.csv"
   keyColumnLabel="MSSV"
   entityLabel="sinh viên"

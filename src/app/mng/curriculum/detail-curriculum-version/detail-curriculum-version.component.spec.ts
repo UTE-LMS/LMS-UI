@@ -36,7 +36,7 @@ describe('DetailCurriculumVersionComponent (F02 US-06, US-07, US-08 UI.pdf Trang
     status: 'ACTIVE',
     verification: {
       status: 'VERIFIED',
-      verifiedBy: 'qa.01',
+      verifiedBy: 'dean.01',
       verifiedAt: '2026-10-27T10:00:00Z',
     },
   };
@@ -127,7 +127,7 @@ describe('DetailCurriculumVersionComponent (F02 US-06, US-07, US-08 UI.pdf Trang
   };
 
   const authSvc = {
-    getRoles: vi.fn<() => string[]>(() => [SystemConstant.ROLE.PROGRAM_MANAGER, SystemConstant.ROLE.QA]),
+    getRoles: vi.fn<() => string[]>(() => [SystemConstant.ROLE.DEAN]),
     getFacultyId: vi.fn<() => string | undefined>(() => 'fac_cntt_01'),
   };
 
@@ -218,25 +218,29 @@ describe('DetailCurriculumVersionComponent (F02 US-06, US-07, US-08 UI.pdf Trang
     expect(el.textContent).toContain('Chuyên ngành');
   });
 
-  it('canImportProgramCourses chỉ bật khi phiên bản ở trạng thái ACTIVE (chưa khóa) và đúng quyền', () => {
-    // Mặc định mockVersion đang ACTIVE
+  it('canImportProgramCourses và canManageCloPiLinks chỉ bật khi phiên bản ACTIVE và đúng quyền (ADMIN hoặc DEAN/VICE_DEAN cùng Khoa)', () => {
+    // Mặc định mockVersion đang ACTIVE và user là DEAN cùng Khoa
     expect(component.canImportProgramCourses()).toBe(true);
+    expect(component.canManageCloPiLinks()).toBe(true);
 
-    // Khi đã khóa (ARCHIVED) thì không hiển thị import nữa
+    // Khi đã khóa (ARCHIVED) thì không cho phép thao tác nữa
     component.version.set({ ...mockVersion, status: 'ARCHIVED' });
     fixture.detectChanges();
     expect(component.canImportProgramCourses()).toBe(false);
+    expect(component.canManageCloPiLinks()).toBe(false);
 
-    // ADMIN chỉ được xem, không có quyền import khung học phần ngay cả khi ACTIVE
+    // ADMIN có toàn quyền import khung học phần và import liên kết CLO-PI khi ACTIVE
     component.version.set({ ...mockVersion, status: 'ACTIVE' });
     component.userRoles.set([SystemConstant.ROLE.ADMIN]);
-    expect(component.canManage()).toBe(false);
-    expect(component.canImportProgramCourses()).toBe(false);
+    expect(component.canManage()).toBe(true);
+    expect(component.canImportProgramCourses()).toBe(true);
+    expect(component.canManageCloPiLinks()).toBe(true);
 
-    // QA không có quyền import ngay cả khi ACTIVE
+    // LECTURER không có quyền quản lý
     component.version.set({ ...mockVersion, status: 'ACTIVE' });
-    component.userRoles.set([SystemConstant.ROLE.QA]);
+    component.userRoles.set([SystemConstant.ROLE.LECTURER]);
     expect(component.canImportProgramCourses()).toBe(false);
+    expect(component.canManageCloPiLinks()).toBe(false);
   });
 
   it('confirmLockVersion mở modal xác nhận và gọi lockProgramVersion chuyển phiên bản sang ARCHIVED', async () => {

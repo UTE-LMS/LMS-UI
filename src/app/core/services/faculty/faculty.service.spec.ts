@@ -190,57 +190,57 @@ describe('FacultyService (M01 Core Infrastructure)', () => {
     });
   });
 
-  describe('Quản trị Program Manager theo Khoa', () => {
-    it('getProgramManagers gọi GET /api/v1/faculties/{facultyId}/program-managers kèm INLINE_ERRORS', () => {
-      service.getProgramManagers(facultyId).subscribe(res => {
+  describe('Quản trị Nhân sự quản lý Khoa (/managers)', () => {
+    it('getFacultyManagers gọi GET /api/v1/faculties/{facultyId}/managers kèm INLINE_ERRORS', () => {
+      service.getFacultyManagers(facultyId).subscribe(res => {
         expect(res.length).toBe(1);
         expect(res[0].id).toBe(userId);
       });
-      const req = http.expectOne(UrlConstant.API.FACULTY_PMS(facultyId));
+      const req = http.expectOne(UrlConstant.API.FACULTY_MANAGERS(facultyId));
       expect(req.request.method).toBe('GET');
       expect(req.request.context.get(INLINE_ERRORS)).toBe(true);
-      req.flush([{ id: userId, username: 'pm_fit', fullName: 'Trưởng bộ môn FIT', email: '', status: 'ACTIVE', roleAssignments: [], createdAt: '', updatedAt: '' }]);
+      req.flush([{ id: userId, username: 'dean_fit', fullName: 'Trưởng khoa FIT', email: '', status: 'ACTIVE', roles: ['DEAN'], createdAt: '', updatedAt: '' }]);
     });
 
-    it('assignProgramManager gửi POST /api/v1/faculties/{facultyId}/program-managers kèm INLINE_ERRORS', () => {
+    it('assignFacultyManager gửi POST /api/v1/faculties/{facultyId}/managers kèm INLINE_ERRORS', () => {
       const dto: IFacultyAssignPmRequest = { userId };
-      service.assignProgramManager(facultyId, dto).subscribe();
-      const req = http.expectOne(UrlConstant.API.FACULTY_PMS(facultyId));
+      service.assignFacultyManager(facultyId, dto).subscribe();
+      const req = http.expectOne(UrlConstant.API.FACULTY_MANAGERS(facultyId));
       expect(req.request.method).toBe('POST');
       expect(req.request.body).toEqual(dto);
       expect(req.request.context.get(INLINE_ERRORS)).toBe(true);
       req.flush(null);
     });
 
-    it('assignProgramManager chuyển tiếp lỗi HTTP 409 Conflict khi PM đã thuộc Khoa khác', () => {
+    it('assignFacultyManager chuyển tiếp lỗi HTTP 409 Conflict khi nhân sự đã thuộc Khoa khác', () => {
       let statusCode = 0;
-      service.assignProgramManager(facultyId, { userId }).subscribe({
+      service.assignFacultyManager(facultyId, { userId }).subscribe({
         next: () => undefined,
         error: (err: HttpErrorResponse) => {
           statusCode = err.status;
         },
       });
-      const req = http.expectOne(UrlConstant.API.FACULTY_PMS(facultyId));
+      const req = http.expectOne(UrlConstant.API.FACULTY_MANAGERS(facultyId));
       req.flush({ message: 'User đã thuộc Khoa khác' }, { status: 409, statusText: 'Conflict' });
       expect(statusCode).toBe(409);
     });
 
-    it('removeProgramManager gọi DELETE /api/v1/faculties/{facultyId}/program-managers/{userId} kèm INLINE_ERRORS', () => {
-      service.removeProgramManager(facultyId, userId).subscribe();
-      const req = http.expectOne(UrlConstant.API.FACULTY_PM_DETAIL(facultyId, userId));
+    it('removeFacultyManager gọi DELETE /api/v1/faculties/{facultyId}/managers/{userId} kèm INLINE_ERRORS', () => {
+      service.removeFacultyManager(facultyId, userId).subscribe();
+      const req = http.expectOne(UrlConstant.API.FACULTY_MANAGER_DETAIL(facultyId, userId));
       expect(req.request.method).toBe('DELETE');
       expect(req.request.context.get(INLINE_ERRORS)).toBe(true);
       req.flush(null);
     });
 
-    it('transferProgramManager gửi POST /api/v1/faculties/transfer-program-manager kèm INLINE_ERRORS', () => {
+    it('transferFacultyManager gửi POST /api/v1/faculties/transfer-manager kèm INLINE_ERRORS', () => {
       const dto: IFacultyTransferPmRequest = {
         userId,
         targetFacultyId: '671dcba5f123456789abcde9',
         transferReason: 'Điều chuyển công tác sang khoa mới',
       };
-      service.transferProgramManager(dto).subscribe();
-      const req = http.expectOne(UrlConstant.API.FACULTY_TRANSFER_PM);
+      service.transferFacultyManager(dto).subscribe();
+      const req = http.expectOne(UrlConstant.API.FACULTY_TRANSFER_MANAGER);
       expect(req.request.method).toBe('POST');
       expect(req.request.body).toEqual(dto);
       expect(req.request.context.get(INLINE_ERRORS)).toBe(true);

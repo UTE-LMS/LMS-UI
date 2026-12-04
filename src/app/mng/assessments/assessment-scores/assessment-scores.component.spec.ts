@@ -174,14 +174,20 @@ describe('AssessmentScoresComponent', () => {
     expect(component.loadError()).not.toBeNull();
   });
 
-  it('giữ bảng điểm chỉ đọc, hiện hướng dẫn ghi đè OVERWRITE và ẩn nút Import điểm với ADMIN', () => {
+  it('giữ bảng điểm chỉ đọc, hiện hướng dẫn OVERWRITE cho LECTURER/ADMIN và ẩn nút Import điểm với DEAN/VICE_DEAN', () => {
     const guide = (fixture.nativeElement as HTMLElement).querySelector('#readonly-score-guide');
     expect(guide?.textContent).toContain('OVERWRITE');
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Import điểm');
 
     component.roles.set([SystemConstant.ROLE.ADMIN]);
     fixture.detectChanges();
+    expect(component.canImportScores()).toBe(true);
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Import điểm');
+
+    component.roles.set([SystemConstant.ROLE.DEAN]);
+    fixture.detectChanges();
     expect(component.isLecturer()).toBe(false);
+    expect(component.canImportScores()).toBe(false);
     expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Import điểm');
   });
 });

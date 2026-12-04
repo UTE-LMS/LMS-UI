@@ -19,15 +19,33 @@ describe('EnrollmentService (F05a US-20)', () => {
 
   afterEach(() => http.verify());
 
-  it('getEnrollments không lọc: GET /sections/{id}/enrollments gửi page=0, size=20 và không có status/search', () => {
-    service.getEnrollments(sectionId).subscribe();
+  it('getEnrollments không lọc: GET /sections/{id}/enrollments gửi page=0, size=20 và nhận studentName (kể cả null)', () => {
+    let resultEnrollments: { studentCode: string; studentName?: string | null; }[] = [];
+    service.getEnrollments(sectionId).subscribe(res => {
+      resultEnrollments = res.enrollments;
+    });
     const req = http.expectOne(r => r.url === UrlConstant.API.SECTION_ENROLLMENTS(sectionId));
     expect(req.request.method).toBe('GET');
     expect(req.request.params.get('page')).toBe('0');
     expect(req.request.params.get('size')).toBe('20');
     expect(req.request.params.has('status')).toBe(false);
     expect(req.request.params.has('search')).toBe(false);
-    req.flush({ sectionId, enrolled: 0, withdrawn: 0, enrollments: [], page: 0, size: 20, totalElements: 0, totalPages: 0, last: true });
+    req.flush({
+      sectionId,
+      enrolled: 2,
+      withdrawn: 0,
+      enrollments: [
+        { id: 'e1', sectionId, studentId: 'st1', studentCode: 'SV-0001', studentName: 'Nguyễn Văn Thử', status: 'ENROLLED' },
+        { id: 'e2', sectionId, studentId: 'st2', studentCode: 'SV-0002', studentName: null, status: 'ENROLLED' },
+      ],
+      page: 0,
+      size: 20,
+      totalElements: 2,
+      totalPages: 1,
+      last: true,
+    });
+    expect(resultEnrollments[0].studentName).toBe('Nguyễn Văn Thử');
+    expect(resultEnrollments[1].studentName).toBeNull();
   });
 
   it('getEnrollments gửi status, search (đã trim), page và size khi lọc', () => {
@@ -52,17 +70,25 @@ describe('EnrollmentService (F05a US-20)', () => {
     req.flush({});
   });
 
-  it('US-20/AC-4: updateStatus gửi status qua PUT /enrollments/{id}/status (rút và ghi danh lại)', () => {
-    service.updateStatus('e1', 'WITHDRAWN').subscribe();
+  it('US-20/AC-4: updateStatus gửi status qua PUT /enrollments/{id}/status và trả về studentName', () => {
+    let withdrawnName: string | null | undefined;
+    service.updateStatus('e1', 'WITHDRAWN').subscribe(res => {
+      withdrawnName = res.studentName;
+    });
     const first = http.expectOne(UrlConstant.API.ENROLLMENT_STATUS('e1'));
     expect(first.request.method).toBe('PUT');
     expect(first.request.body).toEqual({ status: 'WITHDRAWN' });
-    first.flush({});
+    first.flush({ id: 'e1', sectionId, studentId: 'st1', studentCode: 'SV-0001', studentName: 'Nguyễn Văn Thử', status: 'WITHDRAWN' });
+    expect(withdrawnName).toBe('Nguyễn Văn Thử');
 
-    service.updateStatus('e1', 'ENROLLED').subscribe();
+    let reEnrolledName: string | null | undefined;
+    service.updateStatus('e1', 'ENROLLED').subscribe(res => {
+      reEnrolledName = res.studentName;
+    });
     const second = http.expectOne(UrlConstant.API.ENROLLMENT_STATUS('e1'));
     expect(second.request.body).toEqual({ status: 'ENROLLED' });
-    second.flush({});
+    second.flush({ id: 'e1', sectionId, studentId: 'st1', studentCode: 'SV-0001', studentName: null, status: 'ENROLLED' });
+    expect(reEnrolledName).toBeNull();
   });
 
   it('downloadSectionImportTemplate tải CSV mẫu theo lớp', () => {

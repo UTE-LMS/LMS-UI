@@ -176,7 +176,7 @@
           <td>
             @if (roleForm.controls.role.value === adminRole) {
             <span class="text-sm text-slate-500 italic">Quản trị viên có toàn quyền hệ thống.</span>
-            } @else if (roleForm.controls.role.value === pmRole) {
+            } @else if (isFacultyManagerRole(roleForm.controls.role.value)) {
             <div class="pm-faculty-readonly text-sm">
               @if (assignedFacultyLabel(); as facultyLabel) {
               <span class="font-medium text-slate-800">

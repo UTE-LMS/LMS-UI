@@ -481,7 +481,7 @@ Quản trị viên tạo mới tài khoản người dùng và gán vai trò cù
 | `password` | String | Có | Độ dài từ 8 đến 72 bytes UTF-8 (đo qua `PasswordPolicyValidator`). Chỉ lưu băm BCrypt; không lưu mật khẩu gốc. |
 | `fullName` | String | Có | Họ và tên hiển thị của người dùng. |
 | `roleAssignments` | Array | Có | Tối thiểu 1 phần tử. Mỗi phần tử chứa `role` (enum) và `scope` (Object hoặc `null`). |
-| `roleAssignments[].role` | String | Có | Một trong 7 giá trị: `ADMIN`, `PROGRAM_MANAGER`, `DEPARTMENT_HEAD`, `QA_OFFICER`, `LECTURER`, `STUDENT`, `VIEWER`. |
+| `roleAssignments[].role` | String | Có | Các vai trò hiện hành (ADR 0017): `ADMIN`, `DEAN`, `VICE_DEAN`, `LECTURER` (lưu ý: từ ADR 0017 đổi sang mảng `roles: Role[]` phẳng + `facultyId`). |
 | `roleAssignments[].scope` | Object | Không | Gồm 3 mảng `programIds`, `courseIds`, `sectionIds` hoặc `null`. |
 
 - **Phản hồi thành công (HTTP 201 Created - UserResponse):**
@@ -663,20 +663,22 @@ Khóa hoặc mở khóa tài khoản người dùng.
 
 ---
 
-### 5.4. Khung Định Hướng Phân Quyền Theo Phạm Vi (US-03, OBE v0.7 / ADR 0014)
-Hệ thống tinh gọn còn **4 vai trò cốt lõi**: `ADMIN`, `PROGRAM_MANAGER`, `LECTURER`, `QA` (loại bỏ `DEPARTMENT_HEAD`, `VIEWER`, `QA_OFFICER` và `STUDENT` khỏi enum `Role`). Backend kiểm tra quyền hạn của người dùng trên từng tài nguyên theo cặp `(vai trò, phạm vi)` và phân định hành vi `READ` / `WRITE`:
-- **Nguyên tắc nạp quyền động:** Quyền hạn được nạp từ CSDL mỗi request và đóng gói trong `UserPrincipal` (trong package `dto`). Thay đổi vai trò hoặc phạm vi trên CSDL lập tức có hiệu lực ở request tiếp theo mà không cần cấp lại token.
-- **Nguyên tắc hợp quyền (UNION):** Người dùng có nhiều `roleAssignments` sẽ nhận quyền hạn là phép hợp (UNION) của tất cả các assignment.
-- **Quy ước phạm vi rỗng (Empty Scope):** Scope rỗng là khi `scope == null` HOẶC cả ba mảng `programIds`, `courseIds`, `sectionIds` đều rỗng hoặc null (`{ programIds: [], courseIds: [], sectionIds: [] }`).
-  - `ADMIN`: Toàn quyền quản trị danh mục, người dùng, học kỳ, lớp học phần (lưu ý: thu hồi quyền biên soạn/chấm điểm học thuật trên đề cương, CLO, bài đánh giá, nhập điểm).
-  - `QA` (Cán bộ Đảm bảo chất lượng & Khảo thí, hợp nhất từ `VIEWER` + `QA_OFFICER`): Toàn quyền đọc toàn hệ thống (READ only) khi scope rỗng để xem báo cáo đo lường. Nếu `QA` có chứa ID trong scope thì chỉ đọc trong phạm vi đó (nếu chỉ có `programIds` khi truy cập `section` thì bị từ chối 403). Đồng thời `QA` có quyền ghi thẩm định nội dung CTĐT (`PUT .../verification`) và liên kết CLO–PI (`PUT /clo-pi-links/{id}/verification`) trong `scope.programIds`.
-  - `PROGRAM_MANAGER` & `LECTURER`: Scope rỗng bị từ chối truy cập (fail-closed, HTTP 403). Riêng `LECTURER`, nếu tài khoản có tên trong `CourseSection.lecturerIds` của lớp học phần thì vẫn được cấp quyền thao tác trên lớp đó (miễn là user vẫn giữ vai trò LECTURER).
+### 5.4. Khung Định Hướng Phân Quyền Theo Phạm Vi (US-03, ADR 0017)
+Hệ thống dùng **4 vai trò cốt lõi**: `ADMIN`, `DEAN`, `VICE_DEAN`, `LECTURER` (loại bỏ `PROGRAM_MANAGER` và `QA`). Backend kiểm tra quyền hạn của người dùng trên từng tài nguyên theo cặp `(vai trò, phạm vi)` và phân định hành vi `READ` / `WRITE`:
+- **Nguyên tắc nạp quyền động:** Quyền hạn được nạp từ CSDL mỗi request và đóng gói trong `UserPrincipal` (trong package `dto`). Thay đổi vai trò hoặc `facultyId` trên CSDL lập tức có hiệu lực ở request tiếp theo mà không cần cấp lại token.
+- `ADMIN`: Toàn quyền trên cả 16 nhóm chức năng (bao gồm CRUD Khoa, gán/gỡ/điều chuyển nhân sự Khoa, phân công GV soạn đề cương, quản lý CTĐT, khóa/mở khóa ma trận bài đánh giá, nhập điểm theo lô, xem nhật ký kiểm toán).
+- `DEAN` & `VICE_DEAN` (`isFacultyManager()`): Có cùng ma trận quyền và phạm vi **Khoa** (`facultyId`) được phân công: tạo/sửa CTĐT, import/khóa phiên bản CTĐT, quản lý học phần & phân công GV soạn đề cương, import/khóa đề cương, import `clo-pi-links` cho CTĐT Khoa mình, quản lý sinh viên & lớp học phần Khoa mình, xem lịch sử lô nhập điểm & tra cứu audit log theo Khoa (không được khóa/mở khóa ma trận bài đánh giá và không được ghi lô nhập điểm).
+- `LECTURER`: Thực thi theo **lớp học phần được phân công** (`course_sections.lecturerIds`) hoặc **học phần được phân công soạn đề cương** (`courses.assignedLecturerIds`): import/re-import đề cương & chương (không được khóa/đổi trạng thái), soạn `SYLLABUS_TEMPLATE` cho môn được phân công, soạn & khóa/mở khóa bài đánh giá lớp + nhập điểm theo lô cho lớp phụ trách, xem sinh viên thuộc lớp phụ trách ở chế độ chỉ đọc, và xem báo cáo `SECTION_CLO` / phân tích phạm vi lớp.
+
+- **Quản lý nhân sự Khoa (`/api/v1/faculties/**`):**
+  - `GET /api/v1/faculties/{facultyId}/managers`: `ADMIN` hoặc `DEAN`/`VICE_DEAN` cùng Khoa (`403` nếu khác Khoa).
+  - `POST /api/v1/faculties/{facultyId}/managers`, `DELETE /api/v1/faculties/{facultyId}/managers/{userId}`, `POST /api/v1/faculties/transfer-manager`: chỉ `ADMIN`.
 
 ---
 
 ### 5.5. Nhóm API Nhật Ký Thao Tác (US-04: Audit Logs)
 
-Chỉ đọc. Quyền: **`ADMIN`** (vai trò khác → 403, chưa đăng nhập → 401).
+Chỉ đọc. Quyền: **`ADMIN`** (toàn hệ thống) và **`DEAN` / `VICE_DEAN`** (tự động lọc theo `principal.facultyId`; `LECTURER` → 403, chưa đăng nhập → 401).
 
 #### `GET /api/v1/audit-logs`
 
@@ -684,10 +686,11 @@ Danh sách nhật ký có phân trang chuẩn (§5.1), **mới nhất trước**
 
 | Tham số | Kiểu | Mô tả |
 |---|---|---|
-| `action` | Enum `AuditAction` | `SCORE_UPDATE`, `IMPORT_CONFIRM`, `ASSESSMENT_LOCK`, `ASSESSMENT_UNLOCK`, `RUN_CALCULATION`, `LOGIN` |
+| `action` | Enum `AuditAction` | `SCORE_UPDATE`, `IMPORT_CONFIRM`, `ASSESSMENT_LOCK`, `ASSESSMENT_UNLOCK`, `RUN_CALCULATION`, `LOGIN`, `CREATE`, `UPDATE`, `DELETE`, `STATUS_CHANGE`, `IMPORT` |
 | `entity` | String (≤ 64) | Tên collection của thực thể bị tác động, ví dụ `users`, `scores` |
 | `entityId` | String (≤ 64) | ID thực thể bị tác động |
 | `userId` | ObjectId (24 hex) | Người thực hiện |
+| `facultyId` | ObjectId (24 hex) | Lọc theo Khoa (`ADMIN` tùy chọn; `DEAN`/`VICE_DEAN` bị khóa theo `principal.facultyId`) |
 | `from`, `to` | ISO-8601 UTC, ví dụ `2026-11-01T00:00:00Z` | Khoảng thời gian, **bao gồm** hai đầu mút; `from` không được sau `to` |
 | `page`, `size` | Integer | Như §5.1 (mặc định `0`/`20`, `size` 1..100) |
 
@@ -728,48 +731,49 @@ Phản hồi `200`:
 ## 6. Đặc Tả Endpoint Các Phân Hệ Nghiệp Vụ (F02 – F08)
 
 ### 6.1. F02: Chương Trình Đào Tạo, Phiên Bản, PLO & PI
-> **Trạng thái:** đã hiện thực ở backend (OBE v0.7 / ADR 0012 / ADR 0004). Đã **xóa bỏ** ma trận I/R/M (`/pi-contributions`); tách riêng endpoint cập nhật trạng thái phiên bản CTĐT (`/program-versions/{id}/status`); `QA` thẩm định nội dung (`/verification`). Tiền tố `/api/v1`.
+> **Trạng thái:** đã hiện thực ở backend (ADR 0015, ADR 0017). Đã **xóa bỏ** ma trận I/R/M (`/pi-contributions`) và luồng thẩm định `/verification`. Tiền tố `/api/v1`.
 
-- `GET/POST/PUT /programs`, `GET /programs/{id}` — Danh mục ngành đào tạo (`ADMIN` tạo/sửa; các vai trò đọc).
-- `GET/POST /programs/{programId}/versions`, `GET/PUT /program-versions/{id}` — Quản lý phiên bản CTĐT (`PROGRAM_MANAGER` trong `scope.programIds`).
-- `PUT /program-versions/{id}/status` — Đổi trạng thái vòng đời `DRAFT -> ACTIVE -> ARCHIVED` (`PROGRAM_MANAGER`).
-- `PUT /program-versions/{id}/verification` — Thẩm định chất lượng CTĐT (`QA` trong `scope.programIds`).
+- `GET/POST/PUT /programs`, `GET /programs/{id}` — Danh mục ngành đào tạo (`ADMIN` toàn quyền nhưng phải chọn `facultyId`; `DEAN`/`VICE_DEAN` tạo/sửa CTĐT Khoa mình; `LECTURER` đọc).
+- `GET/POST /programs/{programId}/versions`, `GET/PUT /program-versions/{id}` — Quản lý phiên bản CTĐT (`ADMIN` và `DEAN`/`VICE_DEAN` trong phạm vi Khoa).
+- `GET /program-versions/import-template?format=xlsx|csv`, `POST /program-versions/import/preview`, `POST /program-versions/import` — Import Phiên bản CTĐT (`ADMIN`, `DEAN`/`VICE_DEAN` theo Khoa):
+  - `.xlsx` (2 sheet): sheet `PLOs` (`ploCode, ploName, ploPassThreshold, ploCapabilityLevel, ploCategory`) và sheet `PIs` (`ploCode, piCode, piName, piWeight, piPassThreshold, piCapabilityLevel, courseCodes`); vẫn tương thích ngược file `.xlsx` 1 sheet cũ.
+  - `.csv` (Phương án A — 11 cột): các dòng PI sau của cùng `ploCode` để trống 4 cột chi tiết PLO để tự kế thừa; lệch giá trị ở dòng sau trả `422`.
+- `PUT /program-versions/{id}/lock`, `PUT /program-versions/{id}/status` — Khóa / đổi trạng thái vòng đời `ACTIVE <-> ARCHIVED` (`ADMIN`, `DEAN`/`VICE_DEAN` theo Khoa).
 - `GET/POST /program-versions/{pvId}/plos`, `PUT/DELETE /plos/{id}` — Quản lý PLO (bắt buộc `passThreshold` ∈ `[0, 1]`; không còn `displayOrder`/`ploDisplayOrder`, sắp xếp mặc định theo `code ASC`).
 - `GET/POST /plos/{ploId}/pis`, `GET /program-versions/{pvId}/pis`, `PUT/DELETE /pis/{id}` — Quản lý PI (bắt buộc `passThreshold` ∈ `[0, 1]` và `weight` ∈ `(0, 1]`; tổng `weight` các PI trong cùng PLO = `1.0`; không còn `displayOrder`, sắp xếp mặc định theo `code ASC`).
 
 ### 6.2. F03: Học Phần, Đề Cương, CLO & Liên Kết CLO–PI
-> **Trạng thái:** đã hiện thực ở backend (ADR 0010, ADR 0014). Tiền tố `/api/v1`.
+> **Trạng thái:** đã hiện thực ở backend (ADR 0010, ADR 0017). Tiền tố `/api/v1`.
 
-- `GET/POST/PUT/DELETE /courses`, `POST /courses/import` — Kho học phần cấp trường (`ADMIN` độc quyền quản lý & nhập CSV danh mục).
-- `GET/POST /program-versions/{pvId}/courses`, `PUT/DELETE /program-courses/{id}` — Cấu trúc học phần trong CTĐT (`PROGRAM_MANAGER`, hỗ trợ `prerequisiteCourseIds` và `previousCourseIds`).
-- `GET /sections/lecturers?facultyId=` (thay cho `/departments/lecturers` đã bỏ — 404), `POST /departments/assign-course`, `POST /departments/unassign-course` — `ADMIN`/`PROGRAM_MANAGER` tra cứu giảng viên `ACTIVE` (xem §6.4) và phân công/gỡ môn học (`scope.courseIds`) cho `LECTURER`.
+- `GET/POST/PUT/DELETE /courses`, `POST /courses/import` — Kho học phần (`ADMIN` toàn quyền; `DEAN`/`VICE_DEAN` quản lý học phần Khoa mình). `CourseResponse` gồm `assignedLecturerIds: string[]`.
+- `PUT /courses/{id}/syllabus-lecturers` — Chỉ định danh sách giảng viên (`ACTIVE`, role `LECTURER`) được phép biên soạn đề cương và khung bài đánh giá (`ADMIN` hoặc `DEAN`/`VICE_DEAN` cùng Khoa). Body `{ lecturerIds: string[] }` → `CourseResponse`.
+- `GET/POST /program-versions/{pvId}/courses`, `POST /program-versions/{pvId}/courses/import`, `PUT/DELETE /program-courses/{id}` — Cấu trúc học phần trong CTĐT (`ADMIN`, `DEAN`/`VICE_DEAN` theo Khoa).
+- `GET /sections/lecturers?facultyId=` — `ADMIN`, `DEAN`/`VICE_DEAN` tra cứu giảng viên `ACTIVE`.
 - `GET /courses/{courseId}/syllabi`, `GET /syllabi/{id}` — Đọc đề cương.
-- `POST /courses/{courseId}/syllabi` — Tạo đề cương `DRAFT` (`LECTURER` hoặc `PROGRAM_MANAGER` có quyền ghi học phần).
-- `PUT /syllabi/{id}/status` — Chuyển trạng thái đề cương (`DRAFT -> CONFIRMED -> ARCHIVED`, quyền `PROGRAM_MANAGER`).
-- `GET/POST /syllabi/{syllabusId}/clos`, `PUT/DELETE /clos/{id}` — Quản lý CLO (`LECTURER` hoặc `PROGRAM_MANAGER` khi đề cương ở `DRAFT`).
-- `GET /syllabi/{syllabusId}/chapters` — Danh sách chương đề cương (sắp theo `code ASC`; không còn `orderIndex`). Đã gỡ bỏ các API tạo/sửa/xóa lẻ từng chương (`POST /syllabi/{syllabusId}/chapters`, `PUT /syllabi/{syllabusId}/chapters/{chapterId}`, `DELETE /syllabi/{syllabusId}/chapters/{chapterId}`).
-- `GET /syllabi/{syllabusId}/chapters/import-template?format=csv|xlsx` — Tải tệp mẫu 4 cột `code,title,description,cloCodes` (`cloCodes` phân tách nhiều CLO bằng `;`, ví dụ `CLO1;CLO2`; `ADMIN` hoặc `PROGRAM_MANAGER` trong khoa quản lý học phần).
-- `POST /syllabi/{syllabusId}/chapters/import` — `multipart/form-data`, field `file` (`.csv` hoặc `.xlsx`; `.xls` trả 400). Kiểm tra all-or-nothing, upsert theo `code` (trùng mã tự cập nhật nội dung và giữ nguyên ID; bỏ cột `description`/`cloCodes` khỏi header thì giữ nguyên giá trị cũ), chặn khi đề cương `ARCHIVED`. Trả `SyllabusChapterImportResponse { syllabusId, totalRows, importedCount, updatedCount, warnings[], chapters[] }`.
-- `GET/POST /syllabi/{syllabusId}/clo-pi-links`, `DELETE /clo-pi-links/{id}`, `GET /syllabi/{syllabusId}/clo-pi-matrix` — Liên kết CLO–PI (`PROGRAM_MANAGER` thiết lập, **bắt buộc `weight` ∈ `(0, 1]`**; tổng trọng số về 1 PI = `1.0`).
-- `PUT /clo-pi-links/{id}/verification` — Thẩm định liên kết CLO–PI (`QA`).
+- `GET /courses/{courseId}/syllabi/import-template?format=csv|xlsx`, `POST /courses/{courseId}/syllabi/import/preview`, `POST /courses/{courseId}/syllabi/import` — Đề cương độc lập (đã **loại bỏ `programVersionId`** khỏi chữ ký API; tệp mẫu chỉ còn **4 cột CLO**: `cloCode, cloDescription, bloomLevel, defaultPassThreshold`). Khi re-import cùng `version`, hệ thống bảo toàn và remap `clo_pi_links` cho mọi CTĐT liên quan (chặn xóa CLO đang có liên kết PI). Quyền: `ADMIN`, `DEAN`/`VICE_DEAN` cùng Khoa, hoặc `LECTURER` thuộc `course.assignedLecturerIds`.
+- `PUT /syllabi/{id}/lock`, `PUT /syllabi/{id}/status` — Khóa / chuyển trạng thái đề cương (`ADMIN`, `DEAN`/`VICE_DEAN` cùng Khoa; **chặn `LECTURER`**).
+- `GET /syllabi/{syllabusId}/chapters` — Danh sách chương đề cương (sắp theo `code ASC`).
+- `GET /syllabi/{syllabusId}/chapters/import-template?format=csv|xlsx`, `POST /syllabi/{syllabusId}/chapters/import` — Import chương (4 cột `code,title,description,cloCodes`; quyền `ADMIN`, `DEAN`/`VICE_DEAN` cùng Khoa, hoặc `LECTURER` thuộc `course.assignedLecturerIds`).
+- `GET /syllabi/{syllabusId}/clo-pi-links?programVersionId=`, `GET /syllabi/{syllabusId}/clo-pi-matrix?programVersionId=` — Đọc liên kết và ma trận `CLO–PI`.
+- `GET /syllabi/{syllabusId}/clo-pi-links/import-template?format=csv|xlsx`, `POST /syllabi/{syllabusId}/clo-pi-links/import/preview?programVersionId=`, `POST /syllabi/{syllabusId}/clo-pi-links/import?programVersionId=` — Import liên kết `CLO–PI` liên khoa theo riêng `programVersionId` (`ADMIN` hoặc `DEAN`/`VICE_DEAN` Khoa sở hữu CTĐT; không mở API CRUD gán tay từng liên kết).
 
-### 6.3. F04: Bài Đánh Giá & Khóa Ma Trận Đề Thi (OBE v0.7 / ADR 0014)
+### 6.3. F04: Bài Đánh Giá & Khóa Ma Trận Đề Thi (OBE v0.7 / ADR 0017)
 
-> **Trạng thái:** đã hiện thực và nâng cấp theo **v0.7 / ADR 0014**. Đã **xóa bỏ** hoàn toàn Rubric (`IRubric`), quy trình duyệt bài của `DEPARTMENT_HEAD` (`submit`, `approve`, `reject`), `totalPoints`, `weightInCourse`, và `dataGranularity`. Thay bằng cơ chế `LECTURER` tự cấu hình `cloWeights` + câu hỏi (`maxScore` theo từng CLO) và tự khóa/mở khóa ma trận đề thi. Tiền tố `/api/v1`.
+> **Trạng thái:** đã hiện thực theo **ADR 0017**. Tiền tố `/api/v1`.
 
 | Phương thức | Đường dẫn | Ai gọi được (backend kiểm tra) | Phản hồi |
 |---|---|---|---|
 | GET | `/syllabi/{syllabusId}/assessment-templates` | đọc được đề cương (`canAccessSyllabus` READ) | `AssessmentResponse[]` (khung) |
-| POST | `/syllabi/{syllabusId}/assessment-templates` | `LECTURER` hoặc `PROGRAM_MANAGER` có quyền ghi đề cương | 201 `AssessmentResponse` |
+| POST | `/syllabi/{syllabusId}/assessment-templates` | `ADMIN`, `DEAN`/`VICE_DEAN` cùng Khoa, hoặc `LECTURER` thuộc `course.assignedLecturerIds` | 201 `AssessmentResponse` |
 | GET | `/sections/{sectionId}/assessments` | đọc được lớp (`canAccessSection` READ) | `AssessmentResponse[]` |
-| POST | `/sections/{sectionId}/assessments` | `LECTURER` của lớp | 201 `AssessmentResponse` |
+| POST | `/sections/{sectionId}/assessments` | `ADMIN`, `DEAN`/`VICE_DEAN` cùng Khoa, hoặc `LECTURER` của lớp | 201 `AssessmentResponse` |
 | GET | `/assessments/{id}` | đọc được lớp/đề cương của bài | `AssessmentResponse` |
-| PUT | `/assessments/{id}` | `LECTURER` (bản lớp) hoặc `LECTURER`/`PROGRAM_MANAGER` (khung) | `AssessmentResponse` |
+| PUT | `/assessments/{id}` | `ADMIN`, `DEAN`/`VICE_DEAN` cùng Khoa, `LECTURER` của lớp (bản lớp) hoặc thuộc `assignedLecturerIds` (khung) | `AssessmentResponse` |
 | PUT | `/assessments/{id}/items` | như cập nhật | `AssessmentResponse` (thay toàn bộ `items[]`) |
 | GET | `/assessments/{id}/coverage` | như đọc | `CoverageResponse` |
-| POST | `/assessments/{id}/lock` | `LECTURER` của lớp (chỉ bản lớp) | `AssessmentResponse` (`DRAFT` → `LOCKED`) |
-| POST | `/assessments/{id}/unlock` | `LECTURER` của lớp (chỉ bản lớp, chưa có điểm) | `AssessmentResponse` (`LOCKED` → `DRAFT`) |
-| DELETE | `/assessments/{id}` | `LECTURER` của lớp (khi ở `DRAFT` hoặc chưa nhập điểm) | 204 No Content |
+| POST | `/assessments/{id}/lock` | **chỉ `ADMIN` và `LECTURER` của lớp** (bản lớp; chặn `DEAN`/`VICE_DEAN`) | `AssessmentResponse` (`DRAFT` → `LOCKED`) |
+| POST | `/assessments/{id}/unlock` | **chỉ `ADMIN` và `LECTURER` của lớp** (bản lớp, chưa có điểm; chặn `DEAN`/`VICE_DEAN`) | `AssessmentResponse` (`LOCKED` → `DRAFT`) |
+| DELETE | `/assessments/{id}` | `ADMIN`, `DEAN`/`VICE_DEAN` cùng Khoa, hoặc `LECTURER` trong phạm vi (khi ở `DRAFT`) | 204 No Content |
 
 **`AssessmentResponse`:** `id`, `syllabusId`, `sectionId` (null với khung), `templateId`, `code`, `name`, `scope` (`SYLLABUS_TEMPLATE` | `SECTION`), `type` (`QUIZ`, `PRACTICAL`, `PROJECT`, `MIDTERM`, `FINAL`, `OTHER`), `phase` (`FORMATIVE`, `MIDTERM`, `SUMMATIVE`), `scheduledAt`, `status` (`DRAFT`, `LOCKED`, `SCORE_ENTERED`), **`locked`** (boolean: `true` khi `LOCKED` hoặc `SCORE_ENTERED`), `cloWeights` (`[{ cloId, weight }]`), `coverageSummary`, `items[]`, `revision`.
 
@@ -791,44 +795,44 @@ Phản hồi `200`:
 | Phương thức | Đường dẫn | Ai gọi được | Ghi chú |
 |---|---|---|---|
 | GET | `/terms`, `/terms/{id}` | đã xác thực | `TermResponse[]`/`TermResponse` |
-| POST | `/terms` | `ADMIN`, `PROGRAM_MANAGER` | body `{ code (^[A-Za-z0-9_-]{2,30}$), academicYear?, startDate?, endDate? }`; trùng `code` → 409; `startDate > endDate` → 422 |
-| PUT | `/terms/{id}` | `ADMIN`, `PROGRAM_MANAGER` | body `{ academicYear?, startDate?, endDate? }` |
-| PUT | `/terms/{id}/status` | `ADMIN`, `PROGRAM_MANAGER` | body `{ status: OPEN \| SCORE_LOCKED \| CLOSED, reason? }`; **mở lại `SCORE_LOCKED → OPEN` bắt buộc `reason`** (thiếu → 422) |
+| POST | `/terms` | `ADMIN` | body `{ code (^[A-Za-z0-9_-]{2,30}$), academicYear?, startDate?, endDate? }`; trùng `code` → 409; `startDate > endDate` → 422 |
+| PUT | `/terms/{id}` | `ADMIN` | body `{ academicYear?, startDate?, endDate? }` |
+| PUT | `/terms/{id}/status` | `ADMIN` | body `{ status: OPEN \| SCORE_LOCKED \| CLOSED, reason? }`; **mở lại `SCORE_LOCKED → OPEN` bắt buộc `reason`** (thiếu → 422) |
 | DELETE | `/terms/{id}` | `ADMIN` | 204 |
 | GET | `/sections?termId=&courseId=` | đã xác thực | **không phân trang**; chỉ trả lớp người gọi đọc/quản lý được (giảng viên: lớp mình) |
-| GET | `/sections/lecturers?facultyId=` | `ADMIN`, `PROGRAM_MANAGER` (`LECTURER`/`QA` → 403) | `UserResponse[]` gồm giảng viên `ACTIVE` phục vụ chọn giảng viên mở/sửa lớp |
+| GET | `/sections/lecturers?facultyId=` | `ADMIN`, `DEAN`, `VICE_DEAN` (`LECTURER` → 403) | `UserResponse[]` gồm giảng viên `ACTIVE` phục vụ chọn giảng viên mở/sửa lớp & phân công đề cương |
 | GET | `/sections/{id}` | đọc được lớp hoặc quản lý được lớp | `SectionResponse` |
-| POST | `/sections` | `ADMIN`, hoặc `PROGRAM_MANAGER` mà học phần thuộc CTĐT trong `scope.programIds` | 201; body `{ code (^[A-Za-z0-9._-]{2,40}$), courseId, syllabusId, termId, lecturerIds[≥1] }` |
+| POST | `/sections` | `ADMIN`, hoặc `DEAN`/`VICE_DEAN` cùng Khoa học phần | 201; body `{ code (^[A-Za-z0-9._-]{2,40}$), courseId, syllabusId, termId, lecturerIds[≥1] }` |
 | PUT | `/sections/{id}` | như POST | body `{ lecturerIds[≥1] }` (học phần/đề cương/học kỳ **bất biến**) |
 | PUT | `/sections/{id}/status` | như POST | body `{ status: OPEN \| CLOSED \| LOCKED, reason? }`; mở lại lớp `LOCKED` bắt buộc `reason` |
-| GET | `/sections/import-template?format=` | `ADMIN`, `PROGRAM_MANAGER` | Tải tệp mẫu `.csv` hoặc `.xlsx` mở lớp hàng loạt |
-| POST | `/sections/import` | `ADMIN`, `PROGRAM_MANAGER` | `multipart/form-data`, trường `file` (`.csv` hoặc `.xlsx`) → `CsvImportResultResponse` |
-| GET | `/sections/{id}/enrollments?status=` | đọc được lớp | `EnrollmentListResponse` |
-| GET | `/sections/{id}/enrollments/import-template?format=` | `ADMIN` hoặc giảng viên của lớp | Tải tệp mẫu `.csv` hoặc `.xlsx` (`studentCode,cohort`) |
-| POST | `/sections/{id}/enrollments/import` | `ADMIN` hoặc giảng viên của lớp (`canAccessSection` WRITE) | `multipart/form-data`, trường **`file`** (`.csv` hoặc `.xlsx`) → `EnrollmentImportResponse`. **Không tự tạo sinh viên mới; chỉ ghi danh sinh viên đã có trong hệ thống và đang ở trạng thái `ACTIVE`** (chưa tồn tại hoặc `SUSPENDED`/`GRADUATED`/`DROPPED_OUT` → 422 kèm `fieldErrors[]` theo dòng, không ghi dòng nào). |
-| GET | `/enrollments/import-template?format=` | `ADMIN`, `PROGRAM_MANAGER`, `LECTURER` | Tải tệp mẫu `.csv` hoặc `.xlsx` ghi danh nhiều lớp (`sectionCode,studentCode,cohort`) |
-| POST | `/enrollments/import` | `ADMIN`, `PROGRAM_MANAGER`, `LECTURER` | `multipart/form-data`, trường `file` (`.csv` hoặc `.xlsx`) → `CsvImportResultResponse` (`totalRows`, `successCount`, `failureCount`, `errors[]`). Từ chối các dòng có `studentCode` chưa tồn tại hoặc trạng thái khác `ACTIVE`. |
-| PUT | `/enrollments/{id}/status` | `ADMIN` hoặc giảng viên của lớp | body `{ status: ENROLLED \| WITHDRAWN }`; ghi danh lại (`WITHDRAWN` → `ENROLLED`) trả 422 (`BUSINESS_RULE_VIOLATION`) nếu sinh viên không ở trạng thái `ACTIVE`. |
+| GET | `/sections/import-template?format=` | `ADMIN`, `DEAN`, `VICE_DEAN` | Tải tệp mẫu `.csv` hoặc `.xlsx` mở lớp hàng loạt |
+| POST | `/sections/import` | `ADMIN`, `DEAN`, `VICE_DEAN` | `multipart/form-data`, trường `file` (`.csv` hoặc `.xlsx`) → `CsvImportResultResponse` |
+| GET | `/sections/{id}/enrollments?status=&search=&page=&size=` | đọc được lớp | `EnrollmentListResponse` (`search` tìm theo `studentCode` và `fullName`) |
+| GET | `/sections/{id}/enrollments/import-template?format=` | `ADMIN`, `DEAN`/`VICE_DEAN` cùng Khoa hoặc giảng viên của lớp | Tải tệp mẫu `.csv` hoặc `.xlsx` (`studentCode,cohort`) |
+| POST | `/sections/{id}/enrollments/import` | `ADMIN`, `DEAN`/`VICE_DEAN` cùng Khoa hoặc giảng viên của lớp (`canAccessSection` WRITE) | `multipart/form-data`, trường **`file`** (`.csv` hoặc `.xlsx`) → `EnrollmentImportResponse`. **Không tự tạo sinh viên mới; chỉ ghi danh sinh viên đã có trong hệ thống và đang ở trạng thái `ACTIVE`** (chưa tồn tại hoặc `SUSPENDED`/`GRADUATED`/`DROPPED_OUT` → 422 kèm `fieldErrors[]` theo dòng, không ghi dòng nào). |
+| GET | `/enrollments/import-template?format=` | `ADMIN`, `DEAN`, `VICE_DEAN`, `LECTURER` | Tải tệp mẫu `.csv` hoặc `.xlsx` ghi danh nhiều lớp (`sectionCode,studentCode,cohort`) |
+| POST | `/enrollments/import` | `ADMIN`, `DEAN`, `VICE_DEAN`, `LECTURER` | `multipart/form-data`, trường `file` (`.csv` hoặc `.xlsx`) → `CsvImportResultResponse` (`totalRows`, `successCount`, `failureCount`, `errors[]`). Từ chối các dòng có `studentCode` chưa tồn tại hoặc trạng thái khác `ACTIVE`. |
+| PUT | `/enrollments/{id}/status` | `ADMIN`, `DEAN`/`VICE_DEAN` cùng Khoa hoặc giảng viên của lớp | body `{ status: ENROLLED \| WITHDRAWN }` → `EnrollmentResponse`; ghi danh lại (`WITHDRAWN` → `ENROLLED`) trả 422 (`BUSINESS_RULE_VIOLATION`) nếu sinh viên không ở trạng thái `ACTIVE`. |
 
-**DTO:** `TermResponse { id, code, academicYear, startDate, endDate, status }`. `SectionResponse { id, code, courseId, syllabusId, termId, lecturerIds[], lecturers[{ id, username, fullName }], enrolledCount, status }` (backend nạp sẵn `lecturers`, kể cả giảng viên đã bị `LOCKED` ở học kỳ cũ; không trả `email`/`roles`). `EnrollmentListResponse { sectionId, enrolled, withdrawn, enrollments[{ id, sectionId, studentId, studentCode, cohort, status, enrolledAt }] }`. `EnrollmentImportResponse { sectionId, totalRows, newStudents, reusedStudents, sectionEnrolledCount, ignoredColumns[] }` (`newStudents` luôn bằng `0` vì không tự tạo sinh viên khi ghi danh).
+**DTO:** `TermResponse { id, code, academicYear, startDate, endDate, status }`. `SectionResponse { id, code, courseId, syllabusId, termId, lecturerIds[], lecturers[{ id, username, fullName }], enrolledCount, status }` (backend nạp sẵn `lecturers`, kể cả giảng viên đã bị `LOCKED` ở học kỳ cũ; không trả `email`/`roles`). `EnrollmentListResponse { sectionId, enrolled, withdrawn, enrollments[{ id, sectionId, studentId, studentCode, studentName, cohort, status, enrolledAt }], page, size, totalElements, totalPages, last }` (`studentName: string | null`). `EnrollmentImportResponse { sectionId, totalRows, newStudents, reusedStudents, sectionEnrolledCount, ignoredColumns[] }` (`newStudents` luôn bằng `0` vì không tự tạo sinh viên khi ghi danh).
 
 ---
 
-### 6.4a. Quản Lý Sinh Viên (`/api/v1/students`, chỉ `ADMIN`)
+### 6.4a. Quản Lý Sinh Viên (`/api/v1/students`)
 
-> **Trạng thái:** đã hiện thực ở backend (`StudentController`). Toàn bộ endpoint yêu cầu vai trò `ADMIN` (vai trò khác → 403). Tiền tố `/api/v1`.
+> **Trạng thái:** đã hiện thực ở backend (`StudentController`, ADR 0017). `ADMIN` toàn quyền (lọc được theo `facultyId`); `DEAN`/`VICE_DEAN` xem, import & cập nhật trạng thái theo Khoa mình; `LECTURER` chỉ đọc danh sách sinh viên đang ghi danh trong lớp phụ trách. Tiền tố `/api/v1`.
 
 | Phương thức | Đường dẫn | Ai gọi được | Ghi chú |
 |---|---|---|---|
-| GET | `/students?page=0&size=20&search=&cohort=&status=` | `ADMIN` | `PageResponse<StudentResponse>`; `status` tùy chọn thuộc `ACTIVE \| SUSPENDED \| GRADUATED \| DROPPED_OUT` |
-| GET | `/students/import-template?format=csv\|xlsx` | `ADMIN` | Tải tệp mẫu `students-template.csv`/`.xlsx` (3 cột bắt buộc `studentCode,fullName,cohort`, không có cột `status`) |
-| POST | `/students/import` | `ADMIN` | `multipart/form-data`, trường `file` (`.csv` hoặc `.xlsx`) → `CsvImportResultResponse`; mặc định `status = ACTIVE`. Thiếu 1 trong 3 cột bắt buộc trả `422 BUSINESS_RULE_VIOLATION`; dòng trống `fullName`/`cohort` báo trong `errors[]` |
-| PUT | `/students/{id}/status` | `ADMIN` | body `{ status: StudentStatus }` → `StudentResponse` |
-| PUT | `/students/status` | `ADMIN` | body `{ studentIds: string[], status: StudentStatus }` (tối đa 500 sinh viên/lần) → `StudentBatchStatusUpdateResponse` |
-| GET | `/students/status-import-template?format=csv\|xlsx` | `ADMIN` | Tải tệp mẫu `students-status-template.csv`/`.xlsx` (2 cột `studentCode,status`) |
-| POST | `/students/status-import` | `ADMIN` | `multipart/form-data`, trường `file` (`.csv` hoặc `.xlsx`) → `CsvImportResultResponse` |
+| GET | `/students?page=0&size=20&search=&cohort=&status=&facultyId=` | Đã xác thực (`ADMIN`, `DEAN`/`VICE_DEAN` theo Khoa, `LECTURER` theo lớp) | `PageResponse<StudentResponse>`; `status` tùy chọn thuộc `ACTIVE \| SUSPENDED \| GRADUATED \| DROPPED_OUT` |
+| GET | `/students/import-template?format=csv\|xlsx` | `ADMIN`, `DEAN`, `VICE_DEAN` | Tải tệp mẫu `students-template.csv`/`.xlsx` (3 cột bắt buộc `studentCode,fullName,cohort` + cột tùy chọn `facultyCode`) |
+| POST | `/students/import` | `ADMIN`, `DEAN`, `VICE_DEAN` | `multipart/form-data`, trường `file` (`.csv` hoặc `.xlsx`) → `CsvImportResultResponse`; mặc định `status = ACTIVE`. |
+| PUT | `/students/{id}/status` | `ADMIN`, `DEAN`, `VICE_DEAN` (cùng Khoa) | body `{ status: StudentStatus }` → `StudentResponse` |
+| PUT | `/students/status` | `ADMIN`, `DEAN`, `VICE_DEAN` (cùng Khoa) | body `{ studentIds: string[], status: StudentStatus }` (tối đa 500 sinh viên/lần) → `StudentBatchStatusUpdateResponse` |
+| GET | `/students/status-import-template?format=csv\|xlsx` | `ADMIN`, `DEAN`, `VICE_DEAN` | Tải tệp mẫu `students-status-template.csv`/`.xlsx` (2 cột `studentCode,status`) |
+| POST | `/students/status-import` | `ADMIN`, `DEAN`, `VICE_DEAN` | `multipart/form-data`, trường `file` (`.csv` hoặc `.xlsx`) → `CsvImportResultResponse` |
 
-**DTO:** `StudentStatus = 'ACTIVE' | 'SUSPENDED' | 'GRADUATED' | 'DROPPED_OUT'`. `StudentResponse { id, studentCode, fullName, cohort, status, createdAt, updatedAt }`. `StudentBatchStatusUpdateResponse { requestedCount, updatedCount, status, students[] }`.
+**DTO:** `StudentStatus = 'ACTIVE' | 'SUSPENDED' | 'GRADUATED' | 'DROPPED_OUT'`. `StudentResponse { id, facultyId, studentCode, fullName, cohort, status, createdAt, updatedAt }`. `StudentBatchStatusUpdateResponse { requestedCount, updatedCount, status, students[] }`.
 
 ### 6.5. F05b: Xuất Tệp CSV Mẫu & Nhập Điểm Theo Lô 3 Bước (Score Import Batches)
 
@@ -839,14 +843,14 @@ Phản hồi `200`:
 | Phương thức | Đường dẫn | Ai gọi được | Ghi chú |
 |---|---|---|---|
 | GET | `/assessments/{id}/scores/template-csv` | đọc được bài đánh giá (`canAccessAssessment` READ) | Tải tệp CSV mẫu (hoặc `.xlsx` nếu `?format=xlsx`) có UTF-8 BOM, header chuẩn `MaSV,HoTen,<item.code> - <clo.code> (Max: <maxScore>)`, danh sách SV `ENROLLED` với ô điểm để trống. Trả 422 nếu bài chưa `LOCKED`/`SCORE_ENTERED` hoặc là bài khung `SYLLABUS_TEMPLATE`. |
-| POST | `/sections/{sectionId}/assessments/{assessmentId}/import-batches` | `LECTURER` của lớp (`canAccessSection` WRITE) | `multipart/form-data`: `file` (`.csv` hoặc `.xlsx`), `reimportPolicy` (`REJECT_ON_CONFLICT`), `sourceSystem` (`CSV`\|`MOODLE_EXPORT`\|`EXCEL`, tùy chọn; tệp `.xlsx` luôn thành `EXCEL` trừ khi khai `MOODLE_EXPORT`, còn `EXCEL` với tệp `.csv` bị 422), `columnMapping` (chuỗi JSON, tùy chọn). **Nếu bỏ trống `columnMapping` và CSV dùng header tệp mẫu, hệ thống tự động nhận diện ánh xạ cột.** Trả 201 `ImportBatchResponse` (`UPLOADED`). Tệp `.xlsx` được lưu nguyên trạng làm tệp gốc. |
-| POST | `/sections/{sectionId}/assessments/{assessmentId}/import-batches/preview` | `LECTURER` của lớp (`canAccessSection` WRITE) | `multipart/form-data`: `file` (`.csv` hoặc `.xlsx`). Không tạo lô. Trả 200 `{ "headers": ["studentCode", "Q1"], "rowCount": 120 }` để UI tự ánh xạ cột. Lỗi cấp tệp trả 400 như khi tạo lô. |
+| POST | `/sections/{sectionId}/assessments/{assessmentId}/import-batches` | `ADMIN` hoặc `LECTURER` của lớp (chặn `DEAN`/`VICE_DEAN`) | `multipart/form-data`: `file` (`.csv` hoặc `.xlsx`), `reimportPolicy` (`REJECT_ON_CONFLICT`), `sourceSystem` (`CSV`\|`MOODLE_EXPORT`\|`EXCEL`, tùy chọn; tệp `.xlsx` luôn thành `EXCEL` trừ khi khai `MOODLE_EXPORT`, còn `EXCEL` với tệp `.csv` bị 422), `columnMapping` (chuỗi JSON, tùy chọn). **Nếu bỏ trống `columnMapping` và CSV dùng header tệp mẫu, hệ thống tự động nhận diện ánh xạ cột.** Trả 201 `ImportBatchResponse` (`UPLOADED`). Tệp `.xlsx` được lưu nguyên trạng làm tệp gốc. |
+| POST | `/sections/{sectionId}/assessments/{assessmentId}/import-batches/preview` | `ADMIN` hoặc `LECTURER` của lớp (chặn `DEAN`/`VICE_DEAN`) | `multipart/form-data`: `file` (`.csv` hoặc `.xlsx`). Không tạo lô. Trả 200 `{ "headers": ["studentCode", "Q1"], "rowCount": 120 }` để UI tự ánh xạ cột. Lỗi cấp tệp trả 400 như khi tạo lô. |
 | GET | `/sections/{sectionId}/assessments/{assessmentId}/import-batches` | đọc được lớp | `ImportBatchResponse[]` (mới nhất trước). |
 | GET | `/import-batches/{id}` | đọc được lớp của lô | `ImportBatchResponse`. |
 | GET | `/import-batches/{id}/errors?page=0&size=20` | đọc được lớp của lô | `PageResponse<ImportRowErrorResponse>` sắp theo `rowNumber`. |
-| POST | `/import-batches/{id}/validate` | `LECTURER` của lớp | Kiểm tra từng dòng/ô điểm, trả về `VALIDATED` hoặc `HAS_ERRORS` kèm `stats`. |
-| POST | `/import-batches/{id}/confirm` | `LECTURER` của lớp | Xác nhận ghi điểm vào bảng `scores`, cập nhật bài sang `SCORE_ENTERED`, trả `CONFIRMED`. |
-| POST | `/import-batches/{id}/rollback` | `LECTURER` của lớp | Hủy lô chưa xác nhận (`UPLOADED`/`VALIDATED`/`HAS_ERRORS`) sang `ROLLED_BACK`. |
+| POST | `/import-batches/{id}/validate` | `ADMIN` hoặc `LECTURER` của lớp | Kiểm tra từng dòng/ô điểm, trả về `VALIDATED` hoặc `HAS_ERRORS` kèm `stats`. |
+| POST | `/import-batches/{id}/confirm` | `ADMIN` hoặc `LECTURER` của lớp | Xác nhận ghi điểm vào bảng `scores`, cập nhật bài sang `SCORE_ENTERED`, trả `CONFIRMED`. |
+| POST | `/import-batches/{id}/rollback` | `ADMIN` hoặc `LECTURER` của lớp | Hủy lô chưa xác nhận (`UPLOADED`/`VALIDATED`/`HAS_ERRORS`) sang `ROLLED_BACK`. |
 
 **`ImportColumnMappingDto` (chuỗi JSON gửi qua `columnMapping`):**
 ```json
@@ -870,7 +874,7 @@ Phản hồi `200`:
 - `GET /api/v1/calculations/results/cohort/{cohortId}/program/{programId}` — Kết quả đo lường PI/PLO của khóa sinh viên ($N_{\text{cohort}}$).
 
 ### 6.7. F07: Báo Cáo, Thống Kê & Phân Tích Chất Lượng (Reports, Analytics & Dashboards)
-- `GET /api/v1/reports/dashboard-summary` — Tổng hợp số liệu KPI phục vụ Dashboard (`QA` / `PROGRAM_MANAGER` / `ADMIN`).
+- `GET /api/v1/reports/dashboard-summary` — Tổng hợp số liệu KPI phục vụ Dashboard (`ADMIN` / `DEAN` / `VICE_DEAN`).
 - `GET /api/v1/reports/clo-attainment` — Báo cáo phân bổ tỷ lệ sinh viên đạt từng CLO của học phần.
 - `GET /api/v1/reports/cohort-matrix` — Báo cáo ma trận tổng thể mức độ đạt chuẩn PLO/PI của khóa học phục vụ kiểm định (AUN-QA / ABET).
 - `GET /api/v1/reports/export/excel` & `GET /api/v1/reports/export/pdf` — Xuất báo cáo thống kê.

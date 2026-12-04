@@ -8,7 +8,7 @@ import { Observable } from 'rxjs';
 
 /**
  * Quản trị Danh mục Chương trình Đào tạo (F02, US-05, ADR 0005).
- * Quyền ghi (POST, PUT) dành cho PROGRAM_MANAGER trong phạm vi Khoa được phân công.
+ * Quyền ghi (POST, PUT) dành cho ADMIN hoặc DEAN / VICE_DEAN trong phạm vi Khoa được phân công.
  * Quyền đọc (GET) cho các vai trò được phép (ADMIN chỉ đọc).
  */
 @Injectable({

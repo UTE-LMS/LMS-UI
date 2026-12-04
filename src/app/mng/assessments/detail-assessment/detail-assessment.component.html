@@ -36,7 +36,7 @@
         <a nz-button nzType="default" [routerLink]="urlConst.ASSESSMENT_SCORES(a.id)">
           <i class="fa-solid fa-table-list mr-1.5" aria-hidden="true"></i>Xem bảng điểm
         </a>
-        @if (canWrite() && (a.status === 'LOCKED' || a.status === 'SCORE_ENTERED')) {
+        @if (canImportScores() && (a.status === 'LOCKED' || a.status === 'SCORE_ENTERED')) {
           <a nz-button nzType="primary" class="bg-blue-600" [routerLink]="urlConst.ASSESSMENT_SCORE_IMPORT(a.id)">
             <i class="fa-solid fa-file-import mr-1.5" aria-hidden="true"></i>Import điểm
           </a>
@@ -412,16 +412,17 @@
 
     <!-- Bottom Action Dock -->
     <app-action-dock [tone]="dock().tone" [message]="dock().message">
-      @if (editable()) {
+      @if (editable() && canLockUnlock()) {
         <button nz-button nzType="primary" (click)="lockAssessment()" [disabled]="lockBlocked() || isLocking()" [nzLoading]="isLocking()">
           <i class="fa-solid fa-lock mr-1.5" aria-hidden="true"></i>Khóa ma trận đánh giá
         </button>
-        @if (a.status === 'DRAFT') {
-          <button nz-button nzDanger (click)="deleteAssessment()">
-            <i class="fa-solid fa-trash mr-1.5" aria-hidden="true"></i>Xóa bài
-          </button>
-        }
-      } @else if (canWrite() && a.status === 'LOCKED') {
+      }
+      @if (editable() && a.status === 'DRAFT') {
+        <button nz-button nzDanger (click)="deleteAssessment()">
+          <i class="fa-solid fa-trash mr-1.5" aria-hidden="true"></i>Xóa bài
+        </button>
+      }
+      @if (canLockUnlock() && a.status === 'LOCKED') {
         <button nz-button nzType="default" (click)="unlockAssessment()" [nzLoading]="isLocking()">
           <i class="fa-solid fa-lock-open mr-1.5" aria-hidden="true"></i>Mở khóa ma trận (để sửa)
         </button>

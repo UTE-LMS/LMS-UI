@@ -90,7 +90,11 @@ export interface IMockAuthOptions {
 
 export function createMockAuthService(options: IMockAuthOptions = {}) {
   const currentRole = options.role;
-  const facultyId = options.facultyId ?? (currentRole === SystemConstant.ROLE.PROGRAM_MANAGER ? 'fac_cntt_01' : undefined);
+  const isFmRole = (
+    currentRole === SystemConstant.ROLE.DEAN
+    || currentRole === SystemConstant.ROLE.VICE_DEAN
+  );
+  const facultyId = options.facultyId ?? (isFmRole ? 'fac_cntt_01' : undefined);
   const isAuth = options.isAuthenticated ?? Boolean(currentRole);
 
   const user: IUser = {
@@ -121,9 +125,8 @@ export function createMockAuthService(options: IMockAuthOptions = {}) {
     isAuthenticated: vi.fn(() => isAuth),
     getRoles: vi.fn(() => (currentRole ? [currentRole] : [])),
     getFacultyId: vi.fn(() => facultyId),
-    isProgramManager: vi.fn(() => currentRole === SystemConstant.ROLE.PROGRAM_MANAGER),
+    isFacultyManager: vi.fn(() => isFmRole),
     isAdmin: vi.fn(() => currentRole === SystemConstant.ROLE.ADMIN),
-    isQA: vi.fn(() => currentRole === SystemConstant.ROLE.QA),
     isLecturer: vi.fn(() => currentRole === SystemConstant.ROLE.LECTURER),
     getUser: vi.fn(() => user),
     getAuthData: vi.fn(() => (isAuth ? authData : null)),
@@ -154,15 +157,15 @@ export function createAdminAuthService(user?: Partial<IUser>) {
 
 export function createPmAuthService(facultyId = 'fac_cntt_01', user?: Partial<IUser>) {
   return createMockAuthService({
-    role: SystemConstant.ROLE.PROGRAM_MANAGER,
+    role: SystemConstant.ROLE.DEAN,
     facultyId,
     user,
   });
 }
 
-export function createQaAuthService(user?: Partial<IUser>) {
+export function createLecturerAuthService(user?: Partial<IUser>) {
   return createMockAuthService({
-    role: SystemConstant.ROLE.QA,
+    role: SystemConstant.ROLE.LECTURER,
     facultyId: undefined,
     user,
   });
@@ -1023,7 +1026,7 @@ export class AdminFacultyHarnessComponent {
 /**
  * PmScopingHarnessComponent:
  * Models Features F8 and F9:
- * - PROGRAM_MANAGER scoping to `principal.facultyId`.
+ * - DEAN / VICE_DEAN scoping to `principal.facultyId`.
  * - Pre-filled and locked faculty select in curriculum and course creation forms.
  * - HTTP 422 warning modals when editing entities with ACTIVE/ARCHIVED versions.
  */
@@ -1248,14 +1251,14 @@ export class PmScopingHarnessComponent implements OnInit {
         </div>
 
         <div class="actions flex gap-2">
-          <!-- Only non-QA roles have Import button -->
-          @if (!isQa()) {
+          <!-- Only ADMIN / DEAN / VICE_DEAN roles have Import button -->
+          @if (!isReadOnly()) {
             <button id="btnOpenImportCsv" class="px-4 py-2 bg-emerald-600 text-white rounded text-sm font-medium" (click)="importModalVisible.set(true)">
               + Nhập CSV Đề cương
             </button>
           }
-          <!-- QA only has export/report actions -->
-          @if (isQa()) {
+          <!-- Read-only role only has export/report actions -->
+          @if (isReadOnly()) {
             <button id="btnExportReport" class="px-4 py-2 bg-slate-700 text-white rounded text-sm font-medium" (click)="onExportReport()">
               Xuất báo cáo ĐBCL
             </button>
@@ -1285,7 +1288,7 @@ export class PmScopingHarnessComponent implements OnInit {
 
             <!-- Immutability check: If imported, NO edit/delete buttons -->
             <div class="action-dock flex justify-end gap-2 mt-4 pt-3 border-t border-slate-100">
-              @if (!isQa()) {
+              @if (!isReadOnly()) {
                 <!-- Lock-only action button: transitions directly to ARCHIVED -->
                 @if (item.status !== 'ARCHIVED') {
                   <button class="btn-lock-entity px-3 py-1 bg-amber-600 text-white rounded text-xs" (click)="lockEntity(item)">
@@ -1304,8 +1307,8 @@ export class PmScopingHarnessComponent implements OnInit {
                 }
               }
 
-              <!-- QA Read-Only Enforcement: Ensure NO approve or verify buttons exist -->
-              @if (isQa()) {
+              <!-- Read-Only Enforcement: Ensure NO approve or verify buttons exist -->
+              @if (isReadOnly()) {
                 <span class="text-xs text-slate-400 italic">Chế độ kiểm tra ĐBCL: Chỉ đọc (Read-only)</span>
               }
             </div>
@@ -1385,8 +1388,8 @@ export class PmScopingHarnessComponent implements OnInit {
   imports: [FormsModule],
 })
 export class WorkflowQaHarnessComponent {
-  readonly currentRole = signal<string>('PROGRAM_MANAGER');
-  readonly isQa = computed(() => this.currentRole() === SystemConstant.ROLE.QA);
+  readonly currentRole = signal<string>('DEAN');
+  readonly isReadOnly = computed(() => this.currentRole() === SystemConstant.ROLE.LECTURER);
 
   readonly entities = signal<
     {

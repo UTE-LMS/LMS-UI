@@ -31,14 +31,20 @@ describe('StudentService (ADMIN)', () => {
     req.flush({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0, last: true });
   });
 
-  it('getStudents có bộ lọc: trim search, cohort và gắn status', () => {
-    service.getStudents(1, 50, { search: '  SV001  ', cohort: ' K2023 ', status: 'SUSPENDED' }).subscribe();
+  it('getStudents có bộ lọc: trim search, cohort và gắn status, facultyId', () => {
+    service.getStudents(1, 50, {
+      search: '  SV001  ',
+      cohort: ' K2023 ',
+      status: 'SUSPENDED',
+      facultyId: ' fac_fit ',
+    }).subscribe();
     const req = http.expectOne(r => r.url === UrlConstant.API.STUDENTS);
     expect(req.request.params.get('page')).toBe('1');
     expect(req.request.params.get('size')).toBe('50');
     expect(req.request.params.get('search')).toBe('SV001');
     expect(req.request.params.get('cohort')).toBe('K2023');
     expect(req.request.params.get('status')).toBe('SUSPENDED');
+    expect(req.request.params.get('facultyId')).toBe('fac_fit');
     req.flush({ content: [], page: 1, size: 50, totalElements: 0, totalPages: 0, last: true });
   });
 

@@ -11,7 +11,7 @@ import { ToastrService } from 'ngx-toastr';
 import { of, throwError } from 'rxjs';
 import { ListProgramsComponent } from './list-programs.component';
 
-describe('ListProgramsComponent (F02 US-05, M4 PM Decentralization & 422 Lock)', () => {
+describe('ListProgramsComponent (F02 US-05, Phân cấp ADMIN / DEAN / VICE_DEAN & Khóa 422)', () => {
   let fixture: ComponentFixture<ListProgramsComponent>;
   let component: ListProgramsComponent;
 
@@ -100,7 +100,7 @@ describe('ListProgramsComponent (F02 US-05, M4 PM Decentralization & 422 Lock)',
     );
     programSvc.createProgram.mockReturnValue(of(mockPrograms[0]));
     programSvc.updateProgram.mockReturnValue(of(mockPrograms[0]));
-    authSvc.getRoles.mockReturnValue([SystemConstant.ROLE.PROGRAM_MANAGER]);
+    authSvc.getRoles.mockReturnValue([SystemConstant.ROLE.DEAN]);
     authSvc.getFacultyId.mockReturnValue('fac_cntt_01');
 
     await TestBed.configureTestingModule({
@@ -121,10 +121,10 @@ describe('ListProgramsComponent (F02 US-05, M4 PM Decentralization & 422 Lock)',
       })
       .compileComponents();
 
-    recreateWithRoles([SystemConstant.ROLE.PROGRAM_MANAGER]);
+    recreateWithRoles([SystemConstant.ROLE.DEAN]);
   });
 
-  it('PROGRAM_MANAGER khởi tạo thành công, tải danh sách theo facultyId và nạp Khoa', () => {
+  it('DEAN / VICE_DEAN khởi tạo thành công, tải danh sách theo facultyId và nạp Khoa', () => {
     expect(component).toBeTruthy();
     expect(component.canManage()).toBe(true);
     expect(programSvc.getPrograms).toHaveBeenCalledWith(0, 10, 'fac_cntt_01');
@@ -132,27 +132,23 @@ describe('ListProgramsComponent (F02 US-05, M4 PM Decentralization & 422 Lock)',
     expect(component.manager.listData().data.length).toBe(2);
   });
 
-  it('ADMIN chỉ có quyền xem (canManage = false): ẩn Thêm/Sửa, không gọi getFaculties, giữ cột Thao tác với Xem phiên bản', () => {
+  it('ADMIN có toàn quyền quản lý CTĐT (canManage = true), nạp Khoa và tạo/sửa với chọn Khoa', () => {
     vi.clearAllMocks();
     recreateWithRoles([SystemConstant.ROLE.ADMIN]);
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(component.canManage()).toBe(false);
+    expect(component.canManage()).toBe(true);
     expect(programSvc.getPrograms).toHaveBeenCalledWith(0, 10);
-    expect(facultySvc.getFaculties).not.toHaveBeenCalled();
-    expect(el.querySelector('.add-program-btn')).toBeNull();
-    expect(el.querySelector('button[aria-label="Sửa chương trình đào tạo"]')).toBeNull();
-    expect(el.textContent).toContain('Thao tác');
-    expect(el.textContent).toContain('Xem phiên bản');
+    expect(facultySvc.getFaculties).toHaveBeenCalled();
+    expect(el.querySelector('.add-program-btn')).toBeTruthy();
+    expect(el.querySelector('button[aria-label="Sửa chương trình đào tạo"]')).toBeTruthy();
 
     component.openCreateModal();
-    expect(component.isModalVisible()).toBe(false);
-
-    component.openEditModal(mockPrograms[0]);
-    expect(component.isModalVisible()).toBe(false);
+    expect(component.isModalVisible()).toBe(true);
+    expect(component.programForm.get('facultyId')?.enabled).toBe(true);
   });
 
-  it('PROGRAM_MANAGER thấy nút Thêm và Sửa chương trình đào tạo', () => {
+  it('DEAN thấy nút Thêm và Sửa chương trình đào tạo', () => {
     const el = fixture.nativeElement as HTMLElement;
     const addBtn = el.querySelector('.add-program-btn');
     const editBtn = el.querySelector('button[aria-label="Sửa chương trình đào tạo"]');
@@ -161,20 +157,18 @@ describe('ListProgramsComponent (F02 US-05, M4 PM Decentralization & 422 Lock)',
     expect(editBtn).toBeTruthy();
   });
 
-  it('vai trò khác (QA / LECTURER) không có quyền canManage và không thấy nút Thêm/Sửa', () => {
-    recreateWithRoles([SystemConstant.ROLE.QA]);
-    const el = fixture.nativeElement as HTMLElement;
-    expect(component.canManage()).toBe(false);
-    expect(el.querySelector('.add-program-btn')).toBeNull();
-    expect(el.querySelector('button[aria-label="Sửa chương trình đào tạo"]')).toBeNull();
-
+  it('LECTURER không có quyền canManage và không thấy nút Thêm/Sửa', () => {
     recreateWithRoles([SystemConstant.ROLE.LECTURER]);
     const lecEl = fixture.nativeElement as HTMLElement;
     expect(component.canManage()).toBe(false);
     expect(lecEl.querySelector('.add-program-btn')).toBeNull();
+    expect(lecEl.querySelector('button[aria-label="Sửa chương trình đào tạo"]')).toBeNull();
+
+    component.openCreateModal();
+    expect(component.isModalVisible()).toBe(false);
   });
 
-  it('PROGRAM_MANAGER khóa trường Khoa theo scope khi tạo/sửa và gửi facultyId', () => {
+  it('DEAN / VICE_DEAN khóa trường Khoa theo scope khi tạo/sửa và gửi facultyId', () => {
     component.openCreateModal();
     expect(component.programForm.get('facultyId')?.value).toBe('fac_cntt_01');
     expect(component.programForm.get('facultyId')?.disabled).toBe(true);

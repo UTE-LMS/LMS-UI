@@ -21,7 +21,7 @@ import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { ToastrService } from 'ngx-toastr';
 import { catchError, EMPTY, exhaustMap, filter, finalize, of, Subject, tap } from 'rxjs';
-import { describeRoleScope, formatUserFacultyLabel, ROLE_LABELS } from '../users.util';
+import { describeRoleScope, formatUserFacultyLabel, isFacultyManagerRole, ROLE_LABELS } from '../users.util';
 
 type RoleRowForm = FormGroup<{ role: FormControl<Role>; }>;
 
@@ -68,7 +68,7 @@ export class FormUsersComponent implements OnInit {
 
   protected readonly roleOptions = SystemConstant.ROLE_TITLE.map(item => ({ value: item.id, label: item.title.vi }));
   protected readonly adminRole: Role = SystemConstant.ROLE.ADMIN;
-  protected readonly pmRole: Role = SystemConstant.ROLE.PROGRAM_MANAGER;
+  protected readonly isFacultyManagerRole = isFacultyManagerRole;
   private readonly defaultRole: Role = SystemConstant.ROLE.LECTURER;
   protected readonly roleLabels = ROLE_LABELS;
   protected readonly describeRoleScope = describeRoleScope;

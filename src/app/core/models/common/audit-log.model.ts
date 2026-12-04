@@ -23,6 +23,7 @@ export interface IAuditLog {
   id: string;
   at: string;
   userId: string | null;
+  facultyId?: string | null;
   username?: string | null;
   actorFullName?: string | null;
   action: AuditAction;
@@ -39,6 +40,7 @@ export interface IAuditLogFilter {
   entity: string;
   entityId: string;
   userId: string;
+  facultyId: string;
   from: string;
   to: string;
 }

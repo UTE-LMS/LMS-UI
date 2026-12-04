@@ -69,10 +69,10 @@
         <th nzWidth="250px">Tên khoa</th>
         <th nzWidth="240px">Mô tả</th>
         <th nzWidth="140px">Trạng thái</th>
-        <th nzWidth="120px" nzAlign="center">Số lượng PM</th>
+        <th nzWidth="130px" nzAlign="center">Nhân sự QL</th>
         <th nzWidth="150px">Ngày tạo</th>
-        @if (isAdmin()) {
-        <th nzAlign="right" nzWidth="210px">Thao tác</th>
+        @if (showActionColumn()) {
+        <th nzAlign="right" nzWidth="230px">Thao tác</th>
         }
       </tr>
     </thead>
@@ -93,6 +93,7 @@
           }
         </td>
         <td>
+          @if (isAdmin()) {
           <button
             type="button"
             class="status-btn status-toggle-btn"
@@ -113,6 +114,16 @@
               {{ isFacultyActive(item) ? 'Hoạt động' : 'Vô hiệu hóa' }}
             </span>
           </button>
+          } @else {
+          <span class="inline-flex items-center gap-2 text-sm text-slate-700">
+            <span
+              class="status-dot"
+              [class.status-dot-active]="isFacultyActive(item)"
+              [class.status-dot-locked]="!isFacultyActive(item)"
+            ></span>
+            <span>{{ isFacultyActive(item) ? 'Hoạt động' : 'Vô hiệu hóa' }}</span>
+          </span>
+          }
         </td>
         <td nzAlign="center">
           <span class="pm-count-badge pm-count">{{ item.programManagerCount ?? 0 }}</span>
@@ -122,16 +133,17 @@
             {{ item.createdAt ? (item.createdAt | date: 'dd/MM/yyyy HH:mm') : '—' }}
           </span>
         </td>
-        @if (isAdmin()) {
+        @if (showActionColumn()) {
         <td nzAlign="right">
           <div class="inline-flex items-center justify-end gap-3">
+            @if (isAdmin()) {
             <button
               type="button"
               class="table-action-link btn-manage-pm"
-              aria-label="Quản lý PM"
+              aria-label="Quản lý nhân sự Khoa"
               (click)="openPmModal(item)"
             >
-              Quản lý PM
+              Quản lý nhân sự
             </button>
             <button
               type="button"
@@ -150,6 +162,16 @@
             >
               {{ isFacultyActive(item) ? 'Khóa' : 'Mở' }}
             </button>
+            } @else if (canViewManagers(item)) {
+            <button
+              type="button"
+              class="table-action-link btn-view-managers"
+              aria-label="Xem nhân sự quản lý"
+              (click)="openPmModal(item)"
+            >
+              Xem nhân sự quản lý
+            </button>
+            }
           </div>
         </td>
         }
@@ -348,7 +370,7 @@
 </div>
 }
 
-<!-- ==================== MODAL QUẢN LÝ PROGRAM MANAGER (1 PM = 1 KHOA) ==================== -->
+<!-- ==================== MODAL QUẢN LÝ NHÂN SỰ KHOA (TRƯỞNG / PHÓ TRƯỞNG KHOA) ==================== -->
 @if (isPmModalVisible()) {
 <div
   id="pmManagementModal"
@@ -360,10 +382,10 @@
     <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
       <div>
         <h3 class="text-lg font-bold text-slate-900 m-0">
-          Quản lý Program Manager — {{ selectedFaculty()?.code }} ({{ selectedFaculty()?.name }})
+          {{ isAdmin() ? 'Quản lý nhân sự Khoa' : 'Nhân sự quản lý Khoa' }} — {{ selectedFaculty()?.code }} ({{ selectedFaculty()?.name }})
         </h3>
         <p class="text-xs text-slate-500 mt-0.5 mb-0">
-          Ràng buộc phân quyền: 1 Program Manager chỉ phụ trách tối đa 1 Khoa tại một thời điểm.
+          Ràng buộc phân quyền: mỗi Trưởng khoa / Phó trưởng khoa chỉ phụ trách 1 Khoa tại một thời điểm.
         </p>
       </div>
       <button
@@ -377,7 +399,7 @@
     </div>
 
     <div class="p-6 max-h-[80vh] overflow-y-auto">
-      <!-- Cảnh báo xung đột 409 (PM_ALREADY_ASSIGNED) -->
+      <!-- Cảnh báo xung đột 409 -->
       @if (conflictError()) {
       <div
         id="pmConflictAlert"
@@ -389,19 +411,19 @@
       </div>
       }
 
-      <!-- Danh sách PM hiện tại của Khoa -->
+      <!-- Danh sách nhân sự quản lý hiện tại của Khoa -->
       <div class="mb-5">
         <h4 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2.5">
-          Danh sách Program Manager phụ trách Khoa ({{ assignedPms().length }})
+          Danh sách Trưởng khoa / Phó trưởng khoa ({{ assignedPms().length }})
         </h4>
 
         @if (isPmsLoading()) {
         <div class="py-6 text-center text-slate-500 text-sm">
-          <i class="fa-solid fa-spinner fa-spin mr-1.5 text-blue-600"></i>Đang tải danh sách Program Manager...
+          <i class="fa-solid fa-spinner fa-spin mr-1.5 text-blue-600"></i>Đang tải danh sách nhân sự quản lý...
         </div>
         } @else if (assignedPms().length === 0) {
         <div class="p-4 rounded-lg bg-slate-50 border border-slate-200/80 text-center text-sm text-slate-500">
-          Chưa có PM nào được gán cho Khoa này.
+          Chưa có nhân sự quản lý nào được gán cho Khoa này.
         </div>
         } @else {
         <div class="border border-slate-200 rounded-lg overflow-hidden">
@@ -411,15 +433,23 @@
                 <th class="py-2.5 px-3 text-left font-semibold">Tài khoản</th>
                 <th class="py-2.5 px-3 text-left font-semibold">Họ và tên</th>
                 <th class="py-2.5 px-3 text-left font-semibold">Email</th>
+                @if (isAdmin()) {
                 <th class="py-2.5 px-3 text-right font-semibold">Thao tác</th>
+                }
               </tr>
             </thead>
             <tbody>
               @for (pm of assignedPms(); track pm.id) {
               <tr class="border-b border-slate-100 last:border-b-0 pm-item">
                 <td class="py-2.5 px-3 font-semibold text-slate-900">{{ pm.username }}</td>
-                <td class="py-2.5 px-3 text-slate-800">{{ pm.fullName }}</td>
+                <td class="py-2.5 px-3 text-slate-800">
+                  <div>{{ pm.fullName }}</div>
+                  @if (formatManagerRoles(pm); as roleText) {
+                  <div class="text-xs text-blue-700 font-medium">{{ roleText }}</div>
+                  }
+                </td>
                 <td class="py-2.5 px-3 text-slate-500 font-mono text-xs">{{ pm.email }}</td>
+                @if (isAdmin()) {
                 <td class="py-2.5 px-3 text-right">
                   <div class="inline-flex items-center gap-3">
                     <button
@@ -434,10 +464,11 @@
                       class="table-action-link text-rose-600 btn-remove-pm"
                       (click)="confirmRemovePm(pm)"
                     >
-                      Gỡ PM
+                      Gỡ
                     </button>
                   </div>
                 </td>
+                }
               </tr>
               }
             </tbody>
@@ -446,7 +477,8 @@
         }
       </div>
 
-      <!-- Khung điều chuyển PM sang Khoa khác -->
+      @if (isAdmin()) {
+      <!-- Khung điều chuyển nhân sự sang Khoa khác -->
       @if (transferringPm(); as pm) {
       <div
         id="transferPmSection"
@@ -454,7 +486,7 @@
       >
         <div class="flex items-center justify-between mb-3">
           <h5 class="text-sm font-bold text-amber-900 m-0">
-            <i class="fa-solid fa-right-left mr-1.5"></i>Điều chuyển PM: {{ pm.fullName || pm.username }}
+            <i class="fa-solid fa-right-left mr-1.5"></i>Điều chuyển: {{ pm.fullName || pm.username }}
           </h5>
           <button
             type="button"
@@ -490,7 +522,7 @@
             id="transferReasonInput"
             rows="2"
             class="w-full p-2.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-800"
-            placeholder="Nhập lý do điều chuyển Program Manager sang Khoa mới..."
+            placeholder="Nhập lý do điều chuyển nhân sự sang Khoa mới..."
             [ngModel]="transferReason()"
             (ngModelChange)="transferReason.set($event)"
           ></textarea>
@@ -522,10 +554,10 @@
       </div>
       }
 
-      <!-- Gán PM mới cho Khoa -->
+      <!-- Gán nhân sự quản lý mới cho Khoa -->
       <div class="pt-4 border-t border-slate-200">
         <h4 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2.5">
-          Gán Program Manager mới vào Khoa
+          Gán Trưởng khoa / Phó trưởng khoa vào Khoa
         </h4>
         <div class="flex flex-col sm:flex-row gap-2.5">
           <select
@@ -534,11 +566,12 @@
             [ngModel]="selectedPmUserId()"
             (ngModelChange)="selectedPmUserId.set($event)"
           >
-            <option value="">-- Chọn tài khoản có vai trò Quản lý CTĐT --</option>
+            <option value="">-- Chọn tài khoản Trưởng khoa / Phó trưởng khoa --</option>
             @for (candidate of pmCandidates(); track candidate.id) {
             <option [value]="candidate.id">
               @let candidateFacultyCode = getCandidateFacultyCode(candidate);
-              {{ candidate.fullName }} ({{ candidate.username }}) {{ candidateFacultyCode ? '- Đang thuộc: ' + candidateFacultyCode : '' }}
+              @let candidateRoles = formatManagerRoles(candidate);
+              {{ candidate.fullName }} ({{ candidate.username }}){{ candidateRoles ? ' [' + candidateRoles + ']' : '' }} {{ candidateFacultyCode ? '- Đang thuộc: ' + candidateFacultyCode : '' }}
             </option>
             }
           </select>
@@ -551,10 +584,11 @@
             [disabled]="!selectedPmUserId().trim() || isAssigningPm()"
             (click)="assignPm()"
           >
-            <i class="fa-solid fa-user-plus mr-1.5"></i>Gán PM
+            <i class="fa-solid fa-user-plus mr-1.5"></i>Gán nhân sự
           </button>
         </div>
       </div>
+      }
     </div>
 
     <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end">

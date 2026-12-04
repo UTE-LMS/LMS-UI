@@ -1,5 +1,5 @@
-/** 4 vai trò cốt lõi của backend (OBE v0.7 / ADR 0014). */
-export type Role = 'ADMIN' | 'PROGRAM_MANAGER' | 'LECTURER' | 'QA';
+/** 4 vai trò cốt lõi của backend (ADR 0017). */
+export type Role = 'ADMIN' | 'DEAN' | 'VICE_DEAN' | 'LECTURER';
 export type UserRole = Role;
 
 /** Trạng thái tài khoản: ACTIVE cho phép đăng nhập, LOCKED bị khóa (§5.3.5). */

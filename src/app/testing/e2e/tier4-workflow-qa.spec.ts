@@ -14,7 +14,7 @@ import {
   createMockProgramVersion,
   createPmAuthService,
   createPmConflictError,
-  createQaAuthService,
+  createLecturerAuthService,
   getRootElement,
   IFaculty,
   IFacultyTransferPmRequest,
@@ -77,7 +77,7 @@ describe('Tier 4 Opaque-Box: Workflow, QA Read-Only & Real-World Application Sce
   // ==========================================================================
   describe('F10: CSV Preview & Auto-VERIFIED Import (2 bước)', () => {
     it('T1-F10-01: PM mở modal import CSV và tải lên tệp đề cương thành công', () => {
-      component.currentRole.set('PROGRAM_MANAGER');
+      component.currentRole.set('DEAN');
       fixture.detectChanges();
 
       const root = getRootElement(fixture);
@@ -219,7 +219,7 @@ describe('Tier 4 Opaque-Box: Workflow, QA Read-Only & Real-World Application Sce
   // ==========================================================================
   describe('F11: Lock-only Action Button', () => {
     it('T1-F11-01: thực thể ở trạng thái ACTIVE hoặc DRAFT hiển thị nút Khóa (Lock)', () => {
-      component.currentRole.set('PROGRAM_MANAGER');
+      component.currentRole.set('DEAN');
       fixture.detectChanges();
 
       const root = getRootElement(fixture);
@@ -288,8 +288,8 @@ describe('Tier 4 Opaque-Box: Workflow, QA Read-Only & Real-World Application Sce
       expect(updated?.version).toBe(initialVer);
     });
 
-    it('T2-F11-08: nút Khóa không xuất hiện nếu người dùng có vai trò QA', () => {
-      component.currentRole.set('QA');
+    it('T2-F11-08: nút Khóa không xuất hiện nếu người dùng có vai trò LECTURER', () => {
+      component.currentRole.set('LECTURER');
       fixture.detectChanges();
 
       const root = getRootElement(fixture);
@@ -319,7 +319,7 @@ describe('Tier 4 Opaque-Box: Workflow, QA Read-Only & Real-World Application Sce
   // ==========================================================================
   describe('F12: QA Read-Only Enforcement & Post-Import Immutability', () => {
     it('T1-F12-01: BẤT BIẾN POST-IMPORT: thực thể đã import CSV (isImported=true) KHÔNG có nút Sửa và nút Xóa', () => {
-      component.currentRole.set('PROGRAM_MANAGER');
+      component.currentRole.set('DEAN');
       fixture.detectChanges();
 
       const root = getRootElement(fixture);
@@ -330,7 +330,7 @@ describe('Tier 4 Opaque-Box: Workflow, QA Read-Only & Real-World Application Sce
     });
 
     it('T1-F12-02: thực thể tạo nháp thủ công (isImported=false) vẫn có nút Sửa và nút Xóa cho PM', () => {
-      component.currentRole.set('PROGRAM_MANAGER');
+      component.currentRole.set('DEAN');
       fixture.detectChanges();
 
       const root = getRootElement(fixture);
@@ -340,8 +340,8 @@ describe('Tier 4 Opaque-Box: Workflow, QA Read-Only & Real-World Application Sce
       expect(draftCard.querySelector('.btn-delete-entity')).not.toBeNull();
     });
 
-    it('T1-F12-03: PHÂN QUYỀN QA READ-ONLY: vai trò QA không hiển thị bất kỳ nút Sửa, Xóa, Duyệt (Approve), Verify nào', () => {
-      component.currentRole.set('QA');
+    it('T1-F12-03: PHÂN QUYỀN READ-ONLY (LECTURER): không hiển thị bất kỳ nút Sửa, Xóa, Duyệt (Approve), Verify nào', () => {
+      component.currentRole.set('LECTURER');
       fixture.detectChanges();
 
       const root = getRootElement(fixture);
@@ -352,8 +352,8 @@ describe('Tier 4 Opaque-Box: Workflow, QA Read-Only & Real-World Application Sce
       expect(root.querySelector('#btnOpenImportCsv')).toBeNull();
     });
 
-    it('T1-F12-04: vai trò QA có nút Xuất báo cáo ĐBCL (#btnExportReport)', () => {
-      component.currentRole.set('QA');
+    it('T1-F12-04: vai trò LECTURER có nút Xuất báo cáo ĐBCL (#btnExportReport)', () => {
+      component.currentRole.set('LECTURER');
       fixture.detectChanges();
 
       const root = getRootElement(fixture);
@@ -362,8 +362,8 @@ describe('Tier 4 Opaque-Box: Workflow, QA Read-Only & Real-World Application Sce
       expect(exportBtn.textContent).toContain('Xuất báo cáo ĐBCL');
     });
 
-    it('T1-F12-05: vai trò QA hiển thị nhãn thông báo Chế độ kiểm tra ĐBCL: Chỉ đọc', () => {
-      component.currentRole.set('QA');
+    it('T1-F12-05: vai trò LECTURER hiển thị nhãn thông báo Chế độ kiểm tra ĐBCL: Chỉ đọc', () => {
+      component.currentRole.set('LECTURER');
       fixture.detectChanges();
 
       const root = getRootElement(fixture);
@@ -371,29 +371,29 @@ describe('Tier 4 Opaque-Box: Workflow, QA Read-Only & Real-World Application Sce
     });
 
     // Boundary / Corner cases (Tier 2)
-    it('T2-F12-06: mock AuthService cho QA trả về isQA()=true và không có quyền ADMIN', () => {
-      const qaAuth = createQaAuthService();
-      expect(qaAuth.isQA()).toBe(true);
-      expect(qaAuth.isAdmin()).toBe(false);
-      expect(qaAuth.isProgramManager()).toBe(false);
+    it('T2-F12-06: mock AuthService cho LECTURER trả về isLecturer()=true và không có quyền ADMIN', () => {
+      const lecAuth = createLecturerAuthService();
+      expect(lecAuth.isLecturer()).toBe(true);
+      expect(lecAuth.isAdmin()).toBe(false);
+      expect(lecAuth.isFacultyManager()).toBe(false);
     });
 
-    it('T2-F12-07: gọi hàm onExportReport với QA thực thi an toàn', () => {
-      component.currentRole.set('QA');
+    it('T2-F12-07: gọi hàm onExportReport với LECTURER thực thi an toàn', () => {
+      component.currentRole.set('LECTURER');
       const res = component.onExportReport();
       expect(res).toBe(true);
     });
 
-    it('T2-F12-08: chuyển đổi role qua lại giữa PM và QA cập nhật đúng trạng thái nút trong DOM', () => {
-      // 1. As PM
-      component.currentRole.set('PROGRAM_MANAGER');
+    it('T2-F12-08: chuyển đổi role qua lại giữa DEAN và LECTURER cập nhật đúng trạng thái nút trong DOM', () => {
+      // 1. As DEAN
+      component.currentRole.set('DEAN');
       fixture.detectChanges();
       let root = getRootElement(fixture);
       expect(root.querySelector('#btnOpenImportCsv')).not.toBeNull();
       expect(root.querySelector('#btnExportReport')).toBeNull();
 
-      // 2. Switch to QA
-      component.currentRole.set('QA');
+      // 2. Switch to LECTURER
+      component.currentRole.set('LECTURER');
       fixture.detectChanges();
       root = getRootElement(fixture);
       expect(root.querySelector('#btnOpenImportCsv')).toBeNull();
@@ -407,7 +407,7 @@ describe('Tier 4 Opaque-Box: Workflow, QA Read-Only & Real-World Application Sce
         { id: '3', title: 'Ver 3', version: '3', status: 'ACTIVE', verificationStatus: 'VERIFIED', isImported: true },
       ];
       component.entities.set(manyEntities);
-      component.currentRole.set('PROGRAM_MANAGER');
+      component.currentRole.set('DEAN');
       fixture.detectChanges();
 
       const root = getRootElement(fixture);
@@ -501,7 +501,7 @@ describe('Tier 4 Opaque-Box: Workflow, QA Read-Only & Real-World Application Sce
         email: 'thanh@hcmute.edu.vn',
         fullName: 'TS. Nguyễn Văn Thành',
         status: 'ACTIVE',
-        roles: ['PROGRAM_MANAGER'],
+        roles: ['DEAN'],
         createdAt: '2026-01-01T00:00:00.000Z',
         updatedAt: '2026-01-01T00:00:00.000Z',
       };
@@ -566,7 +566,7 @@ describe('Tier 4 Opaque-Box: Workflow, QA Read-Only & Real-World Application Sce
     });
 
     it('S4: 2-Step Curriculum CSV Import & Direct Publish: PM tải CSV -> Preview -> Xác nhận -> Auto-VERIFIED trực tiếp', () => {
-      component.currentRole.set('PROGRAM_MANAGER');
+      component.currentRole.set('DEAN');
       fixture.detectChanges();
 
       // Step 1: Upload & Preview
@@ -588,7 +588,7 @@ describe('Tier 4 Opaque-Box: Workflow, QA Read-Only & Real-World Application Sce
     });
 
     it('S5: Program Lifecycle Lock to ARCHIVED: PM bấm nút Khóa -> chuyển sang ARCHIVED -> ẩn các nút Sửa/Xóa', () => {
-      component.currentRole.set('PROGRAM_MANAGER');
+      component.currentRole.set('DEAN');
       fixture.detectChanges();
 
       const target = component.entities()[1]; // ACTIVE imported entity
@@ -604,8 +604,8 @@ describe('Tier 4 Opaque-Box: Workflow, QA Read-Only & Real-World Application Sce
       expect(card.querySelector('.btn-delete-entity')).toBeNull();
     });
 
-    it('S6: QA Auditor Compliance & Read-Only Inspection: cán bộ QA kiểm tra đề cương, mọi nút Thêm/Sửa/Xóa/Duyệt bị loại bỏ hoàn toàn', () => {
-      component.currentRole.set('QA');
+    it('S6: Read-Only Compliance Inspection: vai trò LECTURER kiểm tra chỉ đọc, mọi nút Thêm/Sửa/Xóa/Khóa bị loại bỏ hoàn toàn', () => {
+      component.currentRole.set('LECTURER');
       fixture.detectChanges();
 
       const root = getRootElement(fixture);
@@ -647,11 +647,11 @@ describe('Tier 4 Opaque-Box: Workflow, QA Read-Only & Real-World Application Sce
       const adminAuth = createAdminAuthService();
       expect(adminAuth.isAdmin()).toBe(true);
 
-      // 2. PM đăng nhập import CTĐT
+      // 2. DEAN đăng nhập import CTĐT
       const pmAuth = createPmAuthService('fac_cntt_01');
-      expect(pmAuth.isProgramManager()).toBe(true);
+      expect(pmAuth.isFacultyManager()).toBe(true);
 
-      component.currentRole.set('PROGRAM_MANAGER');
+      component.currentRole.set('DEAN');
       component.selectedFile.set(new File(['dummy'], 'syllabus.csv'));
       component.previewCsv();
       component.confirmImport();
@@ -664,9 +664,9 @@ describe('Tier 4 Opaque-Box: Workflow, QA Read-Only & Real-World Application Sce
       const locked = component.entities().find(e => e.id === imported.id);
       expect(locked?.status).toBe('ARCHIVED');
 
-      // 4. QA đăng nhập kiểm tra chỉ đọc
-      const qaAuth = createQaAuthService();
-      expect(qaAuth.isQA()).toBe(true);
+      // 4. LECTURER đăng nhập kiểm tra chỉ đọc
+      const lecAuth = createLecturerAuthService();
+      expect(lecAuth.isLecturer()).toBe(true);
 
       // 5. Khách vãng lai xem công khai với Invariant Q22
       const homeFix = TestBed.createComponent(PublicHomepageHarnessComponent);

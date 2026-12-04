@@ -33,10 +33,10 @@ describe('Tier 3 Opaque-Box: Program Manager Faculty Scoping & 422 Locked Modals
   // Feature F8: PM Faculty Scoping & Form Locking (principal.facultyId)
   // ==========================================================================
   describe('F8: PM Faculty Scoping & Form Locking', () => {
-    it('T1-F8-01: PROGRAM_MANAGER đăng nhập có principal.facultyId xác định phạm vi quản lý', () => {
+    it('T1-F8-01: DEAN / VICE_DEAN đăng nhập có principal.facultyId xác định phạm vi quản lý', () => {
       const pmAuth = createPmAuthService('fac_cntt_01');
       expect(pmAuth.isAuthenticated()).toBe(true);
-      expect(pmAuth.isProgramManager()).toBe(true);
+      expect(pmAuth.isFacultyManager()).toBe(true);
       expect(pmAuth.getFacultyId()).toBe('fac_cntt_01');
     });
 

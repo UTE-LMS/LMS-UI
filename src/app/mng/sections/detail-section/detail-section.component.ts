@@ -9,12 +9,14 @@ import {
 import { SystemConstant } from '@constants/system.constant';
 import { UrlConstant } from '@constants/url.constant';
 import { IUserError } from '@models/common/user-error.model';
+import { ICourse } from '@models/course/course.model';
 import {
   EnrollmentStatus, IEnrollment, IEnrollmentList, ISection, SectionStatus,
 } from '@models/course/section.model';
 import { IUser } from '@models/user/user.model';
 import { AuthService } from '@services/auth/auth.service';
 import { toUserError } from '@services/common/api-error.util';
+import { CourseService } from '@services/course/course.service';
 import { EnrollmentService } from '@services/course/enrollment.service';
 import { SectionService } from '@services/course/section.service';
 import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
@@ -48,6 +50,7 @@ export class DetailSectionComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly sectionSvc = inject(SectionService);
   private readonly enrollmentSvc = inject(EnrollmentService);
+  private readonly courseSvc = inject(CourseService, { optional: true });
   private readonly authSvc = inject(AuthService);
   private readonly alert = inject(ToastrService);
 
@@ -68,6 +71,7 @@ export class DetailSectionComponent implements OnInit {
   readonly currentUserId = signal('');
   readonly currentUserName = signal('');
   readonly section = signal<ISection | null>(null);
+  readonly course = signal<ICourse | null>(null);
   readonly roster = signal<IEnrollmentList | null>(null);
   readonly lecturers = signal<IUser[]>([]);
   readonly lecturerListAvailable = signal(false);
@@ -94,16 +98,35 @@ export class DetailSectionComponent implements OnInit {
 
   readonly isAdmin = computed(() => this.roles().includes(SystemConstant.ROLE.ADMIN));
 
-  /** Chỉ để ẩn nút: ADMIN hoặc PROGRAM_MANAGER quản lý lớp (backend kiểm tra phạm vi CTĐT, D1). */
-  readonly canManage = computed(() => this.isAdmin() || this.roles().includes(SystemConstant.ROLE.PROGRAM_MANAGER));
+  readonly isFacultyManager = computed(() => (
+    this.roles().includes(SystemConstant.ROLE.DEAN)
+    || this.roles().includes(SystemConstant.ROLE.VICE_DEAN)
+  ));
 
-  /** Chỉ để ẩn nút: ADMIN hoặc giảng viên của lớp thao tác danh sách ghi danh (backend: canAccessSection WRITE). */
+  readonly isSameFaculty = computed(() => {
+    const getFid = this.authSvc.getFacultyId;
+    if (typeof getFid !== 'function') {
+      return true;
+    }
+    const uFid = getFid.call(this.authSvc);
+    const cFid = this.course()?.facultyId;
+    if (uFid && cFid) {
+      return uFid === cFid;
+    }
+    return Boolean(uFid);
+  });
+
+  /** Chỉ để ẩn nút: ADMIN hoặc DEAN/VICE_DEAN cùng Khoa quản lý lớp (backend kiểm tra phạm vi Khoa, ADR 0017). */
+  readonly canManage = computed(() => this.isAdmin() || (this.isFacultyManager() && this.isSameFaculty()));
+
+  /** Chỉ để ẩn nút: ADMIN, DEAN/VICE_DEAN cùng Khoa hoặc giảng viên của lớp thao tác danh sách ghi danh. */
   readonly canEditRoster = computed(() => {
     const section = this.section();
     if (!section) {
       return false;
     }
     return this.isAdmin()
+      || (this.isFacultyManager() && this.isSameFaculty())
       || (this.roles().includes(SystemConstant.ROLE.LECTURER) && section.lecturerIds.includes(this.currentUserId()));
   });
 
@@ -179,6 +202,19 @@ export class DetailSectionComponent implements OnInit {
     this.sectionSvc.getSection(id).subscribe({
       next: section => {
         this.section.set(section);
+        if (
+          this.isFacultyManager()
+          && !this.isAdmin()
+          && section.courseId
+          && this.courseSvc
+          && typeof this.courseSvc.getCourseById === 'function'
+        ) {
+          this.courseSvc.getCourseById(section.courseId).pipe(catchError(() => of(null))).subscribe(c => {
+            if (c) {
+              this.course.set(c);
+            }
+          });
+        }
         this.loadRoster();
       },
       error: err => {
@@ -243,9 +279,12 @@ export class DetailSectionComponent implements OnInit {
     this.busyEnrollmentId.set(enrollment.id);
     this.actionError.set(null);
     this.enrollmentSvc.updateStatus(enrollment.id, status).subscribe({
-      next: () => {
+      next: updated => {
         this.busyEnrollmentId.set(null);
-        this.alert.success(status === 'WITHDRAWN' ? `Đã rút ${enrollment.studentCode} khỏi lớp` : `Đã ghi danh lại ${enrollment.studentCode}`);
+        const code = updated?.studentCode?.trim() || enrollment.studentCode;
+        const name = (updated?.studentName ?? enrollment.studentName)?.trim();
+        const studentLabel = name ? `${code} — ${name}` : code;
+        this.alert.success(status === 'WITHDRAWN' ? `Đã rút ${studentLabel} khỏi lớp` : `Đã ghi danh lại ${studentLabel}`);
         this.loadRoster();
         this.refreshSection();
       },

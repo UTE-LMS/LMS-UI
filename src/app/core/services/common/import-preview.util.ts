@@ -10,6 +10,7 @@ export interface IImportFilePreview {
   warnings: string[];
   missingRequiredColumns: string[];
   unreadable: boolean;
+  sheetNames?: string[];
 }
 
 export interface IImportPreviewOptions {
@@ -249,29 +250,36 @@ function normalizeZipTargetPath(target: string): string {
   return cleaned.startsWith('xl/') ? cleaned : `xl/${cleaned}`;
 }
 
-async function resolveFirstWorksheetPath(bytes: Uint8Array, entries: Map<string, IZipEntry>): Promise<string> {
+async function extractWorksheetInfo(bytes: Uint8Array, entries: Map<string, IZipEntry>): Promise<{ firstPath: string; sheetNames: string[]; }> {
   const fallback = 'xl/worksheets/sheet1.xml';
   const workbookXml = await extractZipText(bytes, entries, 'xl/workbook.xml');
   if (!workbookXml) {
-    return fallback;
+    return { firstPath: fallback, sheetNames: [] };
   }
   const workbookDoc = parseXmlDocument(workbookXml);
-  const firstSheet = getElementsByLocalName(workbookDoc, 'sheet')[0];
+  const sheets = getElementsByLocalName(workbookDoc, 'sheet');
+  const sheetNames = sheets
+    .map(s => (s.getAttribute('name') ?? '').trim())
+    .filter(Boolean);
+  const firstSheet = sheets[0];
   if (!firstSheet) {
-    return fallback;
+    return { firstPath: fallback, sheetNames };
   }
   const relId = firstSheet.getAttribute('r:id') ?? firstSheet.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
   if (!relId) {
-    return fallback;
+    return { firstPath: fallback, sheetNames };
   }
   const relsXml = await extractZipText(bytes, entries, 'xl/_rels/workbook.xml.rels');
   if (!relsXml) {
-    return fallback;
+    return { firstPath: fallback, sheetNames };
   }
   const relsDoc = parseXmlDocument(relsXml);
   const relEl = getElementsByLocalName(relsDoc, 'Relationship').find(r => r.getAttribute('Id') === relId);
   const target = relEl?.getAttribute('Target');
-  return target ? normalizeZipTargetPath(target) : fallback;
+  return {
+    firstPath: target ? normalizeZipTargetPath(target) : fallback,
+    sheetNames,
+  };
 }
 
 function extractSharedStrings(xml: string | null): string[] {
@@ -298,14 +306,14 @@ function readCellValue(cell: Element, sharedStrings: readonly string[]): string 
   return raw;
 }
 
-async function parseXlsxFirstSheetMatrix(file: File): Promise<string[][]> {
+async function parseXlsxFirstSheetMatrix(file: File): Promise<{ matrix: string[][]; sheetNames: string[]; }> {
   const bytes = await readFileBytes(file);
   const entries = parseZipDirectory(bytes);
-  const [sharedStringsXml, sheetPath] = await Promise.all([
+  const [sharedStringsXml, sheetInfo] = await Promise.all([
     extractZipText(bytes, entries, 'xl/sharedStrings.xml'),
-    resolveFirstWorksheetPath(bytes, entries),
+    extractWorksheetInfo(bytes, entries),
   ]);
-  const sheetXml = await extractZipText(bytes, entries, sheetPath) ?? await extractZipText(bytes, entries, 'xl/worksheets/sheet1.xml');
+  const sheetXml = await extractZipText(bytes, entries, sheetInfo.firstPath) ?? await extractZipText(bytes, entries, 'xl/worksheets/sheet1.xml');
   if (!sheetXml) {
     throw new Error('Worksheet XML not found');
   }
@@ -333,7 +341,7 @@ async function parseXlsxFirstSheetMatrix(file: File): Promise<string[][]> {
     }
   }
 
-  return matrix;
+  return { matrix, sheetNames: sheetInfo.sheetNames };
 }
 
 function buildPreviewFromMatrix(
@@ -399,8 +407,9 @@ export async function parseImportFilePreview(
   }
 
   try {
-    const matrix = await parseXlsxFirstSheetMatrix(file);
-    return buildPreviewFromMatrix(file.name, 'xlsx', matrix, options);
+    const { matrix, sheetNames } = await parseXlsxFirstSheetMatrix(file);
+    const preview = buildPreviewFromMatrix(file.name, 'xlsx', matrix, options);
+    return sheetNames.length > 1 ? { ...preview, sheetNames } : preview;
   } catch {
     return {
       fileName: file.name,

@@ -14,8 +14,9 @@ import { Observable } from 'rxjs';
 import { ImportTemplateFormat, templateRequestParams } from '@services/common/import-file.util';
 
 /**
- * Quản lý Phiên bản Đề cương Học phần (F03 US-10, ADR 0014).
- * Import CSV & phê duyệt CONFIRMED / ARCHIVED: PROGRAM_MANAGER trong scope.
+ * Quản lý Phiên bản Đề cương Học phần (F03 US-10, ADR 0017).
+ * Đề cương độc lập với CTĐT: Import CSV/XLSX & Chương cho ADMIN, DEAN/VICE_DEAN cùng Khoa hoặc LECTURER được phân công.
+ * Khóa/đổi trạng thái: chỉ ADMIN và DEAN/VICE_DEAN cùng Khoa.
  */
 @Injectable({
   providedIn: 'root',
@@ -84,13 +85,11 @@ export class SyllabusService {
   importSyllabusCsv(
     courseId: string,
     version: string,
-    programVersionId: string,
     file: File,
     effectiveFromTermId?: string | null,
   ): Observable<ISyllabusCsvImportResponse> {
     const formData = new FormData();
     formData.append('version', version);
-    formData.append('programVersionId', programVersionId);
     if (effectiveFromTermId) {
       formData.append('effectiveFromTermId', effectiveFromTermId);
     }
@@ -105,13 +104,11 @@ export class SyllabusService {
   previewImportSyllabusCsv(
     courseId: string,
     version: string,
-    programVersionId: string,
     file: File,
-    effectiveFromTermId?: string,
+    effectiveFromTermId?: string | null,
   ): Observable<ISyllabusCsvImportResponse> {
     const formData = new FormData();
     formData.append('version', version);
-    formData.append('programVersionId', programVersionId);
     if (effectiveFromTermId) {
       formData.append('effectiveFromTermId', effectiveFromTermId);
     }

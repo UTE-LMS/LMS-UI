@@ -22,7 +22,7 @@ describe('Tier 2 Opaque-Box: Admin Faculty Management & PM 1-1 Assignment (F6 - 
     email: 'nam.pm@hcmute.edu.vn',
     fullName: 'TS. Nguyễn Văn Nam',
     status: 'ACTIVE',
-    roles: ['PROGRAM_MANAGER'],
+    roles: ['DEAN'],
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
   };
@@ -33,7 +33,7 @@ describe('Tier 2 Opaque-Box: Admin Faculty Management & PM 1-1 Assignment (F6 - 
     email: 'huong.pm@hcmute.edu.vn',
     fullName: 'PGS. TS. Trần Thu Hương',
     status: 'ACTIVE',
-    roles: ['PROGRAM_MANAGER'],
+    roles: ['DEAN'],
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
   };
@@ -270,7 +270,7 @@ describe('Tier 2 Opaque-Box: Admin Faculty Management & PM 1-1 Assignment (F6 - 
         email: 'cuong.pm@hcmute.edu.vn',
         fullName: 'TS. Lê Hùng Cường',
         status: 'ACTIVE',
-        roles: ['PROGRAM_MANAGER'],
+        roles: ['DEAN'],
         createdAt: '2026-01-01T00:00:00.000Z',
         updatedAt: '2026-01-01T00:00:00.000Z',
       };

@@ -61,19 +61,19 @@ describe('SyllabusService (F03 Import CSV, Status & Lock)', () => {
     req.flush({});
   });
 
-  it('previewImportSyllabusCsv gửi POST multipart tới /import/preview', () => {
-    const file = new File(['code,bloomLevel\nCLO1,3'], 'syllabus.csv', { type: 'text/csv' });
-    service.previewImportSyllabusCsv(courseId, '2026-v1', 'pv_1', file, 'term_2026_1').subscribe();
+  it('previewImportSyllabusCsv gửi POST multipart tới /import/preview (không còn programVersionId)', () => {
+    const file = new File(['cloCode,cloDescription,bloomLevel,defaultPassThreshold\nCLO1,Mô tả,3,0.5'], 'syllabus.csv', { type: 'text/csv' });
+    service.previewImportSyllabusCsv(courseId, '2026-v1', file, 'term_2026_1').subscribe();
     const req = http.expectOne(UrlConstant.API.COURSE_SYLLABI_IMPORT_PREVIEW(courseId));
     expect(req.request.method).toBe('POST');
     expect(req.request.body instanceof FormData).toBe(true);
     expect(req.request.context.get(INLINE_ERRORS)).toBe(true);
     const body = req.request.body as FormData;
     expect(body.get('version')).toBe('2026-v1');
-    expect(body.get('programVersionId')).toBe('pv_1');
+    expect(body.has('programVersionId')).toBe(false);
     expect(body.get('effectiveFromTermId')).toBe('term_2026_1');
     expect(body.get('file')).toBe(file);
-    req.flush({ syllabusId, courseId, version: '2026-v1', status: 'CONFIRMED', verificationStatus: 'VERIFIED', cloCount: 1, linkCount: 1, warnings: [], clos: [], links: [] });
+    req.flush({ syllabusId, courseId, version: '2026-v1', status: 'CONFIRMED', verificationStatus: 'VERIFIED', cloCount: 1, linkCount: 0, warnings: [], clos: [], links: [] });
   });
 
   it('lockSyllabus gửi PUT tới /syllabi/{id}/lock và đổi trạng thái sang ARCHIVED', () => {
@@ -86,15 +86,15 @@ describe('SyllabusService (F03 Import CSV, Status & Lock)', () => {
     req.flush({ id: syllabusId, courseId, version: '2026-v1', status: 'ARCHIVED' });
   });
 
-  it('importSyllabusCsv gửi POST multipart tới /import', () => {
-    const file = new File(['code,bloomLevel\nCLO1,3'], 'syllabus.csv', { type: 'text/csv' });
-    service.importSyllabusCsv(courseId, '2026-v1', 'pv_1', file).subscribe();
+  it('importSyllabusCsv gửi POST multipart tới /import (không còn programVersionId)', () => {
+    const file = new File(['cloCode,cloDescription,bloomLevel,defaultPassThreshold\nCLO1,Mô tả,3,0.5'], 'syllabus.csv', { type: 'text/csv' });
+    service.importSyllabusCsv(courseId, '2026-v1', file).subscribe();
     const req = http.expectOne(UrlConstant.API.COURSE_SYLLABI_IMPORT(courseId));
     expect(req.request.method).toBe('POST');
     expect(req.request.body instanceof FormData).toBe(true);
     const body = req.request.body as FormData;
     expect(body.get('version')).toBe('2026-v1');
-    expect(body.get('programVersionId')).toBe('pv_1');
+    expect(body.has('programVersionId')).toBe(false);
     req.flush({});
   });
 

@@ -3,6 +3,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { IPagedResults } from '@models/common/response-data.model';
 import { StudentResponse } from '@models/student/student.model';
+import { AuthService } from '@services/auth/auth.service';
+import { FacultyService } from '@services/faculty/faculty.service';
 import { StudentService } from '@services/student/student.service';
 import { Paginate } from '@widget/paginate/paginate.model';
 import { NzModalService } from 'ng-zorro-antd/modal';
@@ -73,11 +75,28 @@ describe('ListStudentsComponent (ADMIN)', () => {
     importStudentStatuses: vi.fn(),
   };
 
+  const facultySvc = {
+    getFaculties: vi.fn(() => of({
+      content: [{ id: 'fac_1', code: 'FIT', name: 'Khoa CNTT', isActive: true }],
+      page: 0,
+      size: 100,
+      totalElements: 1,
+      totalPages: 1,
+      last: true,
+    })),
+  };
+
+  let mockRoles: string[] = ['ADMIN'];
+  const authSvc = {
+    getRoles: () => mockRoles,
+  };
+
   const alertSvc = { success: vi.fn(), warning: vi.fn(), error: vi.fn() };
   let modalConfirmMock: ReturnType<typeof vi.fn>;
 
-  async function setup(initialPage = pageData()): Promise<void> {
+  async function setup(initialPage = pageData(), roles: string[] = ['ADMIN']): Promise<void> {
     vi.clearAllMocks();
+    mockRoles = roles;
     studentSvc.getStudents.mockReturnValue(of(initialPage));
 
     await TestBed.configureTestingModule({
@@ -85,6 +104,8 @@ describe('ListStudentsComponent (ADMIN)', () => {
       providers: [
         provideRouter([]),
         { provide: StudentService, useValue: studentSvc },
+        { provide: AuthService, useValue: authSvc },
+        { provide: FacultyService, useValue: facultySvc },
         { provide: ToastrService, useValue: alertSvc },
       ],
     }).compileComponents();
@@ -105,7 +126,7 @@ describe('ListStudentsComponent (ADMIN)', () => {
 
   it('tải danh sách mặc định page=0, size=20 và hiển thị đầy đủ 4 trạng thái sinh viên', async () => {
     await setup();
-    expect(studentSvc.getStudents).toHaveBeenCalledWith(0, 20, { search: '', cohort: '', status: null });
+    expect(studentSvc.getStudents).toHaveBeenCalledWith(0, 20, { search: '', cohort: '', status: null, facultyId: null });
     const text = el().textContent ?? '';
     expect(text).toContain('SV-0001');
     expect(text).toContain('Nguyễn Văn A');
@@ -116,27 +137,31 @@ describe('ListStudentsComponent (ADMIN)', () => {
     expect(text).toContain('Thôi học');
   });
 
-  it('lọc theo search, cohort, status gọi lại API và đặt lại bộ lọc xóa trắng các trường', async () => {
+  it('lọc theo search, cohort, status, facultyId gọi lại API và đặt lại bộ lọc xóa trắng các trường', async () => {
     await setup();
     component.search.set('SV-0001');
     component.cohort.set('K2023');
     component.statusFilter.set('ACTIVE');
+    component.facultyFilter.set('fac_1');
     component.applyFilters();
 
     expect(studentSvc.getStudents).toHaveBeenLastCalledWith(0, 20, {
       search: 'SV-0001',
       cohort: 'K2023',
       status: 'ACTIVE',
+      facultyId: 'fac_1',
     });
 
     component.resetFilters();
     expect(component.search()).toBe('');
     expect(component.cohort()).toBe('');
     expect(component.statusFilter()).toBeNull();
+    expect(component.facultyFilter()).toBeNull();
     expect(studentSvc.getStudents).toHaveBeenLastCalledWith(0, 20, {
       search: '',
       cohort: '',
       status: null,
+      facultyId: null,
     });
   });
 
@@ -147,7 +172,7 @@ describe('ListStudentsComponent (ADMIN)', () => {
 
     component.onPageChange(new Paginate<StudentResponse>(2, 3, 60, 20, []));
     expect(component.selectedCount()).toBe(0);
-    expect(studentSvc.getStudents).toHaveBeenLastCalledWith(1, 20, { search: '', cohort: '', status: null });
+    expect(studentSvc.getStudents).toHaveBeenLastCalledWith(1, 20, { search: '', cohort: '', status: null, facultyId: null });
   });
 
   it('checkbox từng dòng và chọn tất cả trong trang hiển thị thanh thao tác hàng loạt', async () => {
@@ -228,7 +253,7 @@ describe('ListStudentsComponent (ADMIN)', () => {
     fixture.detectChanges();
     expect(component.isCreateImportVisible()).toBe(true);
     expect(document.body.textContent).toContain('Import sinh viên mới');
-    expect(document.body.textContent).toContain('Cả 3 cột bắt buộc: studentCode, fullName, cohort');
+    expect(document.body.textContent).toContain('Các cột bắt buộc: studentCode, fullName, cohort');
     expect(document.body.textContent).toContain('ACTIVE');
 
     component.isCreateImportVisible.set(false);
@@ -257,5 +282,24 @@ describe('ListStudentsComponent (ADMIN)', () => {
     expect(component.loadError()?.kind).toBe('FORBIDDEN');
     expect(el().textContent).toContain('Không đủ quyền');
     expect(el().querySelector('table')).toBeNull();
+  });
+
+  it('LECTURER chỉ xem danh sách sinh viên (ẩn checkbox chọn hàng loạt và các nút import)', async () => {
+    await setup(pageData(), ['LECTURER']);
+    expect(component.canWrite()).toBe(false);
+    expect(component.isAdmin()).toBe(false);
+    expect(facultySvc.getFaculties).not.toHaveBeenCalled();
+    expect(el().querySelector('#btnOpenImportStudents')).toBeNull();
+    expect(el().querySelector('#btnOpenImportStudentStatuses')).toBeNull();
+    expect(el().querySelector('#chkSelectAllStudents')).toBeNull();
+    expect(el().querySelectorAll('.student-row-checkbox').length).toBe(0);
+  });
+
+  it('DEAN / VICE_DEAN được ghi dữ liệu sinh viên trong Khoa nhưng không nạp bộ lọc toàn trường', async () => {
+    await setup(pageData(), ['DEAN']);
+    expect(component.canWrite()).toBe(true);
+    expect(component.isAdmin()).toBe(false);
+    expect(facultySvc.getFaculties).not.toHaveBeenCalled();
+    expect(el().querySelector('#btnOpenImportStudents')).not.toBeNull();
   });
 });

@@ -343,29 +343,33 @@ export class AuthService {
     return this.getAuthData()?.facultyId ?? undefined;
   }
 
+  isAdmin(): boolean {
+    return this.checkRole(SystemConstant.ROLE.ADMIN);
+  }
+
+  isFacultyManager(): boolean {
+    return this.hasAnyRole([SystemConstant.ROLE.DEAN, SystemConstant.ROLE.VICE_DEAN]);
+  }
+
+  isFacultyManagerScoped(): boolean {
+    return this.isFacultyManager() && !this.isAdmin();
+  }
+
   isGlobalAnalyticsReader(): boolean {
-    return this.hasAnyRole([SystemConstant.ROLE.ADMIN, SystemConstant.ROLE.QA]);
-  }
-
-  isProgramManager(): boolean {
-    return this.checkRole(SystemConstant.ROLE.PROGRAM_MANAGER);
-  }
-
-  isProgramManagerScoped(): boolean {
-    return this.isProgramManager() && !this.isGlobalAnalyticsReader();
+    return this.isAdmin();
   }
 
   isLecturerOnly(): boolean {
     return this.checkRole(SystemConstant.ROLE.LECTURER)
-      && !this.isGlobalAnalyticsReader()
-      && !this.isProgramManager();
+      && !this.isAdmin()
+      && !this.isFacultyManager();
   }
 
   canAccessProgramScope(): boolean {
-    return this.isGlobalAnalyticsReader() || this.isProgramManager();
+    return this.isAdmin() || this.isFacultyManager();
   }
 
   getScopedFacultyId(): string | undefined {
-    return this.isProgramManagerScoped() ? this.getFacultyId() : undefined;
+    return this.isFacultyManagerScoped() ? this.getFacultyId() : undefined;
   }
 }

@@ -2,11 +2,12 @@ import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { UrlConstant } from '@constants/url.constant';
 import { INLINE_ERRORS } from '@interceptors/http-context.token';
-import { IClo, ICloPiLink, ICloPiMatrix } from '@models/course/clo.model';
+import { IClo, ICloPiLink, ICloPiLinkImportResponse, ICloPiMatrix } from '@models/course/clo.model';
+import { ImportTemplateFormat, templateRequestParams } from '@services/common/import-file.util';
 import { Observable } from 'rxjs';
 
 /**
- * Đọc Chuẩn đầu ra Học phần (CLO) và Ma trận Liên kết CLO–PI (chỉ đọc).
+ * Đọc Chuẩn đầu ra Học phần (CLO), Ma trận và Import Liên kết CLO–PI (ADR 0017).
  */
 @Injectable({
   providedIn: 'root',
@@ -24,8 +25,13 @@ export class CloService {
     });
   }
 
-  getCloPiLinks(syllabusId: string): Observable<ICloPiLink[]> {
-    return this.http.get<ICloPiLink[]>(UrlConstant.API.SYLLABUS_CLO_PI_LINKS(syllabusId));
+  getCloPiLinks(syllabusId: string, programVersionId?: string): Observable<ICloPiLink[]> {
+    let params = new HttpParams();
+    const trimmed = programVersionId?.trim();
+    if (trimmed) {
+      params = params.set('programVersionId', trimmed);
+    }
+    return this.http.get<ICloPiLink[]>(UrlConstant.API.SYLLABUS_CLO_PI_LINKS(syllabusId), { params });
   }
 
   getCloPiMatrix(syllabusId: string, programVersionId: string): Observable<ICloPiMatrix> {
@@ -34,6 +40,47 @@ export class CloService {
       params,
       context: this.inlineErrors(),
     });
+  }
+
+  downloadCloPiLinksImportTemplate(
+    syllabusId: string,
+    format: ImportTemplateFormat = 'csv',
+  ): Observable<Blob> {
+    return this.http.get(UrlConstant.API.SYLLABUS_CLO_PI_LINKS_IMPORT_TEMPLATE(syllabusId), {
+      responseType: 'blob',
+      params: templateRequestParams(format),
+      context: this.inlineErrors(),
+    });
+  }
+
+  previewImportCloPiLinks(
+    syllabusId: string,
+    programVersionId: string,
+    file: File,
+  ): Observable<ICloPiLinkImportResponse> {
+    const params = new HttpParams().set('programVersionId', programVersionId);
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.post<ICloPiLinkImportResponse>(
+      UrlConstant.API.SYLLABUS_CLO_PI_LINKS_IMPORT_PREVIEW(syllabusId),
+      formData,
+      { params, context: this.inlineErrors() },
+    );
+  }
+
+  importCloPiLinks(
+    syllabusId: string,
+    programVersionId: string,
+    file: File,
+  ): Observable<ICloPiLinkImportResponse> {
+    const params = new HttpParams().set('programVersionId', programVersionId);
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.post<ICloPiLinkImportResponse>(
+      UrlConstant.API.SYLLABUS_CLO_PI_LINKS_IMPORT(syllabusId),
+      formData,
+      { params, context: this.inlineErrors() },
+    );
   }
 
   private inlineErrors(): HttpContext {

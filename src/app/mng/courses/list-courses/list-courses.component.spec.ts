@@ -5,6 +5,7 @@ import { ICourse } from '@models/course/course.model';
 import { ITerm } from '@models/course/term.model';
 import { AuthService } from '@services/auth/auth.service';
 import { CourseService } from '@services/course/course.service';
+import { SectionService } from '@services/course/section.service';
 import { TermService } from '@services/course/term.service';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { ToastrService } from 'ngx-toastr';
@@ -51,6 +52,14 @@ describe('ListCoursesComponent (F03 US-09/AC-1 & F05a US-18)', () => {
     deleteCourse: vi.fn(() => of(undefined)),
     createCourse: vi.fn(),
     updateCourse: vi.fn(),
+    updateSyllabusLecturers: vi.fn(() => of({ ...mockCourses[0], assignedLecturerIds: ['lec1'] })),
+  };
+
+  const sectionSvc = {
+    getLecturers: vi.fn(() => of([
+      { id: 'lec1', username: 'gv.a', fullName: 'Giảng viên A', status: 'ACTIVE', roles: ['LECTURER'] },
+      { id: 'lec2', username: 'gv.b', fullName: 'Giảng viên B', status: 'LOCKED', roles: ['LECTURER'] },
+    ])),
   };
 
   const pagedTerms = (content: ITerm[], totalElements = content.length, page = 0, size = 20) => ({
@@ -95,6 +104,7 @@ describe('ListCoursesComponent (F03 US-09/AC-1 & F05a US-18)', () => {
       providers: [
         provideRouter([]),
         { provide: CourseService, useValue: courseSvc },
+        { provide: SectionService, useValue: sectionSvc },
         { provide: TermService, useValue: termSvc },
         { provide: AuthService, useValue: authSvc },
         { provide: ToastrService, useValue: alertSvc },
@@ -118,12 +128,12 @@ describe('ListCoursesComponent (F03 US-09/AC-1 & F05a US-18)', () => {
     expect(compiled.textContent).toContain('—');
   });
 
-  it('PROGRAM_MANAGER được thêm và sửa học phần thuộc Khoa phụ trách (M4 Decentralization)', () => {
-    component.userRoles.set([SystemConstant.ROLE.PROGRAM_MANAGER]);
+  it('DEAN / VICE_DEAN được thêm và sửa học phần thuộc Khoa phụ trách (M4 Decentralization)', () => {
+    component.userRoles.set([SystemConstant.ROLE.DEAN]);
     fixture.detectChanges();
 
     expect(component.isAdmin()).toBe(false);
-    expect(component.isProgramManager()).toBe(true);
+    expect(component.isFacultyManager()).toBe(true);
     expect(component.canManageCourses()).toBe(true);
     expect(component.canManageTerms()).toBe(false);
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Import Học phần');
@@ -139,7 +149,20 @@ describe('ListCoursesComponent (F03 US-09/AC-1 & F05a US-18)', () => {
     expect(courseSvc.getCourses).toHaveBeenCalledWith(0, 10, '', 'fac_cntt_01');
   });
 
-  it('ẩn các nút Thêm/Sửa/Xóa học phần và Import Học phần đối với vai trò không phải ADMIN và không phải PROGRAM_MANAGER', () => {
+  it('cho phép phân công giảng viên biên soạn đề cương và gọi updateSyllabusLecturers', () => {
+    component.openAssignLecturersModal(mockCourses[0]);
+    expect(component.isAssignLecturersModalVisible()).toBe(true);
+    expect(sectionSvc.getLecturers).toHaveBeenCalled();
+    expect(component.availableLecturers().map(u => u.id)).toEqual(['lec1']);
+
+    component.selectedSyllabusLecturerIds.set(['lec1']);
+    component.submitSyllabusLecturers();
+    expect(courseSvc.updateSyllabusLecturers).toHaveBeenCalledWith('671dcba5f123456789abcde1', ['lec1']);
+    expect(alertSvc.success).toHaveBeenCalledWith(expect.stringContaining('OOPR230279'));
+    expect(component.isAssignLecturersModalVisible()).toBe(false);
+  });
+
+  it('ẩn các nút Thêm/Sửa/Xóa học phần và Import Học phần đối với LECTURER', () => {
     component.userRoles.set([SystemConstant.ROLE.LECTURER]);
     fixture.detectChanges();
 

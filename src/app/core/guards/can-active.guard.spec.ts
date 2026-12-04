@@ -70,14 +70,14 @@ describe('canActiveGuard', () => {
 
   it('rolesRelation OR: một trong các vai trò là đủ', () => {
     authenticated = true;
-    roles = ['QA'];
-    expect(run({ listRoles: ['ADMIN', 'QA'], rolesRelation: 'OR' })).toBe(true);
+    roles = ['DEAN'];
+    expect(run({ listRoles: ['ADMIN', 'DEAN'], rolesRelation: 'OR' })).toBe(true);
   });
 
   it('rolesRelation AND: thiếu một vai trò là bị chặn', () => {
     authenticated = true;
     roles = ['ADMIN'];
-    const result = run({ listRoles: ['ADMIN', 'QA'], rolesRelation: 'AND' });
+    const result = run({ listRoles: ['ADMIN', 'DEAN'], rolesRelation: 'AND' });
     expect(result).toBeInstanceOf(UrlTree);
   });
 

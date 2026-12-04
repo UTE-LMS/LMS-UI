@@ -89,8 +89,8 @@ export class ReportsPageComponent implements OnInit {
   private readonly toastr = inject(ToastrService);
 
   readonly isGlobal = this.authSvc.isGlobalAnalyticsReader();
-  readonly isProgramManager = this.authSvc.isProgramManager();
-  readonly isPmScoped = this.authSvc.isProgramManagerScoped();
+  readonly isFacultyManager = this.authSvc.isFacultyManager();
+  readonly isFacultyScoped = this.authSvc.isFacultyManagerScoped();
   readonly isLecturerOnly = this.authSvc.isLecturerOnly();
   readonly canFilterProgramVersion = this.authSvc.canAccessProgramScope();
   readonly scopedFacultyId = this.authSvc.getScopedFacultyId();

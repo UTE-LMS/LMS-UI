@@ -6,9 +6,9 @@ export const calculationsMngMenu: ISiderMenu[] = [
   {
     roles: [
       SystemConstant.MNG_ROLE.ADMIN,
-      SystemConstant.MNG_ROLE.PROGRAM_MANAGER,
+      SystemConstant.MNG_ROLE.DEAN,
+      SystemConstant.MNG_ROLE.VICE_DEAN,
       SystemConstant.MNG_ROLE.LECTURER,
-      SystemConstant.MNG_ROLE.QA,
     ],
     icon: 'fa-solid fa-calculator',
     title: 'Đo lường chuẩn đầu ra',

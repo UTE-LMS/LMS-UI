@@ -102,12 +102,15 @@ export class ScoreImportComponent implements OnInit {
   });
 
   readonly importBlockReason = computed<string | null>(() => {
-    if (!this.roles().includes(SystemConstant.ROLE.LECTURER)) {
-      return 'Chỉ giảng viên phụ trách lớp học phần mới có quyền nhập hoặc ghi đè điểm.';
+    const roles = this.roles();
+    const isAdmin = roles.includes(SystemConstant.ROLE.ADMIN);
+    const isLecturer = roles.includes(SystemConstant.ROLE.LECTURER);
+    if (!isAdmin && !isLecturer) {
+      return 'Chỉ quản trị viên hoặc giảng viên phụ trách lớp học phần mới có quyền nhập hoặc ghi đè điểm.';
     }
     const sec = this.section();
     const userId = this.currentUserId();
-    if (sec && userId && !sec.lecturerIds.includes(userId)) {
+    if (!isAdmin && sec && userId && !sec.lecturerIds.includes(userId)) {
       return 'Chỉ giảng viên trực tiếp phụ trách lớp học phần này mới có quyền nhập hoặc ghi đè điểm.';
     }
     const a = this.assessment();

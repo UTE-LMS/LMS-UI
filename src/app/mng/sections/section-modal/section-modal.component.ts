@@ -9,6 +9,7 @@ import { ISection } from '@models/course/section.model';
 import { ISyllabus } from '@models/course/syllabus.model';
 import { ITerm } from '@models/course/term.model';
 import { IUser } from '@models/user/user.model';
+import { AuthService } from '@services/auth/auth.service';
 import { toUserError } from '@services/common/api-error.util';
 import { CourseService } from '@services/course/course.service';
 import { SectionService } from '@services/course/section.service';
@@ -41,6 +42,7 @@ export class SectionModalComponent {
   private readonly syllabusSvc = inject(SyllabusService);
   private readonly termSvc = inject(TermService, { optional: true });
   private readonly courseSvc = inject(CourseService, { optional: true });
+  private readonly authSvc = inject(AuthService, { optional: true });
   private readonly alert = inject(ToastrService);
 
   readonly isVisible = input(false);
@@ -72,9 +74,15 @@ export class SectionModalComponent {
   });
 
   readonly courseSelect = createPaginatedSelect<ICourse>({
-    fetchPage: ({ page, size, search }) => (this.courseSvc
-      ? this.courseSvc.getCourses(page, size, search)
-      : of({ content: this.courses(), page: 0, size: 20, totalElements: this.courses().length, totalPages: 1, last: true })),
+    fetchPage: ({ page, size, search }) => {
+      if (!this.courseSvc) {
+        return of({ content: this.courses(), page: 0, size: 20, totalElements: this.courses().length, totalPages: 1, last: true });
+      }
+      const facultyId = this.authSvc?.getScopedFacultyId?.();
+      return facultyId
+        ? this.courseSvc.getCourses(page, size, search, facultyId)
+        : this.courseSvc.getCourses(page, size, search);
+    },
     getId: c => c.id,
     fetchById: id => (this.courseSvc ? this.courseSvc.getCourseById(id) : EMPTY),
   });

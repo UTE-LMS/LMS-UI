@@ -69,7 +69,7 @@
         Nếu tệp nhập có cột <code>facultyCode</code> (mã Khoa) thì từng dòng sẽ gán theo <code>facultyCode</code>; nếu để trống thì dùng Khoa mặc định đã chọn.
       </p>
     </div>
-    } @else if (isPmOnly()) {
+    } @else if (isFacultyManagerOnly()) {
     <div class="mb-4 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-center gap-2">
       <i class="fa-solid fa-building-user text-emerald-600"></i>
       <span>Các học phần được import sẽ tự động gán vào Khoa bạn đang phụ trách.</span>

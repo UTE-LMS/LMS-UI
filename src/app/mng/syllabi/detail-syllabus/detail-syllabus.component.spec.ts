@@ -114,8 +114,9 @@ describe('DetailSyllabusComponent (F03 US-10, US-11, TD-27, ADR 0010)', () => {
   };
 
   const authSvc = {
-    getRoles: vi.fn<() => string[]>(() => [SystemConstant.ROLE.PROGRAM_MANAGER]),
+    getRoles: vi.fn<() => string[]>(() => [SystemConstant.ROLE.DEAN]),
     getFacultyId: vi.fn<() => string | undefined>(() => 'fac_cntt_01'),
+    getUserId: vi.fn<() => string | undefined>(() => 'u_lec_1'),
   };
 
   const alertSvc = {
@@ -128,7 +129,8 @@ describe('DetailSyllabusComponent (F03 US-10, US-11, TD-27, ADR 0010)', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     syllabusSvc.getSyllabusById.mockReturnValue(of(mockActiveSyllabus));
-    authSvc.getRoles.mockReturnValue([SystemConstant.ROLE.PROGRAM_MANAGER]);
+    authSvc.getRoles.mockReturnValue([SystemConstant.ROLE.DEAN]);
+    authSvc.getUserId.mockReturnValue('u_lec_1');
 
     await TestBed.configureTestingModule({
       imports: [DetailSyllabusComponent],
@@ -168,11 +170,13 @@ describe('DetailSyllabusComponent (F03 US-10, US-11, TD-27, ADR 0010)', () => {
     expect(sorted.map(c => c.code)).toEqual(['CLO1', 'CLO2']);
   });
 
-  it('hiển thị học phần, học kỳ hiệu lực và piCode trực tiếp từ DTO mà không gọi getCourseById / getTerms / getTermById', () => {
-    expect(courseSvc.getCourseById).not.toHaveBeenCalled();
+  it('hiển thị học phần, học kỳ hiệu lực và piCode trực tiếp từ DTO mà không gọi getTerms / getTermById (ADMIN không gọi getCourseById)', () => {
+    expect(courseSvc.getCourseById).toHaveBeenCalledWith(courseId);
     expect(termSvc.getTerms).not.toHaveBeenCalled();
     expect(termSvc.getTermById).not.toHaveBeenCalled();
 
+    courseSvc.getCourseById.mockClear();
+    component.userRoles.set([SystemConstant.ROLE.ADMIN]);
     cloSvc.getCloPiLinks.mockReturnValue(of([
       { id: 'l1', programVersionId: 'pv1', syllabusId, cloId: 'clo_1', piId: 'pi1', piCode: 'PI1.1', weight: 0.5 },
       { id: 'l2', programVersionId: 'pv2', syllabusId, cloId: 'clo_1', piId: 'pi2', piCode: 'PI2.3', weight: 0.5 },
@@ -180,30 +184,33 @@ describe('DetailSyllabusComponent (F03 US-10, US-11, TD-27, ADR 0010)', () => {
     component.loadSyllabusData();
     fixture.detectChanges();
 
+    expect(courseSvc.getCourseById).not.toHaveBeenCalled();
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('OOPR230279');
     expect(text).toContain('Lập trình hướng đối tượng');
     expect(text).toContain('HK1-2526');
     expect(text).toContain('PI1.1:');
     expect(text).toContain('PI2.3:');
+    expect(text).not.toContain('Import liên kết CLO–PI');
+
+    cloSvc.getCloPiLinks.mockClear();
+    component.onProgramVersionFilterChange('pv1');
+    expect(cloSvc.getCloPiLinks).toHaveBeenCalledWith(syllabusId, 'pv1');
   });
 
-  it('PROGRAM_MANAGER trong scope được phép Khóa đề cương (canLockSyllabus = true)', () => {
+  it('ADMIN và DEAN / VICE_DEAN cùng Khoa được phép Khóa đề cương (canLockSyllabus = true)', () => {
+    expect(component.canLockSyllabus()).toBe(true);
+
+    component.userRoles.set([SystemConstant.ROLE.ADMIN]);
+    fixture.detectChanges();
     expect(component.canLockSyllabus()).toBe(true);
   });
 
-  it('LECTURER, ADMIN và QA chỉ được xem (canLockSyllabus = false, QA strictly read-only)', () => {
+  it('LECTURER không được khóa đề cương (canLockSyllabus = false), kể cả khi được phân công soạn đề cương', () => {
     component.userRoles.set([SystemConstant.ROLE.LECTURER]);
     fixture.detectChanges();
     expect(component.canLockSyllabus()).toBe(false);
 
-    component.userRoles.set([SystemConstant.ROLE.ADMIN]);
-    fixture.detectChanges();
-    expect(component.canLockSyllabus()).toBe(false);
-
-    component.userRoles.set([SystemConstant.ROLE.QA]);
-    fixture.detectChanges();
-    expect(component.canLockSyllabus()).toBe(false);
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.textContent).not.toContain('Phê duyệt Đề cương');
     expect(compiled.textContent).not.toContain('Khóa đề cương');
@@ -227,7 +234,7 @@ describe('DetailSyllabusComponent (F03 US-10, US-11, TD-27, ADR 0010)', () => {
     expect(link?.textContent).toContain('Khung bài đánh giá');
   });
 
-  it('sắp xếp danh sách chương theo code ASC, ẩn cột Thao tác và chỉ cho phép ADMIN hoặc PROGRAM_MANAGER trong scope import chương', () => {
+  it('sắp xếp danh sách chương theo code ASC, ẩn cột Thao tác và cho phép ADMIN, DEAN/VICE_DEAN cùng Khoa hoặc LECTURER được phân công import chương', () => {
     expect(component.sortedChapters().map(c => c.code)).toEqual(['CH1', 'CH2']);
     expect(component.canManageChapters()).toBe(true);
     const compiled = fixture.nativeElement as HTMLElement;
@@ -247,13 +254,15 @@ describe('DetailSyllabusComponent (F03 US-10, US-11, TD-27, ADR 0010)', () => {
     fixture.detectChanges();
     expect(component.canManageChapters()).toBe(true);
 
-    // LECTURER, QA và đề cương ARCHIVED bị khóa thao tác ghi chương
+    // LECTURER được phân công được quản lý chương; LECTURER chưa phân công bị khóa
+    component.course.set({ ...mockCourse, assignedLecturerIds: ['u_lec_1'] });
     component.userRoles.set([SystemConstant.ROLE.LECTURER]);
-    expect(component.canManageChapters()).toBe(false);
-    component.userRoles.set([SystemConstant.ROLE.QA]);
+    expect(component.canManageChapters()).toBe(true);
+
+    component.course.set({ ...mockCourse, assignedLecturerIds: [] });
     expect(component.canManageChapters()).toBe(false);
 
-    component.userRoles.set([SystemConstant.ROLE.PROGRAM_MANAGER]);
+    component.userRoles.set([SystemConstant.ROLE.DEAN]);
     component.syllabus.set({ ...mockActiveSyllabus, status: 'ARCHIVED' });
     fixture.detectChanges();
     expect(component.canManageChapters()).toBe(false);

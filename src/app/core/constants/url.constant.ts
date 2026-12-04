@@ -31,7 +31,7 @@ export const UrlConstant = {
     USER_IMPORT_TEMPLATE: environment.serverUrl + 'api/v1/users/import-template',
     USER_IMPORT: environment.serverUrl + 'api/v1/users/import',
 
-    // Quản lý sinh viên (chỉ ADMIN)
+    // Quản lý sinh viên (ADMIN, DEAN/VICE_DEAN theo Khoa, LECTURER chỉ đọc theo lớp)
     STUDENTS: environment.serverUrl + 'api/v1/students',
     STUDENT_IMPORT_TEMPLATE: environment.serverUrl + 'api/v1/students/import-template',
     STUDENT_IMPORT: environment.serverUrl + 'api/v1/students/import',
@@ -40,18 +40,15 @@ export const UrlConstant = {
     STUDENT_STATUS_IMPORT_TEMPLATE: environment.serverUrl + 'api/v1/students/status-import-template',
     STUDENT_STATUS_IMPORT: environment.serverUrl + 'api/v1/students/status-import',
 
-    // F02a - Khoa & Điều phối viên (ADR / R2)
+    // F02a - Khoa & Nhân sự quản lý Khoa (ADR 0017)
     FACULTIES: environment.serverUrl + 'api/v1/faculties',
     FACULTY_IMPORT_TEMPLATE: environment.serverUrl + 'api/v1/faculties/import-template',
     FACULTY_IMPORT: environment.serverUrl + 'api/v1/faculties/import',
     FACULTY_DETAIL: (id: string) => `${environment.serverUrl}api/v1/faculties/${id}`,
     FACULTY_STATUS: (id: string) => `${environment.serverUrl}api/v1/faculties/${id}/status`,
-    FACULTY_PROGRAM_MANAGERS: (id: string) => `${environment.serverUrl}api/v1/faculties/${id}/program-managers`,
-    FACULTY_PMS: (id: string) => `${environment.serverUrl}api/v1/faculties/${id}/program-managers`,
-    FACULTY_PROGRAM_MANAGER_DELETE: (facultyId: string, userId: string) => `${environment.serverUrl}api/v1/faculties/${facultyId}/program-managers/${userId}`,
-    FACULTY_PM_DETAIL: (facultyId: string, userId: string) => `${environment.serverUrl}api/v1/faculties/${facultyId}/program-managers/${userId}`,
-    FACULTY_TRANSFER_PM: environment.serverUrl + 'api/v1/faculties/transfer-program-manager',
-    FACULTY_TRANSFER_PROGRAM_MANAGER: environment.serverUrl + 'api/v1/faculties/transfer-program-manager',
+    FACULTY_MANAGERS: (id: string) => `${environment.serverUrl}api/v1/faculties/${id}/managers`,
+    FACULTY_MANAGER_DETAIL: (facultyId: string, userId: string) => `${environment.serverUrl}api/v1/faculties/${facultyId}/managers/${userId}`,
+    FACULTY_TRANSFER_MANAGER: environment.serverUrl + 'api/v1/faculties/transfer-manager',
 
     // F02 - Chương trình đào tạo và phiên bản (API-CONTRACT.md §6.1)
     PROGRAMS: environment.serverUrl + 'api/v1/programs',
@@ -81,6 +78,7 @@ export const UrlConstant = {
     COURSE_IMPORT_TEMPLATE: environment.serverUrl + 'api/v1/courses/import-template',
     COURSE_IMPORT: environment.serverUrl + 'api/v1/courses/import',
     COURSE_DETAIL: (id: string) => `${environment.serverUrl}api/v1/courses/${id}`,
+    COURSE_SYLLABUS_LECTURERS: (id: string) => `${environment.serverUrl}api/v1/courses/${id}/syllabus-lecturers`,
     PROGRAM_COURSE_DETAIL: (pvId: string, courseId: string) => `${environment.serverUrl}api/v1/program-versions/${pvId}/courses/${courseId}`,
 
     COURSE_SYLLABI: (courseId: string) => `${environment.serverUrl}api/v1/courses/${courseId}/syllabi`,
@@ -100,8 +98,10 @@ export const UrlConstant = {
     CLO_DETAIL: (id: string) => `${environment.serverUrl}api/v1/clos/${id}`,
 
     SYLLABUS_CLO_PI_LINKS: (syllabusId: string) => `${environment.serverUrl}api/v1/syllabi/${syllabusId}/clo-pi-links`,
+    SYLLABUS_CLO_PI_LINKS_IMPORT_TEMPLATE: (syllabusId: string) => `${environment.serverUrl}api/v1/syllabi/${syllabusId}/clo-pi-links/import-template`,
+    SYLLABUS_CLO_PI_LINKS_IMPORT_PREVIEW: (syllabusId: string) => `${environment.serverUrl}api/v1/syllabi/${syllabusId}/clo-pi-links/import/preview`,
+    SYLLABUS_CLO_PI_LINKS_IMPORT: (syllabusId: string) => `${environment.serverUrl}api/v1/syllabi/${syllabusId}/clo-pi-links/import`,
     SYLLABUS_CLO_PI_MATRIX: (syllabusId: string) => `${environment.serverUrl}api/v1/syllabi/${syllabusId}/clo-pi-matrix`,
-    CLO_PI_LINK_DETAIL: (id: string) => `${environment.serverUrl}api/v1/clo-pi-links/${id}`,
 
     // F05a - Lớp học phần, ghi danh, nhập danh sách lớp (API-CONTRACT.md §6.4)
     SECTIONS: environment.serverUrl + 'api/v1/sections',
@@ -164,7 +164,7 @@ export const UrlConstant = {
     ANALYTICS: environment.serverUrl + 'api/v1/reports/analytics',
     ANALYTICS_EXPORT: environment.serverUrl + 'api/v1/reports/analytics/export',
 
-    // F01 - Nhật ký thao tác (chỉ ADMIN)
+    // F01 - Nhật ký thao tác (ADMIN toàn hệ thống, DEAN/VICE_DEAN theo Khoa)
     AUDIT_LOGS: environment.serverUrl + 'api/v1/audit-logs',
 
     // Categories

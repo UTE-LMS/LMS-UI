@@ -95,7 +95,7 @@
           <div>
             <label class="font-medium text-sm text-slate-800 block mb-1" for="f-pv">
               Phiên bản CTĐT
-              @if (isPmScoped && !courseId()) {
+              @if (isFacultyScoped && !courseId()) {
                 <span class="text-rose-600">*</span>
               }
             </label>
@@ -107,7 +107,7 @@
               [nzServerSearch]="true"
               [nzLoading]="pvSelect.loading()"
               [nzDropdownRender]="pvFooterTpl"
-              [nzPlaceHolder]="isPmScoped ? 'Chọn phiên bản CTĐT thuộc Khoa' : 'Tất cả trong phạm vi'"
+              [nzPlaceHolder]="isFacultyScoped ? 'Chọn phiên bản CTĐT thuộc Khoa' : 'Tất cả trong phạm vi'"
               [ngModel]="programVersionId()"
               (nzOpenChange)="pvSelect.onOpenChange($event)"
               (nzOnSearch)="pvSelect.onSearch($event)"
@@ -172,7 +172,7 @@
         <div>
           <label class="font-medium text-sm text-slate-800 block mb-1" for="f-course">
             Học phần
-            @if (requiresCourseFilter() || (isPmScoped && !programVersionId())) {
+            @if (requiresCourseFilter() || (isFacultyScoped && !programVersionId())) {
               <span class="text-rose-600">*</span>
             }
           </label>
@@ -369,7 +369,7 @@
                   (nzOpenChange)="onLecturerStudentDropdownOpen($event)"
                   (ngModelChange)="selectedStudentIds.set($event ?? []); studentPage.set(0)">
                   @for (st of lecturerStudentOptions(); track st.studentId) {
-                    <nz-option [nzLabel]="st.studentCode" [nzValue]="st.studentId" />
+                    <nz-option [nzLabel]="st.studentName ? st.studentCode + ' — ' + st.studentName : st.studentCode" [nzValue]="st.studentId" />
                   }
                 </nz-select>
               } @else {

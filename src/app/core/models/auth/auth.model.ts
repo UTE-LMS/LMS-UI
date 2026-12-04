@@ -2,7 +2,7 @@ import { Role, UserStatus } from '@models/user/user.model';
 
 /**
  * Dữ liệu phiên đăng nhập lưu ở trình duyệt (không chứa token).
- * `roles` là mảng tên enum của backend, ví dụ 'ADMIN', 'PROGRAM_MANAGER', 'LECTURER', 'QA'.
+ * `roles` là mảng tên enum của backend, ví dụ 'ADMIN', 'DEAN', 'VICE_DEAN', 'LECTURER'.
  * Quyền thật do backend kiểm tra mỗi request, dữ liệu này chỉ để ẩn/hiện giao diện.
  */
 export interface IAuthData {

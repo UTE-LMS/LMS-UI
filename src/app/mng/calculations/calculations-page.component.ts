@@ -103,8 +103,8 @@ export class CalculationsPageComponent implements OnInit {
   private readonly toastr = inject(ToastrService);
 
   readonly isGlobal = this.authSvc.isGlobalAnalyticsReader();
-  readonly isProgramManager = this.authSvc.isProgramManager();
-  readonly isPmScoped = this.authSvc.isProgramManagerScoped();
+  readonly isFacultyManager = this.authSvc.isFacultyManager();
+  readonly isFacultyScoped = this.authSvc.isFacultyManagerScoped();
   readonly isLecturerOnly = this.authSvc.isLecturerOnly();
   readonly scopedFacultyId = this.authSvc.getScopedFacultyId();
   readonly currentUserId = this.authSvc.getUserId();
@@ -161,7 +161,7 @@ export class CalculationsPageComponent implements OnInit {
   readonly triggerSubmitted = signal<boolean>(false);
 
   readonly requiresProgramVersion = computed(
-    () => this.isPmScoped && (this.selectedScope() === 'COHORT' || this.selectedScope() === 'PROGRAM'),
+    () => this.isFacultyScoped && (this.selectedScope() === 'COHORT' || this.selectedScope() === 'PROGRAM'),
   );
   readonly requiresSectionIds = computed(() => this.selectedScope() === 'SECTION');
 
@@ -326,7 +326,7 @@ export class CalculationsPageComponent implements OnInit {
     const pvCtrl = this.triggerForm.controls.programVersionId;
     const secCtrl = this.triggerForm.controls.sectionIds;
 
-    if (this.isPmScoped && (scope === 'COHORT' || scope === 'PROGRAM')) {
+    if (this.isFacultyScoped && (scope === 'COHORT' || scope === 'PROGRAM')) {
       pvCtrl.setValidators([Validators.required]);
     } else {
       pvCtrl.clearValidators();
@@ -488,7 +488,7 @@ export class CalculationsPageComponent implements OnInit {
     }
 
     const pvId = this.selectedProgramVersionId()?.trim() ?? '';
-    if (this.isPmScoped && (scope === 'COHORT' || scope === 'PROGRAM') && !pvId) {
+    if (this.isFacultyScoped && (scope === 'COHORT' || scope === 'PROGRAM') && !pvId) {
       this.toastr.warning('Vui lòng chọn phiên bản CTĐT thuộc Khoa của bạn cho phạm vi này');
       return;
     }

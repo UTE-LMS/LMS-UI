@@ -2,11 +2,15 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { STUDENT_STATUS_DISPLAY, STUDENT_STATUS_OPTIONS } from '@constants/academic-display.constant';
+import { SystemConstant } from '@constants/system.constant';
 import { IPagedResults } from '@models/common/response-data.model';
 import { IUserError } from '@models/common/user-error.model';
+import { IFaculty } from '@models/faculty/faculty.model';
 import { StudentResponse, StudentStatus } from '@models/student/student.model';
+import { AuthService } from '@services/auth/auth.service';
 import { toUserError } from '@services/common/api-error.util';
 import { ImportTemplateFormat } from '@services/common/import-file.util';
+import { FacultyService } from '@services/faculty/faculty.service';
 import { StudentService } from '@services/student/student.service';
 import { CsvImportModalComponent } from '@widget/csv-import-modal/csv-import-modal.component';
 import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
@@ -25,8 +29,10 @@ import { ToastrService } from 'ngx-toastr';
 const MAX_BATCH_STATUS_UPDATE = 500;
 
 /**
- * Trang Quản lý Sinh viên (chỉ ADMIN): tìm kiếm, lọc theo khóa/trạng thái, đổi trạng thái đơn lẻ hoặc hàng loạt,
- * và hai luồng import riêng biệt (tạo mới sinh viên mặc định ACTIVE, và import đổi trạng thái hàng loạt).
+ * Trang Quản lý Sinh viên:
+ * - ADMIN: xem, lọc (kể cả theo Khoa), đổi trạng thái & import toàn trường.
+ * - DEAN / VICE_DEAN: xem, lọc, đổi trạng thái & import theo Khoa mình.
+ * - LECTURER: chỉ đọc danh sách sinh viên thuộc lớp phụ trách.
  */
 @Component({
   selector: 'app-list-students',
@@ -51,6 +57,8 @@ const MAX_BATCH_STATUS_UPDATE = 500;
 })
 export class ListStudentsComponent implements OnInit {
   private readonly studentSvc = inject(StudentService);
+  private readonly authSvc = inject(AuthService, { optional: true });
+  private readonly facultySvc = inject(FacultyService, { optional: true });
   private readonly alert = inject(ToastrService);
   private readonly nzModalSvc = inject(NzModalService);
 
@@ -58,11 +66,23 @@ export class ListStudentsComponent implements OnInit {
   protected readonly statusOptions = STUDENT_STATUS_OPTIONS;
   protected readonly maxBatchSize = MAX_BATCH_STATUS_UPDATE;
 
+  readonly userRoles = signal<string[]>([]);
+  readonly isAdmin = computed(() => this.userRoles().includes(SystemConstant.ROLE.ADMIN));
+  readonly isFacultyManager = computed(() => (
+    this.userRoles().includes(SystemConstant.ROLE.DEAN)
+    || this.userRoles().includes(SystemConstant.ROLE.VICE_DEAN)
+  ));
+  readonly canWrite = computed(() => this.isAdmin() || this.isFacultyManager());
+
+  readonly faculties = signal<IFaculty[]>([]);
+  readonly facultyMap = computed(() => new Map(this.faculties().map(f => [f.id, f])));
+
   readonly page = signal(0);
   readonly size = signal(20);
   readonly search = signal('');
   readonly cohort = signal('');
   readonly statusFilter = signal<StudentStatus | null>(null);
+  readonly facultyFilter = signal<string | null>(null);
 
   readonly pageResult = signal<IPagedResults<StudentResponse> | null>(null);
   readonly isLoading = signal(false);
@@ -112,11 +132,32 @@ export class ListStudentsComponent implements OnInit {
   });
 
   readonly hasActiveFilters = computed(() => Boolean(
-    this.search().trim() || this.cohort().trim() || this.statusFilter(),
+    this.search().trim() || this.cohort().trim() || (this.statusFilter() ?? this.facultyFilter()),
   ));
 
   ngOnInit(): void {
+    const roles = this.authSvc?.getRoles?.() ?? [];
+    this.userRoles.set(roles.length > 0 ? roles : [SystemConstant.ROLE.ADMIN]);
+
+    if (this.isAdmin() && this.facultySvc) {
+      this.facultySvc.getFaculties(0, 100).subscribe({
+        next: res => this.faculties.set(res.content ?? []),
+        error: () => undefined,
+      });
+    }
+
     this.loadStudents();
+  }
+
+  facultyLabel(facultyId?: string | null): string {
+    if (!facultyId) {
+      return '—';
+    }
+    const matched = this.facultyMap().get(facultyId);
+    if (!matched) {
+      return facultyId;
+    }
+    return matched.code && matched.name ? `${matched.code} - ${matched.name}` : (matched.name || matched.code);
   }
 
   loadStudents(): void {
@@ -126,6 +167,7 @@ export class ListStudentsComponent implements OnInit {
       search: this.search(),
       cohort: this.cohort(),
       status: this.statusFilter(),
+      facultyId: this.isAdmin() ? this.facultyFilter() : undefined,
     }).subscribe({
       next: res => {
         this.pageResult.set(res);
@@ -148,6 +190,7 @@ export class ListStudentsComponent implements OnInit {
     this.search.set('');
     this.cohort.set('');
     this.statusFilter.set(null);
+    this.facultyFilter.set(null);
     this.page.set(0);
     this.clearSelection();
     this.loadStudents();

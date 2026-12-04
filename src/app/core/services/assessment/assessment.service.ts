@@ -20,7 +20,7 @@ export type ScoreExportFormat = 'csv' | 'xlsx';
 
 /**
  * Bài đánh giá (F04 US-15, US-16, NEW-01, ADR 0014).
- * Khung theo đề cương do LECTURER/PROGRAM_MANAGER trong phạm vi soạn;
+ * Khung theo đề cương do LECTURER được phân công hoặc ADMIN / DEAN / VICE_DEAN cùng Khoa soạn;
  * bản lớp do LECTURER của lớp soạn và quản lý khóa/mở khóa ma trận.
  */
 @Injectable({

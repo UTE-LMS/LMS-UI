@@ -20,7 +20,7 @@
     <a nz-button nzType="default" [routerLink]="urlConst.ASSESSMENT_IMPORT_BATCHES(id())">
       <i class="fa-solid fa-clock-rotate-left mr-1.5" aria-hidden="true"></i>Lịch sử nhập điểm
     </a>
-    @if (isLecturer() && (assessment()?.status === 'LOCKED' || assessment()?.status === 'SCORE_ENTERED')) {
+    @if (canImportScores() && (assessment()?.status === 'LOCKED' || assessment()?.status === 'SCORE_ENTERED')) {
       <a nz-button nzType="default" [routerLink]="urlConst.ASSESSMENT_SCORE_IMPORT(id())">
         <i class="fa-solid fa-file-import mr-1.5" aria-hidden="true"></i>Import điểm
       </a>
@@ -50,7 +50,7 @@
           <i class="fa-solid fa-circle-info mr-1.5 text-blue-700" aria-hidden="true"></i>
           Bảng điểm chỉ đọc để đảm bảo truy vết tệp gốc và nhật ký kiểm toán. Để sửa điểm đã nhập, vui lòng tải tệp CSV mẫu, chỉnh sửa và import lại với chính sách Ghi đè (<code>OVERWRITE</code>).
         </span>
-        @if (isLecturer()) {
+        @if (canImportScores()) {
           <a class="font-semibold text-blue-800 hover:underline whitespace-nowrap" [routerLink]="urlConst.ASSESSMENT_SCORE_IMPORT(id())">
             Đi tới nhập / ghi đè điểm →
           </a>

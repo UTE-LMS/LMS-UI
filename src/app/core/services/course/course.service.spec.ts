@@ -79,6 +79,18 @@ describe('CourseService (F03 US-09)', () => {
     delReq.flush(null);
   });
 
+  it('updateSyllabusLecturers gửi PUT /api/v1/courses/{id}/syllabus-lecturers', () => {
+    const lecturerIds = ['671dcba5f123456789abcde2', '671dcba5f123456789abcde3'];
+    service.updateSyllabusLecturers(courseId, lecturerIds).subscribe(res => {
+      expect(res.assignedLecturerIds).toEqual(lecturerIds);
+    });
+    const req = http.expectOne(UrlConstant.API.COURSE_SYLLABUS_LECTURERS(courseId));
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({ lecturerIds });
+    expect(req.request.context.get(INLINE_ERRORS)).toBe(true);
+    req.flush({ id: courseId, code: 'CS101', name: 'Toán', isActive: true, assignedLecturerIds: lecturerIds });
+  });
+
   it('importCourses gửi FormData chứa tệp và facultyId qua POST /api/v1/courses/import', () => {
     const file = new File(['code,name,credits\nCS101,Toan,3'], 'courses.csv', { type: 'text/csv' });
     service.importCourses(file, 'fac_fit').subscribe();
