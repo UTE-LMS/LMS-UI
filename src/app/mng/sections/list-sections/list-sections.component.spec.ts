@@ -21,7 +21,9 @@ describe('ListSectionsComponent (F05a US-19)', () => {
   let fixture: ComponentFixture<ListSectionsComponent>;
 
   const course: ICourse = { id: 'c1', code: 'TEST101', name: 'Học phần thử nghiệm', credits: 3 };
-  const term: ITerm = { id: 't1', code: '2026-HK1', status: 'OPEN' };
+  const term: ITerm = {
+    id: 't1', code: '2026-2027-HK1', academicYear: '2026-2027', semester: 1, sortOrder: 20261, status: 'OPEN',
+  };
   const syllabus: ISyllabus = { id: 's1', courseId: 'c1', version: '1', status: 'CONFIRMED' };
   const sections: ISection[] = [
     {
@@ -81,6 +83,7 @@ describe('ListSectionsComponent (F05a US-19)', () => {
     importEnrollmentsBulk: vi.fn(),
   };
   const termSvc = {
+    getGroupedTerms: vi.fn(() => of([{ academicYear: '2026-2027', terms: [term] }])),
     getTerms: vi.fn(() => of(paged([term]))),
     getTermById: vi.fn(() => of(term)),
   };
@@ -136,6 +139,7 @@ describe('ListSectionsComponent (F05a US-19)', () => {
     expect(termSvc.getTermById).not.toHaveBeenCalled();
     expect(courseSvc.getCourseById).not.toHaveBeenCalled();
     expect(syllabusSvc.getSyllabusById).not.toHaveBeenCalled();
+    expect(termSvc.getGroupedTerms).not.toHaveBeenCalled();
     expect(termSvc.getTerms).not.toHaveBeenCalled();
     expect(courseSvc.getCourses).not.toHaveBeenCalled();
     expect(fixture.componentInstance.lecturerListAvailable()).toBe(true);
@@ -163,8 +167,17 @@ describe('ListSectionsComponent (F05a US-19)', () => {
     expect(text()).toContain('GV Thử');
     expect(text()).not.toContain('Thêm lớp');
     expect(text()).not.toContain('Import Lớp học phần');
+    expect(text()).not.toContain('Lớp tôi phụ trách');
     expect(fixture.componentInstance.canCreate()).toBe(false);
+    expect(fixture.componentInstance.canFilterByLecturer()).toBe(false);
     expect(fixture.componentInstance.lecturerListAvailable()).toBe(false);
+  });
+
+  it('LECTURER thuần không bao giờ gửi lecturerIds dù thay đổi state nội bộ', async () => {
+    await setup([SystemConstant.ROLE.LECTURER]);
+    sectionSvc.getSections.mockClear();
+    fixture.componentInstance.onOnlyMySectionsChange(true);
+    expect(sectionSvc.getSections).toHaveBeenLastCalledWith(undefined, undefined, undefined, 0, 20);
   });
 
   it('DEAN / VICE_DEAN thấy nút "Thêm lớp" & "Import Lớp học phần", và gọi sectionSvc.getLecturers()', async () => {
@@ -245,6 +258,33 @@ describe('ListSectionsComponent (F05a US-19)', () => {
     fixture.detectChanges();
     expect(fixture.componentInstance.loadError()).toBeNull();
     expect(text()).toContain('TEST101-01');
+  });
+
+  it('DEAN / VICE_DEAN / ADMIN thấy nút "Lớp tôi phụ trách" và lọc được theo lecturerIds', async () => {
+    await setup([SystemConstant.ROLE.DEAN]);
+    expect(text()).toContain('Tất cả lớp của khoa');
+    expect(text()).toContain('Lớp tôi phụ trách');
+
+    sectionSvc.getSections.mockClear();
+    fixture.componentInstance.onPageIndexChange(3);
+    fixture.componentInstance.onOnlyMySectionsChange(true);
+    expect(fixture.componentInstance.page()).toBe(0);
+    expect(sectionSvc.getSections).toHaveBeenLastCalledWith(undefined, undefined, undefined, 0, 20, undefined, undefined, ['u1']);
+
+    fixture.componentInstance.onOnlyMySectionsChange(false);
+    fixture.componentInstance.onLecturerFilterChange(['u1', 'u2']);
+    expect(sectionSvc.getSections).toHaveBeenLastCalledWith(undefined, undefined, undefined, 0, 20, undefined, undefined, ['u1', 'u2']);
+  });
+
+  it('lọc phân cấp Năm học -> Học kỳ gửi academicYear khi chọn năm học và termId khi chọn học kỳ', async () => {
+    await setup([SystemConstant.ROLE.ADMIN]);
+    sectionSvc.getSections.mockClear();
+
+    fixture.componentInstance.onTermSelectionChange({ academicYear: '2026-2027', termId: null, termIds: [] });
+    expect(sectionSvc.getSections).toHaveBeenLastCalledWith(undefined, undefined, undefined, 0, 20, undefined, '2026-2027', undefined);
+
+    fixture.componentInstance.onTermSelectionChange({ academicYear: '2026-2027', termId: 't1', termIds: ['t1'] });
+    expect(sectionSvc.getSections).toHaveBeenLastCalledWith('t1', undefined, undefined, 0, 20);
   });
 
   it('lọc theo học kỳ, học phần, chuyển trang và tìm mã lớp server-side (debounce 300ms)', async () => {

@@ -20,10 +20,15 @@ describe('SyllabusImportModalComponent', () => {
     fixture = TestBed.createComponent(SyllabusImportModalComponent);
   });
 
-  it('mở modal wizard bước 1 và tải danh sách học kỳ hiệu lực khi openImportModal()', () => {
+  it('mở modal wizard bước 1 và tải danh sách nhóm học kỳ theo năm học khi openImportModal()', () => {
     const syllabusSvc = {} as SyllabusService;
     const termSvc = {
-      getTerms: vi.fn(() => of({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 1, last: true })),
+      getGroupedTerms: vi.fn(() => of([
+        {
+          academicYear: '2025-2026',
+          terms: [{ id: 't1', code: '2025-2026-HK1', academicYear: '2025-2026', semester: 1, sortOrder: 20251, status: 'OPEN' }],
+        },
+      ])),
     } as unknown as TermService;
     const alert = { error: vi.fn(), warning: vi.fn(), success: vi.fn() } as unknown as ToastrService;
 
@@ -35,13 +40,14 @@ describe('SyllabusImportModalComponent', () => {
       getCourseCode: () => 'CS101',
       onImported: vi.fn(),
     }));
-    expect(termSvc.getTerms).not.toHaveBeenCalled();
+    expect(termSvc.getGroupedTerms).not.toHaveBeenCalled();
 
     ctrl.openImportModal();
     fixture.componentRef.setInput('ctrl', ctrl);
     fixture.detectChanges();
 
-    expect(termSvc.getTerms).toHaveBeenCalledTimes(1);
+    expect(termSvc.getGroupedTerms).toHaveBeenCalledTimes(1);
+    expect(ctrl.termGroups().length).toBe(1);
     expect(document.body.textContent).toContain('Chọn tệp Đề cương');
   });
 });

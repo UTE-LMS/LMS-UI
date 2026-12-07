@@ -67,6 +67,14 @@ describe('SectionService (F05a US-19)', () => {
     req.flush({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0, last: true });
   });
 
+  it('getSections gửi academicYear và lecturerIds (trim, loại trùng, bỏ rỗng)', () => {
+    service.getSections(undefined, undefined, undefined, 0, 20, undefined, ' 2025-2026 ', [' lec1 ', '', 'lec2', 'lec1']).subscribe();
+    const req = http.expectOne(r => r.url === UrlConstant.API.SECTIONS);
+    expect(req.request.params.get('academicYear')).toBe('2025-2026');
+    expect(req.request.params.getAll('lecturerIds')).toEqual(['lec1', 'lec2']);
+    req.flush({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0, last: true });
+  });
+
   it('getSection gọi GET /sections/{id} và nhận lecturers nạp sẵn từ SectionResponse', () => {
     let actual: unknown = null;
     service.getSection(sectionId).subscribe(res => {

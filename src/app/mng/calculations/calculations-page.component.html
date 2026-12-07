@@ -67,14 +67,17 @@
       </div>
 
       <div>
-        <label class="block text-xs font-medium text-slate-600 mb-1" for="calc-term">Học kỳ (tùy chọn)</label>
-        <app-paginated-select
-          selectId="calc-term"
-          [select]="termSelect"
-          [labelFn]="formatTermLabel"
-          placeholder="Tất cả học kỳ"
-          [ngModel]="selectedTermId()"
-          (ngModelChange)="onTermChange($event)"
+        <label class="block text-xs font-medium text-slate-600 mb-1" for="calc-term">Năm học &amp; Học kỳ (tùy chọn)</label>
+        <app-academic-year-term-select
+          mode="single"
+          yearSelectId="calc-academic-year"
+          termSelectId="calc-term"
+          yearPlaceholder="Tất cả năm học"
+          termPlaceholder="Tất cả học kỳ"
+          [academicYear]="selectedAcademicYear()"
+          [termId]="selectedTermId()"
+          (groupsLoaded)="groupedTerms.set($event)"
+          (selectionChange)="onTermSelectionChange($event)"
         />
       </div>
     </div>

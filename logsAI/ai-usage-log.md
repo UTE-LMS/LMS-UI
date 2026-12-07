@@ -1514,7 +1514,7 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Người thực hiện (`git config user.name`):** `minhat5`
 - **Sinh viên yêu cầu:** Đồng bộ `LMS-UI` với `LMS-API` sau khi bổ sung `studentName: string | null` vào `EnrollmentResponse` (`GET /api/v1/sections/{sectionId}/enrollments` và `PUT /api/v1/enrollments/{id}/status`).
 - **Công cụ / mô hình:** Antigravity (Gemini 4 Neon High). Không thêm package.
-- **Nhánh:** `main` (chưa commit)
+- **Nhánh:** `feat/academic-year-terms` (PR về `main`)
 
 ### 2. Các hạng mục đã thực hiện
 1. **Model & Tài liệu hợp đồng API:**
@@ -1546,7 +1546,7 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Người thực hiện (`git config user.name`):** `minhat5`
 - **Sinh viên yêu cầu:** Viết file kế hoạch Markdown chi tiết cho `LMS-UI` để đồng bộ với các thay đổi vừa hoàn tất bên `LMS-API` (chốt nút "Import liên kết CLO–PI" đặt trong Chi tiết Phiên bản CTĐT).
 - **Công cụ / mô hình:** Antigravity, Gemini 4 Neon / Claude Sonnet.
-- **Nhánh:** `main` (chưa commit)
+- **Nhánh:** `feat/academic-year-terms` (PR về `main`)
 
 ### 2. Các hạng mục đã thực hiện
 1. Rà soát toàn bộ service, model, constant, route, menu, component và spec trong `LMS-UI` liên quan tới `PROGRAM_MANAGER`, `QA`, `/program-managers`, `program-versions/import`, `syllabi/import` và `clo-pi-links`.
@@ -1639,3 +1639,45 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
+
+
+---
+
+## Phiên #51: Đồng bộ Học kỳ theo Năm học (ADR 0018), lọc `lecturerIds` trên Lớp học phần & phân quyền đa vai trò
+
+### 1. Thông tin phiên làm việc
+- **Thời gian:** 2026-12-07
+- **Người thực hiện (`git config user.name`):** `minhat5`
+- **Sinh viên yêu cầu:** Đồng bộ `LMS-UI` theo `LMS-API` nhánh `feat/academic-year-terms` (ADR 0018: tạo năm học tự sinh 3 kỳ, bỏ `startDate`/`endDate`, bộ lọc/chọn phân cấp `Năm học -> Học kỳ`) và lọc `lecturerIds` trên `GET /api/v1/sections` kèm rà soát phân quyền giao diện tài khoản đa vai trò (`ADMIN`/`DEAN`/`VICE_DEAN` kiêm `LECTURER` hoặc đã gỡ role `LECTURER`).
+- **Công cụ / mô hình:** Antigravity (Gemini 4 Neon High). Không cài thêm thư viện ngoài.
+- **Nhánh:** `feat/academic-year-terms` (PR về `main`)
+
+### 2. Các hạng mục đã thực hiện
+1. **Model, URL & Service Học kỳ (ADR 0018):**
+   - Cập nhật `src/app/core/constants/url.constant.ts`, `src/app/core/models/course/term.model.ts`, `src/app/core/services/course/term.service.ts` (+ `term.service.spec.ts`): bỏ `startDate`, `endDate`, `POST /terms`, `PUT /terms/{id}`; bổ sung `IAcademicYearCreateRequest`, `IAcademicYearGroup`, `getGroupedTerms()`, `createAcademicYear()`, `deleteAcademicYear()`, và tham số `academicYear` cho `getTerms()`.
+2. **Màn hình Quản lý Học kỳ theo Năm học:**
+   - Chuyển `src/app/mng/courses/term-modal/term-modal.component.*` sang modal **"Tạo năm học mới"** (chỉ nhập `academicYear` `YYYY-YYYY`, validate năm liên tiếp, preview 3 kỳ `HK1`, `HK2`, `HK3`), bổ sung `term-modal.component.spec.ts`.
+   - Cập nhật `src/app/mng/courses/list-courses/list-courses.component.*` (+ `.spec.ts`): hiển thị danh sách nhóm theo từng năm học (mở rộng/thu gọn), đổi trạng thái/xóa từng kỳ, xóa cả năm học kèm hiển thị nguyên văn lỗi `422`.
+3. **Widget phân cấp `Năm học -> Học kỳ` dùng chung & tích hợp:**
+   - Tạo `src/app/shared/widget/academic-year-term-select/` (`academic-year-term-select.util.ts`, `.component.ts`, `.component.html`, `.component.spec.ts`) hỗ trợ 3 chế độ `filter`, `single`, `multiple` (nạp lazy từ `GET /api/v1/terms/grouped`).
+   - Tích hợp vào `section-modal`, `syllabus-import-modal` / `syllabus-import.controller.ts`, `calculations-page`, `analytics-page` (chọn năm học tự chọn toàn bộ `termIds[]`) và `reports-page` (cập nhật đầy đủ các `.spec.ts`).
+4. **Lọc `lecturerIds` & `academicYear` trên Lớp học phần:**
+   - Mở rộng `SectionService.getSections()` (`section.service.ts` + `.spec.ts`) hỗ trợ `academicYear` và `lecturerIds`.
+   - Cập nhật `ListSectionsComponent` (`list-sections.component.*` + `.spec.ts`): thêm bộ lọc `Năm học -> Học kỳ`, chọn giảng viên (`lecturerIds`) và nút lọc nhanh **"Lớp tôi phụ trách"** cho `ADMIN`/`DEAN`/`VICE_DEAN`; giữ ẩn và không gửi `lecturerIds` khác cho `LECTURER` thuần.
+5. **Rà soát phân quyền đa vai trò & tài liệu API:**
+   - Sửa `DetailAssessmentComponent` (`canWrite` hỗ trợ `DEAN`/`VICE_DEAN` kiêm `LECTURER` dạy liên Khoa; `canLockUnlock` kèm `sectionLoading`), `ReviewAssessmentComponent` (`sectionLoading`), `ImportBatchesComponent` và `AssessmentScoresComponent` (bổ sung kiểm tra `section.lecturerIds.includes(currentUserId)` cho tài khoản kiêm `LECTURER`), bổ sung test đa vai trò ở cả `score-import.component.spec.ts` và `detail-section.component.spec.ts`.
+   - Cập nhật mục `§6.4` trong `doc/API-CONTRACT.md`.
+
+### 3. Lỗi/ảo giác AI tự phát hiện và khắc phục trong phiên
+- Dùng `Boolean(academicYearErrorMsg())` trong template Angular (`term-modal.component.html`), bị trình biên dịch báo `TS2339` → đã đổi sang `!!academicYearErrorMsg()`.
+- Bổ sung `sectionLoading` vào `canLockUnlock` của `DetailAssessmentComponent` và `ReviewAssessmentComponent` khiến các spec cũ vốn không mock `SectionService` bị treo XHR thực ở jsdom (`sectionLoading` giữ `true`) → đã bổ sung mock `SectionService` + `getUserId` trong `detail-assessment.component.spec.ts` và `review-assessment.component.spec.ts`.
+
+### 4. Kết quả kiểm chứng
+- **Quét ký hiệu cũ trong `src/`:** **0** kết quả còn sót cho `startDate`, `endDate`, `createTerm(`, `updateTerm(`, `ITermRequest`, `ITermUpdateRequest`.
+- **ESLint (`npm run lint`):** `All files pass linting.` (exit code `0`, `0` lỗi, `0` cảnh báo).
+- **Development Build (`npm run build:dev`):** `Application bundle generation complete.` (`Initial total: 3.51 MB`, exit code `0`).
+- **Production Build (`npm run build`):** `Application bundle generation complete.` (`Initial total: 1.58 MB`, estimated transfer `292.41 kB`, exit code `0`).
+- **Unit & Integration Tests (`npm run test:ci`):** **151/151 test files passed, 1334/1334 tests passed** (`0` failed, `0` skipped); coverage: Statements `91.88%` (`1891/2058`), Branches `84.39%` (`1249/1480`), Functions `92.22%` (`486/527`), Lines `91.78%` (`1698/1850`).
+
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** commit trên nhánh `feat/academic-year-terms` (PR về `main`)

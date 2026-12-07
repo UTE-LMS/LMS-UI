@@ -182,126 +182,149 @@
       <nz-option nzValue="CLOSED" nzLabel="Đã đóng" />
     </nz-select>
     <div class="text-sm text-slate-600">
-      Tổng số: <strong>{{ termTotalElements() }}</strong> học kỳ
+      Tổng số: <strong>{{ academicYearGroups().length }}</strong> năm học · <strong>{{ totalTermCount() }}</strong> học kỳ
     </div>
   </div>
   @if (canManageTerms()) {
   <button nz-button nzType="primary" class="add-course-btn" (click)="openCreateTermModal()">
-    <i class="fa-solid fa-plus mr-1.5"></i>Thêm học kỳ mới
+    <i class="fa-solid fa-plus mr-1.5"></i>Tạo năm học
   </button>
   }
 </div>
 
-<div class="table-card">
-  <nz-table
-    #termTable
-    class="custom-admin-table"
-    nzSize="middle"
-    [nzFrontPagination]="false"
-    [nzShowPagination]="false"
-    [nzData]="terms()"
-    [nzLoading]="isTermsLoading()"
-    [nzNoResult]="termEmptyTpl"
-    [nzScroll]="{ x: '840px' }"
-  >
-    <thead>
-      <tr>
-        <th nzWidth="160px">Mã học kỳ</th>
-        <th nzWidth="160px">Năm học</th>
-        <th nzWidth="150px" nzAlign="center">Ngày bắt đầu</th>
-        <th nzWidth="150px" nzAlign="center">Ngày kết thúc</th>
-        <th nzWidth="180px" nzAlign="center">Trạng thái</th>
-        @if (canManageTerms()) {
-        <th nzWidth="240px" nzAlign="right">Thao tác</th>
-        }
-      </tr>
-    </thead>
-    <tbody>
-      @for (term of termTable.data; track term.id) {
-      <tr class="ui-pdf-row">
-        <td>
-          <span class="course-code-text">{{ term.code }}</span>
-        </td>
-        <td>
-          <span>{{ term.academicYear || '—' }}</span>
-        </td>
-        <td nzAlign="center">
-          <span>{{ term.startDate ? (term.startDate | date: 'dd/MM/yyyy') : '—' }}</span>
-        </td>
-        <td nzAlign="center">
-          <span>{{ term.endDate ? (term.endDate | date: 'dd/MM/yyyy') : '—' }}</span>
-        </td>
-        <td nzAlign="center">
-          <app-display-chip [display]="termChip(term.status)" />
-        </td>
-        @if (canManageTerms()) {
-        <td nzAlign="right">
-          <div class="inline-flex flex-wrap items-center justify-end gap-2">
-            <button
-              type="button"
-              class="table-action-link"
-              (click)="openEditTermModal(term)"
-            >
-              Sửa
-            </button>
-            @if (term.status === 'OPEN') {
-            <button
-              type="button"
-              class="table-action-link text-amber-700"
-              (click)="changeTermStatus(term, 'SCORE_LOCKED')"
-            >
-              Khóa sổ điểm
-            </button>
-            } @else if (term.status === 'SCORE_LOCKED') {
-            <button
-              type="button"
-              class="table-action-link text-emerald-700"
-              (click)="changeTermStatus(term, 'OPEN')"
-            >
-              Mở lại sổ
-            </button>
-            <button
-              type="button"
-              class="table-action-link text-slate-600"
-              (click)="changeTermStatus(term, 'CLOSED')"
-            >
-              Đóng HK
-            </button>
-            }
-            @if (isAdmin()) {
-            <button
-              type="button"
-              class="table-action-link text-rose-600"
-              (click)="confirmDeleteTerm(term)"
-            >
-              Xóa
-            </button>
-            }
-          </div>
-        </td>
-        }
-      </tr>
-      }
-    </tbody>
-  </nz-table>
-  <div class="mt-3">
-    <app-table-paginate [pageConfig]="termPageConfig()" (pageChange)="onTermPaginateChange($event)" />
-  </div>
+@if (isTermsLoading() && academicYearGroups().length === 0) {
+<div class="table-card py-10 text-center text-slate-500">
+  <nz-spin nzSimple class="mb-2" />
+  <p class="m-0 text-sm">Đang tải danh sách học kỳ theo năm học...</p>
 </div>
-
-<ng-template #termEmptyTpl>
-  @if (hasTermsError()) {
+} @else if (hasTermsError()) {
+<div class="table-card">
   <app-error-state [error]="termsReadError" (retry)="loadTerms()" />
-  } @else {
-  <app-empty-state title="Chưa có học kỳ nào được khởi tạo trong hệ thống.">
+</div>
+} @else if (academicYearGroups().length === 0) {
+<div class="table-card">
+  <app-empty-state title="Chưa có năm học / học kỳ nào được khởi tạo trong hệ thống.">
     @if (canManageTerms()) {
     <button nz-button nzType="primary" (click)="openCreateTermModal()">
-      <i class="fa-solid fa-plus mr-1.5"></i>Thêm học kỳ đầu tiên
+      <i class="fa-solid fa-plus mr-1.5"></i>Tạo năm học đầu tiên
     </button>
     }
   </app-empty-state>
+</div>
+} @else {
+<div class="space-y-4">
+  @for (group of academicYearGroups(); track group.academicYear) {
+  <div class="table-card p-0 overflow-hidden">
+    <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-slate-50 border-b border-slate-200">
+      <button
+        type="button"
+        class="inline-flex items-center gap-2 text-left font-semibold text-slate-800 hover:text-blue-700"
+        [attr.aria-expanded]="!isYearCollapsed(group.academicYear)"
+        (click)="toggleYearGroup(group.academicYear)"
+      >
+        <i
+          class="fa-solid text-xs text-slate-500"
+          [class.fa-chevron-right]="isYearCollapsed(group.academicYear)"
+          [class.fa-chevron-down]="!isYearCollapsed(group.academicYear)"
+          aria-hidden="true"
+        ></i>
+        <span>Năm học {{ group.academicYear }}</span>
+        <span class="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-700">
+          {{ group.terms.length }} học kỳ
+        </span>
+      </button>
+
+      @if (canManageTerms()) {
+      <button
+        type="button"
+        class="table-action-link text-rose-600 hover:text-rose-700 text-xs font-medium"
+        (click)="confirmDeleteAcademicYear(group)"
+      >
+        <i class="fa-solid fa-trash mr-1" aria-hidden="true"></i>Xóa năm học
+      </button>
+      }
+    </div>
+
+    @if (!isYearCollapsed(group.academicYear)) {
+    <nz-table
+      class="custom-admin-table"
+      nzSize="middle"
+      [nzFrontPagination]="false"
+      [nzShowPagination]="false"
+      [nzData]="group.terms"
+      [nzLoading]="isTermsLoading()"
+      [nzScroll]="{ x: '680px' }"
+    >
+      <thead>
+        <tr>
+          <th nzWidth="220px">Mã học kỳ</th>
+          <th nzWidth="140px" nzAlign="center">Học kỳ</th>
+          <th nzWidth="180px" nzAlign="center">Trạng thái</th>
+          @if (canManageTerms()) {
+          <th nzWidth="240px" nzAlign="right">Thao tác</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (term of group.terms; track term.id) {
+        <tr class="ui-pdf-row">
+          <td>
+            <span class="course-code-text">{{ term.code }}</span>
+          </td>
+          <td nzAlign="center">
+            <span>{{ term.semester ? 'Học kỳ ' + term.semester : '—' }}</span>
+          </td>
+          <td nzAlign="center">
+            <app-display-chip [display]="termChip(term.status)" />
+          </td>
+          @if (canManageTerms()) {
+          <td nzAlign="right">
+            <div class="inline-flex flex-wrap items-center justify-end gap-2">
+              @if (term.status === 'OPEN') {
+              <button
+                type="button"
+                class="table-action-link text-amber-700"
+                (click)="changeTermStatus(term, 'SCORE_LOCKED')"
+              >
+                Khóa sổ điểm
+              </button>
+              } @else if (term.status === 'SCORE_LOCKED') {
+              <button
+                type="button"
+                class="table-action-link text-emerald-700"
+                (click)="changeTermStatus(term, 'OPEN')"
+              >
+                Mở lại sổ
+              </button>
+              <button
+                type="button"
+                class="table-action-link text-slate-600"
+                (click)="changeTermStatus(term, 'CLOSED')"
+              >
+                Đóng HK
+              </button>
+              }
+              @if (isAdmin()) {
+              <button
+                type="button"
+                class="table-action-link text-rose-600"
+                (click)="confirmDeleteTerm(term)"
+              >
+                Xóa
+              </button>
+              }
+            </div>
+          </td>
+          }
+        </tr>
+        }
+      </tbody>
+    </nz-table>
+    }
+  </div>
   }
-</ng-template>
+</div>
+}
 }
 
 <!-- Modal Thêm/Sửa Học phần -->
@@ -319,10 +342,9 @@
   (importSuccess)="onCoursesImported()"
 />
 
-<!-- Modal Thêm/Sửa Học kỳ -->
+<!-- Modal Tạo Năm học -->
 <app-term-modal
   [isVisible]="isTermModalVisible()"
-  [editingTerm]="editingTerm()"
   (visibleChange)="isTermModalVisible.set($event)"
   (savedSuccess)="loadTerms()"
 />

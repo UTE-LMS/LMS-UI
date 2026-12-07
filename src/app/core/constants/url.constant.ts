@@ -71,6 +71,9 @@ export const UrlConstant = {
 
     // F03 & F05a (Terms, Courses, Syllabi, CLOs, CLO-PI Links)
     TERMS: environment.serverUrl + 'api/v1/terms',
+    TERMS_GROUPED: environment.serverUrl + 'api/v1/terms/grouped',
+    TERM_ACADEMIC_YEARS: environment.serverUrl + 'api/v1/terms/academic-years',
+    TERM_ACADEMIC_YEAR_DETAIL: (academicYear: string) => `${environment.serverUrl}api/v1/terms/academic-years/${encodeURIComponent(academicYear)}`,
     TERM_DETAIL: (id: string) => `${environment.serverUrl}api/v1/terms/${id}`,
     TERM_STATUS: (id: string) => `${environment.serverUrl}api/v1/terms/${id}/status`,
 

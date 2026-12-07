@@ -5,6 +5,7 @@ import { AssessmentStatus, IAssessment, IAssessmentItem } from '@models/assessme
 import { AssessmentService } from '@services/assessment/assessment.service';
 import { AuthService } from '@services/auth/auth.service';
 import { CloService } from '@services/course/clo.service';
+import { SectionService } from '@services/course/section.service';
 import { SyllabusService } from '@services/course/syllabus.service';
 import { ModalOptions, NzModalService } from 'ng-zorro-antd/modal';
 import { ToastrService } from 'ngx-toastr';
@@ -49,13 +50,24 @@ describe('DetailAssessmentComponent (F04 US-15, US-16, ADR 0014)', () => {
       { id: 'clo2', syllabusId: 'syl1', courseId: 'c1', code: 'CLO2', bloomLevel: 3 },
     ])),
   };
-  const authSvc = { getRoles: vi.fn<() => string[]>() };
+  const authSvc = { getRoles: vi.fn<() => string[]>(), getUserId: vi.fn(() => 'gv1') };
+  const sectionSvc = {
+    getSection: vi.fn(() => of({
+      id: 'sec1', code: 'TEST101-01', courseId: 'c1', syllabusId: 'syl1', termId: 't1',
+      lecturerIds: ['gv1'], status: 'OPEN',
+    })),
+  };
   const alertSvc = { success: vi.fn(), error: vi.fn(), warning: vi.fn() };
   const modalSvc = { confirm: vi.fn() };
 
   async function setup(roles: string[], assessment: IAssessment = make('DRAFT')): Promise<void> {
     vi.clearAllMocks();
     authSvc.getRoles.mockReturnValue(roles);
+    authSvc.getUserId.mockReturnValue('gv1');
+    sectionSvc.getSection.mockReturnValue(of({
+      id: 'sec1', code: 'TEST101-01', courseId: 'c1', syllabusId: 'syl1', termId: 't1',
+      lecturerIds: ['gv1'], status: 'OPEN',
+    }));
     assessmentSvc.getAssessment.mockReturnValue(of(assessment));
     assessmentSvc.getSectionAssessments.mockReturnValue(of([assessment]));
     await TestBed.configureTestingModule({
@@ -64,6 +76,7 @@ describe('DetailAssessmentComponent (F04 US-15, US-16, ADR 0014)', () => {
         provideRouter([]),
         { provide: AssessmentService, useValue: assessmentSvc },
         { provide: CloService, useValue: cloSvc },
+        { provide: SectionService, useValue: sectionSvc },
         { provide: SyllabusService, useValue: { getChapters: vi.fn(() => of([])) } },
         { provide: AuthService, useValue: authSvc },
         { provide: ToastrService, useValue: alertSvc },
@@ -242,5 +255,41 @@ describe('DetailAssessmentComponent (F04 US-15, US-16, ADR 0014)', () => {
     expect(component.canLockUnlock()).toBe(true);
     expect(component.canImportScores()).toBe(true);
     expect((fixture.nativeElement as HTMLElement).textContent ?? '').toContain('Import điểm');
+  });
+
+  it('DEAN/VICE_DEAN kiêm LECTURER được khóa/import trên lớp mình dạy (kể cả liên Khoa) nhưng bị chặn trên lớp GV khác hoặc khi đã gỡ LECTURER', async () => {
+    await setup([SystemConstant.ROLE.DEAN, SystemConstant.ROLE.LECTURER], make('LOCKED'));
+    component.currentUserId.set('u_dean');
+
+    // Lớp của chính mình (cùng Khoa)
+    component.section.set({
+      id: 'sec1', code: 'TEST101-01', courseId: 'c1', syllabusId: 'syl1', termId: 't1',
+      lecturerIds: ['u_dean'], status: 'OPEN',
+    });
+    expect(component.canWrite()).toBe(true);
+    expect(component.canLockUnlock()).toBe(true);
+    expect(component.canImportScores()).toBe(true);
+
+    // Lớp liên Khoa do mình trực tiếp giảng dạy
+    component.course.set({ id: 'c_other', code: 'OTH101', name: 'Môn khoa khác', facultyId: 'fac_other' });
+    expect(component.canWrite()).toBe(true);
+    expect(component.canLockUnlock()).toBe(true);
+
+    // Lớp của giảng viên khác
+    component.section.set({
+      id: 'sec1', code: 'TEST101-01', courseId: 'c1', syllabusId: 'syl1', termId: 't1',
+      lecturerIds: ['u_other'], status: 'OPEN',
+    });
+    expect(component.canLockUnlock()).toBe(false);
+    expect(component.canImportScores()).toBe(false);
+
+    // Đã gỡ role LECTURER dù còn ID trong lớp cũ -> không được lock/import
+    component.roles.set([SystemConstant.ROLE.VICE_DEAN]);
+    component.section.set({
+      id: 'sec1', code: 'TEST101-01', courseId: 'c1', syllabusId: 'syl1', termId: 't1',
+      lecturerIds: ['u_dean'], status: 'OPEN',
+    });
+    expect(component.canLockUnlock()).toBe(false);
+    expect(component.canImportScores()).toBe(false);
   });
 });

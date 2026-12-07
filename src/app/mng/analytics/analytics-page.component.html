@@ -134,16 +134,19 @@
             (ngModelChange)="onCourseChange($event)"
           />
         </div>
-        <div>
-          <label class="font-medium text-sm text-slate-800 block mb-1" for="f-term">Học kỳ</label>
-          <app-paginated-select
-            selectId="f-term"
+        <div class="sm:col-span-2 lg:col-span-2">
+          <label class="font-medium text-sm text-slate-800 block mb-1" for="f-term">Năm học &amp; Học kỳ</label>
+          <app-academic-year-term-select
             mode="multiple"
-            [select]="termSelect"
-            [labelFn]="formatTermLabel"
-            [placeholder]="selectedRun() ? 'Học kỳ thuộc lần tính đã chọn' : 'Tất cả học kỳ'"
-            [ngModel]="termIds()"
-            (ngModelChange)="onTermIdsChange($event)"
+            yearSelectId="f-academic-year"
+            termSelectId="f-term"
+            yearPlaceholder="Tất cả năm học"
+            [termPlaceholder]="selectedRun() ? 'Học kỳ thuộc lần tính đã chọn' : 'Tất cả học kỳ'"
+            [academicYear]="selectedAcademicYear()"
+            [termIds]="termIds()"
+            [allowedTermIds]="allowedTermIds()"
+            (groupsLoaded)="groupedTerms.set($event)"
+            (selectionChange)="onTermSelectionChange($event)"
           />
         </div>
         <div>

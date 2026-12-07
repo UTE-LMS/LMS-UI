@@ -1,69 +1,52 @@
 <nz-modal
   [nzVisible]="isVisible()"
-  [nzTitle]="editingTerm() ? 'Cập nhật thông tin học kỳ' : 'Thêm học kỳ mới'"
+  nzTitle="Tạo năm học mới"
   [nzFooter]="modalFooterTpl"
   [nzWidth]="520"
   (nzOnCancel)="handleCancel()"
   (nzVisibleChange)="onVisibleChange($event)"
 >
   <ng-container *nzModalContent>
-    <form [formGroup]="termForm" nz-form nzLayout="vertical">
+    <form [formGroup]="termForm" nz-form nzLayout="vertical" (keydown.enter)="$event.preventDefault(); submitTerm()">
       <nz-form-item>
-        <nz-form-label nzRequired nzFor="termCode">Mã học kỳ</nz-form-label>
-        <nz-form-control nzErrorTip="Mã học kỳ từ 2–30 ký tự (chữ, số, gạch ngang, gạch dưới)">
-          <input
-            nz-input
-            id="termCode"
-            formControlName="code"
-            placeholder="Ví dụ: 2026-HK1, 2026-HK2..."
-          />
-        </nz-form-control>
-      </nz-form-item>
-
-      <nz-form-item>
-        <nz-form-label nzFor="academicYear">Năm học</nz-form-label>
+        <nz-form-label nzRequired nzFor="academicYearInput">Năm học</nz-form-label>
         <nz-form-control>
           <input
             nz-input
-            id="academicYear"
+            id="academicYearInput"
             formControlName="academicYear"
-            placeholder="Ví dụ: 2026-2027"
+            placeholder="Ví dụ: 2025-2026"
+          />
+          <app-field-error-display
+            [displayError]="!!academicYearErrorMsg()"
+            [errorMsg]="academicYearErrorMsg()"
           />
         </nz-form-control>
+        <div class="mt-1 text-xs text-slate-600">
+          Định dạng <code>YYYY-YYYY</code> với năm kết thúc bằng năm bắt đầu + 1. Hệ thống sẽ tự sinh 3 học kỳ.
+        </div>
       </nz-form-item>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <nz-form-item>
-          <nz-form-label nzFor="startDate">Ngày bắt đầu</nz-form-label>
-          <nz-form-control>
-            <input
-              nz-input
-              type="date"
-              id="startDate"
-              formControlName="startDate"
-            />
-          </nz-form-control>
-        </nz-form-item>
-
-        <nz-form-item>
-          <nz-form-label nzFor="endDate">Ngày kết thúc</nz-form-label>
-          <nz-form-control>
-            <input
-              nz-input
-              type="date"
-              id="endDate"
-              formControlName="endDate"
-            />
-          </nz-form-control>
-        </nz-form-item>
+      @if (previewTerms().length > 0) {
+      <div class="rounded-lg border border-blue-200 bg-blue-50/70 p-3 text-xs text-slate-700">
+        <div class="font-semibold text-blue-900 mb-2">
+          <i class="fa-solid fa-wand-magic-sparkles mr-1.5" aria-hidden="true"></i>
+          3 học kỳ sẽ được tự động khởi tạo:
+        </div>
+        <ul class="m-0 pl-4 space-y-1">
+          @for (item of previewTerms(); track item.code) {
+          <li>
+            <code class="font-semibold text-slate-900">{{ item.code }}</code>
+            <span class="text-slate-600"> — {{ item.label }}</span>
+          </li>
+          }
+        </ul>
       </div>
+      }
 
-      @if (termForm.hasError('dateRangeInvalid')) {
-      <div role="alert">
-        <app-field-error-display
-          [displayError]="true"
-          errorMsg="Ngày kết thúc học kỳ không được trước ngày bắt đầu."
-        />
+      @if (submitError(); as errMsg) {
+      <div class="mt-3">
+        <app-alert-banner tone="error" [message]="errMsg" />
       </div>
       }
     </form>
@@ -88,7 +71,7 @@
         [disabled]="isSubmitting()"
         (click)="submitTerm()"
       >
-        {{ editingTerm() ? 'Lưu thay đổi' : 'Tạo học kỳ' }}
+        Tạo năm học
       </button>
     </div>
   </ng-template>

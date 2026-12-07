@@ -11,15 +11,18 @@ import { UrlConstant } from '@constants/url.constant';
 import { IUserError } from '@models/common/user-error.model';
 import { ICourse } from '@models/course/course.model';
 import { ISection } from '@models/course/section.model';
-import { ITerm } from '@models/course/term.model';
+import { IAcademicYearGroup, ITerm } from '@models/course/term.model';
 import { IUser } from '@models/user/user.model';
 import { AuthService } from '@services/auth/auth.service';
 import { toUserError } from '@services/common/api-error.util';
 import { CourseService } from '@services/course/course.service';
 import { EnrollmentService } from '@services/course/enrollment.service';
 import { SectionService } from '@services/course/section.service';
-import { TermService } from '@services/course/term.service';
 import { ImportTemplateFormat } from '@services/common/import-file.util';
+import {
+  AcademicYearTermSelectComponent,
+  IAcademicYearTermSelection,
+} from '@widget/academic-year-term-select/academic-year-term-select.component';
 import { CsvImportModalComponent } from '@widget/csv-import-modal/csv-import-modal.component';
 import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
 import { EmptyStateComponent } from '@widget/empty-state/empty-state.component';
@@ -31,6 +34,7 @@ import { PaginatedSelectComponent } from '@widget/paginated-select/paginated-sel
 import { SearchInputComponent } from '@widget/search-input/search-input.component';
 import { TestDataFlagComponent } from '@widget/test-data-flag/test-data-flag.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzRadioModule } from 'ng-zorro-antd/radio';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { catchError, debounceTime, distinctUntilChanged, EMPTY, map, of, Subject } from 'rxjs';
@@ -38,32 +42,32 @@ import { SectionModalComponent } from '../section-modal/section-modal.component'
 import { displayEnrolledCount, sectionLecturersText } from '../sections.util';
 
 /**
- * Danh sách lớp học phần (F05a US-19). Giảng viên chỉ thấy lớp mình phụ trách: do API lọc, UI không tự lọc quyền.
- * Tên giảng viên hiển thị trực tiếp từ `section.lecturers` do backend nạp sẵn; danh sách giảng viên ACTIVE chỉ tải cho ADMIN/DEAN/VICE_DEAN khi mở hoặc sửa lớp.
+ * Danh sách lớp học phần (F05a US-19, ADR 0018).
+ * - Giảng viên thuần chỉ thấy lớp mình phụ trách (do API lọc).
+ * - ADMIN, DEAN, VICE_DEAN (kể cả kiêm LECTURER hoặc từng dạy lớp cũ) có thể lọc theo Năm học -> Học kỳ,
+ *   lọc theo giảng viên (`lecturerIds`) hoặc bấm nhanh "Lớp tôi phụ trách".
  */
 @Component({
   selector: 'app-list-sections',
   templateUrl: './list-sections.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    FormsModule, RouterLink, NzTableModule, NzButtonModule, NzSelectModule,
-    CsvImportModalComponent, DisplayChipComponent, EmptyStateComponent, ErrorStateComponent,
-    PageHeaderComponent, PaginatedSelectComponent, SearchInputComponent, TablePaginateComponent,
-    TestDataFlagComponent, SectionModalComponent,
+    FormsModule, RouterLink, NzTableModule, NzButtonModule, NzRadioModule, NzSelectModule,
+    AcademicYearTermSelectComponent, CsvImportModalComponent, DisplayChipComponent, EmptyStateComponent,
+    ErrorStateComponent, PageHeaderComponent, PaginatedSelectComponent, SearchInputComponent,
+    TablePaginateComponent, TestDataFlagComponent, SectionModalComponent,
   ],
 })
 export class ListSectionsComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly sectionSvc = inject(SectionService);
   private readonly enrollmentSvc = inject(EnrollmentService);
-  private readonly termSvc = inject(TermService);
   private readonly courseSvc = inject(CourseService);
   private readonly authSvc = inject(AuthService);
 
   protected readonly urlConst = UrlConstant.ROUTE.MANAGEMENT;
   protected readonly sectionStatusDisplay = SECTION_STATUS_DISPLAY;
   protected readonly syllabusStatusDisplay = SYLLABUS_STATUS_DISPLAY;
-  protected readonly formatTermLabel = (t: ITerm): string => t.code;
   protected readonly formatCourseLabel = (c: ICourse): string => `${c.code} · ${c.name}`;
 
   readonly roles = signal<string[]>([]);
@@ -72,8 +76,13 @@ export class ListSectionsComponent implements OnInit {
   readonly lecturers = signal<IUser[]>([]);
   readonly sections = signal<ISection[]>([]);
 
+  readonly groupedTerms = signal<IAcademicYearGroup[]>([]);
+  readonly loadedTerms = computed<ITerm[]>(() => this.groupedTerms().flatMap(g => g.terms));
+  readonly academicYearFilter = signal<string | null>(null);
   readonly termFilter = signal<string | null>(null);
   readonly courseFilter = signal<string | null>(null);
+  readonly selectedLecturerIds = signal<string[]>([]);
+  readonly onlyMySections = signal(false);
   readonly codeSearch = signal('');
   readonly page = signal(0);
   readonly size = signal(20);
@@ -88,12 +97,6 @@ export class ListSectionsComponent implements OnInit {
       limit,
       this.sections(),
     );
-  });
-
-  readonly termSelect = createPaginatedSelect<ITerm>({
-    fetchPage: ({ page, size, search }) => this.termSvc.getTerms(search, undefined, page, size),
-    getId: t => t.id,
-    fetchById: id => (this.termSvc.getTermById ? this.termSvc.getTermById(id) : EMPTY),
   });
 
   readonly courseSelect = createPaginatedSelect<ICourse>({
@@ -115,28 +118,27 @@ export class ListSectionsComponent implements OnInit {
   readonly isSectionImportVisible = signal(false);
   readonly isBulkEnrollmentImportVisible = signal(false);
 
+  readonly isAdmin = computed(() => this.roles().includes(SystemConstant.ROLE.ADMIN));
+
   /** Chỉ để ẩn nút: ADMIN, DEAN hoặc VICE_DEAN mở lớp; backend kiểm tra lại đúng phạm vi Khoa (ADR 0017). */
   readonly isFacultyManager = computed(() => {
     const roles = this.roles();
     return roles.includes(SystemConstant.ROLE.DEAN) || roles.includes(SystemConstant.ROLE.VICE_DEAN);
   });
 
-  readonly canCreate = computed(() => {
-    const roles = this.roles();
-    return roles.includes(SystemConstant.ROLE.ADMIN) || this.isFacultyManager();
-  });
+  readonly canCreate = computed(() => this.isAdmin() || this.isFacultyManager());
+
+  /** Chỉ ADMIN, DEAN, VICE_DEAN mới thấy bộ lọc giảng viên và nút "Lớp tôi phụ trách". */
+  readonly canFilterByLecturer = computed(() => this.isAdmin() || this.isFacultyManager());
 
   readonly canBulkImportEnrollments = computed(() => {
     const roles = this.roles();
-    return roles.includes(SystemConstant.ROLE.ADMIN)
+    return this.isAdmin()
       || this.isFacultyManager()
       || roles.includes(SystemConstant.ROLE.LECTURER);
   });
 
-  readonly isFacultyManagerOnly = computed(() => {
-    const roles = this.roles();
-    return this.isFacultyManager() && !roles.includes(SystemConstant.ROLE.ADMIN);
-  });
+  readonly isFacultyManagerOnly = computed(() => this.isFacultyManager() && !this.isAdmin());
 
   readonly sectionImportGuideText = computed(() => {
     const base = 'Các cột: code, courseCode, syllabusVersion, termCode, lecturerUsernames (nhiều giảng viên ngăn cách bằng dấu ;).';
@@ -157,6 +159,13 @@ export class ListSectionsComponent implements OnInit {
   readonly lecturerOptions = computed(() => this.lecturers().filter(user => user.status === 'ACTIVE' && user.roles.includes(SystemConstant.ROLE.LECTURER)));
 
   readonly lecturerListAvailable = signal(false);
+
+  readonly emptyDescription = computed<string | null>(() => {
+    if (this.onlyMySections()) {
+      return 'Bạn chưa được phân công phụ trách lớp học phần nào khớp bộ lọc.';
+    }
+    return this.canCreate() ? null : 'Bạn chỉ thấy các lớp mình phụ trách hoặc quản lý.';
+  });
 
   ngOnInit(): void {
     this.roles.set(this.authSvc.getRoles());
@@ -191,13 +200,31 @@ export class ListSectionsComponent implements OnInit {
   loadSections(): void {
     this.isLoading.set(true);
     this.loadError.set(null);
-    this.sectionSvc.getSections(
-      this.termFilter() ?? undefined,
-      this.courseFilter() ?? undefined,
-      this.codeSearch().trim() || undefined,
-      this.page(),
-      this.size(),
-    ).subscribe({
+
+    const effectiveTermId = this.termFilter() ?? undefined;
+    const effectiveAcademicYear = effectiveTermId ? undefined : (this.academicYearFilter() ?? undefined);
+    const effectiveLecturerIds = this.resolveLecturerIdsFilter();
+
+    const request$ = effectiveAcademicYear || effectiveLecturerIds
+      ? this.sectionSvc.getSections(
+        effectiveTermId,
+        this.courseFilter() ?? undefined,
+        this.codeSearch().trim() || undefined,
+        this.page(),
+        this.size(),
+        undefined,
+        effectiveAcademicYear,
+        effectiveLecturerIds,
+      )
+      : this.sectionSvc.getSections(
+        effectiveTermId,
+        this.courseFilter() ?? undefined,
+        this.codeSearch().trim() || undefined,
+        this.page(),
+        this.size(),
+      );
+
+    request$.subscribe({
       next: res => {
         const list = res.content ?? [];
         this.sections.set(list);
@@ -213,9 +240,35 @@ export class ListSectionsComponent implements OnInit {
     });
   }
 
+  private resolveLecturerIdsFilter(): string[] | undefined {
+    // Giảng viên thuần không bao giờ gửi lecturerIds (backend tự khóa theo principal và chặn 403 nếu truyền ID khác).
+    if (!this.canFilterByLecturer()) {
+      return undefined;
+    }
+    if (this.onlyMySections()) {
+      const uid = this.currentUserId().trim();
+      return uid ? [uid] : undefined;
+    }
+    const chosen = this.selectedLecturerIds().map(id => id.trim()).filter(Boolean);
+    return chosen.length > 0 ? chosen : undefined;
+  }
+
+  onTermSelectionChange(sel: IAcademicYearTermSelection): void {
+    this.academicYearFilter.set(sel.academicYear);
+    this.termFilter.set(sel.termId);
+    this.page.set(0);
+    this.loadSections();
+  }
+
+  onAcademicYearFilterChange(academicYear: string | null): void {
+    this.academicYearFilter.set(academicYear);
+    this.termFilter.set(null);
+    this.page.set(0);
+    this.loadSections();
+  }
+
   onTermFilterChange(termId: string | null): void {
     this.termFilter.set(termId);
-    this.termSelect.syncSelected(termId);
     this.page.set(0);
     this.loadSections();
   }
@@ -223,6 +276,18 @@ export class ListSectionsComponent implements OnInit {
   onCourseFilterChange(courseId: string | null): void {
     this.courseFilter.set(courseId);
     this.courseSelect.syncSelected(courseId);
+    this.page.set(0);
+    this.loadSections();
+  }
+
+  onOnlyMySectionsChange(onlyMine: boolean): void {
+    this.onlyMySections.set(Boolean(onlyMine));
+    this.page.set(0);
+    this.loadSections();
+  }
+
+  onLecturerFilterChange(lecturerIds: string[]): void {
+    this.selectedLecturerIds.set(lecturerIds ?? []);
     this.page.set(0);
     this.loadSections();
   }

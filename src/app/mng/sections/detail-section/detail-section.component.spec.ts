@@ -391,5 +391,31 @@ describe('DetailSectionComponent (F05a US-19, US-20)', () => {
       expect(sectionSvc.getLecturers).toHaveBeenCalled();
       expect(el().textContent).toContain('Nguyễn Văn Thử');
     });
+
+    it('tài khoản đã gỡ role LECTURER nhưng vẫn còn ID trong section.lecturerIds chỉ xem được ở chế độ chỉ đọc', async () => {
+      await setup([], {
+        section: { ...section, lecturerIds: ['u1'] },
+      });
+      expect(component.section()?.id).toBe('sec1');
+      expect(component.canManage()).toBe(false);
+      expect(component.canEditRoster()).toBe(false);
+      expect(buttonByLabel('Đổi giảng viên')).toBeUndefined();
+      expect(buttonByLabel('Nhập danh sách lớp')).toBeUndefined();
+    });
+
+    it('DEAN / VICE_DEAN kiêm LECTURER dạy lớp liên Khoa vẫn mở và sửa danh sách ghi danh được nhưng không thấy nút quản trị khoa', async () => {
+      (authSvc as { getFacultyId?: () => string | undefined; }).getFacultyId = () => 'fac_a';
+      try {
+        await setup([SystemConstant.ROLE.DEAN, SystemConstant.ROLE.LECTURER], {
+          section: { ...section, lecturerIds: ['u1'] },
+        });
+        component.course.set({ id: 'c1', code: 'TEST101', name: 'Học phần thử nghiệm', facultyId: 'fac_other' });
+        fixture.detectChanges();
+        expect(component.canManage()).toBe(false);
+        expect(component.canEditRoster()).toBe(true);
+      } finally {
+        delete (authSvc as { getFacultyId?: () => string | undefined; }).getFacultyId;
+      }
+    });
   });
 });

@@ -14,7 +14,7 @@ import { UrlConstant } from '@constants/url.constant';
 import { IUserError } from '@models/common/user-error.model';
 import { ICourse } from '@models/course/course.model';
 import { ISection } from '@models/course/section.model';
-import { ITerm } from '@models/course/term.model';
+import { IAcademicYearGroup } from '@models/course/term.model';
 import {
   CalculationRunResponse,
   ReportCreateRequest,
@@ -37,7 +37,10 @@ import {
   mapProgramCoursesToCoursePage,
 } from '@services/course/program-course-select.util';
 import { SectionService } from '@services/course/section.service';
-import { TermService } from '@services/course/term.service';
+import {
+  AcademicYearTermSelectComponent,
+  IAcademicYearTermSelection,
+} from '@widget/academic-year-term-select/academic-year-term-select.component';
 import { buildCalculationRunOptions, CalculationRunLookupMaps } from '@services/measurement/calculation-run-display.util';
 import { CalculationService } from '@services/measurement/calculation.service';
 import { ReportService } from '@services/measurement/report.service';
@@ -64,7 +67,7 @@ import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { ToastrService } from 'ngx-toastr';
-import { catchError, EMPTY, finalize, map, of, Subject, switchMap } from 'rxjs';
+import { catchError, finalize, map, of, Subject, switchMap } from 'rxjs';
 
 @Component({
   selector: 'app-reports-page',
@@ -84,6 +87,7 @@ import { catchError, EMPTY, finalize, map, of, Subject, switchMap } from 'rxjs';
     ErrorStateComponent,
     PageHeaderComponent,
     PaginatedSelectComponent,
+    AcademicYearTermSelectComponent,
     TablePaginateComponent,
     ReportContextBlockComponent,
     AggregateResultsTableComponent,
@@ -101,7 +105,6 @@ export class ReportsPageComponent implements OnInit {
   private readonly programVersionSvc = inject(ProgramVersionService);
   private readonly courseSvc = inject(CourseService);
   private readonly sectionSvc = inject(SectionService);
-  private readonly termSvc = inject(TermService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly toastr = inject(ToastrService);
@@ -247,39 +250,40 @@ export class ReportsPageComponent implements OnInit {
       const runSectionIds = run?.scopeRef?.sectionIds ?? [];
       const runCourseIds = run?.scopeRef?.courseIds ?? [];
       const runTermId = run?.scopeRef?.termId;
+      const effectiveTermId = runTermId ?? this.selectedTermId() ?? undefined;
+      const effectiveAcademicYear = effectiveTermId ? undefined : (this.selectedAcademicYear() ?? undefined);
       const effectivePvId = this.canFilterProgramVersion
         ? (this.selectedProgramVersionId() ?? run?.programVersionId ?? undefined)
         : undefined;
       const fetchSize = runSectionIds.length > 0 || runCourseIds.length > 0 ? Math.max(size, 100) : size;
-      return this.sectionSvc
-        .getSections(runTermId, this.selectedCourseId() ?? undefined, search, page, fetchSize, effectivePvId)
-        .pipe(
-          map(res => {
-            let list = res.content ?? [];
-            if (runSectionIds.length > 0) {
-              list = list.filter(s => runSectionIds.includes(s.id));
-            }
-            if (runCourseIds.length > 0) {
-              list = list.filter(s => runCourseIds.includes(s.courseId));
-            }
-            if (this.isLecturerOnly) {
-              list = filterLecturerSections(list, this.currentUserId);
-            }
-            return { ...res, content: list };
-          }),
-        );
+      const req$ = effectiveAcademicYear
+        ? this.sectionSvc.getSections(effectiveTermId, this.selectedCourseId() ?? undefined, search, page, fetchSize, effectivePvId, effectiveAcademicYear)
+        : this.sectionSvc.getSections(effectiveTermId, this.selectedCourseId() ?? undefined, search, page, fetchSize, effectivePvId);
+      return req$.pipe(
+        map(res => {
+          let list = res.content ?? [];
+          if (runSectionIds.length > 0) {
+            list = list.filter(s => runSectionIds.includes(s.id));
+          }
+          if (runCourseIds.length > 0) {
+            list = list.filter(s => runCourseIds.includes(s.courseId));
+          }
+          if (this.isLecturerOnly) {
+            list = filterLecturerSections(list, this.currentUserId);
+          }
+          return { ...res, content: list };
+        }),
+      );
     },
     getId: s => s.id,
     fetchById: id => this.sectionSvc.getSection(id),
   });
-  readonly termSelect = createPaginatedSelect<ITerm>({
-    fetchPage: ({ page, size, search }) => this.termSvc.getTerms(search, undefined, page, size),
-    getId: t => t.id,
-    fetchById: id => (this.termSvc.getTermById ? this.termSvc.getTermById(id) : EMPTY),
-  });
 
   readonly selectedType = signal<ReportType>(this.isLecturerOnly ? 'SECTION_CLO' : 'PROGRAM_PLO');
   readonly selectedProgramVersionId = signal<string | null>(null);
+  readonly selectedAcademicYear = signal<string | null>(null);
+  readonly selectedTermId = signal<string | null>(null);
+  readonly groupedTerms = signal<IAcademicYearGroup[]>([]);
   readonly selectedCourseId = signal<string | null>(null);
   readonly selectedRunId = signal<string | null>(null);
   readonly selectedSectionId = signal<string | null>(null);
@@ -300,19 +304,28 @@ export class ReportsPageComponent implements OnInit {
     programVersions: new Map(this.pvSelect.options().map(pv => [pv.id, formatProgramVersionLabel(pv)])),
     courses: new Map(this.courseSelect.options().map(c => [c.id, c.code])),
     sections: new Map(this.sectionSelect.options().map(s => [s.id, s.code])),
-    terms: new Map(this.termSelect.options().map(t => [t.id, t.code])),
+    terms: new Map(this.groupedTerms().flatMap(g => g.terms.map(t => [t.id, t.code] as const))),
   }));
 
-  readonly runOptions = computed(() => buildCalculationRunOptions(
-    this.successRuns(),
-    {
-      programVersionId: this.canFilterProgramVersion ? this.selectedProgramVersionId() : null,
-      courseId: this.selectedCourseId(),
-      sectionIds: this.selectedSectionId() ? [this.selectedSectionId()!] : [],
-      reportType: this.selectedType(),
-    },
-    this.runLookups(),
-  ));
+  readonly runOptions = computed(() => {
+    const termId = this.selectedTermId();
+    const year = this.selectedAcademicYear();
+    const yearTermIds = year
+      ? (this.groupedTerms().find(g => g.academicYear === year)?.terms.map(t => t.id) ?? [])
+      : [];
+    const filterTermIds = termId ? [termId] : yearTermIds;
+    return buildCalculationRunOptions(
+      this.successRuns(),
+      {
+        programVersionId: this.canFilterProgramVersion ? this.selectedProgramVersionId() : null,
+        courseId: this.selectedCourseId(),
+        sectionIds: this.selectedSectionId() ? [this.selectedSectionId()!] : [],
+        ...(filterTermIds.length > 0 ? { termIds: filterTermIds } : {}),
+        reportType: this.selectedType(),
+      },
+      this.runLookups(),
+    );
+  });
 
   readonly activeReport = signal<ReportResponse | null>(null);
   readonly activeReportRows = computed(() => (this.activeReport()?.summary.items ?? []).map(fromReportSummaryRow));
@@ -425,6 +438,15 @@ export class ReportsPageComponent implements OnInit {
   onCourseChange(courseId: string | null): void {
     this.selectedCourseId.set(courseId);
     this.courseSelect.syncSelected(courseId);
+    this.selectedSectionId.set(null);
+    this.sectionSelect.syncSelected(null);
+    invalidatePaginatedSelect(this.sectionSelect);
+    this.reconcileSelectedRun();
+  }
+
+  onTermSelectionChange(sel: IAcademicYearTermSelection): void {
+    this.selectedAcademicYear.set(sel.academicYear);
+    this.selectedTermId.set(sel.termId);
     this.selectedSectionId.set(null);
     this.sectionSelect.syncSelected(null);
     invalidatePaginatedSelect(this.sectionSelect);

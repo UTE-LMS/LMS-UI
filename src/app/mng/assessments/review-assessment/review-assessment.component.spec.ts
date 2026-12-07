@@ -5,6 +5,7 @@ import { AssessmentStatus, IAssessment, ICoverage } from '@models/assessment/ass
 import { AssessmentService } from '@services/assessment/assessment.service';
 import { AuthService } from '@services/auth/auth.service';
 import { CloService } from '@services/course/clo.service';
+import { SectionService } from '@services/course/section.service';
 import { ModalOptions, NzModalService } from 'ng-zorro-antd/modal';
 import { ToastrService } from 'ngx-toastr';
 import { of, throwError } from 'rxjs';
@@ -62,12 +63,23 @@ describe('ReviewAssessmentComponent (F04 NEW-01, ADR 0014)', () => {
     ])),
   };
   const authSvc = { getRoles: vi.fn<() => string[]>(), getUserId: vi.fn(() => 'gv1') };
+  const sectionSvc = {
+    getSection: vi.fn(() => of({
+      id: 'sec1', code: 'CS101-01', courseId: 'c1', syllabusId: 'syl1', termId: 't1',
+      lecturerIds: ['gv1'], status: 'OPEN',
+    })),
+  };
   const alertSvc = { success: vi.fn(), error: vi.fn() };
   const modalSvc = { confirm: vi.fn() };
 
   async function setup(roles: string[], assessment: IAssessment = make('DRAFT')): Promise<void> {
     vi.clearAllMocks();
     authSvc.getRoles.mockReturnValue(roles);
+    authSvc.getUserId.mockReturnValue('gv1');
+    sectionSvc.getSection.mockReturnValue(of({
+      id: 'sec1', code: 'CS101-01', courseId: 'c1', syllabusId: 'syl1', termId: 't1',
+      lecturerIds: ['gv1'], status: 'OPEN',
+    }));
     assessmentSvc.getAssessment.mockReturnValue(of(assessment));
     assessmentSvc.getSectionAssessments.mockReturnValue(of([assessment]));
     assessmentSvc.getCoverage.mockReturnValue(of(coverage));
@@ -77,6 +89,7 @@ describe('ReviewAssessmentComponent (F04 NEW-01, ADR 0014)', () => {
         provideRouter([]),
         { provide: AssessmentService, useValue: assessmentSvc },
         { provide: CloService, useValue: cloSvc },
+        { provide: SectionService, useValue: sectionSvc },
         { provide: AuthService, useValue: authSvc },
         { provide: ToastrService, useValue: alertSvc },
         { provide: NzModalService, useValue: modalSvc },
@@ -150,5 +163,27 @@ describe('ReviewAssessmentComponent (F04 NEW-01, ADR 0014)', () => {
 
     expect(component.sectionAssessmentsError()).toBe(true);
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Trọng số toàn lớp: —');
+  });
+
+  it('DEAN/VICE_DEAN kiêm LECTURER chỉ khóa/mở khóa được lớp mình phụ trách, bị ẩn với lớp GV khác hoặc khi gỡ role LECTURER', async () => {
+    await setup([SystemConstant.ROLE.DEAN, SystemConstant.ROLE.LECTURER], make('DRAFT'));
+    component.section.set({
+      id: 'sec1', code: 'CS101-01', courseId: 'c1', syllabusId: 'syl1', termId: 't1',
+      lecturerIds: ['gv1'], status: 'OPEN',
+    });
+    expect(component.canLock()).toBe(true);
+
+    component.section.set({
+      id: 'sec1', code: 'CS101-01', courseId: 'c1', syllabusId: 'syl1', termId: 't1',
+      lecturerIds: ['gv_other'], status: 'OPEN',
+    });
+    expect(component.canLock()).toBe(false);
+
+    component.roles.set([SystemConstant.ROLE.VICE_DEAN]);
+    component.section.set({
+      id: 'sec1', code: 'CS101-01', courseId: 'c1', syllabusId: 'syl1', termId: 't1',
+      lecturerIds: ['gv1'], status: 'OPEN',
+    });
+    expect(component.canLock()).toBe(false);
   });
 });

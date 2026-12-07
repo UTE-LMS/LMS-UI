@@ -15,7 +15,7 @@ import {
 import { UrlConstant } from '@constants/url.constant';
 import { IUserError } from '@models/common/user-error.model';
 import { ISection } from '@models/course/section.model';
-import { ITerm } from '@models/course/term.model';
+import { IAcademicYearGroup } from '@models/course/term.model';
 import {
   AggregateResultResponse,
   CalculationRunRequest,
@@ -34,7 +34,10 @@ import { AuthService } from '@services/auth/auth.service';
 import { buildReadError, toApiError, toUserError } from '@services/common/api-error.util';
 import { invalidatePaginatedSelect } from '@services/course/program-course-select.util';
 import { SectionService } from '@services/course/section.service';
-import { TermService } from '@services/course/term.service';
+import {
+  AcademicYearTermSelectComponent,
+  IAcademicYearTermSelection,
+} from '@widget/academic-year-term-select/academic-year-term-select.component';
 import {
   formatCalculationRunOption,
   formatMeasurementResultContext,
@@ -101,6 +104,7 @@ const SCOPE_OPTION_LABEL: Record<CalculationScope, string> = {
     FieldErrorDisplayComponent,
     PageHeaderComponent,
     PaginatedSelectComponent,
+    AcademicYearTermSelectComponent,
     TablePaginateComponent,
     StaleWarningComponent,
     UnofficialLabelComponent,
@@ -116,7 +120,6 @@ export class CalculationsPageComponent implements OnInit {
   private readonly calcSvc = inject(CalculationService);
   private readonly pvSvc = inject(ProgramVersionService);
   private readonly sectionSvc = inject(SectionService);
-  private readonly termSvc = inject(TermService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly toastr = inject(ToastrService);
@@ -139,7 +142,6 @@ export class CalculationsPageComponent implements OnInit {
     return `${formatProgramVersionLabel(pv)} (${this.versionStatusLabel(pv.status)})`;
   };
   protected readonly formatSectionCodeLabel = (s: ISection): string => s.code;
-  protected readonly formatTermLabel = (t: ITerm): string => t.code;
   protected readonly formatRunContext = (run: CalculationRunResponse): string => formatCalculationRunOption(run).primaryLabel;
   protected readonly formatResultContext = formatMeasurementResultContext;
 
@@ -180,7 +182,9 @@ export class CalculationsPageComponent implements OnInit {
   readonly selectedScope = signal<CalculationScope>('SECTION');
   readonly selectedProgramVersionId = signal<string | null>(null);
   readonly selectedSectionIds = signal<string[]>([]);
+  readonly selectedAcademicYear = signal<string | null>(null);
   readonly selectedTermId = signal<string | null>(null);
+  readonly groupedTerms = signal<IAcademicYearGroup[]>([]);
   readonly cohortsText = signal<string>('');
   readonly isOfficial = signal<boolean>(true);
   readonly running = signal<boolean>(false);
@@ -217,14 +221,12 @@ export class CalculationsPageComponent implements OnInit {
   readonly sectionSelect = createPaginatedSelect<ISection>({
     fetchPage: ({ page, size, search }) => {
       const pvId = !this.isLecturerOnly ? (this.selectedProgramVersionId() ?? undefined) : undefined;
-      return this.sectionSvc.getSections(
-        this.selectedTermId() ?? undefined,
-        undefined,
-        search,
-        page,
-        size,
-        pvId,
-      ).pipe(
+      const termId = this.selectedTermId() ?? undefined;
+      const academicYear = termId ? undefined : (this.selectedAcademicYear() ?? undefined);
+      const req$ = academicYear
+        ? this.sectionSvc.getSections(termId, undefined, search, page, size, pvId, academicYear)
+        : this.sectionSvc.getSections(termId, undefined, search, page, size, pvId);
+      return req$.pipe(
         map(res => (this.isLecturerOnly
           ? { ...res, content: this.filterLecturerSections(res.content ?? []) }
           : res)),
@@ -258,11 +260,6 @@ export class CalculationsPageComponent implements OnInit {
     },
     getId: s => s.id,
     fetchById: id => this.sectionSvc.getSection(id),
-  });
-  readonly termSelect = createPaginatedSelect<ITerm>({
-    fetchPage: ({ page, size, search }) => this.termSvc.getTerms(search, undefined, page, size),
-    getId: t => t.id,
-    fetchById: id => this.termSvc.getTermById(id),
   });
 
   readonly selectedRun = signal<CalculationRunResponse | null>(null);
@@ -442,9 +439,13 @@ export class CalculationsPageComponent implements OnInit {
   onTermChange(termId: string | null): void {
     this.selectedTermId.set(termId);
     this.triggerForm.controls.termId.setValue(termId, { emitEvent: false });
-    this.termSelect.syncSelected(termId);
     this.sectionSelect.reload(true);
     this.sectionSelect.syncSelected(this.selectedSectionIds());
+  }
+
+  onTermSelectionChange(sel: IAcademicYearTermSelection): void {
+    this.selectedAcademicYear.set(sel.academicYear);
+    this.onTermChange(sel.termId);
   }
 
   onCohortsChange(text: string): void {

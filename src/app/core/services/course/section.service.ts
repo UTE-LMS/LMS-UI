@@ -15,8 +15,8 @@ import { map, Observable } from 'rxjs';
 import { ImportTemplateFormat, templateRequestParams } from '@services/common/import-file.util';
 
 /**
- * Lớp học phần (F05a US-19). Backend: GET /sections phân trang (`page`, `size`) và chỉ trả lớp
- * người gọi đọc/quản lý được; mở/sửa/đổi trạng thái lớp do ADMIN, DEAN hoặc VICE_DEAN đúng phạm vi Khoa.
+ * Lớp học phần (F05a US-19). Backend: GET /sections phân trang (`page`, `size`), hỗ trợ lọc theo
+ * `termId`, `academicYear`, `courseId`, `programVersionId`, `search` và `lecturerIds`.
  */
 @Injectable({
   providedIn: 'root',
@@ -31,15 +31,19 @@ export class SectionService {
     page = 0,
     size = 20,
     programVersionId?: string,
+    academicYear?: string,
+    lecturerIds?: readonly string[],
   ): Observable<IPagedResults<ISection>> {
     let params = new HttpParams()
       .set('page', page.toString())
       .set('size', size.toString());
-    if (termId) {
-      params = params.set('termId', termId);
+    const trimmedTerm = termId?.trim();
+    if (trimmedTerm) {
+      params = params.set('termId', trimmedTerm);
     }
-    if (courseId) {
-      params = params.set('courseId', courseId);
+    const trimmedCourse = courseId?.trim();
+    if (trimmedCourse) {
+      params = params.set('courseId', trimmedCourse);
     }
     const trimmed = search?.trim();
     if (trimmed) {
@@ -48,6 +52,16 @@ export class SectionService {
     const trimmedPv = programVersionId?.trim();
     if (trimmedPv) {
       params = params.set('programVersionId', trimmedPv);
+    }
+    const trimmedYear = academicYear?.trim();
+    if (trimmedYear) {
+      params = params.set('academicYear', trimmedYear);
+    }
+    if (lecturerIds && lecturerIds.length > 0) {
+      const uniqueLecturerIds = [...new Set(lecturerIds.map(id => id.trim()).filter(id => id.length > 0))];
+      for (const id of uniqueLecturerIds) {
+        params = params.append('lecturerIds', id);
+      }
     }
     return this.http.get<IPagedResults<ISection>>(UrlConstant.API.SECTIONS, {
       params,

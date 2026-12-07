@@ -43,6 +43,21 @@
       </div>
 
       <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1" for="rep-term">Năm học &amp; Học kỳ (tùy chọn)</label>
+        <app-academic-year-term-select
+          mode="filter"
+          yearSelectId="rep-academic-year"
+          termSelectId="rep-term"
+          yearPlaceholder="Tất cả năm học"
+          termPlaceholder="Tất cả học kỳ"
+          [academicYear]="selectedAcademicYear()"
+          [termId]="selectedTermId()"
+          (groupsLoaded)="groupedTerms.set($event)"
+          (selectionChange)="onTermSelectionChange($event)"
+        />
+      </div>
+
+      <div>
         <label class="block text-xs font-medium text-slate-600 mb-1" for="rep-course">Học phần (tùy chọn)</label>
         <app-paginated-select
           selectId="rep-course"

@@ -4,16 +4,16 @@ import { UrlConstant } from '@constants/url.constant';
 import { INLINE_ERRORS } from '@interceptors/http-context.token';
 import { IPagedResults } from '@models/common/response-data.model';
 import {
+  IAcademicYearCreateRequest,
+  IAcademicYearGroup,
   ITerm,
-  ITermRequest,
   ITermStatusUpdateRequest,
-  ITermUpdateRequest,
   TermStatus,
 } from '@models/course/term.model';
 import { Observable } from 'rxjs';
 
 /**
- * Quản lý Danh mục Học kỳ (F05a US-18, phục vụ hiệu lực Đề cương F03 US-10).
+ * Quản lý Danh mục Học kỳ theo Năm học (F05a US-18, ADR 0018, phục vụ hiệu lực Đề cương F03 US-10).
  * Quyền ghi: chỉ ADMIN.
  * Quyền đọc: Mọi vai trò đã xác thực.
  */
@@ -24,7 +24,13 @@ export class TermService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = UrlConstant.API.TERMS;
 
-  getTerms(search?: string, status?: TermStatus, page = 0, size = 20): Observable<IPagedResults<ITerm>> {
+  getTerms(
+    search?: string,
+    status?: TermStatus,
+    page = 0,
+    size = 20,
+    academicYear?: string,
+  ): Observable<IPagedResults<ITerm>> {
     let params = new HttpParams()
       .set('page', page.toString())
       .set('size', size.toString());
@@ -32,10 +38,29 @@ export class TermService {
     if (trimmed) {
       params = params.set('search', trimmed);
     }
+    const trimmedYear = academicYear?.trim();
+    if (trimmedYear) {
+      params = params.set('academicYear', trimmedYear);
+    }
     if (status) {
       params = params.set('status', status);
     }
     return this.http.get<IPagedResults<ITerm>>(this.apiUrl, { params });
+  }
+
+  getGroupedTerms(search?: string, status?: TermStatus): Observable<IAcademicYearGroup[]> {
+    let params = new HttpParams();
+    const trimmed = search?.trim();
+    if (trimmed) {
+      params = params.set('search', trimmed);
+    }
+    if (status) {
+      params = params.set('status', status);
+    }
+    return this.http.get<IAcademicYearGroup[]>(UrlConstant.API.TERMS_GROUPED, {
+      params,
+      context: this.inlineErrors(),
+    });
   }
 
   getTermById(id: string): Observable<ITerm> {
@@ -44,14 +69,8 @@ export class TermService {
     });
   }
 
-  createTerm(model: ITermRequest): Observable<ITerm> {
-    return this.http.post<ITerm>(this.apiUrl, model, {
-      context: this.inlineErrors(),
-    });
-  }
-
-  updateTerm(id: string, model: ITermUpdateRequest): Observable<ITerm> {
-    return this.http.put<ITerm>(UrlConstant.API.TERM_DETAIL(id), model, {
+  createAcademicYear(model: IAcademicYearCreateRequest): Observable<IAcademicYearGroup> {
+    return this.http.post<IAcademicYearGroup>(UrlConstant.API.TERM_ACADEMIC_YEARS, model, {
       context: this.inlineErrors(),
     });
   }
@@ -64,6 +83,12 @@ export class TermService {
 
   deleteTerm(id: string): Observable<void> {
     return this.http.delete<void>(UrlConstant.API.TERM_DETAIL(id), {
+      context: this.inlineErrors(),
+    });
+  }
+
+  deleteAcademicYear(academicYear: string): Observable<void> {
+    return this.http.delete<void>(UrlConstant.API.TERM_ACADEMIC_YEAR_DETAIL(academicYear), {
       context: this.inlineErrors(),
     });
   }

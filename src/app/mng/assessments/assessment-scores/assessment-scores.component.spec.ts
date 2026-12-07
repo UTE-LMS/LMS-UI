@@ -6,6 +6,7 @@ import { IAssessment, IAssessmentScoreItem } from '@models/assessment/assessment
 import { IPagedResults } from '@models/common/response-data.model';
 import { AssessmentService } from '@services/assessment/assessment.service';
 import { AuthService } from '@services/auth/auth.service';
+import { SectionService } from '@services/course/section.service';
 import { ToastrService } from 'ngx-toastr';
 import { of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -101,7 +102,14 @@ describe('AssessmentScoresComponent', () => {
   };
 
   const authSvc = {
-    getRoles: vi.fn(() => [SystemConstant.ROLE.LECTURER]),
+    getRoles: vi.fn<() => string[]>(() => [SystemConstant.ROLE.LECTURER]),
+    getUserId: vi.fn(() => 'gv1'),
+  };
+
+  const sectionSvc = {
+    getSection: vi.fn(() => of({
+      id: 'sec1', code: 'CS101-01', courseId: 'c1', syllabusId: 'syl1', termId: 't1', lecturerIds: ['gv1'], status: 'OPEN',
+    })),
   };
 
   beforeEach(async () => {
@@ -115,6 +123,7 @@ describe('AssessmentScoresComponent', () => {
       providers: [
         provideRouter([]),
         { provide: AssessmentService, useValue: assessmentSvc },
+        { provide: SectionService, useValue: sectionSvc },
         { provide: AuthService, useValue: authSvc },
         { provide: ToastrService, useValue: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } },
       ],
@@ -189,5 +198,23 @@ describe('AssessmentScoresComponent', () => {
     expect(component.isLecturer()).toBe(false);
     expect(component.canImportScores()).toBe(false);
     expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Import điểm');
+  });
+
+  it('DEAN / VICE_DEAN kiêm LECTURER chỉ thấy nút Import điểm trên lớp mình phụ trách', () => {
+    component.roles.set([SystemConstant.ROLE.VICE_DEAN, SystemConstant.ROLE.LECTURER]);
+    component.currentUserId.set('gv1');
+    component.section.set({
+      id: 'sec1', code: 'CS101-01', courseId: 'c1', syllabusId: 'syl1', termId: 't1',
+      lecturerIds: ['gv1'], status: 'OPEN',
+    });
+    fixture.detectChanges();
+    expect(component.canImportScores()).toBe(true);
+
+    component.section.set({
+      id: 'sec1', code: 'CS101-01', courseId: 'c1', syllabusId: 'syl1', termId: 't1',
+      lecturerIds: ['gv_other'], status: 'OPEN',
+    });
+    fixture.detectChanges();
+    expect(component.canImportScores()).toBe(false);
   });
 });

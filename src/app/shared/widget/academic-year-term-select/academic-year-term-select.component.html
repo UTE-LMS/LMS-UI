@@ -1,0 +1,118 @@
+<div
+  [class]="layout() === 'inline'
+    ? 'flex flex-wrap items-center gap-2'
+    : 'grid grid-cols-1 gap-2 sm:grid-cols-2'"
+>
+  <div>
+    @if (showLabels()) {
+      <label class="block text-xs font-medium text-slate-600 mb-1" [attr.for]="yearSelectId()">{{ yearLabel() }}</label>
+    } @else {
+      <label class="sr-only" [attr.for]="yearSelectId()">{{ yearLabel() }}</label>
+    }
+    <nz-select
+      [nzId]="yearSelectId()"
+      [class]="yearSelectClass()"
+      nzShowSearch
+      [nzAllowClear]="allowClear()"
+      [nzDisabled]="disabled()"
+      [nzLoading]="loading()"
+      [nzDropdownMatchSelectWidth]="false"
+      [nzPlaceHolder]="yearPlaceholder()"
+      [ngModel]="academicYear()"
+      (nzOpenChange)="onDropdownOpenChange($event)"
+      (ngModelChange)="onYearModelChange($event)"
+    >
+      @for (year of yearOptions(); track year) {
+        <nz-option [nzValue]="year" [nzLabel]="year" />
+      }
+    </nz-select>
+  </div>
+
+  <div>
+    @if (showLabels()) {
+      <label class="block text-xs font-medium text-slate-600 mb-1" [attr.for]="termSelectId()">
+        {{ termLabel() }}
+        @if (termRequired()) {
+          <span class="text-rose-600">*</span>
+        }
+      </label>
+    } @else {
+      <label class="sr-only" [attr.for]="termSelectId()">{{ termLabel() }}</label>
+    }
+
+    @if (mode() === 'multiple') {
+      <nz-select
+        [nzId]="termSelectId()"
+        [class]="termSelectClass()"
+        nzMode="multiple"
+        nzShowSearch
+        [nzAllowClear]="allowClear()"
+        [nzDisabled]="disabled()"
+        [nzLoading]="loading()"
+        [nzDropdownMatchSelectWidth]="false"
+        [nzPlaceHolder]="resolvedTermPlaceholder()"
+        [ngModel]="termIds()"
+        (nzOpenChange)="onDropdownOpenChange($event)"
+        (ngModelChange)="onMultipleTermModelChange($event)"
+      >
+        @if (academicYear()) {
+          @for (term of flatTermsInSelectedYear(); track term.id) {
+            <nz-option
+              [nzValue]="term.id"
+              [nzLabel]="formatOptionLabel(term, false)"
+              [nzDisabled]="isTermDisabled(term)"
+            />
+          }
+        } @else {
+          @for (group of effectiveGroups(); track group.academicYear) {
+            <nz-option-group [nzLabel]="'Năm học ' + group.academicYear">
+              @for (term of group.terms; track term.id) {
+                <nz-option
+                  [nzValue]="term.id"
+                  [nzLabel]="formatOptionLabel(term, true)"
+                  [nzDisabled]="isTermDisabled(term)"
+                />
+              }
+            </nz-option-group>
+          }
+        }
+      </nz-select>
+    } @else {
+      <nz-select
+        [nzId]="termSelectId()"
+        [class]="termSelectClass()"
+        nzShowSearch
+        [nzAllowClear]="allowClear() || mode() === 'filter'"
+        [nzDisabled]="disabled()"
+        [nzLoading]="loading()"
+        [nzDropdownMatchSelectWidth]="false"
+        [nzPlaceHolder]="resolvedTermPlaceholder()"
+        [ngModel]="termId()"
+        (nzOpenChange)="onDropdownOpenChange($event)"
+        (ngModelChange)="onSingleTermModelChange($event)"
+      >
+        @if (academicYear()) {
+          @for (term of flatTermsInSelectedYear(); track term.id) {
+            <nz-option
+              [nzValue]="term.id"
+              [nzLabel]="formatOptionLabel(term, false)"
+              [nzDisabled]="isTermDisabled(term)"
+            />
+          }
+        } @else {
+          @for (group of effectiveGroups(); track group.academicYear) {
+            <nz-option-group [nzLabel]="'Năm học ' + group.academicYear">
+              @for (term of group.terms; track term.id) {
+                <nz-option
+                  [nzValue]="term.id"
+                  [nzLabel]="formatOptionLabel(term, true)"
+                  [nzDisabled]="isTermDisabled(term)"
+                />
+              }
+            </nz-option-group>
+          }
+        }
+      </nz-select>
+    }
+  </div>
+</div>

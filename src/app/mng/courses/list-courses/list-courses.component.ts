@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -7,7 +6,7 @@ import { createListManagerNoFilter } from '@builder/list-mng-no-filter.builder';
 import { TERM_STATUS_DISPLAY } from '@constants/academic-display.constant';
 import { SystemConstant } from '@constants/system.constant';
 import { ICourse } from '@models/course/course.model';
-import { ITerm, TermStatus } from '@models/course/term.model';
+import { IAcademicYearGroup, ITerm, TermStatus } from '@models/course/term.model';
 import { IUser } from '@models/user/user.model';
 import { AuthService } from '@services/auth/auth.service';
 import { buildReadError, toApiError } from '@services/common/api-error.util';
@@ -20,7 +19,6 @@ import { EmptyStateComponent } from '@widget/empty-state/empty-state.component';
 import { ErrorStateComponent } from '@widget/error-state/error-state.component';
 import { PageHeaderComponent } from '@widget/page-header/page-header.component';
 import { TablePaginateComponent } from '@widget/paginate/paginate.component';
-import { Paginate } from '@widget/paginate/paginate.model';
 import { SearchInputComponent } from '@widget/search-input/search-input.component';
 import { resolveStatusDisplay } from '@widget/status-chip/status-display.util';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -41,7 +39,6 @@ import { TermModalComponent } from '../term-modal/term-modal.component';
   styleUrl: './list-courses.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    DatePipe,
     FormsModule,
     RouterLink,
     NzTableModule,
@@ -120,21 +117,11 @@ export class ListCoursesComponent implements OnInit {
   readonly selectedSyllabusLecturerIds = signal<string[]>([]);
   readonly isSavingLecturers = signal(false);
 
-  /** Danh sách Học kỳ (F05a) */
-  readonly terms = signal<ITerm[]>([]);
-  readonly termPage = signal(0);
-  readonly termSize = signal(20);
-  readonly termTotalElements = signal(0);
-  readonly termPageConfig = computed(() => {
-    const total = this.termTotalElements();
-    const limit = this.termSize();
-    return new Paginate<ITerm>(
-      this.termPage() + 1,
-      Math.max(1, Math.ceil(total / limit)),
-      total,
-      limit,
-      this.terms(),
-    );
+  /** Danh sách Học kỳ nhóm theo Năm học (F05a US-18, ADR 0018) */
+  readonly academicYearGroups = signal<IAcademicYearGroup[]>([]);
+  readonly collapsedYears = signal<ReadonlySet<string>>(new Set());
+  readonly totalTermCount = computed(() => {
+    return this.academicYearGroups().reduce((sum, group) => sum + (group.terms?.length ?? 0), 0);
   });
   readonly termSearch = signal('');
   readonly termStatusFilter = signal<TermStatus | null>(null);
@@ -147,7 +134,6 @@ export class ListCoursesComponent implements OnInit {
   }));
   protected readonly termsReadError = buildReadError('Không tải được danh sách học kỳ.');
   readonly isTermModalVisible = signal(false);
-  readonly editingTerm = signal<ITerm | null>(null);
   private readonly termSearchSubject$ = new Subject<string>();
 
   /** Modal nhập lý do mở lại học kỳ SCORE_LOCKED -> OPEN (US-18/AC-3) */
@@ -172,7 +158,6 @@ export class ListCoursesComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(() => {
-        this.termPage.set(0);
         this.loadTerms();
       });
 
@@ -297,24 +282,18 @@ export class ListCoursesComponent implements OnInit {
     });
   }
 
-  // ========== HỌC KỲ (TERMS - F05a US-18) ==========
+  // ========== HỌC KỲ THEO NĂM HỌC (TERMS - F05a US-18, ADR 0018) ==========
 
   loadTerms(): void {
     this.isTermsLoading.set(true);
     this.hasTermsError.set(false);
-    this.termSvc.getTerms(
+    this.termSvc.getGroupedTerms(
       this.termSearch().trim() || undefined,
       this.termStatusFilter() ?? undefined,
-      this.termPage(),
-      this.termSize(),
     ).subscribe({
-      next: res => {
-        const list = res.content ?? [];
+      next: groups => {
         this.isTermsLoading.set(false);
-        this.terms.set(list);
-        this.termTotalElements.set(res.totalElements ?? list.length);
-        this.termPage.set(res.page ?? this.termPage());
-        this.termSize.set(res.size ?? this.termSize());
+        this.academicYearGroups.set(groups ?? []);
       },
       error: () => {
         this.isTermsLoading.set(false);
@@ -330,36 +309,26 @@ export class ListCoursesComponent implements OnInit {
 
   onTermStatusFilterChange(status: TermStatus | null): void {
     this.termStatusFilter.set(status);
-    this.termPage.set(0);
     this.loadTerms();
   }
 
-  onTermPageIndexChange(page1Indexed: number): void {
-    this.termPage.set(Math.max(0, page1Indexed - 1));
-    this.loadTerms();
+  isYearCollapsed(academicYear: string): boolean {
+    return this.collapsedYears().has(academicYear);
   }
 
-  onTermPageSizeChange(newSize: number): void {
-    this.termSize.set(newSize);
-    this.termPage.set(0);
-    this.loadTerms();
-  }
-
-  onTermPaginateChange(cfg: Paginate<ITerm>): void {
-    if (cfg.limit !== this.termSize()) {
-      this.onTermPageSizeChange(cfg.limit);
-      return;
-    }
-    this.onTermPageIndexChange(cfg.currentPage);
+  toggleYearGroup(academicYear: string): void {
+    this.collapsedYears.update(current => {
+      const next = new Set(current);
+      if (next.has(academicYear)) {
+        next.delete(academicYear);
+      } else {
+        next.add(academicYear);
+      }
+      return next;
+    });
   }
 
   openCreateTermModal(): void {
-    this.editingTerm.set(null);
-    this.isTermModalVisible.set(true);
-  }
-
-  openEditTermModal(term: ITerm): void {
-    this.editingTerm.set(term);
     this.isTermModalVisible.set(true);
   }
 
@@ -413,7 +382,7 @@ export class ListCoursesComponent implements OnInit {
   confirmDeleteTerm(term: ITerm): void {
     this.nzModal.confirm({
       nzTitle: `Xóa học kỳ ${term.code}?`,
-      nzContent: `Bạn có chắc chắn muốn xóa học kỳ "${term.code}"? Học kỳ đã được gắn làm mốc hiệu lực đề cương sẽ không thể xóa.`,
+      nzContent: `Bạn có chắc chắn muốn xóa học kỳ "${term.code}"? Học kỳ đã có đề cương hoặc lớp học phần tham chiếu sẽ không thể xóa.`,
       nzOkText: 'Xóa học kỳ',
       nzOkDanger: true,
       nzCancelText: 'Hủy',
@@ -426,6 +395,29 @@ export class ListCoursesComponent implements OnInit {
           error: err => {
             const apiErr = toApiError(err);
             this.alert.error(apiErr?.message ?? 'Không thể xóa học kỳ');
+          },
+        });
+      },
+    });
+  }
+
+  confirmDeleteAcademicYear(group: IAcademicYearGroup): void {
+    const count = group.terms?.length ?? 0;
+    this.nzModal.confirm({
+      nzTitle: `Xóa năm học ${group.academicYear}?`,
+      nzContent: `Thao tác sẽ xóa toàn bộ ${count} học kỳ thuộc năm học ${group.academicYear}. Nếu có học kỳ đang gắn với đề cương hoặc lớp học phần, hệ thống sẽ từ chối xóa.`,
+      nzOkText: 'Xóa năm học',
+      nzOkDanger: true,
+      nzCancelText: 'Hủy',
+      nzOnOk: () => {
+        this.termSvc.deleteAcademicYear(group.academicYear).subscribe({
+          next: () => {
+            this.alert.success(`Đã xóa năm học ${group.academicYear}`);
+            this.loadTerms();
+          },
+          error: err => {
+            const apiErr = toApiError(err);
+            this.alert.error(apiErr?.message ?? 'Không thể xóa năm học');
           },
         });
       },

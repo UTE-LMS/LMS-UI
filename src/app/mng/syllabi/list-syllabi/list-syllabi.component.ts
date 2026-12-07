@@ -109,7 +109,8 @@ export class ListSyllabiComponent implements OnInit {
     getCourseCode: () => this.selectedCourse()?.code ?? 'course',
     onImported: () => this.loadSyllabi(this.selectedCourseId()),
   });
-  readonly termSelect = this.importCtrl.termSelect;
+  readonly termGroups = this.importCtrl.termGroups;
+  readonly importAcademicYear = this.importCtrl.importAcademicYear;
   readonly isImportModalVisible = this.importCtrl.isImportModalVisible;
   readonly importStep = this.importCtrl.importStep;
   readonly importVersion = this.importCtrl.importVersion;
@@ -521,6 +522,10 @@ export class ListSyllabiComponent implements OnInit {
 
   onImportTermChange(termId: string | null): void {
     this.importCtrl.onImportTermChange(termId);
+  }
+
+  onImportTermSelectionChange(sel: { academicYear: string | null; termId: string | null; termIds: string[]; }): void {
+    this.importCtrl.onImportTermSelectionChange(sel);
   }
 
   closeImportModal(): void {

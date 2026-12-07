@@ -85,7 +85,7 @@ describe('AnalyticsPageComponent', () => {
     getLecturers: ReturnType<typeof vi.fn>;
   };
   let enrollmentSvc: { getEnrollments: ReturnType<typeof vi.fn>; };
-  let termSvc: { getTerms: ReturnType<typeof vi.fn>; getTermById: ReturnType<typeof vi.fn>; };
+  let termSvc: { getGroupedTerms: ReturnType<typeof vi.fn>; getTerms: ReturnType<typeof vi.fn>; getTermById: ReturnType<typeof vi.fn>; };
   let calcSvc: { getCalculationRuns: ReturnType<typeof vi.fn>; };
   let toastr: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn>; warning: ReturnType<typeof vi.fn>; };
 
@@ -139,6 +139,15 @@ describe('AnalyticsPageComponent', () => {
       })),
     };
     termSvc = {
+      getGroupedTerms: vi.fn(() => of([
+        {
+          academicYear: '2025-2026',
+          terms: [
+            { id: 'term-1', code: '2025-2026-HK1', academicYear: '2025-2026', semester: 1, sortOrder: 20251, status: 'OPEN' },
+            { id: 'term-2', code: '2025-2026-HK2', academicYear: '2025-2026', semester: 2, sortOrder: 20252, status: 'OPEN' },
+          ],
+        },
+      ])),
       getTerms: vi.fn(() => of(emptyPage)),
       getTermById: vi.fn(() => EMPTY),
     };
@@ -583,18 +592,22 @@ describe('AnalyticsPageComponent', () => {
     expect(component.termIds()).toEqual(['term-1']);
 
     component.courseSelect.onOpenChange(true);
-    component.termSelect.onOpenChange(true);
     component.sectionSelect.onOpenChange(true);
 
     expect(component.courseSelect.options().map(c => c.id)).toEqual(['c1']);
-    expect(component.termSelect.options().map(t => t.id)).toEqual(['term-1']);
+    expect(component.allowedTermIds()).toEqual(['term-1']);
     expect(component.sectionSelect.options().map(s => s.id)).toEqual(['sec-1']);
 
     // Bỏ chọn lần tính -> khôi phục lại toàn bộ tùy chọn của giảng viên
     component.onRunIdChange(null);
     expect(component.courseSelect.options().map(c => c.id)).toEqual(['c1', 'c3']);
-    expect(component.termSelect.options().map(t => t.id)).toEqual(['term-1', 'term-2']);
+    expect(component.allowedTermIds()).toBeNull();
     expect(component.sectionSelect.options().map(s => s.id)).toEqual(['sec-1', 'sec-3']);
+
+    // Chọn cả năm học -> tự điền toàn bộ termIds của năm học đó vào buildQuery()
+    component.onTermSelectionChange({ academicYear: '2025-2026', termId: null, termIds: ['term-1', 'term-2'] });
+    expect(component.selectedAcademicYear()).toBe('2025-2026');
+    expect(component.buildQuery().termIds).toEqual(['term-1', 'term-2']);
   });
 
   it('onRunIdChange() với lượt tính PROGRAM lọc Phiên bản CTĐT, Học phần và Lớp học phần theo programVersionId của lần tính', () => {

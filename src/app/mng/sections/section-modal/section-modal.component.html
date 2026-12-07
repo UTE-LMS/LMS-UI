@@ -18,21 +18,23 @@
           <div class="mt-1 text-xs text-slate-600">Không trùng mã lớp đã có.</div>
         </nz-form-item>
 
-        <nz-form-item>
-          <nz-form-label nzRequired nzFor="sectionTerm">Học kỳ</nz-form-label>
+        <nz-form-item class="md:col-span-2">
+          <nz-form-label nzRequired nzFor="sectionTerm">Năm học &amp; Học kỳ</nz-form-label>
           <nz-form-control nzErrorTip="Chọn học kỳ.">
-            <app-paginated-select
-              selectId="sectionTerm"
-              formControlName="termId"
-              [select]="termSelect"
-              [labelFn]="formatTermOptionLabel"
-              [disabledFn]="isTermDisabled"
+            <app-academic-year-term-select
+              #termPicker
+              mode="single"
+              statusFilter="OPEN"
+              yearSelectId="sectionAcademicYear"
+              termSelectId="sectionTerm"
+              yearPlaceholder="Chọn năm học"
+              termPlaceholder="Chọn học kỳ"
+              [disableNonOpen]="true"
               [allowClear]="false"
-              [showSearch]="hasTermService"
-              [enableRemote]="hasTermService"
-              [staticOptions]="termOptions()"
-              placeholder="Chọn học kỳ"
-              (valueChange)="onTermChange($any($event) ?? '')"
+              [staticTerms]="hasTermService ? null : terms()"
+              [academicYear]="selectedAcademicYear()"
+              [termId]="selectedTermId()"
+              (selectionChange)="onTermSelectionChange($event)"
             />
           </nz-form-control>
           <div class="mt-1 text-xs text-slate-600">Chỉ mở được lớp trong học kỳ đang mở.</div>

@@ -13,7 +13,7 @@ import { AssessmentType } from '@models/assessment/assessment.model';
 import { IUserError } from '@models/common/user-error.model';
 import { ICourse } from '@models/course/course.model';
 import { ISection } from '@models/course/section.model';
-import { ITerm } from '@models/course/term.model';
+import { IAcademicYearGroup } from '@models/course/term.model';
 import {
   AnalyticsDimension, CurriculumClassificationType, IAnalyticsMatrix, IAnalyticsQuery, IMatrixHeader, IMatrixMetricCell,
 } from '@models/measurement/analytics.model';
@@ -27,7 +27,6 @@ import { CourseService } from '@services/course/course.service';
 import { EnrollmentService } from '@services/course/enrollment.service';
 import {
   extractCoursesFromSections,
-  extractTermsFromSections,
   filterLecturerSections,
   formatCourseOptionLabel,
   formatSectionOptionLabel,
@@ -35,13 +34,16 @@ import {
   mapProgramCoursesToCoursePage,
 } from '@services/course/program-course-select.util';
 import { SectionService } from '@services/course/section.service';
-import { TermService } from '@services/course/term.service';
 import { AnalyticsService } from '@services/measurement/analytics.service';
 import { buildCalculationRunOptions, CalculationRunLookupMaps, clampRatioPercent } from '@services/measurement/calculation-run-display.util';
 import { CalculationService } from '@services/measurement/calculation.service';
 import { ProgramVersionService } from '@services/program/program-version.service';
 import { CalculationRunSelectComponent } from '@component-shared/measurement/calculation-run-select/calculation-run-select.component';
 import { ExportButtonsComponent } from '@component-shared/measurement/export-buttons/export-buttons.component';
+import {
+  AcademicYearTermSelectComponent,
+  IAcademicYearTermSelection,
+} from '@widget/academic-year-term-select/academic-year-term-select.component';
 import { ErrorStateComponent } from '@widget/error-state/error-state.component';
 import { TablePaginateComponent } from '@widget/paginate/paginate.component';
 import { Paginate } from '@widget/paginate/paginate.model';
@@ -182,7 +184,7 @@ function splitList(text: string): string[] {
     FormsModule, DecimalPipe, NzAlertModule, NzButtonModule, NzInputModule,
     NzRadioModule, NzSelectModule, NzTableModule,
     CalculationRunSelectComponent, ExportButtonsComponent,
-    ErrorStateComponent, PaginatedSelectComponent, StaleWarningComponent, TablePaginateComponent,
+    AcademicYearTermSelectComponent, ErrorStateComponent, PaginatedSelectComponent, StaleWarningComponent, TablePaginateComponent,
     UnofficialLabelComponent,
   ],
   templateUrl: './analytics-page.component.html',
@@ -195,7 +197,6 @@ export class AnalyticsPageComponent implements OnInit {
   private readonly analyticsSvc = inject(AnalyticsService);
   private readonly programVersionSvc = inject(ProgramVersionService);
   private readonly courseSvc = inject(CourseService);
-  private readonly termSvc = inject(TermService);
   private readonly sectionSvc = inject(SectionService);
   private readonly enrollmentSvc = inject(EnrollmentService);
   private readonly calcSvc = inject(CalculationService);
@@ -246,7 +247,6 @@ export class AnalyticsPageComponent implements OnInit {
   protected readonly formatProgramVersionLabel = formatProgramVersionLabel;
   protected readonly formatCourseOptionLabel = formatCourseOptionLabel;
   protected readonly formatSectionOptionLabel = formatSectionOptionLabel;
-  protected readonly formatTermLabel = (t: ITerm): string => t.code;
 
   // Danh mục cho bộ lọc (paginated select infinite scroll + runs)
   readonly runs = signal<CalculationRunResponse[]>([]);
@@ -267,7 +267,9 @@ export class AnalyticsPageComponent implements OnInit {
   );
   readonly programVersionId = signal<string | null>(null);
   readonly courseId = signal<string | null>(null);
+  readonly selectedAcademicYear = signal<string | null>(null);
   readonly termIds = signal<string[]>([]);
+  readonly groupedTerms = signal<IAcademicYearGroup[]>([]);
   readonly sectionIds = signal<string[]>([]);
   readonly level = signal<ResultLevel | null>(null);
   readonly runId = signal<string | null>(null);
@@ -334,6 +336,11 @@ export class AnalyticsPageComponent implements OnInit {
   readonly selectedRun = computed<CalculationRunResponse | null>(() => {
     const id = this.runId();
     return id ? (this.runs().find(r => r.id === id) ?? null) : null;
+  });
+
+  readonly allowedTermIds = computed<string[] | null>(() => {
+    const runTermId = this.selectedRun()?.scopeRef?.termId;
+    return runTermId ? [runTermId] : null;
   });
 
   readonly pvSelect = createPaginatedSelect<IProgramVersion>({
@@ -419,48 +426,6 @@ export class AnalyticsPageComponent implements OnInit {
     fetchById: id => this.courseSvc.getCourseById(id),
   });
 
-  readonly termSelect = createPaginatedSelect<ITerm>({
-    fetchPage: ({ page, size, search }) => {
-      const run = this.selectedRun();
-      const runTermId = run?.scopeRef?.termId;
-      const runSectionIds = run?.scopeRef?.sectionIds ?? [];
-      const runCourseIds = run?.scopeRef?.courseIds ?? [];
-      const effectivePvId = this.canAnalyzeProgramScope
-        ? (this.programVersionId() ?? run?.programVersionId ?? undefined)
-        : undefined;
-
-      if (runTermId) {
-        return this.termSvc.getTerms(search, undefined, page, Math.max(size, 100)).pipe(
-          map(res => ({
-            ...res,
-            content: (res.content ?? []).filter(t => t.id === runTermId),
-          })),
-        );
-      }
-
-      if (runSectionIds.length > 0) {
-        return this.sectionSvc
-          .getSections(undefined, undefined, undefined, 0, 100, effectivePvId)
-          .pipe(
-            map(res => {
-              let list = (res.content ?? []).filter(s => runSectionIds.includes(s.id));
-              if (runCourseIds.length > 0) {
-                list = list.filter(s => runCourseIds.includes(s.courseId));
-              }
-              if (this.isLecturerOnly) {
-                list = filterLecturerSections(list, this.currentUserId);
-              }
-              return extractTermsFromSections(list, search);
-            }),
-          );
-      }
-
-      return this.termSvc.getTerms(search, undefined, page, size);
-    },
-    getId: t => t.id,
-    fetchById: id => (this.termSvc.getTermById ? this.termSvc.getTermById(id) : EMPTY),
-  });
-
   readonly sectionSelect = createPaginatedSelect<ISection>({
     fetchPage: ({ page, size, search }) => {
       const run = this.selectedRun();
@@ -469,6 +434,7 @@ export class AnalyticsPageComponent implements OnInit {
       const runTermId = run?.scopeRef?.termId;
       const selectedTerms = this.termIds();
       const singleTermId = selectedTerms.length === 1 ? selectedTerms[0] : runTermId;
+      const academicYear = singleTermId || selectedTerms.length > 0 ? undefined : (this.selectedAcademicYear() ?? undefined);
       const pvId = this.canAnalyzeProgramScope
         ? (this.programVersionId() ?? run?.programVersionId ?? undefined)
         : undefined;
@@ -476,26 +442,28 @@ export class AnalyticsPageComponent implements OnInit {
         ? Math.max(size, 100)
         : size;
 
-      return this.sectionSvc
-        .getSections(singleTermId, this.courseId() ?? undefined, search, page, fetchSize, pvId)
-        .pipe(
-          map(res => {
-            let list = res.content ?? [];
-            if (runSectionIds.length > 0) {
-              list = list.filter(s => runSectionIds.includes(s.id));
-            }
-            if (runCourseIds.length > 0) {
-              list = list.filter(s => runCourseIds.includes(s.courseId));
-            }
-            if (selectedTerms.length > 1) {
-              list = list.filter(s => selectedTerms.includes(s.termId));
-            }
-            if (this.isLecturerOnly) {
-              list = filterLecturerSections(list, this.currentUserId);
-            }
-            return { ...res, content: list };
-          }),
-        );
+      const req$ = academicYear
+        ? this.sectionSvc.getSections(singleTermId, this.courseId() ?? undefined, search, page, fetchSize, pvId, academicYear)
+        : this.sectionSvc.getSections(singleTermId, this.courseId() ?? undefined, search, page, fetchSize, pvId);
+
+      return req$.pipe(
+        map(res => {
+          let list = res.content ?? [];
+          if (runSectionIds.length > 0) {
+            list = list.filter(s => runSectionIds.includes(s.id));
+          }
+          if (runCourseIds.length > 0) {
+            list = list.filter(s => runCourseIds.includes(s.courseId));
+          }
+          if (selectedTerms.length > 1) {
+            list = list.filter(s => selectedTerms.includes(s.termId));
+          }
+          if (this.isLecturerOnly) {
+            list = filterLecturerSections(list, this.currentUserId);
+          }
+          return { ...res, content: list };
+        }),
+      );
     },
     getId: s => s.id,
     fetchById: id => (this.sectionSvc.getSection ? this.sectionSvc.getSection(id) : EMPTY),
@@ -507,7 +475,7 @@ export class AnalyticsPageComponent implements OnInit {
   private readonly runLookups = computed<CalculationRunLookupMaps>(() => ({
     programVersions: new Map(this.pvSelect.options().map(pv => [pv.id, formatProgramVersionLabel(pv)])),
     sections: new Map(this.sectionSelect.options().map(s => [s.id, s.code])),
-    terms: new Map(this.termSelect.options().map(t => [t.id, t.code])),
+    terms: new Map(this.groupedTerms().flatMap(g => g.terms.map(t => [t.id, t.code] as const))),
     courses: new Map(this.courseSelect.options().map(c => [c.id, c.code])),
   }));
 
@@ -669,12 +637,16 @@ export class AnalyticsPageComponent implements OnInit {
   onTermIdsChange(termIds: string[]): void {
     const ids = termIds ?? [];
     this.termIds.set(ids);
-    this.termSelect.syncSelected(ids);
     invalidatePaginatedSelect(this.sectionSelect);
     this.sectionSelect.syncSelected(this.sectionIds());
     this.clearLecturerStudentCache();
     this.reconcileSelectedRun();
     this.studentPage.set(0);
+  }
+
+  onTermSelectionChange(sel: IAcademicYearTermSelection): void {
+    this.selectedAcademicYear.set(sel.academicYear);
+    this.onTermIdsChange(sel.termIds);
   }
 
   onSectionIdsChange(sectionIds: string[]): void {
@@ -717,8 +689,6 @@ export class AnalyticsPageComponent implements OnInit {
     }
     invalidatePaginatedSelect(this.courseSelect);
     this.courseSelect.syncSelected(this.courseId());
-    invalidatePaginatedSelect(this.termSelect);
-    this.termSelect.syncSelected(this.termIds());
     invalidatePaginatedSelect(this.sectionSelect);
     this.sectionSelect.syncSelected(this.sectionIds());
     this.clearLecturerStudentCache();
@@ -781,9 +751,8 @@ export class AnalyticsPageComponent implements OnInit {
     this.courseId.set(null);
     this.courseSelect.syncSelected(null);
     invalidatePaginatedSelect(this.courseSelect);
+    this.selectedAcademicYear.set(null);
     this.termIds.set([]);
-    this.termSelect.syncSelected([]);
-    invalidatePaginatedSelect(this.termSelect);
     this.sectionIds.set([]);
     this.sectionSelect.syncSelected([]);
     invalidatePaginatedSelect(this.sectionSelect);

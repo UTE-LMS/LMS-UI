@@ -794,12 +794,13 @@ Phản hồi `200`:
 
 | Phương thức | Đường dẫn | Ai gọi được | Ghi chú |
 |---|---|---|---|
-| GET | `/terms`, `/terms/{id}` | đã xác thực | `TermResponse[]`/`TermResponse` |
-| POST | `/terms` | `ADMIN` | body `{ code (^[A-Za-z0-9_-]{2,30}$), academicYear?, startDate?, endDate? }`; trùng `code` → 409; `startDate > endDate` → 422 |
-| PUT | `/terms/{id}` | `ADMIN` | body `{ academicYear?, startDate?, endDate? }` |
+| GET | `/terms?search=&academicYear=&status=&page=&size=`, `/terms/{id}` | đã xác thực | `PageResponse<TermResponse>`/`TermResponse`; lọc tùy chọn `academicYear` |
+| GET | `/terms/grouped?search=&status=` | đã xác thực | `AcademicYearGroupResponse[]` (năm học giảm dần, trong năm xếp `HK1 -> HK2 -> HK3`) |
+| POST | `/terms/academic-years` | `ADMIN` | body `{ academicYear }` (`YYYY-YYYY`, năm kết thúc = năm bắt đầu + 1); tự sinh 3 kỳ `HK1`, `HK2`, `HK3` (`OPEN`) → 201 `AcademicYearGroupResponse`; sai format → 400, không liên tiếp → 422, trùng → 409 |
 | PUT | `/terms/{id}/status` | `ADMIN` | body `{ status: OPEN \| SCORE_LOCKED \| CLOSED, reason? }`; **mở lại `SCORE_LOCKED → OPEN` bắt buộc `reason`** (thiếu → 422) |
-| DELETE | `/terms/{id}` | `ADMIN` | 204 |
-| GET | `/sections?termId=&courseId=` | đã xác thực | **không phân trang**; chỉ trả lớp người gọi đọc/quản lý được (giảng viên: lớp mình) |
+| DELETE | `/terms/{id}` | `ADMIN` | 204 (422 nếu còn đề cương hoặc lớp học phần tham chiếu) |
+| DELETE | `/terms/academic-years/{academicYear}` | `ADMIN` | 204; xóa cả năm học (422 nếu có kỳ còn đề cương hoặc lớp học phần tham chiếu) |
+| GET | `/sections?termId=&academicYear=&courseId=&programVersionId=&search=&lecturerIds=&page=&size=` | đã xác thực | `PageResponse<SectionResponse>`; lọc `lecturerIds` (`List<String>`): `ADMIN` toàn hệ thống; `DEAN`/`VICE_DEAN` trong Khoa + lớp mình dạy (kể cả liên Khoa/lớp cũ); `LECTURER` thuần luôn khóa theo `principal.userId` (`403` nếu truyền ID khác) |
 | GET | `/sections/lecturers?facultyId=` | `ADMIN`, `DEAN`, `VICE_DEAN` (`LECTURER` → 403) | `UserResponse[]` gồm giảng viên `ACTIVE` phục vụ chọn giảng viên mở/sửa lớp & phân công đề cương |
 | GET | `/sections/{id}` | đọc được lớp hoặc quản lý được lớp | `SectionResponse` |
 | POST | `/sections` | `ADMIN`, hoặc `DEAN`/`VICE_DEAN` cùng Khoa học phần | 201; body `{ code (^[A-Za-z0-9._-]{2,40}$), courseId, syllabusId, termId, lecturerIds[≥1] }` |
@@ -814,7 +815,7 @@ Phản hồi `200`:
 | POST | `/enrollments/import` | `ADMIN`, `DEAN`, `VICE_DEAN`, `LECTURER` | `multipart/form-data`, trường `file` (`.csv` hoặc `.xlsx`) → `CsvImportResultResponse` (`totalRows`, `successCount`, `failureCount`, `errors[]`). Từ chối các dòng có `studentCode` chưa tồn tại hoặc trạng thái khác `ACTIVE`. |
 | PUT | `/enrollments/{id}/status` | `ADMIN`, `DEAN`/`VICE_DEAN` cùng Khoa hoặc giảng viên của lớp | body `{ status: ENROLLED \| WITHDRAWN }` → `EnrollmentResponse`; ghi danh lại (`WITHDRAWN` → `ENROLLED`) trả 422 (`BUSINESS_RULE_VIOLATION`) nếu sinh viên không ở trạng thái `ACTIVE`. |
 
-**DTO:** `TermResponse { id, code, academicYear, startDate, endDate, status }`. `SectionResponse { id, code, courseId, syllabusId, termId, lecturerIds[], lecturers[{ id, username, fullName }], enrolledCount, status }` (backend nạp sẵn `lecturers`, kể cả giảng viên đã bị `LOCKED` ở học kỳ cũ; không trả `email`/`roles`). `EnrollmentListResponse { sectionId, enrolled, withdrawn, enrollments[{ id, sectionId, studentId, studentCode, studentName, cohort, status, enrolledAt }], page, size, totalElements, totalPages, last }` (`studentName: string | null`). `EnrollmentImportResponse { sectionId, totalRows, newStudents, reusedStudents, sectionEnrolledCount, ignoredColumns[] }` (`newStudents` luôn bằng `0` vì không tự tạo sinh viên khi ghi danh).
+**DTO:** `TermResponse { id, code, academicYear, semester, sortOrder, status }` (đã bỏ `startDate`/`endDate`, ADR 0018). `AcademicYearGroupResponse { academicYear, terms: TermResponse[] }`. `SectionResponse { id, code, courseId, syllabusId, termId, lecturerIds[], lecturers[{ id, username, fullName }], enrolledCount, status }` (backend nạp sẵn `lecturers`, kể cả giảng viên đã bị `LOCKED` ở học kỳ cũ; không trả `email`/`roles`). `EnrollmentListResponse { sectionId, enrolled, withdrawn, enrollments[{ id, sectionId, studentId, studentCode, studentName, cohort, status, enrolledAt }], page, size, totalElements, totalPages, last }` (`studentName: string | null`). `EnrollmentImportResponse { sectionId, totalRows, newStudents, reusedStudents, sectionEnrolledCount, ignoredColumns[] }` (`newStudents` luôn bằng `0` vì không tự tạo sinh viên khi ghi danh).
 
 ---
 
