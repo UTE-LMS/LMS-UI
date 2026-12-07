@@ -12,6 +12,8 @@ import { AuthService } from '@services/auth/auth.service';
 import { FormValidatorService } from '@services/common/form-validator.service';
 import { mustMatch } from '@validators/must-match.validator';
 import { FieldErrorDisplayComponent } from '@widget/field-error-display/field-error-display.component';
+import { AuthPageShellComponent } from '../shared/auth-page-shell/auth-page-shell.component';
+import { PasswordInputComponent } from '../shared/password-input/password-input.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzDividerModule } from 'ng-zorro-antd/divider';
 import { NzFormModule } from 'ng-zorro-antd/form';
@@ -25,7 +27,6 @@ import { timer } from 'rxjs';
 @Component({
   selector: 'app-register',
   templateUrl: './register.component.html',
-  styleUrls: ['../auth.component.css', './register.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink,
@@ -37,6 +38,8 @@ import { timer } from 'rxjs';
     NzDividerModule,
     NzSpinModule,
     FieldErrorDisplayComponent,
+    AuthPageShellComponent,
+    PasswordInputComponent,
   ],
 })
 export class RegisterComponent implements OnInit, OnDestroy {
@@ -56,7 +59,6 @@ export class RegisterComponent implements OnInit, OnDestroy {
   urlConst = UrlConstant;
 
   form!: FormGroup<MakeForm<IRegisterDTO>>;
-  showPass = signal(false);
   isLoadingGoogle = signal(true);
 
 
@@ -87,10 +89,6 @@ export class RegisterComponent implements OnInit, OnDestroy {
     }, {
       validators: mustMatch('password', 'repassword'),
     });
-  }
-
-  toggleShowPassLogin(): void {
-    this.showPass.update(prev => !prev);
   }
 
   onRegister(): void {

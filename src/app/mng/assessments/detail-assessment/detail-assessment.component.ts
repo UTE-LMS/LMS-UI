@@ -2,9 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, HostListener, inj
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import {
-  ASSESSMENT_PHASE_LABEL, ASSESSMENT_STATUS_DISPLAY, ASSESSMENT_TYPE_LABEL, toOptions,
-} from '@constants/assessment-display.constant';
+import { ASSESSMENT_STATUS_DISPLAY } from '@constants/assessment-display.constant';
 import { SystemConstant } from '@constants/system.constant';
 import { UrlConstant } from '@constants/url.constant';
 import {
@@ -23,20 +21,23 @@ import { CourseService } from '@services/course/course.service';
 import { SectionService } from '@services/course/section.service';
 import { SyllabusService } from '@services/course/syllabus.service';
 import { ActionDockComponent, DockTone } from '@widget/action-dock/action-dock.component';
+import { AlertBannerComponent } from '@widget/alert-banner/alert-banner.component';
 import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
 import { ErrorStateComponent } from '@widget/error-state/error-state.component';
-import { BloomLevelLabelComponent } from '@widget/level-label/bloom-level-label.component';
+import { AssessmentItemsTableComponent } from '../shared/assessment-items-table/assessment-items-table.component';
+import { AssessmentMetadataFieldsComponent } from '../shared/assessment-metadata-fields/assessment-metadata-fields.component';
+import { ChapterCoverageBannerComponent } from '../shared/chapter-coverage-banner/chapter-coverage-banner.component';
+import { CloWeightStatusChipComponent } from '../shared/clo-weight-status-chip/clo-weight-status-chip.component';
 import { TestDataFlagComponent } from '@widget/test-data-flag/test-data-flag.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
-import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { ToastrService } from 'ngx-toastr';
 import { catchError, map, of } from 'rxjs';
 import { AssessmentImportModalComponent } from '../assessment-import-modal/assessment-import-modal.component';
 import { AssessmentItemModalComponent } from '../assessment-item-modal/assessment-item-modal.component';
 import {
-  buildSectionCloWeightMap, cleanOptional, describeMappings, formatNumber, formatWeightPercent,
+  buildSectionCloWeightMap, chapterOptionLabel, cleanOptional, formatNumber, formatWeightPercent,
   ISectionCloWeightSummary, isStructureEditable, lockHints, lockReason, stackedBarWidths,
   sumCloWeights, sumItemMaxScores,
 } from '../assessments.util';
@@ -53,9 +54,10 @@ import {
   templateUrl: './detail-assessment.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    FormsModule, ReactiveFormsModule, RouterLink, NzTableModule, NzButtonModule, NzModalModule, NzSelectModule,
-    ActionDockComponent, DisplayChipComponent, ErrorStateComponent, BloomLevelLabelComponent, TestDataFlagComponent,
-    AssessmentItemModalComponent, AssessmentImportModalComponent,
+    FormsModule, ReactiveFormsModule, RouterLink, NzTableModule, NzButtonModule, NzModalModule,
+    ActionDockComponent, AlertBannerComponent, DisplayChipComponent, ErrorStateComponent,
+    AssessmentItemsTableComponent, AssessmentMetadataFieldsComponent, ChapterCoverageBannerComponent, CloWeightStatusChipComponent,
+    TestDataFlagComponent, AssessmentItemModalComponent, AssessmentImportModalComponent,
   ],
 })
 export class DetailAssessmentComponent implements OnInit {
@@ -74,12 +76,9 @@ export class DetailAssessmentComponent implements OnInit {
 
   protected readonly urlConst = UrlConstant.ROUTE.MANAGEMENT;
   protected readonly statusDisplay = ASSESSMENT_STATUS_DISPLAY;
-  protected readonly typeOptions = toOptions<AssessmentType>(ASSESSMENT_TYPE_LABEL);
-  protected readonly phaseOptions = toOptions<AssessmentPhase>(ASSESSMENT_PHASE_LABEL);
   protected readonly formatNumber = formatNumber;
   protected readonly formatWeightPercent = formatWeightPercent;
   protected readonly stackedBarWidths = stackedBarWidths;
-  protected readonly describeMappings = describeMappings;
 
   readonly roles = signal<string[]>([]);
   readonly currentUserId = signal('');
@@ -654,8 +653,7 @@ export class DetailAssessmentComponent implements OnInit {
   }
 
   chapterOptionLabel(ch: ISyllabusChapter): string {
-    const clos = ch.clos?.map(c => c.code).join(', ');
-    return clos ? `${ch.code} — ${ch.title} (${clos})` : `${ch.code} — ${ch.title}`;
+    return chapterOptionLabel(ch);
   }
 
   openImportItemsModal(): void {

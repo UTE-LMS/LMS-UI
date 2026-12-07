@@ -1,0 +1,258 @@
+<nz-modal
+  [nzVisible]="ctrl().isImportModalVisible()"
+  (nzVisibleChange)="ctrl().isImportModalVisible.set($event)"
+  nzTitle="Import phiên bản CTĐT"
+  [nzWidth]="760"
+  (nzOnCancel)="ctrl().closeImportModal()"
+  [nzFooter]="null"
+>
+  <ng-container *nzModalContent>
+    <nz-steps [nzCurrent]="ctrl().importStep()" nzSize="small" class="mb-6">
+      <nz-step nzTitle="Chọn tệp & Phiên bản"></nz-step>
+      <nz-step nzTitle="Xem trước & Xác nhận PLO/PI"></nz-step>
+      <nz-step nzTitle="Import Khung học phần"></nz-step>
+    </nz-steps>
+
+    @if (ctrl().importStep() === 0) {
+      <div class="space-y-4">
+        <div>
+          <label for="importVersionInput" class="block text-sm font-medium text-slate-700 mb-1">
+            Mã / Tên phiên bản CTĐT <span class="text-rose-500">*</span>
+          </label>
+          <input
+            nz-input
+            id="importVersionInput"
+            [ngModel]="ctrl().importVersion()"
+            (ngModelChange)="ctrl().importVersion.set($event)"
+            placeholder="Ví dụ: 2026.1"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div>
+            <label for="importApplicableCohortInput" class="block text-sm font-medium text-slate-700 mb-1">
+              Khóa đào tạo
+            </label>
+            <input
+              nz-input
+              id="importApplicableCohortInput"
+              maxlength="50"
+              [ngModel]="ctrl().importApplicableCohort()"
+              (ngModelChange)="ctrl().importApplicableCohort.set($event)"
+              placeholder="Ví dụ: K2024"
+            />
+          </div>
+          <div>
+            <label for="importDurationYearsInput" class="block text-sm font-medium text-slate-700 mb-1">
+              Thời gian đào tạo (năm)
+            </label>
+            <input
+              nz-input
+              id="importDurationYearsInput"
+              type="number"
+              min="0"
+              step="0.5"
+              [ngModel]="ctrl().importDurationYears()"
+              (ngModelChange)="ctrl().importDurationYears.set($event)"
+              placeholder="Ví dụ: 4"
+            />
+          </div>
+          <div>
+            <label for="importTotalCreditsInput" class="block text-sm font-medium text-slate-700 mb-1">
+              Tổng tín chỉ
+            </label>
+            <input
+              nz-input
+              id="importTotalCreditsInput"
+              type="number"
+              min="0"
+              step="1"
+              [ngModel]="ctrl().importTotalCredits()"
+              (ngModelChange)="ctrl().importTotalCredits.set($event)"
+              placeholder="Ví dụ: 150"
+            />
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-slate-800">Tải tệp mẫu đúng định dạng PLO, PI, Học phần:</span>
+            <span class="flex flex-wrap gap-2">
+              <button
+                id="btnDownloadPvXlsxTemplate"
+                nz-button
+                nzType="primary"
+                nzSize="small"
+                type="button"
+                (click)="ctrl().downloadImportTemplate('xlsx')"
+              >
+                <i class="fa-solid fa-file-excel mr-1.5"></i> Tải mẫu Excel (.xlsx — 2 sheet PLOs &amp; PIs)
+              </button>
+              <button
+                id="btnDownloadPvCsvTemplate"
+                nz-button
+                nzType="default"
+                nzSize="small"
+                type="button"
+                (click)="ctrl().downloadImportTemplate('csv')"
+              >
+                <i class="fa-solid fa-download mr-1.5"></i> Tải mẫu CSV (.csv — Phương án A)
+              </button>
+            </span>
+          </div>
+          <div class="rounded-md bg-white border border-slate-200/80 p-2.5 text-xs text-slate-600 space-y-1.5 leading-relaxed">
+            <div>
+              <strong class="text-slate-800">Excel (.xlsx — 2 sheet):</strong>
+              Sheet <code>PLOs</code> (<code>ploCode, ploName, ploPassThreshold, ploCapabilityLevel, ploCategory</code>) và Sheet <code>PIs</code> (<code>ploCode, piCode, piName, piWeight, piPassThreshold, piCapabilityLevel, courseCodes</code>). Vẫn tương thích file <code>.xlsx</code> 1 sheet cũ.
+            </div>
+            <div>
+              <strong class="text-slate-800">CSV (.csv — Phương án A, 11 cột):</strong>
+              Các dòng PI sau của cùng <code>ploCode</code> <strong>để trống</strong> các cột chi tiết PLO để tự kế thừa từ dòng đầu; nếu nhập giá trị khác dòng đầu hệ thống sẽ báo lỗi <code>422</code>.
+            </div>
+          </div>
+        </div>
+
+        <app-import-file-picker
+          variant="compact"
+          inputId="programCsvFile"
+          label="Tệp CSV / Excel (.csv, .xlsx)"
+          [required]="true"
+          [file]="ctrl().selectedFile()"
+          [validateClient]="false"
+          (fileSelected)="ctrl().onProgramFilePicked($event)"
+          (fileCleared)="ctrl().selectedFile.set(null)"
+        />
+
+        @if (ctrl().selectedFile()) {
+          <app-import-file-preview
+            class="block"
+            [file]="ctrl().selectedFile()"
+            [maxRows]="8"
+            title="Xem trước nhanh tệp phiên bản CTĐT"
+          />
+        }
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button nz-button type="button" (click)="ctrl().closeImportModal()">Hủy</button>
+          <button
+            nz-button
+            nzType="primary"
+            type="button"
+            [nzLoading]="ctrl().isImporting()"
+            [disabled]="!ctrl().importVersion().trim() || !ctrl().selectedFile()"
+            (click)="ctrl().submitPreview()"
+          >
+            Xem trước
+          </button>
+        </div>
+      </div>
+    } @else if (ctrl().importStep() === 1) {
+      @if (ctrl().importResult(); as res) {
+        <div class="space-y-4">
+          <div class="p-4 rounded-lg bg-blue-50 border border-blue-200 text-sm text-blue-900">
+            Kết quả xem trước phiên bản <strong>{{ res.version }}</strong> (sẽ tự động lưu ở trạng thái <strong>Đang áp dụng</strong> và <strong>Đã xác nhận</strong>):
+            <ul class="list-disc pl-5 mt-2 space-y-1">
+              <li>Khóa đào tạo: <strong>{{ res.applicableCohort || '—' }}</strong></li>
+              <li>Thời gian đào tạo: <strong>{{ res.durationYears ?? '—' }} năm</strong></li>
+              <li>Tổng tín chỉ: <strong>{{ res.totalCredits ?? '—' }}</strong></li>
+              <li>Số PLO: <strong>{{ res.ploCount }}</strong></li>
+              <li>Số PI: <strong>{{ res.piCount }}</strong></li>
+              <li>Số Học phần gắn vào CTĐT: <strong>{{ res.courseCount }}</strong></li>
+            </ul>
+          </div>
+
+          <app-import-warnings-box
+            title="Cảnh báo"
+            [warnings]="res.warnings"
+          />
+
+          @if (ctrl().previewRows().length > 0) {
+            <div class="border border-slate-200 rounded-lg overflow-hidden">
+              <nz-table
+                #previewTable
+                [nzData]="ctrl().previewRows()"
+                [nzShowPagination]="false"
+                [nzFrontPagination]="false"
+                [nzScroll]="{ x: '560px', y: '220px' }"
+                nzSize="small"
+              >
+                <thead>
+                  <tr>
+                    <th nzWidth="120px">Mã</th>
+                    <th nzWidth="90px">Loại</th>
+                    <th nzWidth="120px" nzAlign="center">Mức năng lực</th>
+                    <th>Nội dung tóm tắt</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of ctrl().previewRows(); track row.code) {
+                    <tr>
+                      <td><span class="font-semibold text-slate-900">{{ row.code }}</span></td>
+                      <td><span class="text-xs px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">{{ row.typeLabel }}</span></td>
+                      <td nzAlign="center">{{ row.capabilityLevel ?? '—' }}</td>
+                      <td class="text-slate-700 text-xs">{{ row.content }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </nz-table>
+            </div>
+          }
+
+          <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+            <button nz-button type="button" (click)="ctrl().importStep.set(0)">Chọn lại tệp</button>
+            <button
+              nz-button
+              nzType="primary"
+              type="button"
+              [nzLoading]="ctrl().isImporting()"
+              (click)="ctrl().confirmImport()"
+            >
+              Xác nhận Import
+            </button>
+          </div>
+        </div>
+      }
+    } @else if (ctrl().importStep() === 2) {
+      <div class="space-y-4">
+        <div class="p-4 rounded-lg bg-emerald-50 border border-emerald-200 text-sm text-emerald-900">
+          Đã tạo phiên bản CTĐT <strong>{{ ctrl().importResult()?.version }}</strong> ở trạng thái <strong>Đang áp dụng</strong>.
+          Vui lòng tải lên và import <strong>Khung học phần theo học kỳ</strong> (bắt buộc) để hoàn tất phiên bản.
+        </div>
+
+        <app-program-courses-import-panel
+          [selectedFile]="ctrl().selectedCoursesFile()"
+          [isLoading]="ctrl().isImportingCourses()"
+          [importResult]="ctrl().coursesImportResult()"
+          (downloadTemplate)="ctrl().downloadCoursesImportTemplate($event)"
+          (fileSelected)="ctrl().onCoursesFilePicked($event)"
+          (fileCleared)="ctrl().onCoursesFileCleared()"
+        />
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          @if (!ctrl().coursesImportResult()) {
+            <button
+              nz-button
+              nzType="primary"
+              type="button"
+              [nzLoading]="ctrl().isImportingCourses()"
+              [disabled]="!ctrl().selectedCoursesFile()"
+              (click)="ctrl().submitCoursesImport()"
+            >
+              Import Khung học phần
+            </button>
+          } @else {
+            <button nz-button type="button" (click)="ctrl().finishImportModal()">Hoàn tất</button>
+            <a
+              nz-button
+              nzType="primary"
+              [routerLink]="['/mng/curriculum/versions', ctrl().createdProgramVersionId()]"
+              (click)="ctrl().finishImportModal()"
+            >
+              Xem chi tiết phiên bản
+            </a>
+          }
+        </div>
+      </div>
+    }
+  </ng-container>
+</nz-modal>

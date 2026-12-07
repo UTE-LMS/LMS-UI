@@ -1,6 +1,7 @@
 import {
   AssessmentStatus, IAssessment, IAssessmentCloWeight, IAssessmentItem,
 } from '@models/assessment/assessment.model';
+import { ISyllabusChapter } from '@models/course/syllabus.model';
 
 /**
  * Hàm thuần của màn hình bài đánh giá (ADR 0014, Schema v0.7).
@@ -31,6 +32,15 @@ export function sumItemMaxScores(items: readonly IAssessmentItem[]): number {
 
 export function hasDuplicates(values: readonly string[]): boolean {
   return new Set(values).size !== values.length;
+}
+
+/** Nhãn hiển thị của một chương đề cương kèm danh sách mã CLO được gán. */
+export function chapterOptionLabel(ch: ISyllabusChapter, showUnassigned = false): string {
+  const clos = ch.clos?.map(c => c.code).join(', ');
+  if (clos) {
+    return `${ch.code} — ${ch.title} (${clos})`;
+  }
+  return showUnassigned ? `${ch.code} — ${ch.title} (Chưa gán CLO)` : `${ch.code} — ${ch.title}`;
 }
 
 /** Chuỗi tùy chọn: bỏ khoảng trắng; rỗng thành undefined để không gửi lên backend. */

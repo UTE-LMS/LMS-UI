@@ -1,0 +1,18 @@
+<div [class]="containerClass()">
+  @if (headingTag() === 'h1') {
+    <h1 class="w-full text-center text-2xl font-bold mb-2 text-slate-900">{{ title() }}</h1>
+  } @else {
+    <h2 class="w-full text-center">{{ title() }}</h2>
+  }
+  @if (subtitle(); as sub) {
+    <p class="text-center text-slate-600 mb-4">{{ sub }}</p>
+  }
+
+  @if (ready()) {
+    <div class="flex justify-center">
+      <div class="w-full max-w-112.5">
+        <ng-content />
+      </div>
+    </div>
+  }
+</div>

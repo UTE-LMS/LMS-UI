@@ -15,12 +15,13 @@ import { CourseService } from '@services/course/course.service';
 import { SectionService } from '@services/course/section.service';
 import { SyllabusService } from '@services/course/syllabus.service';
 import { TermService } from '@services/course/term.service';
+import { AlertBannerComponent } from '@widget/alert-banner/alert-banner.component';
+import { PaginatedSelectComponent } from '@widget/paginated-select/paginated-select.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { NzSelectModule } from 'ng-zorro-antd/select';
-import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { ToastrService } from 'ngx-toastr';
 import { EMPTY, of } from 'rxjs';
 
@@ -34,7 +35,10 @@ import { EMPTY, of } from 'rxjs';
   selector: 'app-section-modal',
   templateUrl: './section-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ReactiveFormsModule, NzModalModule, NzButtonModule, NzFormModule, NzInputModule, NzSelectModule, NzSpinModule],
+  imports: [
+    FormsModule, ReactiveFormsModule, NzModalModule, NzButtonModule, NzFormModule,
+    NzInputModule, NzSelectModule, AlertBannerComponent, PaginatedSelectComponent,
+  ],
 })
 export class SectionModalComponent {
   private readonly fb = inject(NonNullableFormBuilder);
@@ -89,6 +93,10 @@ export class SectionModalComponent {
 
   readonly termOptions = computed(() => (this.termSvc ? this.termSelect.options() : this.terms()));
   readonly courseOptions = computed(() => (this.courseSvc ? this.courseSelect.options() : this.courses()));
+
+  protected readonly formatTermOptionLabel = (t: ITerm): string => `${t.code}${t.status === 'OPEN' ? '' : ' (không còn mở)'}`;
+  protected readonly isTermDisabled = (t: ITerm): boolean => t.status !== 'OPEN';
+  protected readonly formatCourseOptionLabel = (c: ICourse): string => `${c.code} · ${c.name}`;
 
   readonly form = this.fb.group({
     code: ['', [Validators.required, Validators.pattern(/^[A-Za-z0-9._-]{2,40}$/)]],

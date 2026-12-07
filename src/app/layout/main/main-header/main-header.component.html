@@ -14,8 +14,7 @@
         <button nz-button nzSize="large" type="button" class="mb-auto pl-2 pr-2 pt-1 pb-1 mt-2.5"
           aria-label="Mở menu điều hướng"
           nz-dropdown [nzDropdownMenu]="menuUser">
-          <img alt="User Avatar" [attr.src]="userAvatarLink() || 'assets/img/logo/ute_logo_c.png'" width="19" height="19"
-            onerror="this.src='assets/img/logo/ute_logo_c.png'">
+          <ng-container *ngTemplateOutlet="avatarImgTpl; context: { imgClass: '' }" />
         </button>
       </div>
       <!-- View PC -->
@@ -28,8 +27,7 @@
         @if (isLogin()) {
         <button nz-button nzType="default" type="button" nz-dropdown [nzDropdownMenu]="menuUserPc"
           class="ml-1.25 pl-2.5 pr-2.5 pt-1 pb-1">
-          <img alt="User Avatar" [attr.src]="userAvatarLink() || 'assets/img/logo/ute_logo_c.png'" width="19" height="19"
-            class="mr-1 inline-block" onerror="this.src='assets/img/logo/ute_logo_c.png'">
+          <ng-container *ngTemplateOutlet="avatarImgTpl; context: { imgClass: 'mr-1 inline-block' }" />
           <span>{{userName()}}</span>
         </button>
         } @else {
@@ -65,37 +63,39 @@
   </div>
 </header>
 
+<ng-template #avatarImgTpl let-imgClass="imgClass">
+  <img alt="User Avatar" [attr.src]="userAvatarLink() || 'assets/img/logo/ute_logo_c.png'" width="19" height="19"
+    [class]="imgClass" onerror="this.src='assets/img/logo/ute_logo_c.png'">
+</ng-template>
+
 <nz-dropdown-menu #menuUser="nzDropdownMenu">
   <ul nz-menu>
-    <li nz-menu-item>
-      <a href="assets/files/huong-dan.pdf" target="_blank"><span class="text-red">
-          <i class="fa-solid fa-book mr-1" aria-hidden="true"></i>{{langData.FILE_HUONG_DAN}}
-        </span></a>
-    </li>
-    <li nz-menu-item>
-      <a href="https://youtu.be/" target="_blank"><span class="text-red">
-          <i class="fa-solid fa-video mr-1" aria-hidden="true"></i>{{langData.VIDEO_HUONG_DAN}}
-        </span></a>
-    </li>
-    <li nz-menu-divider></li>
-    @if (!isLogin()) {
-    <li nz-menu-item [routerLink]="[urlConst.ROUTE.AUTH.LOGIN]">
-      <i class="fa-solid fa-user mr-1" aria-hidden="true"></i>{{langData.DANG_NHAP}}
-    </li>
-    } @else {
-    @if (isAdmin()) {
-    <li nz-menu-item [routerLink]="[urlConst.ROUTE.MANAGEMENT.DASHBOARD]">
-      <i class="fa-solid fa-user-shield mr-1" aria-hidden="true"></i>{{langData.QUAN_TRI}}
-    </li>
-    } @else {
-    <li nz-menu-item [routerLink]="[urlConst.ROUTE.MAIN.MY_ACCOUNT]">
-      <i class="fa-solid fa-user-cog mr-1" aria-hidden="true"></i>{{langData.TAI_KHOAN}}
-    </li>
+    @for (item of helpLinks; track item.href) {
+      <li nz-menu-item>
+        <a class="text-red" [href]="item.href" target="_blank">
+          <i class="fa-solid {{ item.icon }} mr-1" aria-hidden="true"></i>{{langData[item.labelKey]}}
+        </a>
+      </li>
     }
     <li nz-menu-divider></li>
-    <li nz-menu-item class="text-red" (click)="onLogOut()">
-      <i class="fa-solid fa-power-off mr-1" aria-hidden="true"></i>{{langData.DANG_XUAT}}
-    </li>
+    @if (!isLogin()) {
+      <li nz-menu-item [routerLink]="[urlConst.ROUTE.AUTH.LOGIN]">
+        <i class="fa-solid fa-user mr-1" aria-hidden="true"></i>{{langData.DANG_NHAP}}
+      </li>
+    } @else {
+      @if (isAdmin()) {
+        <li nz-menu-item [routerLink]="[urlConst.ROUTE.MANAGEMENT.DASHBOARD]">
+          <i class="fa-solid fa-user-shield mr-1" aria-hidden="true"></i>{{langData.QUAN_TRI}}
+        </li>
+      } @else {
+        <li nz-menu-item [routerLink]="[urlConst.ROUTE.MAIN.MY_ACCOUNT]">
+          <i class="fa-solid fa-user-cog mr-1" aria-hidden="true"></i>{{langData.TAI_KHOAN}}
+        </li>
+      }
+      <li nz-menu-divider></li>
+      <li nz-menu-item class="text-red" (click)="onLogOut()">
+        <i class="fa-solid fa-power-off mr-1" aria-hidden="true"></i>{{langData.DANG_XUAT}}
+      </li>
     }
   </ul>
 </nz-dropdown-menu>
@@ -103,36 +103,35 @@
 <nz-dropdown-menu #menuUserPc="nzDropdownMenu">
   <ul nz-menu>
     @if (!isLogin()) {
-    <li nz-menu-item [routerLink]="[urlConst.ROUTE.AUTH.LOGIN]">
-      <i class="fa-solid fa-user mr-1" aria-hidden="true"></i>{{langData.DANG_NHAP}}
-    </li>
+      <li nz-menu-item [routerLink]="[urlConst.ROUTE.AUTH.LOGIN]">
+        <i class="fa-solid fa-user mr-1" aria-hidden="true"></i>{{langData.DANG_NHAP}}
+      </li>
     } @else {
-    @if (isAdmin()) {
-    <li nz-menu-item [routerLink]="[urlConst.ROUTE.MANAGEMENT.DASHBOARD]">
-      <i class="fa-solid fa-user-shield mr-1" aria-hidden="true"></i>{{langData.QUAN_TRI}}
-    </li>
-    } @else {
-    <li nz-menu-item [routerLink]="[urlConst.ROUTE.MAIN.MY_ACCOUNT]">
-      <i class="fa-solid fa-user-cog mr-1" aria-hidden="true"></i>{{langData.TAI_KHOAN}}
-    </li>
-    }
-    <li nz-menu-divider></li>
-    <li nz-menu-item class="text-red" (click)="onLogOut()">
-      <i class="fa-solid fa-power-off mr-1" aria-hidden="true"></i>{{langData.DANG_XUAT}}
-    </li>
+      @if (isAdmin()) {
+        <li nz-menu-item [routerLink]="[urlConst.ROUTE.MANAGEMENT.DASHBOARD]">
+          <i class="fa-solid fa-user-shield mr-1" aria-hidden="true"></i>{{langData.QUAN_TRI}}
+        </li>
+      } @else {
+        <li nz-menu-item [routerLink]="[urlConst.ROUTE.MAIN.MY_ACCOUNT]">
+          <i class="fa-solid fa-user-cog mr-1" aria-hidden="true"></i>{{langData.TAI_KHOAN}}
+        </li>
+      }
+      <li nz-menu-divider></li>
+      <li nz-menu-item class="text-red" (click)="onLogOut()">
+        <i class="fa-solid fa-power-off mr-1" aria-hidden="true"></i>{{langData.DANG_XUAT}}
+      </li>
     }
   </ul>
 </nz-dropdown-menu>
 
 <nz-dropdown-menu #menuHelp="nzDropdownMenu">
   <ul nz-menu>
-    <li nz-menu-item>
-      <a class="text-primary" href="assets/files/huong-dan.pdf" target="_blank"><i
-          class="fa-solid fa-book mr-1" aria-hidden="true"></i>{{langData.FILE_HUONG_DAN}}</a>
-    </li>
-    <li nz-menu-item>
-      <a class="text-primary" href="https://youtu.be/" target="_blank"><i
-          class="fa-solid fa-video mr-1" aria-hidden="true"></i>{{langData.VIDEO_HUONG_DAN}}</a>
-    </li>
+    @for (item of helpLinks; track item.href) {
+      <li nz-menu-item>
+        <a class="text-primary" [href]="item.href" target="_blank">
+          <i class="fa-solid {{ item.icon }} mr-1" aria-hidden="true"></i>{{langData[item.labelKey]}}
+        </a>
+      </li>
+    }
   </ul>
 </nz-dropdown-menu>

@@ -38,6 +38,8 @@ export class ErrorStateComponent {
   /** Đường dẫn quay lại (ví dụ danh sách), hiển thị nút khi có (hợp đồng §3: 404). */
   readonly backLink = input<string | null>(null);
   readonly backLabel = input('Quay lại trang danh sách');
+  /** Tùy chọn data-testid gắn lên nút Thử lại khi test cần định vị cụ thể. */
+  readonly retryTestId = input<string | null>(null);
 
   readonly retry = output<void>();
   readonly reload = output<void>();

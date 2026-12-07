@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, si
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
-  ASSESSMENT_STATUS_DISPLAY, bloomLabel,
+  ASSESSMENT_STATUS_DISPLAY,
 } from '@constants/assessment-display.constant';
 import { SystemConstant } from '@constants/system.constant';
 import { UrlConstant } from '@constants/url.constant';
@@ -16,7 +16,11 @@ import { toUserError } from '@services/common/api-error.util';
 import { CloService } from '@services/course/clo.service';
 import { SectionService } from '@services/course/section.service';
 import { ActionDockComponent, DockTone } from '@widget/action-dock/action-dock.component';
+import { AssessmentItemsTableComponent } from '../shared/assessment-items-table/assessment-items-table.component';
+import { ChapterCoverageBannerComponent } from '../shared/chapter-coverage-banner/chapter-coverage-banner.component';
+import { CloWeightStatusChipComponent } from '../shared/clo-weight-status-chip/clo-weight-status-chip.component';
 import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
+import { BloomLevelLabelComponent } from '@widget/level-label/bloom-level-label.component';
 import { ErrorStateComponent } from '@widget/error-state/error-state.component';
 import { TestDataFlagComponent } from '@widget/test-data-flag/test-data-flag.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -25,7 +29,7 @@ import { NzTableModule } from 'ng-zorro-antd/table';
 import { ToastrService } from 'ngx-toastr';
 import { catchError, of } from 'rxjs';
 import {
-  buildSectionCloWeightMap, describeMappings, formatNumber, formatWeightPercent, ISectionCloWeightSummary, meterWidth,
+  buildSectionCloWeightMap, formatNumber, formatWeightPercent, ISectionCloWeightSummary, meterWidth,
 } from '../assessments.util';
 
 /**
@@ -39,6 +43,8 @@ import {
   imports: [
     FormsModule, RouterLink, NzTableModule, NzButtonModule, NzModalModule,
     ActionDockComponent, DisplayChipComponent, ErrorStateComponent, TestDataFlagComponent,
+    BloomLevelLabelComponent, AssessmentItemsTableComponent, ChapterCoverageBannerComponent,
+    CloWeightStatusChipComponent,
   ],
 })
 export class ReviewAssessmentComponent implements OnInit {
@@ -56,8 +62,6 @@ export class ReviewAssessmentComponent implements OnInit {
   protected readonly formatNumber = formatNumber;
   protected readonly formatWeightPercent = formatWeightPercent;
   protected readonly meterWidth = meterWidth;
-  protected readonly bloomLabel = bloomLabel;
-  protected readonly describeMappings = describeMappings;
 
   readonly roles = signal<string[]>([]);
   readonly currentUserId = signal('');

@@ -1,0 +1,17 @@
+@if (routerLink(); as link) {
+  <a [routerLink]="link" [class]="cardClass()">
+    <p class="m-0 text-xs font-medium text-slate-600">{{ label() }}</p>
+    <p [class]="valueClass()">{{ value() }}</p>
+    @if (subtext(); as sub) {
+      <p class="m-0 mt-1 text-xs text-slate-500">{{ sub }}</p>
+    }
+  </a>
+} @else {
+  <div [class]="cardClass()">
+    <p class="m-0 text-xs font-medium text-slate-600">{{ label() }}</p>
+    <p [class]="valueClass()">{{ value() }}</p>
+    @if (subtext(); as sub) {
+      <p class="m-0 mt-1 text-xs text-slate-500">{{ sub }}</p>
+    }
+  </div>
+}

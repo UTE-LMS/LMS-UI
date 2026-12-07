@@ -26,8 +26,18 @@ import { FacultyService } from '@services/faculty/faculty.service';
 import { PloPiService } from '@services/program/plo-pi.service';
 import { ProgramVersionService } from '@services/program/program-version.service';
 import { ProgramService } from '@services/program/program.service';
+import {
+  COURSE_CATEGORY_OPTIONS,
+  PROGRAM_VERSION_STATUS_DISPLAY,
+  PUBLIC_PLO_CATEGORY_LABELS,
+  SYLLABUS_STATUS_DISPLAY,
+  getCourseCategoryLabel,
+} from '@constants/academic-display.constant';
+import { CloPiMatrixGridComponent } from '@component-shared/clo-pi-matrix-grid/clo-pi-matrix-grid.component';
+import { buildReadError } from '@services/common/api-error.util';
 import { BloomLevelLabelComponent } from '@widget/level-label/bloom-level-label.component';
-import { StatusChipComponent } from '@widget/status-chip/status-chip.component';
+import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
+import { ErrorStateComponent } from '@widget/error-state/error-state.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { EMPTY, expand, reduce } from 'rxjs';
@@ -37,19 +47,6 @@ import { HomeVersionSelectorComponent } from '../components/home-version-selecto
 
 export type HomepageViewMode = 'PROGRAMS' | 'VERSIONS' | 'SYLLABI';
 export type AcademicTabKey = 'PLO_PI' | 'COURSES' | 'CLO_PI_MATRIX';
-
-export interface IPloTreeRow {
-  id: string;
-  isPlo: boolean;
-  code: string;
-  categoryLabel?: string;
-  content: string;
-  original?: string;
-  capabilityLevel?: number;
-  piCount?: number;
-  targetPassRate?: number;
-  sourceLabel?: string;
-}
 
 export interface IPloGroupPiItem {
   id: string;
@@ -96,8 +93,10 @@ export interface ISemesterCourseGroup {
     FormsModule,
     NzSelectModule,
     NzButtonModule,
-    StatusChipComponent,
+    DisplayChipComponent,
     BloomLevelLabelComponent,
+    ErrorStateComponent,
+    CloPiMatrixGridComponent,
     HomeProgramPickerComponent,
     HomeVersionSelectorComponent,
     HomeSyllabusSelectorComponent,
@@ -158,6 +157,16 @@ export class HomepageComponent implements OnInit {
   readonly hasErrorDetails = signal<boolean>(false);
   readonly hasErrorMatrix = signal<boolean>(false);
 
+  protected readonly facultiesReadError = buildReadError(
+    'Không thể tải danh sách Khoa đào tạo. Vui lòng kiểm tra kết nối và thử lại.',
+  );
+  protected readonly detailsReadError = buildReadError(
+    'Đã xảy ra lỗi khi tải thông tin chi tiết phiên bản chương trình đào tạo.',
+  );
+  protected readonly matrixReadError = buildReadError(
+    'Không tải được ma trận liên kết CLO × PI.',
+  );
+
   // --- Tab 1: PLO / PI Data ---
   readonly plos = signal<IPlo[]>([]);
   readonly pis = signal<IPi[]>([]);
@@ -168,26 +177,11 @@ export class HomepageComponent implements OnInit {
   readonly courseSearchQuery = signal<string>('');
 
   readonly semesterOptions: number[] = [1, 2, 3, 4, 5, 6, 7, 8];
-  readonly categoryOptions: { value: CourseCategory; label: string; }[] = [
-    { value: 'FOUNDATION', label: 'Đại cương' },
-    { value: 'MAJOR_FOUNDATION', label: 'Cơ sở ngành' },
-    { value: 'SPECIALIZED', label: 'Chuyên ngành' },
-    { value: 'CAPSTONE_PROJECT', label: 'Đồ án / Thực tập' },
-    { value: 'THESIS', label: 'Khóa luận tốt nghiệp' },
-  ];
+  readonly categoryOptions = COURSE_CATEGORY_OPTIONS;
+  protected readonly versionStatusDisplay = PROGRAM_VERSION_STATUS_DISPLAY;
+  protected readonly syllabusStatusDisplay = SYLLABUS_STATUS_DISPLAY;
 
-  private readonly categoryLabelMap: Record<string, string> = {
-    FOUNDATION: 'Đại cương',
-    MAJOR_FOUNDATION: 'Cơ sở ngành',
-    SPECIALIZED: 'Chuyên ngành',
-    CAPSTONE_PROJECT: 'Đồ án / Thực tập',
-    THESIS: 'Khóa luận TN',
-  };
-
-  private readonly ploCategoryLabels: Record<string, string> = {
-    GENERAL: 'Đại cương',
-    SPECIALIZED: 'Chuyên ngành',
-  };
+  private readonly ploCategoryLabels: Record<string, string> = PUBLIC_PLO_CATEGORY_LABELS;
 
   // --- Tab 3: CLO-PI Matrix Data ---
   readonly matrixData = signal<ICloPiMatrix | null>(null);
@@ -277,45 +271,6 @@ export class HomepageComponent implements OnInit {
         })),
       };
     });
-  });
-
-  readonly treeRows = computed<IPloTreeRow[]>(() => {
-    const rows: IPloTreeRow[] = [];
-    const currentPlos = this.sortedPlos();
-    const currentPis = this.pis();
-
-    for (const plo of currentPlos) {
-      const childPis = currentPis
-        .filter(pi => pi.ploId === plo.id)
-        .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true, sensitivity: 'base' }));
-
-      const summary = plo.contentSummary ?? plo.contentOriginal ?? '';
-      const original = plo.contentOriginal !== plo.contentSummary ? plo.contentOriginal : undefined;
-
-      rows.push({
-        id: `plo-${plo.id}`,
-        isPlo: true,
-        code: plo.code,
-        categoryLabel: plo.category ? this.ploCategoryLabels[plo.category] : undefined,
-        content: summary,
-        original,
-        capabilityLevel: plo.capabilityLevelRaw,
-        piCount: childPis.length,
-        sourceLabel: plo.contentOriginal ? 'Đã đối chiếu bản gốc' : 'Chuẩn đầu ra CTĐT',
-      });
-
-      for (const pi of childPis) {
-        rows.push({
-          id: `pi-${pi.id}`,
-          isPlo: false,
-          code: pi.code,
-          content: pi.contentShort ?? pi.contentOriginal ?? '',
-          capabilityLevel: pi.capabilityLevelRaw,
-          targetPassRate: pi.targetPassRate,
-        });
-      }
-    }
-    return rows;
   });
 
   // --- Computed Filtered Courses & Credits for Tab 2 ---
@@ -484,17 +439,6 @@ export class HomepageComponent implements OnInit {
       this.onSelectFaculty(prog.facultyId);
     }
     this.onSelectProgram(prog.id);
-  }
-
-  getFacultyName(facultyId?: string, fallbackName?: string): string {
-    if (fallbackName) {
-      return fallbackName;
-    }
-    if (!facultyId) {
-      return '—';
-    }
-    const found = this.faculties().find(f => f.id === facultyId);
-    return found ? `${found.code} — ${found.name}` : facultyId;
   }
 
   loadActiveProgramsForHome(): void {
@@ -775,16 +719,15 @@ export class HomepageComponent implements OnInit {
   }
 
   // --- Invariant Q22 Cell Resolver ---
+  protected readonly matrixCellFn = (cloId: string, piId: string): ICloPiLinkCell | undefined => this.getMatrixCell(cloId, piId);
+
   getMatrixCell(cloId: string, piId: string): ICloPiLinkCell | undefined {
     return this.matrixData()?.links?.find(c => c.cloId === cloId && c.piId === piId);
   }
 
   // --- View & Formatting Helpers ---
   getCategoryLabel(category?: string): string {
-    if (!category) {
-      return '—';
-    }
-    return this.categoryLabelMap[category] ?? category;
+    return getCourseCategoryLabel(category);
   }
 
   getCourseCodeById(courseId: string): string {

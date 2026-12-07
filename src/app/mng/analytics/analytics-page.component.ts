@@ -22,6 +22,7 @@ import { IProgramVersion, formatProgramVersionLabel } from '@models/program/prog
 import { IUser } from '@models/user/user.model';
 import { AuthService } from '@services/auth/auth.service';
 import { toUserError } from '@services/common/api-error.util';
+import { fileNameFromDisposition, saveBlobAs } from '@services/common/import-file.util';
 import { CourseService } from '@services/course/course.service';
 import { EnrollmentService } from '@services/course/enrollment.service';
 import {
@@ -36,19 +37,22 @@ import {
 import { SectionService } from '@services/course/section.service';
 import { TermService } from '@services/course/term.service';
 import { AnalyticsService } from '@services/measurement/analytics.service';
-import { buildCalculationRunOptions, CalculationRunLookupMaps } from '@services/measurement/calculation-run-display.util';
+import { buildCalculationRunOptions, CalculationRunLookupMaps, clampRatioPercent } from '@services/measurement/calculation-run-display.util';
 import { CalculationService } from '@services/measurement/calculation.service';
 import { ProgramVersionService } from '@services/program/program-version.service';
+import { CalculationRunSelectComponent } from '@component-shared/measurement/calculation-run-select/calculation-run-select.component';
+import { ExportButtonsComponent } from '@component-shared/measurement/export-buttons/export-buttons.component';
 import { ErrorStateComponent } from '@widget/error-state/error-state.component';
+import { TablePaginateComponent } from '@widget/paginate/paginate.component';
+import { Paginate } from '@widget/paginate/paginate.model';
+import { PaginatedSelectComponent } from '@widget/paginated-select/paginated-select.component';
 import { StaleWarningComponent } from '@widget/stale-warning/stale-warning.component';
 import { UnofficialLabelComponent } from '@widget/unofficial-label/unofficial-label.component';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
-import { NzPaginationModule } from 'ng-zorro-antd/pagination';
 import { NzRadioModule } from 'ng-zorro-antd/radio';
 import { NzSelectModule } from 'ng-zorro-antd/select';
-import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { ToastrService } from 'ngx-toastr';
 import { catchError, debounceTime, distinctUntilChanged, EMPTY, finalize, forkJoin, map, of, Subject, switchMap } from 'rxjs';
@@ -172,17 +176,14 @@ function splitList(text: string): string[] {
   return text.split(/[,;\s]+/).map(s => s.trim()).filter(s => s.length > 0);
 }
 
-function fileNameFrom(header: string | null): string | null {
-  const match = header ? /filename="?([^";]+)"?/i.exec(header) : null;
-  return match ? match[1] : null;
-}
-
 @Component({
   selector: 'app-analytics-page',
   imports: [
-    FormsModule, DecimalPipe, NzAlertModule, NzButtonModule, NzInputModule, NzPaginationModule,
-    NzRadioModule, NzSelectModule, NzSpinModule, NzTableModule,
-    ErrorStateComponent, StaleWarningComponent, UnofficialLabelComponent,
+    FormsModule, DecimalPipe, NzAlertModule, NzButtonModule, NzInputModule,
+    NzRadioModule, NzSelectModule, NzTableModule,
+    CalculationRunSelectComponent, ExportButtonsComponent,
+    ErrorStateComponent, PaginatedSelectComponent, StaleWarningComponent, TablePaginateComponent,
+    UnofficialLabelComponent,
   ],
   templateUrl: './analytics-page.component.html',
   styleUrl: './analytics-page.component.css',
@@ -245,6 +246,7 @@ export class AnalyticsPageComponent implements OnInit {
   protected readonly formatProgramVersionLabel = formatProgramVersionLabel;
   protected readonly formatCourseOptionLabel = formatCourseOptionLabel;
   protected readonly formatSectionOptionLabel = formatSectionOptionLabel;
+  protected readonly formatTermLabel = (t: ITerm): string => t.code;
 
   // Danh mục cho bộ lọc (paginated select infinite scroll + runs)
   readonly runs = signal<CalculationRunResponse[]>([]);
@@ -280,6 +282,19 @@ export class AnalyticsPageComponent implements OnInit {
   readonly studentSearch = signal('');
   readonly studentPage = signal(0);
   readonly studentSize = signal(20);
+  readonly studentPageConfig = computed(() => {
+    const res = this.result();
+    const total = res?.totalElements ?? res?.columns.length ?? 0;
+    const limit = res?.size ?? this.studentSize();
+    const currentPage = (res?.page ?? this.studentPage()) + 1;
+    return new Paginate<unknown>(
+      currentPage,
+      Math.max(1, Math.ceil(total / limit)),
+      total,
+      limit,
+      res?.columns ?? [],
+    );
+  });
   readonly subjectIdsText = signal('');
   readonly passedFilter = signal<'ALL' | 'true' | 'false'>('ALL');
 
@@ -736,6 +751,14 @@ export class AnalyticsPageComponent implements OnInit {
     this.analyze();
   }
 
+  onStudentPaginateChange(cfg: Paginate<unknown>): void {
+    if (cfg.limit !== this.studentSize()) {
+      this.onStudentSizeChange(cfg.limit);
+      return;
+    }
+    this.onStudentPageChange(cfg.currentPage);
+  }
+
   selectDimension(dimension: AnalyticsDimension): void {
     if (!this.availableDimensions.includes(dimension)) {
       return;
@@ -905,12 +928,8 @@ export class AnalyticsPageComponent implements OnInit {
         if (!blob) {
           return;
         }
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = fileNameFrom(res.headers.get('Content-Disposition')) ?? `phan-tich-${this.dimension().toLowerCase()}.${format}`;
-        link.click();
-        URL.revokeObjectURL(url);
+        const fallback = `phan-tich-${this.dimension().toLowerCase()}.${format}`;
+        saveBlobAs(blob, fileNameFromDisposition(res.headers.get('Content-Disposition'), fallback));
         this.toastr.success(format === 'xlsx' ? 'Đã xuất tệp Excel' : 'Đã xuất tệp CSV');
       },
       error: (err: unknown) => this.toastr.error(toUserError(err).message),
@@ -927,7 +946,7 @@ export class AnalyticsPageComponent implements OnInit {
 
   /** Độ rộng thanh theo % của trục 0–100%; giá trị đã là tỷ lệ 0–1 nên chỉ nhân 100 để vẽ. */
   barWidth(value: number | null): number {
-    return value === null ? 0 : Math.max(0, Math.min(1, value)) * 100;
+    return clampRatioPercent(value);
   }
 
   barTitle(group: IChartGroup, bar: IChartBar): string {

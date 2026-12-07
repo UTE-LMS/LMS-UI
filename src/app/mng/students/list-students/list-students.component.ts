@@ -14,7 +14,9 @@ import { FacultyService } from '@services/faculty/faculty.service';
 import { StudentService } from '@services/student/student.service';
 import { CsvImportModalComponent } from '@widget/csv-import-modal/csv-import-modal.component';
 import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
+import { EmptyStateComponent } from '@widget/empty-state/empty-state.component';
 import { ErrorStateComponent } from '@widget/error-state/error-state.component';
+import { PageHeaderComponent } from '@widget/page-header/page-header.component';
 import { TablePaginateComponent } from '@widget/paginate/paginate.component';
 import { Paginate } from '@widget/paginate/paginate.model';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -51,7 +53,9 @@ const MAX_BATCH_STATUS_UPDATE = 500;
     NzTableModule,
     CsvImportModalComponent,
     DisplayChipComponent,
+    EmptyStateComponent,
     ErrorStateComponent,
+    PageHeaderComponent,
     TablePaginateComponent,
   ],
 })

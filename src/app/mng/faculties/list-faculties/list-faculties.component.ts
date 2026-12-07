@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { createListManagerNoFilter } from '@builder/list-mng-no-filter.builder';
+import { FACULTY_STATUS_DISPLAY } from '@constants/academic-display.constant';
 import { SystemConstant } from '@constants/system.constant';
 import {
   IFaculty,
@@ -12,20 +13,25 @@ import {
 } from '@models/faculty/faculty.model';
 import { IUser } from '@models/user/user.model';
 import { AuthService } from '@services/auth/auth.service';
-import { toApiError } from '@services/common/api-error.util';
+import { buildReadError, toApiError } from '@services/common/api-error.util';
 import { FacultyService } from '@services/faculty/faculty.service';
 import { UserService } from '@services/user/user.service';
 import { notBlankValidator } from '@validators/trimmed.validator';
 import { ImportTemplateFormat } from '@services/common/import-file.util';
 import { CsvImportModalComponent } from '@widget/csv-import-modal/csv-import-modal.component';
+import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
+import { EmptyStateComponent } from '@widget/empty-state/empty-state.component';
+import { ErrorStateComponent } from '@widget/error-state/error-state.component';
+import { PageHeaderComponent } from '@widget/page-header/page-header.component';
 import { TablePaginateComponent } from '@widget/paginate/paginate.component';
+import { SearchInputComponent } from '@widget/search-input/search-input.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
-import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
-import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { ToastrService } from 'ngx-toastr';
 import { catchError, of } from 'rxjs';
+import { FacultyFormModalComponent } from '../faculty-form-modal/faculty-form-modal.component';
+import { FacultyPmModalComponent } from '../faculty-pm-modal/faculty-pm-modal.component';
 
 @Component({
   selector: 'app-list-faculties',
@@ -38,11 +44,16 @@ import { catchError, of } from 'rxjs';
     DatePipe,
     NzTableModule,
     NzButtonModule,
-    NzInputModule,
-    NzSelectModule,
     NzModalModule,
     CsvImportModalComponent,
+    DisplayChipComponent,
+    EmptyStateComponent,
+    ErrorStateComponent,
+    PageHeaderComponent,
+    SearchInputComponent,
     TablePaginateComponent,
+    FacultyFormModalComponent,
+    FacultyPmModalComponent,
   ],
 })
 export class ListFacultiesComponent implements OnInit {
@@ -57,6 +68,12 @@ export class ListFacultiesComponent implements OnInit {
   readonly manager = createListManagerNoFilter<IFaculty>(
     (page: number, size: number) => this.facultySvc.getFaculties(page - 1, size),
   );
+  protected readonly facultyStatusDisplay = FACULTY_STATUS_DISPLAY;
+  protected readonly facultiesReadError = computed(() => buildReadError('Không tải được danh sách Khoa.', {
+    kind: this.manager.loadError()?.kind ?? 'SERVER',
+    retryable: true,
+    correlationId: this.manager.loadError()?.correlationId ?? null,
+  }));
 
   readonly isAdmin = signal(false);
   readonly isFacultyManager = signal(false);
@@ -91,10 +108,6 @@ export class ListFacultiesComponent implements OnInit {
   readonly formErrorMsg = signal('');
 
   facultyForm!: FormGroup;
-
-  /** Trạng thái Modal Cảnh báo 422 khi Khoa còn CTĐT đang hoạt động */
-  readonly activeProgramWarningModalVisible = signal(false);
-  readonly activeProgramWarningMessage = signal('');
 
   /** Trạng thái Modal Quản lý Program Manager (1 PM = 1 Khoa) */
   readonly isPmModalVisible = signal(false);
@@ -327,14 +340,11 @@ export class ListFacultiesComponent implements OnInit {
           const warningMsg =
             api.message ||
             'Khoa còn chương trình đào tạo đang hoạt động. Không thể tắt trạng thái hoạt động của Khoa.';
-          this.activeProgramWarningMessage.set(warningMsg);
-          this.activeProgramWarningModalVisible.set(true);
           this.nzModalSvc.warning({
             nzTitle: 'Không thể vô hiệu hóa Khoa',
             nzContent: warningMsg,
             nzOkText: 'Đã hiểu',
             nzWidth: 440,
-            nzOnOk: () => this.closeActiveProgramWarning(),
           });
         } else {
           this.alert.error(api.message || 'Không thể thay đổi trạng thái Khoa.');
@@ -342,11 +352,6 @@ export class ListFacultiesComponent implements OnInit {
         this.manager.triggerReload();
       },
     });
-  }
-
-  closeActiveProgramWarning(): void {
-    this.activeProgramWarningModalVisible.set(false);
-    this.activeProgramWarningMessage.set('');
   }
 
   // ==========================================================================

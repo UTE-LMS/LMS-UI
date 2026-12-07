@@ -1,5 +1,6 @@
 import {
-  importFileNameError, isXlsxFileName, saveBlobAs, templateFileNameFor, templateRequestParams,
+  fileNameFromDisposition, formatFileSize, importFileNameError, isXlsxFileName, saveBlobAs,
+  templateFileNameFor, templateRequestParams, validateImportFile,
 } from './import-file.util';
 
 describe('import-file.util (nhập tệp .csv và .xlsx)', () => {
@@ -37,6 +38,23 @@ describe('import-file.util (nhập tệp .csv và .xlsx)', () => {
     expect(templateRequestParams('xlsx')).toEqual({ format: 'xlsx' });
   });
 
+  it('validateImportFile từ chối .xls, đuôi lạ, tệp rỗng, tệp vượt 10MB và chấp nhận tệp hợp lệ', () => {
+    expect(validateImportFile(new File(['a'], 'a.xls'))).toContain('.xls');
+    expect(validateImportFile(new File(['a'], 'a.pdf'))).toContain('.csv hoặc .xlsx');
+    expect(validateImportFile(new File([], 'a.csv'))).toContain('rỗng');
+    const big = new File(['a'], 'a.xlsx');
+    Object.defineProperty(big, 'size', { value: (10 * 1024 * 1024) + 1 });
+    expect(validateImportFile(big)).toContain('10MB');
+    expect(validateImportFile(new File(['a'], 'a.xlsx'))).toBeNull();
+  });
+
+  it('formatFileSize định dạng B, KB, MB đúng chuẩn', () => {
+    expect(formatFileSize(0)).toBe('0 B');
+    expect(formatFileSize(512)).toBe('512 B');
+    expect(formatFileSize(1536)).toBe('1.5 KB');
+    expect(formatFileSize(2 * 1024 * 1024)).toBe('2 MB');
+  });
+
   it('saveBlobAs tạo liên kết tải xuống đúng tên rồi dọn dẹp', () => {
     const click = vi.fn();
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(click);
@@ -51,5 +69,11 @@ describe('import-file.util (nhập tệp .csv và .xlsx)', () => {
     expect(click).toHaveBeenCalledTimes(1);
     expect(revoked).toHaveBeenCalledWith('blob:mock');
     expect(document.querySelector('a[download="mau.xlsx"]')).toBeNull();
+  });
+
+  it('fileNameFromDisposition đọc được filename và filename* UTF-8', () => {
+    expect(fileNameFromDisposition(null, 'mac-dinh.csv')).toBe('mac-dinh.csv');
+    expect(fileNameFromDisposition('attachment; filename="diem.xlsx"', 'f.xlsx')).toBe('diem.xlsx');
+    expect(fileNameFromDisposition('attachment; filename*=UTF-8\'\'b%C3%A1o%20c%C3%A1o.csv', 'f.csv')).toBe('báo cáo.csv');
   });
 });

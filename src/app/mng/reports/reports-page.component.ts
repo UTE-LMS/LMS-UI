@@ -5,6 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { createPaginatedSelect } from '@builder/paginated-select.builder';
+import { STALE_BADGE_DISPLAY } from '@constants/academic-display.constant';
 import {
   REPORT_TYPE_LABEL,
   RESULT_LEVEL_LABEL,
@@ -21,9 +22,11 @@ import {
   ReportResponse,
   ReportType,
 } from '@models/measurement/measurement.model';
+import { IReportContext, ReportScopeType } from '@models/measurement/report-context.model';
 import { IProgramVersion, formatProgramVersionLabel } from '@models/program/program-version.model';
 import { AuthService } from '@services/auth/auth.service';
-import { toApiError, toUserError } from '@services/common/api-error.util';
+import { buildReadError, toApiError, toUserError } from '@services/common/api-error.util';
+import { saveBlobAs } from '@services/common/import-file.util';
 import { CourseService } from '@services/course/course.service';
 import {
   extractCoursesFromSections,
@@ -39,11 +42,20 @@ import { buildCalculationRunOptions, CalculationRunLookupMaps } from '@services/
 import { CalculationService } from '@services/measurement/calculation.service';
 import { ReportService } from '@services/measurement/report.service';
 import { ProgramVersionService } from '@services/program/program-version.service';
+import {
+  AggregateResultsTableComponent,
+  fromReportSummaryRow,
+} from '@component-shared/measurement/aggregate-results-table/aggregate-results-table.component';
+import { CalculationRunSelectComponent } from '@component-shared/measurement/calculation-run-select/calculation-run-select.component';
+import { ExportButtonsComponent } from '@component-shared/measurement/export-buttons/export-buttons.component';
+import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
+import { EmptyStateComponent } from '@widget/empty-state/empty-state.component';
 import { ErrorStateComponent } from '@widget/error-state/error-state.component';
+import { PageHeaderComponent } from '@widget/page-header/page-header.component';
+import { PaginatedSelectComponent } from '@widget/paginated-select/paginated-select.component';
 import { TablePaginateComponent } from '@widget/paginate/paginate.component';
 import { Paginate } from '@widget/paginate/paginate.model';
-import { StaleWarningComponent } from '@widget/stale-warning/stale-warning.component';
-import { NzAlertModule } from 'ng-zorro-antd/alert';
+import { ReportContextBlockComponent } from '@widget/report-context-block/report-context-block.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzCardModule } from 'ng-zorro-antd/card';
 import { NzInputModule } from 'ng-zorro-antd/input';
@@ -67,10 +79,16 @@ import { catchError, EMPTY, finalize, map, of, Subject, switchMap } from 'rxjs';
     NzInputModule,
     NzTableModule,
     NzTagModule,
-    NzAlertModule,
+    DisplayChipComponent,
+    EmptyStateComponent,
     ErrorStateComponent,
+    PageHeaderComponent,
+    PaginatedSelectComponent,
     TablePaginateComponent,
-    StaleWarningComponent,
+    ReportContextBlockComponent,
+    AggregateResultsTableComponent,
+    CalculationRunSelectComponent,
+    ExportButtonsComponent,
   ],
   templateUrl: './reports-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -97,6 +115,7 @@ export class ReportsPageComponent implements OnInit {
   readonly currentUserId = this.authSvc.getUserId();
 
   protected readonly reportsRoute = UrlConstant.ROUTE.MANAGEMENT.REPORTS;
+  protected readonly staleBadgeDisplay = STALE_BADGE_DISPLAY;
   protected readonly reportTypeLabel = REPORT_TYPE_LABEL;
   protected readonly levelLabel = RESULT_LEVEL_LABEL;
   protected readonly formatProgramVersionLabel = formatProgramVersionLabel;
@@ -110,6 +129,20 @@ export class ReportsPageComponent implements OnInit {
   readonly reports = signal<ReportResponse[]>([]);
   readonly loadingReports = signal<boolean>(false);
   readonly reportsError = signal<string | null>(null);
+  readonly reportsUserError = computed(() => (this.reportsError() ? buildReadError(this.reportsError()!) : null));
+
+  protected reportContextOf(rep: ReportResponse): IReportContext {
+    return {
+      scope: rep.summary.scope ? { type: rep.summary.scope as ReportScopeType } : null,
+      rule: null,
+      programVersionId: rep.programVersionId ?? null,
+      runId: rep.runId ?? rep.summary.runId ?? null,
+      calculatedAt: rep.createdAt ?? null,
+      isOfficial: rep.summary.isOfficial ?? null,
+      isStale: rep.summary.isStale ?? null,
+      limitations: rep.limitations ? [rep.limitations] : null,
+    };
+  }
   readonly page = signal<number>(0);
   readonly size = signal<number>(20);
   readonly totalElements = signal<number>(0);
@@ -282,6 +315,7 @@ export class ReportsPageComponent implements OnInit {
   ));
 
   readonly activeReport = signal<ReportResponse | null>(null);
+  readonly activeReportRows = computed(() => (this.activeReport()?.summary.items ?? []).map(fromReportSummaryRow));
   readonly deepLinkReportId = signal<string | null>(null);
   readonly loadingReportDetail = signal<boolean>(false);
   readonly reportDetailError = signal<IUserError | null>(null);
@@ -553,12 +587,7 @@ export class ReportsPageComponent implements OnInit {
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
       next: blob => {
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `report-${rep.id}.${format}`;
-        link.click();
-        URL.revokeObjectURL(url);
+        saveBlobAs(blob, `report-${rep.id}.${format}`);
         this.toastr.success(format === 'xlsx' ? 'Đã xuất tệp Excel báo cáo' : 'Đã xuất tệp CSV báo cáo');
       },
       error: () => this.toastr.error(format === 'xlsx' ? 'Không thể xuất tệp Excel' : 'Không thể xuất tệp CSV'),

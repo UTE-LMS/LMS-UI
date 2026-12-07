@@ -34,8 +34,8 @@
   </div>
 
   @if (frozenReason(); as reason) {
-  <div class="mt-4 rounded border border-[#d6b46a] bg-[#fff8e6] p-3 text-sm text-[#5c3d00]" role="status">
-    <i class="fa-solid fa-lock mr-1.5" aria-hidden="true"></i>{{ reason }}
+  <div class="mt-4">
+    <app-alert-banner tone="warning" icon="fa-lock" role="status" [message]="reason" />
   </div>
   }
 
@@ -85,13 +85,13 @@
   <div class="mt-10 flex flex-wrap items-center gap-3">
     <h2 class="m-0 text-lg font-semibold">Danh sách ghi danh</h2>
     <span class="flex-1"></span>
-    <input
-      class="h-8 w-60 rounded border border-slate-400 px-2.5 text-sm"
-      type="search"
+    <app-search-input
+      inputType="search"
       placeholder="Tìm theo MSSV hoặc họ tên…"
-      aria-label="Tìm theo MSSV hoặc họ tên"
-      [ngModel]="rosterSearch()"
-      (ngModelChange)="onRosterSearchChange($event)"
+      ariaLabel="Tìm theo MSSV hoặc họ tên"
+      widthClass="w-60"
+      [value]="rosterSearch()"
+      (searchChange)="onRosterSearchChange($event)"
     />
     <div role="group" aria-label="Lọc theo trạng thái ghi danh" class="inline-flex overflow-hidden rounded border border-slate-400">
       <button type="button" class="px-3 py-1 text-sm" [class.bg-blue-800]="rosterFilter() === 'ALL'"
@@ -107,8 +107,8 @@
   </div>
 
   @if (actionError(); as message) {
-  <div class="mt-3 rounded border border-[#d9a0a6] bg-[#fdf2f3] p-3 text-sm text-[#8c2f39]" role="alert">
-    <i class="fa-solid fa-circle-exclamation mr-1.5" aria-hidden="true"></i>{{ message }}
+  <div class="mt-3">
+    <app-alert-banner tone="error" [message]="message" />
   </div>
   }
 
@@ -118,16 +118,9 @@
     nzSize="middle"
     [nzData]="visibleEnrollments()"
     [nzFrontPagination]="false"
-    [nzShowPagination]="true"
+    [nzShowPagination]="false"
     [nzLoading]="isLoadingRoster()"
-    [nzTotal]="rosterTotalElements()"
-    [nzPageIndex]="rosterPage() + 1"
-    [nzPageSize]="rosterSize()"
-    [nzShowSizeChanger]="true"
-    [nzPageSizeOptions]="[10, 20, 50, 100]"
     [nzNoResult]="emptyRosterTpl"
-    (nzPageIndexChange)="onRosterPageIndexChange($event)"
-    (nzPageSizeChange)="onRosterPageSizeChange($event)"
   >
     <thead>
       <tr>
@@ -164,6 +157,9 @@
       }
     </tbody>
   </nz-table>
+  <div class="mt-3">
+    <app-table-paginate [pageConfig]="rosterPageConfig()" (pageChange)="onRosterPaginateChange($event)" />
+  </div>
   <p class="mt-3 text-xs text-slate-700">
     Hiển thị Mã số sinh viên (MSSV) và họ tên sinh viên (nếu có). Rút khỏi lớp làm mẫu số giảm nhưng không xóa bản ghi.
     Số đếm do hệ thống tính.
@@ -188,34 +184,27 @@
   [lecturerListAvailable]="lecturerListAvailable()" (visibleChange)="isLecturersModalVisible.set($event)"
   (saved)="onLecturersSaved($event)" />
 
-<nz-modal [nzVisible]="isStatusModalVisible()" nzTitle="Đổi trạng thái lớp" [nzFooter]="statusFooterTpl"
-  [nzMaskClosable]="false" (nzOnCancel)="isStatusModalVisible.set(false)">
-  <ng-container *nzModalContent>
-    <label class="mb-1 block text-sm font-medium" for="targetStatus">Trạng thái mới</label>
-    <nz-select nzId="targetStatus" class="w-full" [ngModel]="targetStatus()" (ngModelChange)="targetStatus.set($event)">
-      @for (opt of statusOptions; track opt.value) {
-      <nz-option [nzValue]="opt.value" [nzLabel]="opt.label" />
-      }
-    </nz-select>
-    <p class="mt-2 text-xs text-slate-700">
-      Lớp đóng hoặc khóa sổ điểm thì danh sách ghi danh (mẫu số của tỷ lệ đạt) bị đóng băng.
-    </p>
-    @if (needsReason()) {
-    <label class="mb-1 mt-3 block text-sm font-medium" for="statusReason">Lý do mở lại (bắt buộc)</label>
-    <textarea id="statusReason" class="w-full rounded border border-slate-400 p-2 text-sm" rows="3"
-      [ngModel]="statusReason()" (ngModelChange)="statusReason.set($event)"
-      placeholder="Ví dụ: cần sửa điểm đã nhập sai"></textarea>
-    <p class="mt-1 text-xs text-slate-700">Việc này được ghi vào nhật ký thao tác.</p>
+<app-audit-reason-modal
+  [(visible)]="isStatusModalVisible"
+  [(reason)]="statusReason"
+  title="Đổi trạng thái lớp"
+  [showReason]="needsReason()"
+  reasonLabel="Lý do mở lại (bắt buộc)"
+  reasonInputId="statusReason"
+  reasonPlaceholder="Ví dụ: cần sửa điểm đã nhập sai"
+  reasonHint="Việc này được ghi vào nhật ký thao tác."
+  [errorMessage]="statusError()"
+  [isSubmitting]="isChangingStatus()"
+  okText="Cập nhật"
+  (submitted)="submitStatus()"
+>
+  <label class="mb-1 block text-sm font-medium" for="targetStatus">Trạng thái mới</label>
+  <nz-select nzId="targetStatus" class="w-full" [ngModel]="targetStatus()" (ngModelChange)="targetStatus.set($event)">
+    @for (opt of statusOptions; track opt.value) {
+    <nz-option [nzValue]="opt.value" [nzLabel]="opt.label" />
     }
-    @if (statusError(); as message) {
-    <p class="mt-3 text-sm text-[#8c2f39]" role="alert"><i class="fa-solid fa-circle-exclamation mr-1.5" aria-hidden="true"></i>{{ message }}</p>
-    }
-  </ng-container>
-  <ng-template #statusFooterTpl>
-    <div class="flex justify-end gap-2.5">
-      <button nz-button type="button" [disabled]="isChangingStatus()" (click)="isStatusModalVisible.set(false)">Hủy</button>
-      <button nz-button nzType="primary" type="button" [nzLoading]="isChangingStatus()" [disabled]="isChangingStatus()"
-        (click)="submitStatus()">Cập nhật</button>
-    </div>
-  </ng-template>
-</nz-modal>
+  </nz-select>
+  <p class="mt-2 text-xs text-slate-700">
+    Lớp đóng hoặc khóa sổ điểm thì danh sách ghi danh (mẫu số của tỷ lệ đạt) bị đóng băng.
+  </p>
+</app-audit-reason-modal>

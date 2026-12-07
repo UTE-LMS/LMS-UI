@@ -1,0 +1,32 @@
+<div class="page-header mb-6">
+  @if (backLink(); as link) {
+    <div class="mb-2">
+      <a class="text-sm font-medium text-blue-800 hover:underline inline-flex items-center gap-1" [routerLink]="link">
+        <i class="fa-solid fa-arrow-left text-xs" aria-hidden="true"></i>
+        <span>{{ backLabel() }}</span>
+      </a>
+    </div>
+  }
+  @if (eyebrow(); as eyebrowText) {
+    <div class="text-xs uppercase tracking-wider font-semibold text-blue-600 mb-1">
+      {{ eyebrowText }}
+    </div>
+  }
+  <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+    <div class="min-w-0">
+      <div class="flex flex-wrap items-center gap-3">
+        <h1 class="text-2xl font-bold text-slate-900 tracking-tight m-0">{{ title() }}</h1>
+        <ng-content select="[headerBadges]" />
+      </div>
+      @if (showUnderline()) {
+        <div class="title-underline"></div>
+      }
+      @if (subtitle(); as subtitleText) {
+        <p class="text-sm text-slate-600 mt-2 mb-0">{{ subtitleText }}</p>
+      }
+    </div>
+    <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+      <ng-content select="[headerActions]" />
+    </div>
+  </div>
+</div>

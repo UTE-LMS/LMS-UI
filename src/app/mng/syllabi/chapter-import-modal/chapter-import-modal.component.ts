@@ -1,7 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
   inject,
   input,
   output,
@@ -12,17 +11,17 @@ import { IApiFieldError } from '@models/common/response-data.model';
 import { ISyllabusChapterImportResponse } from '@models/course/syllabus.model';
 import { toUserError } from '@services/common/api-error.util';
 import {
-  IMPORT_FILE_ACCEPT,
+  formatFileSize,
   ImportTemplateFormat,
-  importFileNameError,
   saveBlobAs,
   templateFileNameFor,
+  validateImportFile,
 } from '@services/common/import-file.util';
 import { SyllabusService } from '@services/course/syllabus.service';
-import { ImportFilePreviewComponent } from '@widget/import-file-preview/import-file-preview.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { ToastrService } from 'ngx-toastr';
+import { ChapterImportPanelComponent } from '../chapter-import-panel/chapter-import-panel.component';
 
 /**
  * Modal import danh sách chương đề cương từ tệp .csv / .xlsx (thay thế tạo tay 1 chương).
@@ -31,13 +30,13 @@ import { ToastrService } from 'ngx-toastr';
   selector: 'app-chapter-import-modal',
   templateUrl: './chapter-import-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NzModalModule, NzButtonModule, ImportFilePreviewComponent],
+  imports: [NzModalModule, NzButtonModule, ChapterImportPanelComponent],
 })
 export class ChapterImportModalComponent {
   private readonly syllabusSvc = inject(SyllabusService);
   private readonly alert = inject(ToastrService);
 
-  @ViewChild('fileInput') fileInputRef?: ElementRef<HTMLInputElement>;
+  @ViewChild('chapterPanel') chapterPanelRef?: ChapterImportPanelComponent;
 
   readonly isVisible = input<boolean>(false);
   readonly syllabusId = input.required<string>();
@@ -45,11 +44,8 @@ export class ChapterImportModalComponent {
   readonly isVisibleChange = output<boolean>();
   readonly imported = output<ISyllabusChapterImportResponse>();
 
-  protected readonly acceptTypes = IMPORT_FILE_ACCEPT;
-
   readonly selectedFile = signal<File | null>(null);
   readonly isLoading = signal<boolean>(false);
-  readonly isDragging = signal<boolean>(false);
   readonly importResult = signal<ISyllabusChapterImportResponse | null>(null);
   readonly errorMessage = signal<string | null>(null);
   readonly fieldErrors = signal<IApiFieldError[]>([]);
@@ -68,30 +64,19 @@ export class ChapterImportModalComponent {
     }
   }
 
-  onDragOver(event: DragEvent): void {
-    event.preventDefault();
-    event.stopPropagation();
-    if (!this.isLoading()) {
-      this.isDragging.set(true);
-    }
+  onPanelFileSelected(file: File): void {
+    this.importResult.set(null);
+    this.errorMessage.set(null);
+    this.fieldErrors.set([]);
+    this.selectedFile.set(file);
   }
 
-  onDragLeave(event: DragEvent): void {
-    event.preventDefault();
-    event.stopPropagation();
-    this.isDragging.set(false);
-  }
-
-  onDrop(event: DragEvent): void {
-    event.preventDefault();
-    event.stopPropagation();
-    this.isDragging.set(false);
-    if (this.isLoading()) {
-      return;
-    }
-    const files = event.dataTransfer?.files;
-    if (files && files.length > 0) {
-      this.validateAndSetFile(files[0]);
+  onPanelValidationError(err: string | null): void {
+    this.importResult.set(null);
+    this.errorMessage.set(err);
+    this.fieldErrors.set([]);
+    if (err) {
+      this.selectedFile.set(null);
     }
   }
 
@@ -107,9 +92,7 @@ export class ChapterImportModalComponent {
     this.errorMessage.set(null);
     this.fieldErrors.set([]);
     this.importResult.set(null);
-    if (this.fileInputRef?.nativeElement) {
-      this.fileInputRef.nativeElement.value = '';
-    }
+    this.chapterPanelRef?.resetNativeInput();
   }
 
   downloadTemplate(format: ImportTemplateFormat = 'csv'): void {
@@ -163,11 +146,7 @@ export class ChapterImportModalComponent {
   }
 
   formatFileSize(bytes: number): string {
-    if (bytes === 0) return '0 B';
-    const k = 1024;
-    const sizes = ['B', 'KB', 'MB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
+    return formatFileSize(bytes);
   }
 
   private validateAndSetFile(file: File): void {
@@ -175,19 +154,9 @@ export class ChapterImportModalComponent {
     this.errorMessage.set(null);
     this.fieldErrors.set([]);
 
-    const nameError = importFileNameError(file.name);
-    if (nameError) {
-      this.errorMessage.set(nameError);
-      this.selectedFile.set(null);
-      return;
-    }
-    if (file.size === 0) {
-      this.errorMessage.set('Tệp đã chọn rỗng, không có dữ liệu.');
-      this.selectedFile.set(null);
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      this.errorMessage.set('Kích thước tệp vượt quá giới hạn cho phép (10MB).');
+    const err = validateImportFile(file);
+    if (err) {
+      this.errorMessage.set(err);
       this.selectedFile.set(null);
       return;
     }
@@ -197,12 +166,9 @@ export class ChapterImportModalComponent {
   private resetState(): void {
     this.selectedFile.set(null);
     this.isLoading.set(false);
-    this.isDragging.set(false);
     this.importResult.set(null);
     this.errorMessage.set(null);
     this.fieldErrors.set([]);
-    if (this.fileInputRef?.nativeElement) {
-      this.fileInputRef.nativeElement.value = '';
-    }
+    this.chapterPanelRef?.resetNativeInput();
   }
 }

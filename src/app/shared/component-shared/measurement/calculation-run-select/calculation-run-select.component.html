@@ -1,0 +1,43 @@
+<nz-select
+  [nzId]="selectId() ?? ''"
+  class="w-full"
+  nzAllowClear
+  nzShowSearch
+  [nzLoading]="loading()"
+  [nzDisabled]="disabled()"
+  [nzDropdownMatchSelectWidth]="false"
+  [nzDropdownStyle]="{ minWidth: '340px', maxWidth: '460px' }"
+  [nzOptionHeightPx]="56"
+  [nzPlaceHolder]="placeholder()"
+  [nzNotFoundContent]="notFoundContent()"
+  [ngModel]="value()"
+  (ngModelChange)="onModelChange($event)"
+>
+  @for (opt of options(); track opt.id) {
+    <nz-option [nzValue]="opt.id" [nzLabel]="opt.selectLabel" nzCustomContent>
+      <div class="py-0.5 leading-snug">
+        <div class="text-sm font-medium text-slate-900 truncate">{{ opt.primaryLabel }}</div>
+        <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+          <span
+            class="inline-flex items-center rounded px-1.5 py-0 text-[11px] font-medium"
+            [class.bg-emerald-50]="opt.official"
+            [class.text-emerald-700]="opt.official"
+            [class.bg-slate-100]="!opt.official"
+            [class.text-slate-600]="!opt.official"
+          >
+            {{ opt.official ? 'Chính thức' : 'Thử nghiệm' }}
+          </span>
+          @if (opt.stale) {
+            <span class="inline-flex items-center rounded bg-amber-50 px-1.5 py-0 text-[11px] font-medium text-amber-700">
+              Cần tính lại
+            </span>
+          }
+          <span>{{ opt.metaText }}</span>
+          @if (opt.timeLabel) {
+            <span>· {{ opt.timeLabel }}</span>
+          }
+        </div>
+      </div>
+    </nz-option>
+  }
+</nz-select>

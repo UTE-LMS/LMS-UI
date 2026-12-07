@@ -1,11 +1,10 @@
-<div class="youth-login-container py-2">
-  <div>
-    <h1 class="w-full text-center text-2xl font-bold mb-4 text-slate-900">Đăng nhập</h1>
-  </div>
-
+<app-auth-page-shell
+  title="Đăng nhập"
+  headingTag="h1"
+  containerClass="youth-login-container py-2"
+>
   @if (form) {
-  <div class="flex justify-center">
-    <form nz-form [formGroup]="form" class="w-full max-w-112.5" (keydown.enter)="$event.preventDefault()" novalidate>
+    <form nz-form [formGroup]="form" class="w-full" (keydown.enter)="$event.preventDefault()" novalidate>
       @if (loginErrorMsg()) {
       <div role="alert" class="login-alert mb-4">{{ loginErrorMsg() }}</div>
       }
@@ -41,28 +40,14 @@
       <nz-form-item>
         <nz-form-control [nzValidateStatus]="formValidSvc.displayFieldCssZorro(form, 'password')">
           <label for="login-password" class="sr-only">Mật khẩu</label>
-          <nz-input-password nz-tooltip nzTooltipTitle="Mật khẩu" nzTooltipPlacement="left">
-            <i class="fa-solid fa-lock text-base mr-1.25 mt-1.25" nzInputPrefix aria-hidden="true"></i>
-            <input
-              id="login-password"
-              [attr.type]="showPassLogin() ? 'text' : 'password'"
-              class="text-[15px] h-8.75"
-              nz-input
-              formControlName="password"
-              placeholder="Mật khẩu"
-              nzSize="large"
-              autocomplete="current-password"
-              (keyup.enter)="onSubmit()"
-            />
-            <ng-template nzInputPasswordIcon>
-              <i
-                (click)="toggleShowPassLogin()"
-                role="img"
-                [attr.aria-label]="showPassLogin() ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
-                [class]="showPassLogin() ? 'fa-solid fa-eye-slash text-base mt-1.25 cursor-pointer' : 'fa-solid fa-eye text-base mt-1.25 cursor-pointer'"
-              ></i>
-            </ng-template>
-          </nz-input-password>
+          <app-password-input
+            inputId="login-password"
+            formControlName="password"
+            placeholder="Mật khẩu"
+            tooltipTitle="Mật khẩu"
+            autocomplete="current-password"
+            (enterPressed)="onSubmit()"
+          />
           <app-field-error-display
             [displayError]="formValidSvc.isFieldValid(form, 'password', 'required')"
             errorMsg="Không được để trống"
@@ -110,6 +95,5 @@
       </div>
       }
     </form>
-  </div>
   }
-</div>
+</app-auth-page-shell>

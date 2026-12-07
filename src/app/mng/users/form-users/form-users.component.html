@@ -228,34 +228,27 @@
   <app-field-error-display [displayError]="!!rolesErrorMsg()" [errorMsg]="rolesErrorMsg()" />
 
   <!-- Thanh thao tác đáy biểu mẫu -->
-  <div class="form-dock">
-    <div class="form-dock-msg" role="alert" aria-live="polite">
-      @if (formErrorMsg()) {
-      <span class="form-dock-dot"></span><span class="form-dock-text font-medium text-sm">{{ formErrorMsg() }}</span>
-      }
-    </div>
-    <div class="flex items-center gap-3">
-      <button
-        nz-button
-        nzType="default"
-        type="button"
-        class="cancel-btn"
-        [disabled]="isSubmitting()"
-        (click)="onCancel()"
-      >
-        Hủy
-      </button>
-      <button
-        nz-button
-        nzType="primary"
-        type="button"
-        class="submit-btn"
-        [nzLoading]="isSubmitting()"
-        [disabled]="isSubmitting()"
-        (click)="onSubmit()"
-      >
-        <i class="fa-solid fa-check mr-1.5"></i>{{ isEdit ? 'Lưu' : 'Tạo người dùng' }}
-      </button>
-    </div>
-  </div>
+  <app-action-dock [tone]="formErrorMsg() ? 'error' : 'neutral'" [message]="formErrorMsg()">
+    <button
+      nz-button
+      nzType="default"
+      type="button"
+      class="cancel-btn"
+      [disabled]="isSubmitting()"
+      (click)="onCancel()"
+    >
+      Hủy
+    </button>
+    <button
+      nz-button
+      nzType="primary"
+      type="button"
+      class="submit-btn"
+      [nzLoading]="isSubmitting()"
+      [disabled]="isSubmitting()"
+      (click)="onSubmit()"
+    >
+      <i class="fa-solid fa-check mr-1.5"></i>{{ isEdit ? 'Lưu' : 'Tạo người dùng' }}
+    </button>
+  </app-action-dock>
 </form>

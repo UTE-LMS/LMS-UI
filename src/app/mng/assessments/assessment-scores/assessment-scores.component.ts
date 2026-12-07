@@ -11,12 +11,18 @@ import { IUserError } from '@models/common/user-error.model';
 import { AssessmentService, ScoreExportFormat } from '@services/assessment/assessment.service';
 import { AuthService } from '@services/auth/auth.service';
 import { toUserError } from '@services/common/api-error.util';
+import { fileNameFromDisposition, saveBlobAs } from '@services/common/import-file.util';
+import { AlertBannerComponent } from '@widget/alert-banner/alert-banner.component';
 import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
+import { EmptyStateComponent } from '@widget/empty-state/empty-state.component';
 import { ErrorStateComponent } from '@widget/error-state/error-state.component';
 import { BloomLevelLabelComponent } from '@widget/level-label/bloom-level-label.component';
+import { TablePaginateComponent } from '@widget/paginate/paginate.component';
+import { Paginate } from '@widget/paginate/paginate.model';
+import { SearchInputComponent } from '@widget/search-input/search-input.component';
+import { StatCardComponent } from '@widget/stat-card/stat-card.component';
 import { TestDataFlagComponent } from '@widget/test-data-flag/test-data-flag.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
-import { NzPaginationModule } from 'ng-zorro-antd/pagination';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { ToastrService } from 'ngx-toastr';
@@ -42,19 +48,15 @@ export interface IStudentScoreRow {
 
 type ScoreViewMode = 'MATRIX' | 'DETAIL';
 
-function fileNameFromDisposition(header: string | null, fallback: string): string {
-  const match = header ? /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(header) : null;
-  return match ? decodeURIComponent(match[1]) : fallback;
-}
-
 @Component({
   selector: 'app-assessment-scores',
   templateUrl: './assessment-scores.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DatePipe, DecimalPipe, FormsModule, RouterLink,
-    NzButtonModule, NzPaginationModule, NzTableModule, NzTagModule,
-    BloomLevelLabelComponent, DisplayChipComponent, ErrorStateComponent, TestDataFlagComponent,
+    NzButtonModule, NzTableModule, NzTagModule,
+    AlertBannerComponent, BloomLevelLabelComponent, DisplayChipComponent, EmptyStateComponent,
+    ErrorStateComponent, SearchInputComponent, StatCardComponent, TablePaginateComponent, TestDataFlagComponent,
   ],
 })
 export class AssessmentScoresComponent implements OnInit {
@@ -84,6 +86,17 @@ export class AssessmentScoresComponent implements OnInit {
   readonly page = signal(0);
   readonly size = signal(20);
   readonly totalStudents = signal(0);
+  readonly pageConfig = computed(() => {
+    const total = this.totalStudents();
+    const limit = this.size();
+    return new Paginate<IStudentScoreRow>(
+      this.page() + 1,
+      Math.max(1, Math.ceil(total / limit)),
+      total,
+      limit,
+      this.studentRows(),
+    );
+  });
 
   readonly searchText = signal('');
   readonly viewMode = signal<ScoreViewMode>('MATRIX');
@@ -239,6 +252,14 @@ export class AssessmentScoresComponent implements OnInit {
     this.loadScores();
   }
 
+  onPaginateChange(cfg: Paginate<IStudentScoreRow>): void {
+    if (cfg.limit !== this.size()) {
+      this.onPageSizeChange(cfg.limit);
+      return;
+    }
+    this.onPageIndexChange(cfg.currentPage);
+  }
+
   exportScores(format: ScoreExportFormat = 'csv'): void {
     if (this.exportingFormat()) {
       return;
@@ -254,12 +275,7 @@ export class AssessmentScoresComponent implements OnInit {
           return;
         }
         const fallback = `${this.assessment()?.code ?? 'assessment'}-scores.${format}`;
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = fileNameFromDisposition(res.headers.get('Content-Disposition'), fallback);
-        link.click();
-        URL.revokeObjectURL(url);
+        saveBlobAs(blob, fileNameFromDisposition(res.headers.get('Content-Disposition'), fallback));
       },
       error: err => {
         this.exportingFormat.set(null);

@@ -1,9 +1,8 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { SystemConstant } from '@constants/system.constant';
 import { UrlConstant } from '@constants/url.constant';
-import langDataEn from '@languages/en.json';
-import langDataVi from '@languages/vi.json';
 import { ISiderMenu } from '@models/common/sider-menu.model';
 import { coursesMngMenu } from '@mng/courses/courses.menu';
 import { curriculumMngMenu } from '@mng/curriculum/curriculum.menu';
@@ -18,9 +17,7 @@ import { auditLogsMngMenu } from '@mng/audit-logs/audit-logs.menu';
 import { studentsMngMenu } from '@mng/students/students.menu';
 import { usersMngMenu } from '@mng/users/users.menu';
 import { AuthService } from '@services/auth/auth.service';
-import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzDropdownModule } from 'ng-zorro-antd/dropdown';
-import { NzGridModule } from 'ng-zorro-antd/grid';
 import { NzMenuModule } from 'ng-zorro-antd/menu';
 
 const dashboardMenu: ISiderMenu[] = [
@@ -39,12 +36,11 @@ const dashboardMenu: ISiderMenu[] = [
   styleUrl: './management-header.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    NgTemplateOutlet,
     RouterLink,
     RouterLinkActive,
-    NzGridModule,
     NzDropdownModule,
     NzMenuModule,
-    NzButtonModule,
   ],
 })
 export class ManagementHeaderComponent implements OnInit {
@@ -56,12 +52,7 @@ export class ManagementHeaderComponent implements OnInit {
   username = signal('');
   fullName = signal('');
   roles = signal<string[]>([]);
-  avatarOfUser = signal('');
   mobileMenuOpen = signal(false);
-
-  // Ngôn ngữ hiển thị
-  langCode: 'en' | 'vi' = (localStorage.getItem('language') as 'en' | 'vi') ?? 'vi';
-  langData: Record<string, string> = (localStorage.getItem('language') === 'en' ? langDataEn : langDataVi).LAYOUT.MNG.HEADER;
 
   /**
    * Danh sách mục điều hướng trên sidebar được tổng hợp từ menu của từng chức năng.
@@ -168,7 +159,6 @@ export class ManagementHeaderComponent implements OnInit {
     this.username.set(this.authSvc.getUsername());
     this.fullName.set(this.authSvc.getNameOfLogin());
     this.roles.set(this.authSvc.getRoles());
-    this.avatarOfUser.set(this.authSvc.getAvatarOfLogin());
   }
 
   /**
@@ -178,11 +168,5 @@ export class ManagementHeaderComponent implements OnInit {
     this.authSvc.logout().subscribe(() => {
       void this.router.navigateByUrl(UrlConstant.ROUTE.AUTH.LOGIN);
     });
-  }
-
-  switchLang(lang: 'en' | 'vi'): void {
-    localStorage.setItem('language', lang);
-    this.langCode = lang;
-    window.location.reload();
   }
 }

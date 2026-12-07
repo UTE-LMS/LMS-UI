@@ -1,0 +1,64 @@
+<nz-table
+  #aggTable
+  [nzData]="rows()"
+  [nzLoading]="loading()"
+  [nzShowPagination]="frontPagination()"
+  [nzFrontPagination]="frontPagination()"
+  [nzPageSize]="pageSize()"
+  [nzNoResult]="emptyTpl"
+  [nzScroll]="scrollX() ? { x: scrollX()! } : {}"
+  nzSize="small"
+>
+  <thead>
+    <tr>
+      <th>Cấp độ</th>
+      <th>Mã CĐR</th>
+      @if (showContext()) {
+        <th>Ngữ cảnh</th>
+      }
+      <th>Ghi danh</th>
+      <th>Đủ DL</th>
+      <th>Đạt</th>
+      <th>Chưa đạt</th>
+      <th>Thiếu DL</th>
+      <th>TB</th>
+      <th>Tỷ lệ đạt (đủ DL)</th>
+      <th>Tỷ lệ đạt / Ghi danh</th>
+      @if (showDataCompleteness()) {
+        <th>Độ đầy đủ</th>
+      }
+    </tr>
+  </thead>
+  <tbody>
+    @for (row of aggTable.data; track row.key) {
+      <tr>
+        <td><nz-tag nzColor="blue">{{ levelLabel[row.level] || row.level }}</nz-tag></td>
+        <td class="font-semibold">{{ row.subjectCode || row.subjectId }}</td>
+        @if (showContext()) {
+          <td class="text-xs text-slate-700">{{ row.contextText || placeholder.NONE }}</td>
+        }
+        <td>{{ row.enrolled }}</td>
+        <td>{{ row.evaluated }}</td>
+        <td class="text-emerald-600 font-medium">{{ row.passed }}</td>
+        <td class="text-rose-600 font-medium">{{ row.failed }}</td>
+        <td>{{ row.insufficientData }}</td>
+        <td>{{ row.mean !== null ? ((row.mean * 100) | number: '1.1-1') + '%' : placeholder.INSUFFICIENT }}</td>
+        <td>{{ row.passRate !== null ? ((row.passRate * 100) | number: '1.1-1') + '%' : placeholder.INSUFFICIENT }}</td>
+        <td>{{ row.passRateOfEnrolled !== null ? ((row.passRateOfEnrolled * 100) | number: '1.1-1') + '%' : placeholder.INSUFFICIENT }}</td>
+        @if (showDataCompleteness()) {
+          <td>
+            {{
+              row.dataCompleteness !== null && row.dataCompleteness !== undefined
+                ? ((row.dataCompleteness * 100) | number: '1.1-1') + '%'
+                : placeholder.INSUFFICIENT
+            }}
+          </td>
+        }
+      </tr>
+    }
+  </tbody>
+</nz-table>
+
+<ng-template #emptyTpl>
+  <app-empty-state variant="plain" [title]="emptyText()" />
+</ng-template>

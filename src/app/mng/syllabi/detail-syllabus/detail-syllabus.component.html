@@ -31,11 +31,7 @@
         </span>
         @if (syllabus()?.status; as st) {
         <span>
-          @if (isActiveOrConfirmed()) {
-          <app-status-chip label="Đang áp dụng" tone="success" icon="fa-circle-check" />
-          } @else {
-          <app-status-chip label="Lưu trữ" tone="neutral" icon="fa-box-archive" />
-          }
+          <app-display-chip [display]="syllabusStatusDisplay[isActiveOrConfirmed() ? 'CONFIRMED' : 'ARCHIVED']" />
         </span>
         }
       </div>

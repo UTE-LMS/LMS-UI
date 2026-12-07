@@ -3,19 +3,18 @@ import {
 } from '@angular/core';
 import { FormsModule, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
-  ASSESSMENT_PHASE_LABEL, ASSESSMENT_TYPE_LABEL, toOptions,
-} from '@constants/assessment-display.constant';
-import {
   AssessmentPhase, AssessmentType, IAssessment, IAssessmentRequest,
 } from '@models/assessment/assessment.model';
 import { ISyllabusChapter } from '@models/course/syllabus.model';
 import { toUserError } from '@services/common/api-error.util';
 import { AssessmentService } from '@services/assessment/assessment.service';
+import { AlertBannerComponent } from '@widget/alert-banner/alert-banner.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { ToastrService } from 'ngx-toastr';
-import { cleanOptional } from '../assessments.util';
+import { chapterOptionLabel, cleanOptional } from '../assessments.util';
+import { AssessmentMetadataFieldsComponent } from '../shared/assessment-metadata-fields/assessment-metadata-fields.component';
 
 export type AssessmentCreateMode = 'SECTION' | 'TEMPLATE';
 
@@ -26,7 +25,10 @@ export type AssessmentCreateMode = 'SECTION' | 'TEMPLATE';
   selector: 'app-assessment-create-modal',
   templateUrl: './assessment-create-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ReactiveFormsModule, NzModalModule, NzButtonModule, NzSelectModule],
+  imports: [
+    FormsModule, ReactiveFormsModule, NzModalModule, NzButtonModule, NzSelectModule,
+    AlertBannerComponent, AssessmentMetadataFieldsComponent,
+  ],
 })
 export class AssessmentCreateModalComponent {
   private readonly fb = inject(NonNullableFormBuilder);
@@ -43,9 +45,6 @@ export class AssessmentCreateModalComponent {
 
   readonly visibleChange = output<boolean>();
   readonly created = output<IAssessment>();
-
-  protected readonly typeOptions = toOptions<AssessmentType>(ASSESSMENT_TYPE_LABEL);
-  protected readonly phaseOptions = toOptions<AssessmentPhase>(ASSESSMENT_PHASE_LABEL);
 
   readonly isSubmitting = signal(false);
   readonly submitError = signal<string | null>(null);
@@ -73,8 +72,7 @@ export class AssessmentCreateModalComponent {
   }
 
   chapterOptionLabel(ch: ISyllabusChapter): string {
-    const clos = ch.clos?.map(c => c.code).join(', ');
-    return clos ? `${ch.code} — ${ch.title} (${clos})` : `${ch.code} — ${ch.title}`;
+    return chapterOptionLabel(ch);
   }
 
   handleCancel(): void {

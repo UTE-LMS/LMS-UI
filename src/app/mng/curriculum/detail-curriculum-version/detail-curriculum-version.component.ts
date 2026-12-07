@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { PLO_CATEGORY_LABELS, PROGRAM_VERSION_STATUS_DISPLAY } from '@constants/academic-display.constant';
 import { SystemConstant } from '@constants/system.constant';
 import { IPi, IPlo, IProgramCourse } from '@models/program/plo-pi.model';
 import { IProgramVersion } from '@models/program/program-version.model';
@@ -7,7 +8,7 @@ import { AuthService } from '@services/auth/auth.service';
 import { toApiError } from '@services/common/api-error.util';
 import { PloPiService } from '@services/program/plo-pi.service';
 import { ProgramVersionService } from '@services/program/program-version.service';
-import { StatusChipComponent } from '@widget/status-chip/status-chip.component';
+import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { NzTableModule } from 'ng-zorro-antd/table';
@@ -38,7 +39,7 @@ export interface ITreeRow {
     RouterLink,
     NzTableModule,
     NzButtonModule,
-    StatusChipComponent,
+    DisplayChipComponent,
     ProgramCoursesTableComponent,
     CloPiMatrixTableComponent,
   ],
@@ -52,6 +53,7 @@ export class DetailCurriculumVersionComponent implements OnInit {
   private readonly modal = inject(NzModalService, { optional: true });
 
   readonly versionId = signal<string>('');
+  protected readonly versionStatusDisplay = PROGRAM_VERSION_STATUS_DISPLAY;
   readonly version = signal<IProgramVersion | null>(null);
 
   readonly plos = signal<IPlo[]>([]);
@@ -97,10 +99,7 @@ export class DetailCurriculumVersionComponent implements OnInit {
     return ver.programCode ? `${ver.programCode} — ${ver.version}` : ver.version;
   });
 
-  private readonly ploCategoryLabels: Record<string, string> = {
-    GENERAL: 'Kiến thức chung',
-    SPECIALIZED: 'Chuyên ngành',
-  };
+  private readonly ploCategoryLabels: Record<string, string> = PLO_CATEGORY_LABELS;
 
   /**
    * Sắp xếp danh sách PLO tăng dần theo mã (`code ASC`) đồng bộ với backend.

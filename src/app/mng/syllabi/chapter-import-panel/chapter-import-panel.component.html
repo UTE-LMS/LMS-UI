@@ -1,0 +1,79 @@
+<app-import-guide-banner
+  title="Quy cách tệp import chương đề cương (.csv hoặc .xlsx)"
+  [csvButtonId]="csvButtonId()"
+  [xlsxButtonId]="xlsxButtonId()"
+  xlsxLabel="Tải file mẫu Excel (.xlsx)"
+  (downloadTemplate)="downloadTemplate.emit($event)"
+>
+  <p class="m-0">
+    Tệp mẫu gồm 4 cột: <code>code</code>, <code>title</code>, <code>description</code>, <code>cloCodes</code>
+    (nhiều CLO phân tách bằng dấu <code>;</code>, ví dụ <code>CLO1;CLO2</code>).
+  </p>
+  <p class="m-0 mt-1">
+    Hệ thống kiểm tra toàn bộ tệp trước khi lưu và cập nhật theo <code>code</code> (trùng mã sẽ cập nhật, giữ nguyên ID; bỏ cột <code>description</code> hoặc <code>cloCodes</code> khỏi header sẽ giữ nguyên giá trị cũ).
+  </p>
+</app-import-guide-banner>
+
+@if (errorMessage(); as err) {
+  <div class="mb-4">
+    <app-alert-banner tone="error" [message]="err">
+      @if (fieldErrors().length > 0) {
+        <ul class="m-0 pl-5 list-disc space-y-0.5 text-red-700">
+          @for (fe of fieldErrors(); track $index) {
+            <li>
+              @if (fe.field) {
+                <span class="font-semibold">{{ fe.field }}: </span>
+              }
+              <span>{{ fe.message }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </app-alert-banner>
+  </div>
+}
+
+@if (!importResult()) {
+  <app-import-file-picker
+    #filePicker
+    [variant]="pickerVariant()"
+    [inputId]="pickerInputId()"
+    [label]="pickerLabel()"
+    [file]="selectedFile()"
+    [disabled]="isLoading()"
+    hint="Hỗ trợ định dạng .csv (UTF-8) hoặc .xlsx, dung lượng tối đa 10MB (từ chối .xls)"
+    compactEmptyText="Chưa chọn tệp nào (từ chối .xls)"
+    (fileSelected)="fileSelected.emit($event)"
+    (fileCleared)="fileCleared.emit()"
+    (validationError)="validationError.emit($event)"
+  />
+
+  @if (selectedFile(); as file) {
+    <app-import-file-preview
+      class="block mt-4"
+      [file]="file"
+      [requiredColumns]="['code', 'title']"
+      [maxRows]="previewMaxRows()"
+      [title]="previewTitle()"
+      (previewLoaded)="previewLoaded.emit($event)"
+    />
+    <ng-content select="[chapterPreviewExtra]" />
+  }
+} @else {
+  @if (importResult(); as result) {
+    <div class="mt-2 space-y-4">
+      <app-import-result-summary [items]="summaryItems()" />
+
+      <app-alert-banner tone="success">
+        Đã xử lý {{ result.totalRows }} dòng: thêm mới <strong>{{ result.importedCount }}</strong>, cập nhật <strong>{{ result.updatedCount }}</strong> chương.
+      </app-alert-banner>
+
+      <app-import-warnings-box
+        title="Cảnh báo sau import"
+        [warnings]="result.warnings"
+      />
+
+      <ng-content select="[chapterResultExtra]" />
+    </div>
+  }
+}

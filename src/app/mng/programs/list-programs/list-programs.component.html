@@ -1,42 +1,19 @@
-<div class="page-header mb-6">
-  <div class="text-xs uppercase tracking-wider font-semibold text-blue-600 mb-1">Hệ thống</div>
-  <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-    <div>
-      <h1 class="text-2xl font-bold text-slate-900 tracking-tight m-0">Chương trình đào tạo</h1>
-      <div class="title-underline"></div>
-    </div>
-    <div class="flex flex-wrap items-center gap-3">
-      <!-- Ô tìm kiếm chương trình -->
-      <div class="search-box relative">
-        <i class="fa-solid fa-magnifying-glass search-icon"></i>
-        <input
-          nz-input
-          type="text"
-          class="search-input"
-          placeholder="Tìm chương trình..."
-          [ngModel]="searchKeyword()"
-          (ngModelChange)="searchKeyword.set($event)"
-        />
-        @if (searchKeyword()) {
-        <button
-          type="button"
-          class="search-clear-btn"
-          (click)="clearSearch()"
-          aria-label="Xóa tìm kiếm"
-        >
-          <i class="fa-solid fa-circle-xmark"></i>
-        </button>
-        }
-      </div>
+<app-page-header title="Chương trình đào tạo" eyebrow="Hệ thống" [showUnderline]="true">
+  <ng-container headerActions>
+    <app-search-input
+      placeholder="Tìm chương trình..."
+      ariaLabel="Tìm chương trình"
+      [(value)]="searchKeyword"
+      (cleared)="clearSearch()"
+    />
 
-      @if (canManage()) {
-      <button nz-button nzType="primary" class="add-program-btn" (click)="openCreateModal()">
-        <i class="fa-solid fa-plus mr-1.5"></i>Thêm chương trình đào tạo
-      </button>
-      }
-    </div>
-  </div>
-</div>
+    @if (canManage()) {
+    <button nz-button nzType="primary" class="add-program-btn" (click)="openCreateModal()">
+      <i class="fa-solid fa-plus mr-1.5"></i>Thêm chương trình đào tạo
+    </button>
+    }
+  </ng-container>
+</app-page-header>
 
 <div class="table-card">
   <nz-table
@@ -112,30 +89,22 @@
     <p class="m-0 text-sm">Đang tải danh sách chương trình đào tạo...</p>
   </div>
   } @else if (manager.hasError()) {
-  <div class="py-10 text-center" role="alert">
-    <div class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-rose-50 text-rose-500 mb-2">
-      <i class="fa-solid fa-circle-exclamation text-lg"></i>
-    </div>
-    <p class="mb-3 text-rose-600 font-medium">Không tải được danh sách chương trình đào tạo.</p>
-    <button nz-button type="button" (click)="manager.triggerReload()">
-      <i class="fa-solid fa-rotate-right mr-1.5"></i>Thử lại
-    </button>
-  </div>
+  <app-error-state [error]="programsReadError()" (retry)="manager.triggerReload()" />
   } @else if (searchKeyword() && (!displayPrograms() || displayPrograms().length === 0)) {
-  <div class="py-10 text-center text-slate-500">
-    <i class="fa-solid fa-magnifying-glass text-xl mb-2 text-slate-400"></i>
-    <p class="m-0 text-sm">Không tìm thấy chương trình phù hợp với từ khóa "{{ searchKeyword() }}".</p>
-    <button nz-button nzType="link" (click)="clearSearch()" class="mt-1">Xóa bộ lọc</button>
-  </div>
+  <app-empty-state
+    [title]="'Không tìm thấy chương trình phù hợp với từ khóa &quot;' + searchKeyword() + '&quot;.'"
+    icon="fa-magnifying-glass"
+  >
+    <button nz-button nzType="link" type="button" (click)="clearSearch()">Xóa bộ lọc</button>
+  </app-empty-state>
   } @else {
-  <div class="py-10 text-center text-slate-500">
-    <p class="mb-3">Chưa có chương trình đào tạo nào trong hệ thống.</p>
+  <app-empty-state title="Chưa có chương trình đào tạo nào trong hệ thống.">
     @if (canManage()) {
-    <button nz-button nzType="primary" (click)="openCreateModal()">
+    <button nz-button nzType="primary" type="button" (click)="openCreateModal()">
       <i class="fa-solid fa-plus mr-1.5"></i>Thêm chương trình đầu tiên
     </button>
     }
-  </div>
+  </app-empty-state>
   }
 </ng-template>
 
@@ -180,9 +149,10 @@
         @if (isFacultyManagerScoped()) {
         <small class="form-hint">Khoa quản lý được cố định theo phạm vi Khoa của Trưởng khoa / Phó trưởng khoa.</small>
         }
-        @if (programForm.get('facultyId')?.dirty && programForm.get('facultyId')?.hasError('required')) {
-        <div class="text-rose-600 text-xs mt-1">Vui lòng chọn Khoa quản lý.</div>
-        }
+        <app-field-error-display
+          [displayError]="!!(programForm.get('facultyId')?.dirty && programForm.get('facultyId')?.hasError('required'))"
+          errorMsg="Vui lòng chọn Khoa quản lý."
+        />
       </div>
 
       <div class="mb-4">
@@ -198,12 +168,14 @@
         <small class="form-hint">
           {{ editingProgramId() ? 'Không đổi được sau khi tạo.' : 'Từ 2-20 ký tự (chữ in hoa, số, gạch nối).' }}
         </small>
-        @if (programForm.get('code')?.dirty && programForm.get('code')?.hasError('required')) {
-        <div class="text-rose-600 text-xs mt-1">Mã chương trình không được để trống.</div>
-        }
-        @if (programForm.get('code')?.dirty && programForm.get('code')?.hasError('pattern')) {
-        <div class="text-rose-600 text-xs mt-1">Mã chỉ gồm chữ, số, dấu gạch nối (2-20 ký tự).</div>
-        }
+        <app-field-error-display
+          [displayError]="!!(programForm.get('code')?.dirty && programForm.get('code')?.hasError('required'))"
+          errorMsg="Mã chương trình không được để trống."
+        />
+        <app-field-error-display
+          [displayError]="!!(programForm.get('code')?.dirty && programForm.get('code')?.hasError('pattern'))"
+          errorMsg="Mã chỉ gồm chữ, số, dấu gạch nối (2-20 ký tự)."
+        />
       </div>
 
       <div class="mb-4">
@@ -216,9 +188,10 @@
           placeholder="Ví dụ: Công nghệ thông tin..."
           class="custom-modal-input"
         />
-        @if (programForm.get('name')?.dirty && programForm.get('name')?.hasError('required')) {
-        <div class="text-rose-600 text-xs mt-1">Tên chương trình không được để trống.</div>
-        }
+        <app-field-error-display
+          [displayError]="!!(programForm.get('name')?.dirty && programForm.get('name')?.hasError('required'))"
+          errorMsg="Tên chương trình không được để trống."
+        />
       </div>
 
       <div nz-row [nzGutter]="16" class="mb-2">

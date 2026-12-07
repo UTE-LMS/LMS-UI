@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { createPaginatedSelect } from '@builder/paginated-select.builder';
 import { ASSESSMENT_STATUS_DISPLAY, ASSESSMENT_TYPE_LABEL } from '@constants/assessment-display.constant';
 import { UrlConstant } from '@constants/url.constant';
+import { IStatusDisplay } from '@models/common/status-display.model';
 import {
   AlignmentWarning, AssessmentType, IAssessmentAlignmentResponse, ICloAlignment,
 } from '@models/assessment/assessment.model';
@@ -13,13 +14,15 @@ import { ISection } from '@models/course/section.model';
 import { toUserError } from '@services/common/api-error.util';
 import { SectionService } from '@services/course/section.service';
 import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
+import { EmptyStateComponent } from '@widget/empty-state/empty-state.component';
 import { ErrorStateComponent } from '@widget/error-state/error-state.component';
 import { BloomLevelLabelComponent } from '@widget/level-label/bloom-level-label.component';
+import { PaginatedSelectComponent } from '@widget/paginated-select/paginated-select.component';
+import { StatCardComponent } from '@widget/stat-card/stat-card.component';
 import { TestDataFlagComponent } from '@widget/test-data-flag/test-data-flag.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzCheckboxModule } from 'ng-zorro-antd/checkbox';
 import { NzSelectModule } from 'ng-zorro-antd/select';
-import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 
@@ -52,14 +55,54 @@ export const ALIGNMENT_WARNING_META: Record<AlignmentWarning, IAlignmentWarningM
   },
 };
 
+export const ALIGNMENT_WARNING_DISPLAY: Record<AlignmentWarning, IStatusDisplay> = {
+  NOT_ASSESSED: {
+    label: ALIGNMENT_WARNING_META.NOT_ASSESSED.label,
+    description: ALIGNMENT_WARNING_META.NOT_ASSESSED.description,
+    icon: 'fa-circle-exclamation',
+    tone: 'warning',
+    lineStyle: 'dashed',
+  },
+  WEIGHT_NOT_FULL: {
+    label: ALIGNMENT_WARNING_META.WEIGHT_NOT_FULL.label,
+    description: ALIGNMENT_WARNING_META.WEIGHT_NOT_FULL.description,
+    icon: 'fa-scale-unbalanced',
+    tone: 'warning',
+    lineStyle: 'dashed',
+  },
+  BLOOM_BELOW_CLO: {
+    label: ALIGNMENT_WARNING_META.BLOOM_BELOW_CLO.label,
+    description: ALIGNMENT_WARNING_META.BLOOM_BELOW_CLO.description,
+    icon: 'fa-lightbulb',
+    tone: 'info',
+    lineStyle: 'dotted',
+  },
+  BLOOM_UNDECLARED: {
+    label: ALIGNMENT_WARNING_META.BLOOM_UNDECLARED.label,
+    description: ALIGNMENT_WARNING_META.BLOOM_UNDECLARED.description,
+    icon: 'fa-circle-question',
+    tone: 'neutral',
+    lineStyle: 'dashed',
+  },
+};
+
+const FULL_ALIGNMENT_DISPLAY: IStatusDisplay = {
+  label: 'Đầy đủ',
+  description: 'CLO đã có câu hỏi với tỷ lệ và mức Bloom phù hợp.',
+  icon: 'fa-circle-check',
+  tone: 'success',
+  lineStyle: 'solid',
+};
+
 @Component({
   selector: 'app-assessment-alignment',
   templateUrl: './assessment-alignment.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DecimalPipe, FormsModule, RouterLink,
-    NzButtonModule, NzCheckboxModule, NzSelectModule, NzSpinModule, NzTableModule, NzTagModule,
-    BloomLevelLabelComponent, DisplayChipComponent, ErrorStateComponent, TestDataFlagComponent,
+    NzButtonModule, NzCheckboxModule, NzSelectModule, NzTableModule, NzTagModule,
+    BloomLevelLabelComponent, DisplayChipComponent, EmptyStateComponent, ErrorStateComponent,
+    PaginatedSelectComponent, StatCardComponent, TestDataFlagComponent,
   ],
 })
 export class AssessmentAlignmentComponent implements OnInit {
@@ -71,6 +114,9 @@ export class AssessmentAlignmentComponent implements OnInit {
   protected readonly urlConst = UrlConstant.ROUTE.MANAGEMENT;
   protected readonly statusDisplay = ASSESSMENT_STATUS_DISPLAY;
   protected readonly warningMeta = ALIGNMENT_WARNING_META;
+  protected readonly warningDisplay = ALIGNMENT_WARNING_DISPLAY;
+  protected readonly fullAlignmentDisplay = FULL_ALIGNMENT_DISPLAY;
+  protected readonly formatSectionLabel = (s: ISection): string => s.code;
 
   readonly sectionSelect = createPaginatedSelect<ISection>({
     fetchPage: ({ page, size, search }) => this.sectionSvc.getSections(undefined, undefined, search, page, size),

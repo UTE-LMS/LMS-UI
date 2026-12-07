@@ -48,23 +48,26 @@
         <code>SUSPENDED</code> / <code>GRADUATED</code> / <code>DROPPED_OUT</code> sẽ bị báo lỗi và không có dòng nào được ghi danh.
       </p>
     </div>
-    <div class="mt-4 flex flex-wrap items-center gap-3">
-      <label class="inline-flex cursor-pointer items-center gap-2 rounded border border-slate-500 px-3 py-1.5 text-sm font-medium hover:bg-slate-50 focus-within:ring-2 focus-within:ring-blue-700"
-        [class.opacity-50]="frozenReason()">
-        <i class="fa-solid fa-file-import" aria-hidden="true"></i>
-        <span>{{ file() ? 'Đổi tệp' : 'Chọn tệp CSV hoặc Excel' }}</span>
-        <input #fileInput class="sr-only" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" [disabled]="!!frozenReason()"
-          (change)="onFileSelected($event)" />
-      </label>
-      @if (file(); as picked) {
-      <span class="text-sm text-slate-800">{{ picked.name }}</span>
-      }
-      <button type="button" class="rounded px-2 py-1 text-sm font-medium text-blue-800 underline hover:bg-slate-100" (click)="downloadTemplate('csv')">
-        <i class="fa-solid fa-download mr-1.5" aria-hidden="true"></i>Tải mẫu CSV
-      </button>
-      <button type="button" class="rounded px-2 py-1 text-sm font-medium text-blue-800 underline hover:bg-slate-100" (click)="downloadTemplate('xlsx')">
-        <i class="fa-solid fa-file-excel mr-1.5" aria-hidden="true"></i>Tải mẫu Excel
-      </button>
+    <div class="mt-4 space-y-2">
+      <app-import-file-picker
+        #filePicker
+        variant="compact"
+        inputId="rosterImportFile"
+        label="Tệp danh sách lớp (.csv hoặc .xlsx)"
+        [file]="file()"
+        [disabled]="isSubmitting() || !!frozenReason()"
+        [validateClient]="false"
+        (fileSelected)="onFilePicked($event)"
+        (fileCleared)="onFileCleared()"
+      />
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" class="rounded px-2 py-1 text-sm font-medium text-blue-800 underline hover:bg-slate-100" (click)="downloadTemplate('csv')">
+          <i class="fa-solid fa-download mr-1.5" aria-hidden="true"></i>Tải mẫu CSV
+        </button>
+        <button type="button" class="rounded px-2 py-1 text-sm font-medium text-blue-800 underline hover:bg-slate-100" (click)="downloadTemplate('xlsx')">
+          <i class="fa-solid fa-file-excel mr-1.5" aria-hidden="true"></i>Tải mẫu Excel
+        </button>
+      </div>
     </div>
     @if (fileError(); as message) {
     <p class="mt-3 text-sm text-[#8c2f39]" role="alert"><i class="fa-solid fa-circle-exclamation mr-1.5" aria-hidden="true"></i>{{ message }}</p>
@@ -121,16 +124,19 @@
   }
 
   @if (submitError(); as message) {
-  <div class="mt-6 rounded border border-[#d9a0a6] bg-[#fdf2f3] p-3 text-sm text-[#8c2f39]" role="alert">
-    <i class="fa-solid fa-circle-exclamation mr-1.5" aria-hidden="true"></i>{{ message }}
+  <div class="mt-6">
+    <app-alert-banner tone="error" [message]="message" />
   </div>
   }
   } @else if (result(); as res) {
   <section class="mt-8" aria-labelledby="resultTitle">
     <h2 id="resultTitle" class="m-0 text-xl font-semibold">Đã ghi danh thành công {{ res.totalRows }} sinh viên.</h2>
-    <div class="mt-4 rounded border border-slate-300 p-4">
-      <p class="m-0 text-3xl font-bold">{{ res.sectionEnrolledCount }}</p>
-      <p class="m-0 text-sm text-slate-700">đang học sau khi nhập, là mẫu số của tỷ lệ đạt (do hệ thống tính)</p>
+    <div class="mt-4">
+      <app-stat-card
+        label="Đang học sau khi nhập"
+        [value]="res.sectionEnrolledCount"
+        subtext="là mẫu số của tỷ lệ đạt (do hệ thống tính)"
+      />
     </div>
     @if (res.ignoredColumns.length > 0) {
     <p class="mt-4 text-sm text-slate-800" role="status">

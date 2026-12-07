@@ -1,0 +1,12 @@
+<div [attr.role]="resolvedRole()" [class]="containerClass()">
+  <i [class]="resolvedIconClass()" aria-hidden="true"></i>
+  <div class="min-w-0 flex-1 space-y-1">
+    @if (title(); as t) {
+      <div class="font-semibold">{{ t }}</div>
+    }
+    @if (message(); as msg) {
+      <p class="m-0">{{ msg }}</p>
+    }
+    <ng-content />
+  </div>
+</div>

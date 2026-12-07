@@ -5,14 +5,6 @@
   font-weight: 500;
 }
 
-#btn-login-google.nz-btn-red,
-#btn-login-google.nz-btn-red:not([disabled]):hover,
-#btn-login-google.nz-btn-red:not([disabled]):focus {
-  background-color: #c62828;
-  border-color: #c62828;
-  color: #fff;
-}
-
 .login-alert {
   padding: 10px 14px;
   border-radius: 6px;

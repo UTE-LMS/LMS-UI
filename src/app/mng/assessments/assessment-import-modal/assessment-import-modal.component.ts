@@ -3,9 +3,6 @@ import {
 } from '@angular/core';
 import { FormsModule, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
-  ASSESSMENT_PHASE_LABEL, ASSESSMENT_TYPE_LABEL, bloomLabel, toOptions,
-} from '@constants/assessment-display.constant';
-import {
   AssessmentPhase, AssessmentType, IAssessment, IAssessmentImportMetadata, IAssessmentImportPreview,
 } from '@models/assessment/assessment.model';
 import { IClo } from '@models/course/clo.model';
@@ -13,15 +10,20 @@ import { ISyllabusChapter } from '@models/course/syllabus.model';
 import { AssessmentService } from '@services/assessment/assessment.service';
 import { toUserError } from '@services/common/api-error.util';
 import {
-  IMPORT_FILE_ACCEPT, IMPORT_FILE_FORMAT_HINT, ImportTemplateFormat, importFileNameError, saveBlobAs,
+  IMPORT_FILE_FORMAT_HINT, ImportTemplateFormat, importFileNameError, saveBlobAs,
   templateFileNameFor,
 } from '@services/common/import-file.util';
+import { AlertBannerComponent } from '@widget/alert-banner/alert-banner.component';
+import { ImportFilePickerComponent } from '@widget/import-file-picker/import-file-picker.component';
 import { ImportFilePreviewComponent } from '@widget/import-file-preview/import-file-preview.component';
+import { ImportGuideBannerComponent } from '@widget/import-guide-banner/import-guide-banner.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzModalModule } from 'ng-zorro-antd/modal';
-import { NzSelectModule } from 'ng-zorro-antd/select';
 import { ToastrService } from 'ngx-toastr';
-import { cleanOptional, describeMappings, formatNumber, formatWeightPercent } from '../assessments.util';
+import { chapterOptionLabel, cleanOptional, formatNumber, formatWeightPercent } from '../assessments.util';
+import { AssessmentItemsTableComponent } from '../shared/assessment-items-table/assessment-items-table.component';
+import { AssessmentMetadataFieldsComponent } from '../shared/assessment-metadata-fields/assessment-metadata-fields.component';
+import { ChapterCoverageBannerComponent } from '../shared/chapter-coverage-banner/chapter-coverage-banner.component';
 
 export type AssessmentImportMode = 'SECTION' | 'TEMPLATE' | 'ITEMS';
 
@@ -36,8 +38,9 @@ export type AssessmentImportMode = 'SECTION' | 'TEMPLATE' | 'ITEMS';
   templateUrl: './assessment-import-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    FormsModule, ReactiveFormsModule, NzModalModule, NzButtonModule, NzSelectModule,
-    ImportFilePreviewComponent,
+    FormsModule, ReactiveFormsModule, NzModalModule, NzButtonModule,
+    AlertBannerComponent, ImportFilePickerComponent, ImportFilePreviewComponent, ImportGuideBannerComponent,
+    AssessmentItemsTableComponent, AssessmentMetadataFieldsComponent, ChapterCoverageBannerComponent,
   ],
 })
 export class AssessmentImportModalComponent {
@@ -57,14 +60,9 @@ export class AssessmentImportModalComponent {
   readonly visibleChange = output<boolean>();
   readonly imported = output<IAssessment>();
 
-  protected readonly typeOptions = toOptions<AssessmentType>(ASSESSMENT_TYPE_LABEL);
-  protected readonly phaseOptions = toOptions<AssessmentPhase>(ASSESSMENT_PHASE_LABEL);
-  protected readonly fileAccept = IMPORT_FILE_ACCEPT;
   protected readonly fileFormatHint = IMPORT_FILE_FORMAT_HINT;
-  protected readonly bloomLabel = bloomLabel;
   protected readonly formatNumber = formatNumber;
   protected readonly formatWeightPercent = formatWeightPercent;
-  protected readonly describeMappings = describeMappings;
 
   readonly step = signal<1 | 2>(1);
   readonly selectedFile = signal<File | null>(null);
@@ -133,8 +131,7 @@ export class AssessmentImportModalComponent {
   }
 
   chapterOptionLabel(ch: ISyllabusChapter): string {
-    const clos = ch.clos?.map(c => c.code).join(', ');
-    return clos ? `${ch.code} — ${ch.title} (${clos})` : `${ch.code} — ${ch.title} (Chưa gán CLO)`;
+    return chapterOptionLabel(ch, true);
   }
 
   downloadTemplate(format: ImportTemplateFormat): void {
@@ -169,6 +166,22 @@ export class AssessmentImportModalComponent {
       return;
     }
     this.selectedFile.set(file);
+  }
+
+  onFilePicked(file: File): void {
+    this.errorMessage.set(null);
+    const nameErr = importFileNameError(file.name);
+    if (nameErr) {
+      this.errorMessage.set(nameErr);
+      this.selectedFile.set(null);
+      return;
+    }
+    this.selectedFile.set(file);
+  }
+
+  onFileCleared(): void {
+    this.selectedFile.set(null);
+    this.errorMessage.set(null);
   }
 
   runPreview(): void {

@@ -1,0 +1,62 @@
+<app-import-guide-banner
+  title="Tệp mẫu Khung học phần theo học kỳ (.csv hoặc .xlsx)"
+  layout="inline"
+  [csvButtonId]="csvButtonId()"
+  [xlsxButtonId]="xlsxButtonId()"
+  [csvTestId]="csvButtonTestId()"
+  [xlsxTestId]="xlsxButtonTestId()"
+  csvLabel="Mẫu CSV"
+  xlsxLabel="Mẫu Excel"
+  (downloadTemplate)="downloadTemplate.emit($event)"
+>
+  <p class="m-0 leading-relaxed">
+    Các cột hỗ trợ: <code>courseCode</code>, <code>semester</code>, <code>credits</code>,
+    <code>type</code> (<code>REQUIRED</code> | <code>ELECTIVE</code>),
+    <code>category</code>, <code>previousCourseCodes</code>, <code>prerequisiteCourseCodes</code>.
+  </p>
+</app-import-guide-banner>
+
+<app-import-file-picker
+  variant="compact"
+  [inputId]="pickerInputId()"
+  [label]="pickerLabel()"
+  [required]="pickerRequired()"
+  [file]="selectedFile()"
+  [disabled]="isLoading()"
+  [validateClient]="false"
+  (fileSelected)="fileSelected.emit($event)"
+  (fileCleared)="fileCleared.emit()"
+  (validationError)="validationError.emit($event)"
+/>
+
+@if (errorMessage(); as err) {
+  <div class="mt-3">
+    <app-alert-banner tone="error" [message]="err" />
+  </div>
+}
+
+@if (selectedFile(); as file) {
+  @if (!importResult()) {
+    <app-import-file-preview
+      class="block mt-3"
+      [file]="file"
+      [requiredColumns]="['courseCode']"
+      title="Xem trước Khung học phần trước khi nhập"
+    />
+  }
+}
+
+@if (importResult(); as res) {
+  <div class="mt-3 space-y-3" [attr.data-testid]="resultTestId()">
+    <app-import-result-summary [items]="summaryItems()" />
+
+    <app-alert-banner tone="success">
+      Import hoàn tất: Thêm mới <strong>{{ res.importedCount }}</strong> học phần · Cập nhật <strong>{{ res.updatedCount }}</strong> học phần.
+    </app-alert-banner>
+
+    <app-import-warnings-box
+      title="Cảnh báo"
+      [warnings]="res.warnings"
+    />
+  </div>
+}

@@ -1,0 +1,34 @@
+<nz-select
+  [nzId]="selectId()"
+  [class]="selectClass()"
+  [nzMode]="mode()"
+  [nzAllowClear]="allowClear()"
+  [nzShowSearch]="showSearch()"
+  [nzServerSearch]="enableRemote()"
+  [nzLoading]="select().loading()"
+  [nzDisabled]="isDisabled()"
+  [nzDropdownRender]="footerTpl"
+  [nzPlaceHolder]="placeholder()"
+  [nzNotFoundContent]="notFoundContent() || undefined"
+  [ngModel]="value()"
+  (nzOpenChange)="handleOpenChange($event)"
+  (nzOnSearch)="handleSearch($event)"
+  (nzScrollToBottom)="handleScrollToBottom()"
+  (ngModelChange)="handleModelChange($event)"
+>
+  @for (item of displayedOptions(); track valueFn()(item)) {
+    <nz-option
+      [nzValue]="valueFn()(item)"
+      [nzLabel]="labelFn()(item)"
+      [nzDisabled]="isOptionDisabled(item)"
+    />
+  }
+</nz-select>
+
+<ng-template #footerTpl>
+  @if (select().loadingMore()) {
+    <div class="px-3 py-2 text-center text-xs text-slate-500">
+      <nz-spin nzSimple nzSize="small" class="mr-1.5" />{{ loadingMoreText() }}
+    </div>
+  }
+</ng-template>

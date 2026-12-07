@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { SYLLABUS_STATUS_DISPLAY } from '@constants/academic-display.constant';
 import { SystemConstant } from '@constants/system.constant';
 import { IClo, ICloPiLink } from '@models/course/clo.model';
 import { ICourse } from '@models/course/course.model';
@@ -13,7 +14,7 @@ import { CourseService } from '@services/course/course.service';
 import { SyllabusService } from '@services/course/syllabus.service';
 import { ProgramVersionService } from '@services/program/program-version.service';
 import { BloomLevelLabelComponent } from '@widget/level-label/bloom-level-label.component';
-import { StatusChipComponent } from '@widget/status-chip/status-chip.component';
+import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
 import { NzSelectModule } from 'ng-zorro-antd/select';
@@ -34,7 +35,7 @@ import { ChapterImportModalComponent } from '../chapter-import-modal/chapter-imp
     NzButtonModule,
     NzModalModule,
     NzSelectModule,
-    StatusChipComponent,
+    DisplayChipComponent,
     BloomLevelLabelComponent,
     ChapterImportModalComponent,
   ],
@@ -62,6 +63,7 @@ export class DetailSyllabusComponent implements OnInit {
   readonly isChapterImportModalVisible = signal(false);
 
   readonly isLoading = signal(false);
+  protected readonly syllabusStatusDisplay = SYLLABUS_STATUS_DISPLAY;
   readonly hasError = signal(false);
   readonly userRoles = signal<string[]>([]);
   readonly currentUserId = signal<string>('');

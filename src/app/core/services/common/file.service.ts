@@ -178,7 +178,4 @@ export class FileService {
       })),
     );
   }
-
-  // Hey, remember you had a directive for loading image from template
-  // at @widget/directives/get-image-view.directive.ts
 }

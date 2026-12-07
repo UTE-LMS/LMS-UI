@@ -1,0 +1,37 @@
+<div class="border border-amber-200 bg-amber-50/60 rounded-lg p-3 text-xs text-amber-900">
+  <div class="font-semibold mb-1.5 flex items-center gap-1.5 text-amber-950">
+    <i class="fa-solid fa-triangle-exclamation text-amber-600" aria-hidden="true"></i>
+    <span>{{ resolvedTitle() }}</span>
+  </div>
+  @if (note(); as noteText) {
+    <p class="m-0 text-amber-800 mb-2">{{ noteText }}</p>
+  }
+  <div class="max-h-56 overflow-y-auto rounded border border-amber-200 bg-white">
+    <nz-table
+      #errorTable
+      [nzData]="errors()"
+      nzSize="small"
+      [nzShowPagination]="false"
+      [nzFrontPagination]="false"
+    >
+      <thead>
+        <tr class="bg-slate-50 text-slate-700 text-xs">
+          <th nzWidth="70px" nzAlign="center">Dòng</th>
+          <th nzWidth="140px">{{ keyColumnLabel() }}</th>
+          <th>Lỗi</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (err of errors(); track $index) {
+          <tr class="text-xs hover:bg-slate-50">
+            <td nzAlign="center" class="font-semibold text-slate-700">{{ err.row }}</td>
+            <td>
+              <span class="font-mono text-slate-800 font-medium">{{ err.key || '—' }}</span>
+            </td>
+            <td class="text-red-600">{{ err.message }}</td>
+          </tr>
+        }
+      </tbody>
+    </nz-table>
+  </div>
+</div>

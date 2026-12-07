@@ -23,7 +23,11 @@ import {
 } from '@services/common/import-file.util';
 import { SectionService } from '@services/course/section.service';
 import { TermService } from '@services/course/term.service';
+import { ActionDockComponent } from '@widget/action-dock/action-dock.component';
+import { AlertBannerComponent } from '@widget/alert-banner/alert-banner.component';
+import { ImportFilePickerComponent } from '@widget/import-file-picker/import-file-picker.component';
 import { ImportFilePreviewComponent } from '@widget/import-file-preview/import-file-preview.component';
+import { StatCardComponent } from '@widget/stat-card/stat-card.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzTableModule } from 'ng-zorro-antd/table';
@@ -45,7 +49,11 @@ export const OVERWRITE_REASON_MAX_LENGTH = 500;
     NzButtonModule,
     NzSelectModule,
     NzTableModule,
+    ActionDockComponent,
+    AlertBannerComponent,
+    ImportFilePickerComponent,
     ImportFilePreviewComponent,
+    StatCardComponent,
   ],
 })
 export class ScoreImportComponent implements OnInit {
@@ -238,16 +246,29 @@ export class ScoreImportComponent implements OnInit {
   }
 
   onFileChange(event: Event): void {
+    const inputEl = event.target as HTMLInputElement;
+    if (!inputEl.files || inputEl.files.length === 0) {
+      return;
+    }
+    this.processSelectedFile(inputEl.files[0]);
+  }
+
+  onFilePicked(selectedFile: File): void {
+    this.processSelectedFile(selectedFile);
+  }
+
+  onFileCleared(): void {
+    this.file.set(null);
+    this.csvHeaders.set([]);
+    this.errorMessage.set(null);
+  }
+
+  private processSelectedFile(selectedFile: File): void {
     const block = this.importBlockReason();
     if (block) {
       this.errorMessage.set(block);
       return;
     }
-    const inputEl = event.target as HTMLInputElement;
-    if (!inputEl.files || inputEl.files.length === 0) {
-      return;
-    }
-    const selectedFile = inputEl.files[0];
     const nameError = importFileNameError(selectedFile.name);
     if (nameError) {
       this.errorMessage.set(nameError);

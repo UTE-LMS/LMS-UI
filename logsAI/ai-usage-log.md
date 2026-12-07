@@ -762,7 +762,7 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Build (`npm run build:dev`):** `ng build --configuration development` thành công, 0 errors.
 
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
-- **Commit / PR:** chưa commit
+- **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
 ## Phiên #25: Bỏ 3 nút điều hướng phân hệ trên header chính (`MainHeaderComponent`)
@@ -790,7 +790,7 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Build (`npm run build:dev`):** `ng build --configuration development` thành công, 0 errors.
 
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
-- **Commit / PR:** chưa commit
+- **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
 ## Phiên #26: Đồng bộ `SectionResponse.lecturers` và phân quyền tra cứu giảng viên (`F05a / US-19`)
@@ -828,7 +828,7 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 | Gọi `await TestBed.resetTestingModule()` trong `detail-section.component.spec.ts` | ESLint báo `@typescript-eslint/await-thenable` | Nhầm `resetTestingModule()` trả về `Promise` (thực tế trả về `TestBed`) | tách thành test case độc lập trước khi commit |
 
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
-- **Commit / PR:** chưa commit
+- **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
 ## Phiên #27: Bổ sung phân hệ Quản lý Sinh viên (`ADMIN`) & Đồng bộ nghiệp vụ Ghi danh lớp học phần
@@ -869,7 +869,7 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 | Ghi đè provider `{ provide: NzModalService, useValue: { confirm } }` trong `list-students.component.spec.ts` làm `<nz-modal>` của `CsvImportModalComponent` báo lỗi `Cannot read properties of undefined (reading 'push')` | Chạy `npm run test:ci` | `NzModalComponent` nội bộ gọi `NzModalService.open()` yêu cầu thực thể `NzModalService` đầy đủ; đã sửa bằng `vi.spyOn(fixture.debugElement.injector.get(NzModalService), 'confirm')` giống `list-users.component.spec.ts` | sửa trước khi commit |
 
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
-- **Commit / PR:** chưa commit
+- **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
 ## Phiên #28: Đồng bộ ràng buộc bắt buộc `studentCode`, `fullName`, `cohort` khi Import & quản lý Sinh viên (`ADMIN`)
@@ -898,7 +898,7 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Production Build (`npm run build`):** Biên dịch thành công tại `dist/` (0 lỗi; không phát sinh cảnh báo budget mới).
 
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
-- **Commit / PR:** chưa commit
+- **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
 ## Phiên #29: Sửa lỗi lọc học phần theo Khoa của `PROGRAM_MANAGER` khi quay lại từ chi tiết đề cương (`ListSyllabiComponent`)
@@ -925,7 +925,7 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Build (`npm run build:dev`):** Biên dịch thành công tại `dist/` (0 lỗi).
 
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
-- **Commit / PR:** chưa commit
+- **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
 ## Phiên #30: Hiển thị tổng % trọng số CLO toàn lớp khi tạo/soạn và xem độ phủ bài kiểm tra
@@ -957,7 +957,7 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Build (`npm run build:dev`):** `ng build --configuration development` thành công tại `dist/` (0 lỗi).
 
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
-- **Commit / PR:** chưa commit
+- **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
 ## Phiên #31: Đồng bộ phân trang server-side (`PageResponse`) và chuẩn hóa dropdown infinite-scroll + tìm kiếm phía server
@@ -1002,7 +1002,7 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 | `AssessmentScoresComponent` và `CloPiMatrixTableComponent` dùng `inject(..., { optional: true })` với service `providedIn: 'root'` nhưng Angular vẫn tạo real service trong unit test | Chạy unit test báo lỗi `NG0201 No provider for ToastConfig` / gọi real `HttpClient` | `optional: true` chỉ bỏ qua khi service không có `providedIn: 'root'`; với root service cần mock provider trong spec hoặc fallback an toàn | đã bổ sung mock `ToastrService` / `CourseService` trong spec và fallback `courseOptions` |
 
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
-- **Commit / PR:** chưa commit
+- **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
 ## Phiên #32: Bỏ thanh tab "Học kỳ" ở màn hình Lớp học phần (`ListSectionsComponent`)
@@ -1028,7 +1028,7 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Build (`npm run build:dev`):** `ng build --configuration development` thành công tại `dist/` (0 lỗi).
 
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
-- **Commit / PR:** chưa commit
+- **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
 ## Phiên #33: Nhãn ngữ cảnh 2 dòng và lọc liên hoàn cho bộ chọn Lần tính (`runId`) ở Báo cáo QA & Phân tích đa chiều
@@ -1056,7 +1056,7 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Build (`npm run build:dev`):** `ng build --configuration development` thành công tại `dist/` (0 lỗi).
 
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
-- **Commit / PR:** chưa commit
+- **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
 ## Phiên #34: Bổ sung xuất Excel (`.xlsx`) cho Báo cáo QA và Phân tích đa chiều
@@ -1088,7 +1088,7 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Build (`npm run build:dev`):** `ng build --configuration development` thành công tại `dist/` (0 lỗi).
 
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
-- **Commit / PR:** chưa commit
+- **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
 ## Phiên #35: Đồng bộ 10 DTO giàu ngữ cảnh từ `LMS-API` và loại bỏ N+1 / danh mục `size=100` / chuỗi gọi phụ trên UI
@@ -1128,7 +1128,7 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Production Build (`npm run build`):** `ng build --configuration production` thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có của initial bundle 2.06 MB / 2.00 MB và `list-faculties.component.css` 4.20 kB / 4.00 kB).
 
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
-- **Commit / PR:** chưa commit
+- **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 ---
 
@@ -1165,7 +1165,7 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Production Build (`npm run build`):** `ng build --configuration production` thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có của initial bundle 2.06 MB / 2.00 MB và `list-faculties.component.css` 4.20 kB / 4.00 kB).
 
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
-- **Commit / PR:** chưa commit
+- **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 ---
 
@@ -1197,7 +1197,7 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Production Build (`npm run build`):** `ng build --configuration production` thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có của initial bundle 2.06 MB / 2.00 MB và `list-faculties.component.css` 4.20 kB / 4.00 kB).
 
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
-- **Commit / PR:** chưa commit
+- **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 ---
 
@@ -1229,7 +1229,7 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Production Build (`npm run build`):** `ng build --configuration production` thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có của initial bundle 2.06 MB / 2.00 MB và `list-faculties.component.css` 4.20 kB / 4.00 kB).
 
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
-- **Commit / PR:** chưa commit
+- **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
 ---
@@ -1535,7 +1535,7 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Production Build (`npm run build`):** thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có: initial bundle `2.06 MB / 2.00 MB` và `list-faculties.component.css` `4.20 kB / 4.00 kB`).
 
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
-- **Commit / PR:** chưa commit
+- **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 ---
 
@@ -1556,7 +1556,7 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - Đọc lại toàn bộ `doc/plan/ke-hoach-cap-nhat-phan-quyen-va-import-ui.md` và phần cuối `logsAI/ai-usage-log.md` để kiểm tra tính đầy đủ, nhất quán với mã nguồn `LMS-UI` hiện tại và encoding UTF-8.
 
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
-- **Commit / PR:** chưa commit
+- **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
 ---
@@ -1593,4 +1593,49 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - *(Lưu ý: `package.json` có script `check:tailwind` trỏ tới `scripts/check-tailwind.mjs`, nhưng file này không tồn tại trong repo.)*
 
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
-- **Commit / PR:** chưa commit
+- **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
+
+
+---
+
+## Phiên #50: Rà soát, chuẩn hóa và tách các UI Component / Utility dùng chung toàn hệ thống (7 giai đoạn)
+
+### 1. Thông tin phiên làm việc
+- **Thời gian:** 2026-12-07
+- **Người thực hiện (`git config user.name`):** `minhat5`
+- **Sinh viên yêu cầu:** Kiểm tra toàn bộ giao diện tìm các phần UI/logic lặp lại để tách thành component/utility dùng chung, đồng bộ lại các widget sẵn có, và dọn dẹp 6 thư mục legacy (giữ nguyên `management-footer` và `main-sidebar`).
+- **Công cụ / mô hình:** Antigravity. Không cài thêm thư viện ngoài.
+- **Nhánh:** `refactor/shared-ui-components`
+
+### 2. Các hạng mục đã thực hiện
+1. **Giai đoạn 0–2 — Chuẩn hóa tiện ích core, builder và primitive layout/selector:**
+   - Rút gọn và dùng chung các hàm tiện ích import/tải tệp (`fileNameFromDisposition`, `saveBlobAs` trong `src/app/core/services/common/import-file.util.ts`), ánh xạ lỗi đọc dữ liệu (`buildReadError` trong `src/app/core/services/common/api-error.util.ts`), và `clampRatioPercent` (`src/app/core/services/measurement/calculation-run-display.util.ts`).
+   - Mở rộng `createListManagerFilter` / `createListManagerNoFilter` xuất thêm `loadError = signal<IUserError | null>(null)` giữ nguyên `hasError`.
+   - Chuẩn hóa bộ chọn phân trang (`PaginatedSelectComponent`), `PageHeaderComponent`, `SearchInputComponent`, `StatCardComponent`, `EmptyStateComponent`, và bổ sung `retryTestId` cho `ErrorStateComponent`.
+2. **Giai đoạn 3–4 — Tách component nghiệp vụ dùng chung:**
+   - **Đo lường & Báo cáo:** Tạo `CalculationRunSelectComponent`, `AggregateResultsTableComponent` (`fromAggregateResultResponse`, `fromReportSummaryRow`), `AttainmentMeterListComponent`, `ExportButtonsComponent`; di chuyển `TraceModalComponent` về `src/app/shared/component-shared/trace-modal/`. Áp dụng tại `analytics-page`, `calculations-page`, `reports-page`, `dashboard`.
+   - **Đánh giá (Assessments):** Rút trích `chapterOptionLabel`, tạo `ChapterCoverageBannerComponent`, `AssessmentItemsTableComponent`, `CloWeightStatusChipComponent`, `AssessmentMetadataFieldsComponent` và áp dụng cho `detail-assessment`, `review-assessment`, `assessment-create-modal`, `assessment-import-modal`.
+   - **CTĐT & Trang chủ:** Bổ sung map hiển thị dùng chung trong `src/app/core/constants/academic-display.constant.ts`; tạo `CloPiMatrixGridComponent` (`homepage`, `clo-pi-matrix-table`) và `HomeFacultyProgramFilterComponent` (`home-version-selector`, `home-syllabus-selector`).
+3. **Giai đoạn 5 — Tách modal lớn, Auth & Layout, sửa lỗi double-modal HTTP 422:**
+   - **Khoa đào tạo:** Sửa lỗi hiển thị 2 modal khi xóa/vô hiệu hóa khoa còn CTĐT hoạt động (HTTP 422); tách `FacultyFormModalComponent` và `FacultyPmModalComponent`.
+   - **Import wizard 3 bước:** Tạo controller + modal `CurriculumVersionImportModalComponent` và `SyllabusImportModalComponent` (giữ lazy-load cho dropdown học kỳ).
+   - **Audit reason modal:** Tạo `AuditReasonModalComponent` và áp dụng tại `detail-section` và `list-courses`.
+   - **Auth & Layout:** Tạo `AuthPageShellComponent`, `PasswordInputComponent` (áp dụng cho `login`, `register`, `reset-password`, `change-password`); tạo `BugReportModalComponent` dùng chung cho `main-footer` và `management-footer`; tinh gọn `main-header` và `management-header`.
+4. **Giai đoạn 6 — Đồng bộ toàn bộ với shared widgets sẵn có:**
+   - Thay các khối báo lỗi đọc dữ liệu tự viết bằng `<app-error-state>` tại 12 màn hình (`homepage`, `list-faculties`, `list-programs`, `list-users`, `detail-users`, `list-courses`, `list-syllabi`, `dashboard`, `list-audit-logs`, `calculations-page`, `reports-page`, `trace-modal`).
+   - Chuẩn hóa nhãn trạng thái sang `<app-display-chip>` với `academic-display.constant.ts` (đồng bộ nhãn `USER_STATUS_DISPLAY.LOCKED` -> `'Bị khóa'`), chuyển phân bố Bloom ở `review-assessment` sang `<app-bloom-level-label>`.
+   - Chuẩn hóa `<app-action-dock>` (`form-users`, `score-import`), `<app-table-paginate>` (`list-sections`, `list-courses`, `detail-section`, `assessment-scores`, `analytics-page`, `import-batches`, `program-courses-table`), `<app-unofficial-label>` / `<app-report-context-block>` (`calculations-page`, `reports-page`), và `<app-field-error-display>` (`assessment-item-modal`, `list-programs`, `term-modal`, `calculations-page`).
+5. **Giai đoạn 7 — Dọn dẹp tài nguyên legacy:**
+   - Xóa 6 thư mục legacy 0 tham chiếu ngoài: `src/app/shared/component-shared/tinymce-editor`, `upload-file`, `view-file`, và `src/app/shared/widget/breadcrumb`, `directives`, `pipes` (sau khi gỡ `BreadCrumb` ở `detail-users`, `list-users` và comment thừa ở `file.service.ts`).
+   - Giữ lại `src/app/layout/mng/management-footer/` và `src/app/layout/mng/main-sidebar/` theo yêu cầu.
+   - Gỡ tài nguyên `tinymce` và `ngx-extended-pdf-viewer/assets` không còn dùng khỏi `angular.json`.
+
+### 3. Kết quả kiểm chứng
+- **ESLint (`npm run lint`):** `All files pass linting.` (0 lỗi, 0 cảnh báo).
+- **Unit & Integration Tests (`npm run test:ci`):** **149/149 test files passed, 1311/1311 tests passed** (0 failed, 0 skipped; đã bổ sung test kiểm tra runtime DI của `BugReportModalComponent` với `NzModalModule`); coverage: Statements `91.26%` (`1870/2049`), Branches `83.46%` (`1237/1482`), Functions `92%` (`483/525`), Lines `91.1%` (`1679/1843`).
+- **E2E Smoke & A11y (`npm run e2e`):** **14/14 passed** (Playwright Chromium + quét tiếp cận `axe`, `0` vi phạm serious/critical; đã khôi phục `NzModalModule` trong `BugReportModalComponent` và sửa `role="img"` cho nút ẩn/hiện mật khẩu trong `PasswordInputComponent`).
+- **Production Build (`npm run build`):** `Application bundle generation complete.` (`Initial total: 1.58 MB` / gzip `292.15 kB`, exit code `0`, không còn cảnh báo vượt budget).
+- **Development Build (`npm run build:dev`):** `Application bundle generation complete.` (`Initial total: 3.51 MB`, exit code `0`).
+
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)

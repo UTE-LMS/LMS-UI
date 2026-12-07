@@ -19,14 +19,11 @@
     </div>
 
     @if (canAccessAnalytics) {
-      <div class="flex flex-wrap items-center gap-2">
-        <button nz-button type="button" [nzLoading]="exportingFormat() === 'xlsx'" [disabled]="loading() || exporting() || !canSubmitQuery()" (click)="exportExcel()">
-          <i class="fa-solid fa-file-excel mr-1.25 text-emerald-700" aria-hidden="true"></i>Xuất Excel
-        </button>
-        <button nz-button type="button" [nzLoading]="exportingFormat() === 'csv'" [disabled]="loading() || exporting() || !canSubmitQuery()" (click)="exportCsv()">
-          <i class="fa-solid fa-file-csv mr-1.25" aria-hidden="true"></i>Xuất CSV
-        </button>
-      </div>
+      <app-export-buttons
+        [loadingFormat]="exportingFormat()"
+        [disabled]="loading() || exporting() || !canSubmitQuery()"
+        (exportFormat)="$event === 'xlsx' ? exportExcel() : exportCsv()"
+      />
     }
   </header>
 
@@ -99,75 +96,27 @@
                 <span class="text-rose-600">*</span>
               }
             </label>
-            <nz-select
-              id="f-pv"
-              class="w-full"
-              nzAllowClear
-              nzShowSearch
-              [nzServerSearch]="true"
-              [nzLoading]="pvSelect.loading()"
-              [nzDropdownRender]="pvFooterTpl"
-              [nzPlaceHolder]="isFacultyScoped ? 'Chọn phiên bản CTĐT thuộc Khoa' : 'Tất cả trong phạm vi'"
+            <app-paginated-select
+              selectId="f-pv"
+              [select]="pvSelect"
+              [labelFn]="formatProgramVersionLabel"
+              [placeholder]="isFacultyScoped ? 'Chọn phiên bản CTĐT thuộc Khoa' : 'Tất cả trong phạm vi'"
               [ngModel]="programVersionId()"
-              (nzOpenChange)="pvSelect.onOpenChange($event)"
-              (nzOnSearch)="pvSelect.onSearch($event)"
-              (nzScrollToBottom)="pvSelect.loadMore()"
-              (ngModelChange)="onProgramVersionChange($event)">
-              @for (pv of pvSelect.options(); track pv.id) {
-                <nz-option [nzLabel]="formatProgramVersionLabel(pv)" [nzValue]="pv.id" />
-              }
-            </nz-select>
-            <ng-template #pvFooterTpl>
-              @if (pvSelect.loadingMore()) {
-                <div class="px-3 py-2 text-center text-xs text-slate-500">
-                  <nz-spin nzSimple nzSize="small" class="mr-1.5" />Đang tải thêm...
-                </div>
-              }
-            </ng-template>
+              (ngModelChange)="onProgramVersionChange($event)"
+            />
           </div>
         }
         <div>
           <label class="font-medium text-sm text-slate-800 block mb-1" for="f-run">Lần tính</label>
-          <nz-select
-            id="f-run"
-            class="w-full"
-            nzAllowClear
-            nzShowSearch
-            [nzLoading]="loadingRuns()"
-            [nzDropdownMatchSelectWidth]="false"
-            [nzDropdownStyle]="{ minWidth: '340px', maxWidth: '460px' }"
-            [nzOptionHeightPx]="56"
-            nzPlaceHolder="Lần tính mới nhất"
-            nzNotFoundContent="Không có lượt tính phù hợp bộ lọc"
-            [ngModel]="runId()"
-            (ngModelChange)="onRunIdChange($event)">
-            @for (opt of runOptions(); track opt.id) {
-              <nz-option [nzValue]="opt.id" [nzLabel]="opt.selectLabel" nzCustomContent>
-                <div class="py-0.5 leading-snug">
-                  <div class="text-sm font-medium text-slate-900 truncate">{{ opt.primaryLabel }}</div>
-                  <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
-                    <span
-                      class="inline-flex items-center rounded px-1.5 py-0 text-[11px] font-medium"
-                      [class.bg-emerald-50]="opt.official"
-                      [class.text-emerald-700]="opt.official"
-                      [class.bg-slate-100]="!opt.official"
-                      [class.text-slate-600]="!opt.official">
-                      {{ opt.official ? 'Chính thức' : 'Thử nghiệm' }}
-                    </span>
-                    @if (opt.stale) {
-                      <span class="inline-flex items-center rounded bg-amber-50 px-1.5 py-0 text-[11px] font-medium text-amber-700">
-                        Cần tính lại
-                      </span>
-                    }
-                    <span>{{ opt.metaText }}</span>
-                    @if (opt.timeLabel) {
-                      <span>· {{ opt.timeLabel }}</span>
-                    }
-                  </div>
-                </div>
-              </nz-option>
-            }
-          </nz-select>
+          <app-calculation-run-select
+            selectId="f-run"
+            [options]="runOptions()"
+            [value]="runId()"
+            [loading]="loadingRuns()"
+            placeholder="Lần tính mới nhất"
+            notFoundContent="Không có lượt tính phù hợp bộ lọc"
+            (valueChange)="onRunIdChange($event)"
+          />
         </div>
         <div>
           <label class="font-medium text-sm text-slate-800 block mb-1" for="f-course">
@@ -176,60 +125,26 @@
               <span class="text-rose-600">*</span>
             }
           </label>
-          <nz-select
-            id="f-course"
-            class="w-full"
-            nzAllowClear
-            nzShowSearch
-            [nzServerSearch]="true"
-            [nzLoading]="courseSelect.loading()"
-            [nzDropdownRender]="courseFooterTpl"
-            [nzPlaceHolder]="selectedRun() ? 'Học phần thuộc lần tính đã chọn' : (programVersionId() ? 'Học phần thuộc phiên bản đã chọn' : 'Chọn học phần')"
+          <app-paginated-select
+            selectId="f-course"
+            [select]="courseSelect"
+            [labelFn]="formatCourseOptionLabel"
+            [placeholder]="selectedRun() ? 'Học phần thuộc lần tính đã chọn' : (programVersionId() ? 'Học phần thuộc phiên bản đã chọn' : 'Chọn học phần')"
             [ngModel]="courseId()"
-            (nzOpenChange)="courseSelect.onOpenChange($event)"
-            (nzOnSearch)="courseSelect.onSearch($event)"
-            (nzScrollToBottom)="courseSelect.loadMore()"
-            (ngModelChange)="onCourseChange($event)">
-            @for (c of courseSelect.options(); track c.id) {
-              <nz-option [nzLabel]="formatCourseOptionLabel(c)" [nzValue]="c.id" />
-            }
-          </nz-select>
-          <ng-template #courseFooterTpl>
-            @if (courseSelect.loadingMore()) {
-              <div class="px-3 py-2 text-center text-xs text-slate-500">
-                <nz-spin nzSimple nzSize="small" class="mr-1.5" />Đang tải thêm...
-              </div>
-            }
-          </ng-template>
+            (ngModelChange)="onCourseChange($event)"
+          />
         </div>
         <div>
           <label class="font-medium text-sm text-slate-800 block mb-1" for="f-term">Học kỳ</label>
-          <nz-select
-            id="f-term"
-            class="w-full"
-            nzMode="multiple"
-            nzAllowClear
-            nzShowSearch
-            [nzServerSearch]="true"
-            [nzLoading]="termSelect.loading()"
-            [nzDropdownRender]="termFooterTpl"
-            [nzPlaceHolder]="selectedRun() ? 'Học kỳ thuộc lần tính đã chọn' : 'Tất cả học kỳ'"
+          <app-paginated-select
+            selectId="f-term"
+            mode="multiple"
+            [select]="termSelect"
+            [labelFn]="formatTermLabel"
+            [placeholder]="selectedRun() ? 'Học kỳ thuộc lần tính đã chọn' : 'Tất cả học kỳ'"
             [ngModel]="termIds()"
-            (nzOpenChange)="termSelect.onOpenChange($event)"
-            (nzOnSearch)="termSelect.onSearch($event)"
-            (nzScrollToBottom)="termSelect.loadMore()"
-            (ngModelChange)="onTermIdsChange($event)">
-            @for (t of termSelect.options(); track t.id) {
-              <nz-option [nzLabel]="t.code" [nzValue]="t.id" />
-            }
-          </nz-select>
-          <ng-template #termFooterTpl>
-            @if (termSelect.loadingMore()) {
-              <div class="px-3 py-2 text-center text-xs text-slate-500">
-                <nz-spin nzSimple nzSize="small" class="mr-1.5" />Đang tải thêm...
-              </div>
-            }
-          </ng-template>
+            (ngModelChange)="onTermIdsChange($event)"
+          />
         </div>
         <div>
           <label class="font-medium text-sm text-slate-800 block mb-1" for="f-section">
@@ -238,32 +153,15 @@
               <span class="text-rose-600">*</span>
             }
           </label>
-          <nz-select
-            id="f-section"
-            class="w-full"
-            nzMode="multiple"
-            nzAllowClear
-            nzShowSearch
-            [nzServerSearch]="true"
-            [nzLoading]="sectionSelect.loading()"
-            [nzDropdownRender]="sectionFooterTpl"
-            [nzPlaceHolder]="selectedRun() ? 'Lớp học phần thuộc lần tính đã chọn' : ((programVersionId() || courseId()) ? 'Lớp học phần theo bộ lọc' : 'Tất cả lớp')"
+          <app-paginated-select
+            selectId="f-section"
+            mode="multiple"
+            [select]="sectionSelect"
+            [labelFn]="formatSectionOptionLabel"
+            [placeholder]="selectedRun() ? 'Lớp học phần thuộc lần tính đã chọn' : ((programVersionId() || courseId()) ? 'Lớp học phần theo bộ lọc' : 'Tất cả lớp')"
             [ngModel]="sectionIds()"
-            (nzOpenChange)="sectionSelect.onOpenChange($event)"
-            (nzOnSearch)="sectionSelect.onSearch($event)"
-            (nzScrollToBottom)="sectionSelect.loadMore()"
-            (ngModelChange)="onSectionIdsChange($event)">
-            @for (s of sectionSelect.options(); track s.id) {
-              <nz-option [nzLabel]="formatSectionOptionLabel(s)" [nzValue]="s.id" />
-            }
-          </nz-select>
-          <ng-template #sectionFooterTpl>
-            @if (sectionSelect.loadingMore()) {
-              <div class="px-3 py-2 text-center text-xs text-slate-500">
-                <nz-spin nzSimple nzSize="small" class="mr-1.5" />Đang tải thêm...
-              </div>
-            }
-          </ng-template>
+            (ngModelChange)="onSectionIdsChange($event)"
+          />
         </div>
         <div>
           <label class="font-medium text-sm text-slate-800 block mb-1" for="f-level">Cấp kết quả</label>
@@ -570,15 +468,7 @@
               <span class="text-xs text-slate-600">
                 Hiển thị {{ res.columns.length }} / {{ res.totalElements ?? res.columns.length }} sinh viên (xuất CSV/Excel bao gồm toàn bộ sinh viên).
               </span>
-              <nz-pagination
-                [nzTotal]="res.totalElements ?? res.columns.length"
-                [nzPageIndex]="(res.page ?? studentPage()) + 1"
-                [nzPageSize]="res.size ?? studentSize()"
-                [nzShowSizeChanger]="true"
-                [nzPageSizeOptions]="[10, 20, 50, 100]"
-                (nzPageIndexChange)="onStudentPageChange($event)"
-                (nzPageSizeChange)="onStudentSizeChange($event)"
-              />
+              <app-table-paginate [pageConfig]="studentPageConfig()" (pageChange)="onStudentPaginateChange($event)" />
             </div>
           }
         </div>

@@ -1,21 +1,23 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { createListManagerNoFilter } from '@builder/list-mng-no-filter.builder';
+import { USER_STATUS_DISPLAY } from '@constants/academic-display.constant';
 import { SystemConstant } from '@constants/system.constant';
 import { UrlConstant } from '@constants/url.constant';
 import { IUser, UserStatus } from '@models/user/user.model';
 import { AuthService } from '@services/auth/auth.service';
-import { toApiError } from '@services/common/api-error.util';
+import { buildReadError, toApiError } from '@services/common/api-error.util';
 import { UserService } from '@services/user/user.service';
-import { BreadCrumb } from '@widget/breadcrumb/breadcrumb.model';
 import { ImportTemplateFormat } from '@services/common/import-file.util';
 import { CsvImportModalComponent } from '@widget/csv-import-modal/csv-import-modal.component';
+import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
+import { EmptyStateComponent } from '@widget/empty-state/empty-state.component';
+import { ErrorStateComponent } from '@widget/error-state/error-state.component';
+import { PageHeaderComponent } from '@widget/page-header/page-header.component';
 import { TablePaginateComponent } from '@widget/paginate/paginate.component';
+import { SearchInputComponent } from '@widget/search-input/search-input.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
-import { NzGridModule } from 'ng-zorro-antd/grid';
-import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { ToastrService } from 'ngx-toastr';
@@ -24,15 +26,17 @@ import { describeRoleScope, roleLabel } from '../users.util';
 @Component({
   selector: 'app-list-users',
   imports: [
-    FormsModule,
     RouterLink,
     DatePipe,
-    NzGridModule,
-    NzInputModule,
     NzModalModule,
     NzTableModule,
     NzButtonModule,
     CsvImportModalComponent,
+    DisplayChipComponent,
+    EmptyStateComponent,
+    ErrorStateComponent,
+    PageHeaderComponent,
+    SearchInputComponent,
     TablePaginateComponent,
   ],
   templateUrl: './list-users.component.html',
@@ -46,6 +50,7 @@ export class ListUsersComponent {
   private readonly nzModalSvc = inject(NzModalService);
 
   protected readonly urlConst = UrlConstant;
+  protected readonly userStatusDisplay = USER_STATUS_DISPLAY;
   protected readonly roleLabel = roleLabel;
   protected readonly describeRoleScope = describeRoleScope;
   protected readonly currentUserId = this.authSvc.getUserId();
@@ -54,14 +59,6 @@ export class ListUsersComponent {
 
   readonly downloadUserTemplate = (format: ImportTemplateFormat) => this.userSvc.downloadImportTemplate(format);
   readonly importUserCsv = (file: File) => this.userSvc.importUsers(file);
-
-  readonly breadcrumbObj: BreadCrumb = new BreadCrumb({
-    heading: 'Người dùng và phân quyền',
-    listBreadcrumb: [{
-      title: 'Hệ thống',
-      link: UrlConstant.ROUTE.MANAGEMENT.DASHBOARD,
-    }],
-  });
 
   /** Dòng đang chờ backend xử lý khóa/mở khóa, để hiện vòng quay trên đúng công tắc. */
   readonly selectedSwitcherId = signal('');
@@ -73,6 +70,11 @@ export class ListUsersComponent {
   readonly manager = createListManagerNoFilter<IUser>(
     (page, size) => this.userSvc.filter(page - 1, size),
   );
+  protected readonly usersReadError = computed(() => buildReadError('Không tải được danh sách người dùng.', {
+    kind: this.manager.loadError()?.kind ?? 'SERVER',
+    retryable: true,
+    correlationId: this.manager.loadError()?.correlationId ?? null,
+  }));
 
   /** Lọc danh sách người dùng hiển thị theo từ khóa tìm kiếm (UI.pdf trang 33) */
   readonly displayUsers = computed(() => {

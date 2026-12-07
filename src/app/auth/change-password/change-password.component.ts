@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { ChangePasswordFormComponent } from '@component-shared/change-password-form/change-password-form.component';
 import { UrlConstant } from '@constants/url.constant';
 import { AuthService } from '@services/auth/auth.service';
+import { AuthPageShellComponent } from '../shared/auth-page-shell/auth-page-shell.component';
 
 /**
  * Trang bắt buộc đổi mật khẩu lần đầu cho tài khoản do Admin tạo (F01). Chỉ vào được khi đã đăng nhập
@@ -13,9 +14,8 @@ import { AuthService } from '@services/auth/auth.service';
 @Component({
   selector: 'app-change-password',
   templateUrl: './change-password.component.html',
-  styleUrl: '../auth.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChangePasswordFormComponent],
+  imports: [ChangePasswordFormComponent, AuthPageShellComponent],
 })
 export class ChangePasswordComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);

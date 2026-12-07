@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ApplicationRef, ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
@@ -17,6 +18,7 @@ import { concat, filter, first, takeWhile, timer } from 'rxjs';
   styleUrl: './main-header.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    NgTemplateOutlet,
     RouterLink,
     NzGridModule,
     NzDropdownModule,
@@ -32,7 +34,6 @@ export class MainHeaderComponent implements OnInit {
   urlConst = UrlConstant;
 
   isLogin = signal(false);
-  isStudent = signal(false);
   isAdmin = signal(false);
 
   userName = signal('Menu');
@@ -41,6 +42,11 @@ export class MainHeaderComponent implements OnInit {
   // Language ///////////////////
   langCode: 'en' | 'vi' = localStorage.getItem('language') as 'en' | 'vi' ?? 'vi';
   langData: Record<string, string> = (localStorage.getItem('language') === 'en' ? langDataEn : langDataVi).LAYOUT.MAIN.HEADER;
+
+  protected readonly helpLinks = [
+    { href: 'assets/files/huong-dan.pdf', icon: 'fa-book', labelKey: 'FILE_HUONG_DAN' },
+    { href: 'https://youtu.be/', icon: 'fa-video', labelKey: 'VIDEO_HUONG_DAN' },
+  ] as const;
 
   ngOnInit(): void {
     localStorage.setItem('language', this.langCode);
@@ -68,7 +74,6 @@ export class MainHeaderComponent implements OnInit {
   checkLogin(): void {
     if (this.authSvc.getAuthData() && this.authSvc.getToken()) {
       this.isLogin.set(true);
-      this.isStudent.set(false);
       this.isAdmin.set(Object.values(SystemConstant.MNG_ROLE).some(role => this.authSvc.checkRole(role)));
       this.userAvatarLink.set(this.authSvc.getAvatarOfLogin() ?? '');
       this.userName.set(this.authSvc.getNameOfLogin());

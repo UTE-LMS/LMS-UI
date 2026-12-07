@@ -1,0 +1,225 @@
+<nz-modal
+  [nzVisible]="visible()"
+  [nzTitle]="modalTitleTpl"
+  [nzWidth]="680"
+  [nzMaskClosable]="false"
+  [nzFooter]="pmFooterTpl"
+  (nzOnCancel)="closed.emit()"
+>
+  <ng-template #modalTitleTpl>
+    <div>
+      <div class="text-base font-bold text-slate-900">
+        {{ isAdmin() ? 'Quản lý nhân sự Khoa' : 'Nhân sự quản lý Khoa' }} — {{ faculty()?.code }} ({{ faculty()?.name }})
+      </div>
+      <p class="text-xs font-normal text-slate-500 mt-0.5 mb-0">
+        Ràng buộc phân quyền: mỗi Trưởng khoa / Phó trưởng khoa chỉ phụ trách 1 Khoa tại một thời điểm.
+      </p>
+    </div>
+  </ng-template>
+
+  <ng-container *nzModalContent>
+    <div id="pmManagementModal" class="max-h-[75vh] overflow-y-auto">
+      @if (conflictError()) {
+        <div
+          id="pmConflictAlert"
+          role="alert"
+          class="p-3.5 mb-4 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-start gap-2.5"
+        >
+          <i class="fa-solid fa-circle-exclamation text-rose-600 mt-0.5"></i>
+          <div class="flex-1">{{ conflictError() }}</div>
+        </div>
+      }
+
+      <div class="mb-5">
+        <h4 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2.5">
+          Danh sách Trưởng khoa / Phó trưởng khoa ({{ assignedPms().length }})
+        </h4>
+
+        @if (isPmsLoading()) {
+          <div class="py-6 text-center text-slate-500 text-sm">
+            <i class="fa-solid fa-spinner fa-spin mr-1.5 text-blue-600"></i>Đang tải danh sách nhân sự quản lý...
+          </div>
+        } @else if (assignedPms().length === 0) {
+          <div class="p-4 rounded-lg bg-slate-50 border border-slate-200/80 text-center text-sm text-slate-500">
+            Chưa có nhân sự quản lý nào được gán cho Khoa này.
+          </div>
+        } @else {
+          <div class="border border-slate-200 rounded-lg overflow-hidden">
+            <table class="w-full text-sm border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-slate-700 border-b border-slate-200">
+                  <th class="py-2.5 px-3 text-left font-semibold">Tài khoản</th>
+                  <th class="py-2.5 px-3 text-left font-semibold">Họ và tên</th>
+                  <th class="py-2.5 px-3 text-left font-semibold">Email</th>
+                  @if (isAdmin()) {
+                    <th class="py-2.5 px-3 text-right font-semibold">Thao tác</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (pm of assignedPms(); track pm.id) {
+                  <tr class="border-b border-slate-100 last:border-b-0 pm-item">
+                    <td class="py-2.5 px-3 font-semibold text-slate-900">{{ pm.username }}</td>
+                    <td class="py-2.5 px-3 text-slate-800">
+                      <div>{{ pm.fullName }}</div>
+                      @if (formatManagerRoles(pm); as roleText) {
+                        <div class="text-xs text-blue-700 font-medium">{{ roleText }}</div>
+                      }
+                    </td>
+                    <td class="py-2.5 px-3 text-slate-500 font-mono text-xs">{{ pm.email }}</td>
+                    @if (isAdmin()) {
+                      <td class="py-2.5 px-3 text-right">
+                        <div class="inline-flex items-center gap-3">
+                          <button
+                            type="button"
+                            class="table-action-link btn-open-transfer"
+                            (click)="transferOpened.emit(pm)"
+                          >
+                            Điều chuyển
+                          </button>
+                          <button
+                            type="button"
+                            class="table-action-link text-rose-600 btn-remove-pm"
+                            (click)="removeRequested.emit(pm)"
+                          >
+                            Gỡ
+                          </button>
+                        </div>
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+
+      @if (isAdmin()) {
+        @if (transferringPm(); as pm) {
+          <div
+            id="transferPmSection"
+            class="p-4 mb-5 rounded-lg bg-amber-50/80 border border-amber-200"
+          >
+            <div class="flex items-center justify-between mb-3">
+              <h5 class="text-sm font-bold text-amber-900 m-0">
+                <i class="fa-solid fa-right-left mr-1.5"></i>Điều chuyển: {{ pm.fullName || pm.username }}
+              </h5>
+              <button
+                type="button"
+                class="text-xs text-slate-500 hover:text-slate-700 bg-transparent border-0 cursor-pointer"
+                (click)="transferCancelled.emit()"
+              >
+                Đóng
+              </button>
+            </div>
+
+            <div class="mb-3">
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="transferTargetFacultySelect">
+                Khoa tiếp nhận <span class="text-rose-500">*</span>
+              </label>
+              <select
+                id="transferTargetFacultySelect"
+                class="w-full h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-800"
+                [ngModel]="transferTargetFacultyId()"
+                (ngModelChange)="transferTargetFacultyId.set($event)"
+              >
+                <option value="">-- Chọn Khoa tiếp nhận --</option>
+                @for (f of availableTargetFaculties(); track f.id) {
+                  <option [value]="f.id">{{ f.code }} - {{ f.name }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="mb-3">
+              <label class="block text-xs font-semibold text-slate-700 mb-1" for="transferReasonInput">
+                Lý do điều chuyển (Bắt buộc) <span class="text-rose-500">*</span>
+              </label>
+              <textarea
+                id="transferReasonInput"
+                rows="2"
+                class="w-full p-2.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-800"
+                placeholder="Nhập lý do điều chuyển nhân sự sang Khoa mới..."
+                [ngModel]="transferReason()"
+                (ngModelChange)="transferReason.set($event)"
+              ></textarea>
+            </div>
+
+            <div class="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                nz-button
+                nzType="default"
+                nzSize="small"
+                (click)="transferCancelled.emit()"
+              >
+                Hủy
+              </button>
+              <button
+                id="btnConfirmTransfer"
+                type="button"
+                nz-button
+                nzType="primary"
+                nzSize="small"
+                class="modal-submit-btn"
+                [disabled]="!canConfirmTransfer() || isSubmittingTransfer()"
+                (click)="transferConfirmed.emit()"
+              >
+                Xác nhận điều chuyển
+              </button>
+            </div>
+          </div>
+        }
+
+        <div class="pt-4 border-t border-slate-200">
+          <h4 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2.5">
+            Gán Trưởng khoa / Phó trưởng khoa vào Khoa
+          </h4>
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <select
+              id="assignPmUserIdSelect"
+              class="flex-1 h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-800"
+              [ngModel]="selectedPmUserId()"
+              (ngModelChange)="selectedPmUserId.set($event)"
+            >
+              <option value="">-- Chọn tài khoản Trưởng khoa / Phó trưởng khoa --</option>
+              @for (candidate of pmCandidates(); track candidate.id) {
+                <option [value]="candidate.id">
+                  @let candidateFacultyCode = getCandidateFacultyCode(candidate);
+                  @let candidateRoles = formatManagerRoles(candidate);
+                  {{ candidate.fullName }} ({{ candidate.username }}){{ candidateRoles ? ' [' + candidateRoles + ']' : '' }} {{ candidateFacultyCode ? '- Đang thuộc: ' + candidateFacultyCode : '' }}
+                </option>
+              }
+            </select>
+            <button
+              id="btnAssignPm"
+              type="button"
+              nz-button
+              nzType="primary"
+              class="modal-submit-btn"
+              [disabled]="!selectedPmUserId().trim() || isAssigningPm()"
+              (click)="assignRequested.emit()"
+            >
+              <i class="fa-solid fa-user-plus mr-1.5"></i>Gán nhân sự
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  </ng-container>
+
+  <ng-template #pmFooterTpl>
+    <div class="flex justify-end">
+      <button
+        id="btnClosePmModal"
+        type="button"
+        nz-button
+        nzType="default"
+        class="modal-cancel-btn"
+        (click)="closed.emit()"
+      >
+        Đóng
+      </button>
+    </div>
+  </ng-template>
+</nz-modal>

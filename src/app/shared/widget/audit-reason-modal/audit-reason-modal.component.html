@@ -1,0 +1,61 @@
+<nz-modal
+  [nzVisible]="visible()"
+  [nzTitle]="title()"
+  [nzFooter]="footerTpl"
+  [nzMaskClosable]="false"
+  (nzOnCancel)="handleCancel()"
+>
+  <ng-container *nzModalContent>
+    @if (description(); as desc) {
+      <p class="text-sm text-slate-700 mb-3">{{ desc }}</p>
+    }
+
+    <ng-content />
+
+    @if (showReason()) {
+      <div class="mt-3">
+        <label [attr.for]="reasonInputId()" class="block text-xs font-semibold text-slate-700 mb-1">
+          {{ reasonLabel() }}
+          @if (reasonRequired()) {
+            <span class="text-rose-500">*</span>
+          }
+        </label>
+        <textarea
+          nz-input
+          [attr.id]="reasonInputId()"
+          rows="3"
+          [ngModel]="reason()"
+          (ngModelChange)="reason.set($event)"
+          [placeholder]="reasonPlaceholder()"
+        ></textarea>
+        @if (reasonHint(); as hint) {
+          <p class="mt-1 text-xs text-slate-700">{{ hint }}</p>
+        }
+      </div>
+    }
+
+    @if (errorMessage(); as msg) {
+      <p class="mt-3 text-sm text-[#8c2f39]" role="alert">
+        <i class="fa-solid fa-circle-exclamation mr-1.5" aria-hidden="true"></i>{{ msg }}
+      </p>
+    }
+  </ng-container>
+
+  <ng-template #footerTpl>
+    <div class="flex justify-end gap-2.5">
+      <button nz-button type="button" [disabled]="isSubmitting()" (click)="handleCancel()">
+        {{ cancelText() }}
+      </button>
+      <button
+        nz-button
+        nzType="primary"
+        type="button"
+        [nzLoading]="isSubmitting()"
+        [disabled]="isSubmitting()"
+        (click)="submitted.emit()"
+      >
+        {{ okText() }}
+      </button>
+    </div>
+  </ng-template>
+</nz-modal>

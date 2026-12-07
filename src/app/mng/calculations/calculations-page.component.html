@@ -1,12 +1,8 @@
 <div class="space-y-6">
-  <div class="flex items-center justify-between">
-    <div>
-      <h1 class="text-2xl font-bold text-slate-800 m-0">Đo lường chuẩn đầu ra 4 cấp độ</h1>
-      <p class="text-sm text-slate-500 mt-1 mb-0">
-        Tính toán và lưu trữ kết quả từ bài đánh giá đến CLO, PI và PLO.
-      </p>
-    </div>
-  </div>
+  <app-page-header
+    title="Đo lường chuẩn đầu ra 4 cấp độ"
+    subtitle="Tính toán và lưu trữ kết quả từ bài đánh giá đến CLO, PI và PLO."
+  />
 
   <nz-card nzTitle="Khởi chạy lượt đo lường mới" class="rounded-xl shadow-sm">
     <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -32,34 +28,18 @@
               <span class="text-rose-600">*</span>
             }
           </label>
-          <nz-select
-            id="calc-pv"
+          <app-paginated-select
+            selectId="calc-pv"
+            [select]="pvSelect"
+            [labelFn]="formatPvStatusLabel"
+            placeholder="Chọn phiên bản CTĐT"
             [ngModel]="selectedProgramVersionId()"
             (ngModelChange)="onProgramVersionChange($event)"
-            nzAllowClear
-            nzShowSearch
-            [nzServerSearch]="true"
-            [nzLoading]="pvSelect.loading()"
-            [nzDropdownRender]="pvFooterTpl"
-            (nzOpenChange)="pvSelect.onOpenChange($event)"
-            (nzOnSearch)="pvSelect.onSearch($event)"
-            (nzScrollToBottom)="pvSelect.loadMore()"
-            nzPlaceHolder="Chọn phiên bản CTĐT"
-            class="w-full">
-            @for (pv of pvSelect.options(); track pv.id) {
-              <nz-option [nzValue]="pv.id" [nzLabel]="formatProgramVersionLabel(pv) + ' (' + versionStatusLabel(pv.status) + ')'" />
-            }
-          </nz-select>
-          @if (requiresProgramVersion() && (triggerForm.controls.programVersionId.touched || triggerSubmitted()) && triggerForm.controls.programVersionId.invalid) {
-            <p class="text-xs text-rose-600 mt-1 mb-0">Bắt buộc chọn phiên bản CTĐT thuộc Khoa của bạn.</p>
-          }
-          <ng-template #pvFooterTpl>
-            @if (pvSelect.loadingMore()) {
-              <div class="px-3 py-2 text-center text-xs text-slate-500">
-                <nz-spin nzSimple nzSize="small" class="mr-1.5" />Đang tải thêm...
-              </div>
-            }
-          </ng-template>
+          />
+          <app-field-error-display
+            [displayError]="requiresProgramVersion() && (triggerForm.controls.programVersionId.touched || triggerSubmitted()) && triggerForm.controls.programVersionId.invalid"
+            errorMsg="Bắt buộc chọn phiên bản CTĐT thuộc Khoa của bạn."
+          />
         </div>
       }
 
@@ -70,63 +50,32 @@
             <span class="text-rose-600">*</span>
           }
         </label>
-        <nz-select
-          id="calc-sections"
-          nzMode="multiple"
+        <app-paginated-select
+          selectId="calc-sections"
+          mode="multiple"
+          [allowClear]="false"
+          [select]="sectionSelect"
+          [labelFn]="formatSectionCodeLabel"
+          placeholder="Chọn lớp học phần"
           [ngModel]="selectedSectionIds()"
           (ngModelChange)="onSectionIdsChange($event)"
-          nzShowSearch
-          [nzServerSearch]="true"
-          [nzLoading]="sectionSelect.loading()"
-          [nzDropdownRender]="sectionFooterTpl"
-          (nzOpenChange)="sectionSelect.onOpenChange($event)"
-          (nzOnSearch)="sectionSelect.onSearch($event)"
-          (nzScrollToBottom)="sectionSelect.loadMore()"
-          nzPlaceHolder="Chọn lớp học phần"
-          class="w-full">
-          @for (sec of sectionSelect.options(); track sec.id) {
-            <nz-option [nzValue]="sec.id" [nzLabel]="sec.code" />
-          }
-        </nz-select>
-        @if (requiresSectionIds() && (triggerForm.controls.sectionIds.touched || triggerSubmitted()) && triggerForm.controls.sectionIds.invalid) {
-          <p class="text-xs text-rose-600 mt-1 mb-0">Vui lòng chọn ít nhất 1 lớp học phần.</p>
-        }
-        <ng-template #sectionFooterTpl>
-          @if (sectionSelect.loadingMore()) {
-            <div class="px-3 py-2 text-center text-xs text-slate-500">
-              <nz-spin nzSimple nzSize="small" class="mr-1.5" />Đang tải thêm...
-            </div>
-          }
-        </ng-template>
+        />
+        <app-field-error-display
+          [displayError]="requiresSectionIds() && (triggerForm.controls.sectionIds.touched || triggerSubmitted()) && triggerForm.controls.sectionIds.invalid"
+          errorMsg="Vui lòng chọn ít nhất 1 lớp học phần."
+        />
       </div>
 
       <div>
         <label class="block text-xs font-medium text-slate-600 mb-1" for="calc-term">Học kỳ (tùy chọn)</label>
-        <nz-select
-          id="calc-term"
+        <app-paginated-select
+          selectId="calc-term"
+          [select]="termSelect"
+          [labelFn]="formatTermLabel"
+          placeholder="Tất cả học kỳ"
           [ngModel]="selectedTermId()"
           (ngModelChange)="onTermChange($event)"
-          nzAllowClear
-          nzShowSearch
-          [nzServerSearch]="true"
-          [nzLoading]="termSelect.loading()"
-          [nzDropdownRender]="termFooterTpl"
-          (nzOpenChange)="termSelect.onOpenChange($event)"
-          (nzOnSearch)="termSelect.onSearch($event)"
-          (nzScrollToBottom)="termSelect.loadMore()"
-          nzPlaceHolder="Tất cả học kỳ"
-          class="w-full">
-          @for (t of termSelect.options(); track t.id) {
-            <nz-option [nzValue]="t.id" [nzLabel]="t.code" />
-          }
-        </nz-select>
-        <ng-template #termFooterTpl>
-          @if (termSelect.loadingMore()) {
-            <div class="px-3 py-2 text-center text-xs text-slate-500">
-              <nz-spin nzSimple nzSize="small" class="mr-1.5" />Đang tải thêm...
-            </div>
-          }
-        </ng-template>
+        />
       </div>
     </div>
 
@@ -174,37 +123,20 @@
     @if (!isLecturerOnly) {
       <div class="mb-3 flex flex-wrap items-center gap-3">
         <label class="text-xs font-medium text-slate-600" for="calc-filter-pv">Lọc theo Phiên bản CTĐT:</label>
-        <nz-select
-          id="calc-filter-pv"
-          class="w-72"
-          nzAllowClear
-          nzShowSearch
-          [nzServerSearch]="true"
-          [nzLoading]="filterPvSelect.loading()"
-          [nzDropdownRender]="filterPvFooterTpl"
+        <app-paginated-select
+          selectId="calc-filter-pv"
+          selectClass="w-72"
+          [select]="filterPvSelect"
+          [labelFn]="formatProgramVersionLabel"
+          placeholder="Tất cả phiên bản CTĐT"
           [ngModel]="filterProgramVersionId()"
-          (nzOpenChange)="filterPvSelect.onOpenChange($event)"
-          (nzOnSearch)="filterPvSelect.onSearch($event)"
-          (nzScrollToBottom)="filterPvSelect.loadMore()"
           (ngModelChange)="onRunsFilterProgramVersionChange($event)"
-          nzPlaceHolder="Tất cả phiên bản CTĐT">
-          @for (pv of filterPvSelect.options(); track pv.id) {
-            <nz-option [nzValue]="pv.id" [nzLabel]="formatProgramVersionLabel(pv)" />
-          }
-        </nz-select>
-        <ng-template #filterPvFooterTpl>
-          @if (filterPvSelect.loadingMore()) {
-            <div class="px-3 py-2 text-center text-xs text-slate-500">
-              <nz-spin nzSimple nzSize="small" class="mr-1.5" />Đang tải thêm...
-            </div>
-          }
-        </ng-template>
+        />
       </div>
     }
 
-    @if (runsError(); as errMsg) {
-      <nz-alert nzType="error" nzShowIcon [nzMessage]="errMsg" class="mb-3" />
-      <button nz-button type="button" (click)="loadRuns()">Thử lại</button>
+    @if (runsUserError(); as err) {
+      <app-error-state [error]="err" (retry)="loadRuns()" />
     } @else {
       <nz-table [nzData]="runs()" [nzLoading]="loadingRuns()" [nzShowPagination]="false" [nzFrontPagination]="false" [nzNoResult]="emptyRunsTpl" [nzScroll]="{ x: '920px' }" nzSize="small">
         <thead>
@@ -225,21 +157,24 @@
               <td><nz-tag>{{ scopeLabel[r.scope] || r.scope }}</nz-tag></td>
               <td class="text-xs text-slate-700">{{ formatRunContext(r) }}</td>
               <td>
-                <nz-tag [nzColor]="r.status === 'SUCCESS' ? 'green' : r.status === 'FAILED' ? 'red' : 'blue'">
-                  {{ statusLabel[r.status] || r.status }}
-                </nz-tag>
+                <app-display-chip [display]="runStatusChip(r.status)" />
                 @if (r.stale) {
-                  <nz-tag
-                    nzColor="orange"
+                  <app-display-chip
+                    class="ml-1"
+                    [display]="staleBadgeDisplay"
                     nz-tooltip
                     [nzTooltipTitle]="r.staleReason || 'Điểm đã thay đổi sau lần tính. Vui lòng chạy lại đo lường.'"
                     [attr.title]="r.staleReason || 'Điểm đã thay đổi sau lần tính. Vui lòng chạy lại đo lường.'"
-                  >
-                    Dữ liệu đã cũ
-                  </nz-tag>
+                  />
                 }
               </td>
-              <td>{{ r.official ? 'Chính thức' : 'Thử nghiệm' }}</td>
+              <td>
+                @if (r.official) {
+                  Chính thức
+                } @else {
+                  <app-unofficial-label [isOfficial]="r.official" />
+                }
+              </td>
               <td>{{ r.studentResultCount }}</td>
               <td>{{ r.aggregateResultCount }}</td>
               <td class="text-xs text-slate-500">{{ r.startedAt | date: 'dd/MM/yyyy HH:mm' }}</td>
@@ -259,12 +194,17 @@
       </div>
     }
     <ng-template #emptyRunsTpl>
-      <p class="py-6 text-center text-slate-500">Chưa có dữ liệu</p>
+      <app-empty-state variant="plain" />
     </ng-template>
   </nz-card>
 
   @if (selectedRun(); as run) {
     <nz-card [nzTitle]="'Kết quả chi tiết lượt tính #' + run.id" class="rounded-xl shadow-sm">
+      @if (!run.official) {
+        <div class="mb-3">
+          <app-unofficial-label [isOfficial]="run.official" />
+        </div>
+      }
       <app-stale-warning class="block mb-4" [isStale]="run.stale" [reason]="run.staleReason" />
       <div class="mb-4 flex flex-wrap items-center gap-3">
         <label class="text-sm font-medium text-slate-600" for="calc-detail-level">Lọc cấp độ:</label>
@@ -275,73 +215,28 @@
         </nz-select>
 
         <label class="text-sm font-medium text-slate-600" for="calc-detail-section">Lớp học phần:</label>
-        <nz-select
-          id="calc-detail-section"
-          class="w-60"
-          nzAllowClear
-          nzShowSearch
-          [nzServerSearch]="true"
-          [nzLoading]="detailSectionSelect.loading()"
-          [nzDropdownRender]="detailSectionFooterTpl"
+        <app-paginated-select
+          selectId="calc-detail-section"
+          selectClass="w-60"
+          [select]="detailSectionSelect"
+          [labelFn]="formatSectionCodeLabel"
+          placeholder="Tất cả lớp trong phạm vi"
           [ngModel]="selectedDetailSectionId()"
-          (nzOpenChange)="detailSectionSelect.onOpenChange($event)"
-          (nzOnSearch)="detailSectionSelect.onSearch($event)"
-          (nzScrollToBottom)="detailSectionSelect.loadMore()"
           (ngModelChange)="onDetailSectionChange($event)"
-          nzPlaceHolder="Tất cả lớp trong phạm vi">
-          @for (sec of detailSectionSelect.options(); track sec.id) {
-            <nz-option [nzValue]="sec.id" [nzLabel]="sec.code" />
-          }
-        </nz-select>
-        <ng-template #detailSectionFooterTpl>
-          @if (detailSectionSelect.loadingMore()) {
-            <div class="px-3 py-2 text-center text-xs text-slate-500">
-              <nz-spin nzSimple nzSize="small" class="mr-1.5" />Đang tải thêm...
-            </div>
-          }
-        </ng-template>
+        />
       </div>
 
       <nz-tabs [nzSelectedIndex]="activeTabIndex()" (nzSelectedIndexChange)="onTabChange($event)">
         <nz-tab nzTitle="Kết quả tổng hợp">
-          @if (aggregatesError(); as errMsg) {
-            <nz-alert nzType="error" nzShowIcon [nzMessage]="errMsg" class="mb-3" />
-            <button nz-button type="button" (click)="loadAggregateResults()">Thử lại</button>
+          @if (aggregatesUserError(); as err) {
+            <app-error-state [error]="err" (retry)="loadAggregateResults()" />
           } @else {
-            <nz-table [nzData]="aggregateResults()" [nzLoading]="loadingAggregates()" [nzShowPagination]="false" [nzFrontPagination]="false" [nzNoResult]="emptyAggTpl" [nzScroll]="{ x: '960px' }" nzSize="small">
-              <thead>
-                <tr>
-                  <th>Cấp độ</th>
-                  <th>Mã CĐR</th>
-                  <th>Ngữ cảnh</th>
-                  <th>Ghi danh</th>
-                  <th>Đủ DL</th>
-                  <th>Đạt</th>
-                  <th>Chưa đạt</th>
-                  <th>Thiếu DL</th>
-                  <th>TB</th>
-                  <th>Tỷ lệ đạt (đủ DL)</th>
-                  <th>Tỷ lệ đạt / Ghi danh</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (agg of aggregateResults(); track agg.id) {
-                  <tr>
-                    <td><nz-tag nzColor="blue">{{ levelLabel[agg.level] || agg.level }}</nz-tag></td>
-                    <td class="font-semibold">{{ agg.subjectCode || agg.subjectId }}</td>
-                    <td class="text-xs text-slate-700">{{ formatResultContext(agg) }}</td>
-                    <td>{{ agg.counts?.enrolled ?? 0 }}</td>
-                    <td>{{ agg.evaluated }}</td>
-                    <td class="text-emerald-600 font-medium">{{ agg.counts?.passed ?? 0 }}</td>
-                    <td class="text-rose-600 font-medium">{{ agg.counts?.failed ?? 0 }}</td>
-                    <td>{{ agg.insufficientData }}</td>
-                    <td>{{ agg.mean !== undefined && agg.mean !== null ? ((agg.mean * 100) | number: '1.1-1') + '%' : '—' }}</td>
-                    <td>{{ agg.passRate !== undefined && agg.passRate !== null ? ((agg.passRate * 100) | number: '1.1-1') + '%' : 'Không có DL' }}</td>
-                    <td>{{ agg.passRateOfEnrolled !== undefined && agg.passRateOfEnrolled !== null ? ((agg.passRateOfEnrolled * 100) | number: '1.1-1') + '%' : '—' }}</td>
-                  </tr>
-                }
-              </tbody>
-            </nz-table>
+            <app-aggregate-results-table
+              [rows]="aggregateRows()"
+              [loading]="loadingAggregates()"
+              [showContext]="true"
+              [frontPagination]="false"
+            />
             <div class="mt-3">
               <app-table-paginate
                 [pageConfig]="aggPageConfig()"
@@ -350,9 +245,6 @@
               />
             </div>
           }
-          <ng-template #emptyAggTpl>
-            <p class="py-6 text-center text-slate-500">Chưa có dữ liệu</p>
-          </ng-template>
         </nz-tab>
 
         <nz-tab nzTitle="Kết quả theo sinh viên">
@@ -396,9 +288,8 @@
             Lưu ý: Kết quả thiếu dữ liệu không có trạng thái Đạt/Chưa đạt nên sẽ không xuất hiện khi lọc Đạt hoặc Chưa đạt.
           </p>
 
-          @if (studentsError(); as errMsg) {
-            <nz-alert nzType="error" nzShowIcon [nzMessage]="errMsg" class="mb-3" />
-            <button nz-button type="button" (click)="loadStudentResults()">Thử lại</button>
+          @if (studentsUserError(); as err) {
+            <app-error-state [error]="err" (retry)="loadStudentResults()" />
           } @else {
             <nz-table [nzData]="studentResults()" [nzLoading]="loadingStudents()" [nzShowPagination]="false" [nzFrontPagination]="false" [nzNoResult]="emptyStuTpl" [nzScroll]="{ x: '920px' }" nzSize="small">
               <thead>
@@ -453,7 +344,7 @@
             </div>
           }
           <ng-template #emptyStuTpl>
-            <p class="py-6 text-center text-slate-500">Chưa có dữ liệu</p>
+            <app-empty-state variant="plain" />
           </ng-template>
         </nz-tab>
       </nz-tabs>

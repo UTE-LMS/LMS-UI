@@ -9,6 +9,7 @@ import { AuthService } from '@services/auth/auth.service';
 import { toUserError } from '@services/common/api-error.util';
 import { FacultyService } from '@services/faculty/faculty.service';
 import { ErrorStateComponent } from '@widget/error-state/error-state.component';
+import { PageHeaderComponent } from '@widget/page-header/page-header.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { catchError, finalize, of } from 'rxjs';
 
@@ -18,7 +19,7 @@ import { catchError, finalize, of } from 'rxjs';
  */
 @Component({
   selector: 'app-profile-page',
-  imports: [NzButtonModule, ErrorStateComponent],
+  imports: [NzButtonModule, ErrorStateComponent, PageHeaderComponent],
   templateUrl: './profile-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

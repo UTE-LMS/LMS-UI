@@ -364,8 +364,8 @@ describe('HomepageComponent — M2 Public Homepage (R1, Q22)', () => {
       component.onSelectProgram(programId1);
       fixture.detectChanges();
 
-      const rows = component.treeRows();
-      expect(rows.map(r => r.code)).toEqual(['PLO1', 'PI1.1', 'PI1.2', 'PLO2', 'PI2.1']);
+      const codes = component.ploGroups().flatMap(g => [g.code, ...g.pis.map(p => p.code)]);
+      expect(codes).toEqual(['PLO1', 'PI1.1', 'PI1.2', 'PLO2', 'PI2.1']);
 
       const ploRows = compiled.querySelectorAll('.plo-row');
       const piRows = compiled.querySelectorAll('.pi-row');

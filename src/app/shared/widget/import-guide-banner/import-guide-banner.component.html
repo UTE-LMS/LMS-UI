@@ -1,0 +1,45 @@
+<div class="bg-blue-50/70 border border-blue-200 rounded-lg p-3.5 mb-4 text-xs text-blue-900 leading-relaxed">
+  <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+    <div class="min-w-0">
+      <div class="font-semibold text-blue-950 mb-1 flex items-center gap-1.5">
+        <i class="fa-solid fa-circle-info text-blue-600" aria-hidden="true"></i>
+        <span>{{ title() }}</span>
+      </div>
+      @if (text()) {
+        <p class="m-0 text-blue-800">{{ text() }}</p>
+      }
+      <div class="text-blue-800">
+        <ng-content />
+      </div>
+    </div>
+    <div
+      class="shrink-0 flex gap-1.5"
+      [class.flex-col]="layout() === 'stacked'"
+      [class.flex-wrap]="layout() === 'inline'"
+      [class.items-center]="layout() === 'inline'"
+    >
+      <button
+        [attr.id]="csvButtonId()"
+        [attr.data-testid]="csvTestId()"
+        type="button"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-blue-100 text-blue-700 border border-blue-300 rounded-md font-medium text-xs transition shadow-xs cursor-pointer disabled:opacity-50"
+        [disabled]="disabled() || loading()"
+        (click)="downloadTemplate.emit('csv')"
+      >
+        <i class="fa-solid fa-download" aria-hidden="true"></i>
+        <span>{{ csvLabel() }}</span>
+      </button>
+      <button
+        [attr.id]="xlsxButtonId()"
+        [attr.data-testid]="xlsxTestId()"
+        type="button"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-blue-100 text-blue-700 border border-blue-300 rounded-md font-medium text-xs transition shadow-xs cursor-pointer disabled:opacity-50"
+        [disabled]="disabled() || loading()"
+        (click)="downloadTemplate.emit('xlsx')"
+      >
+        <i class="fa-solid fa-file-excel" aria-hidden="true"></i>
+        <span>{{ xlsxLabel() }}</span>
+      </button>
+    </div>
+  </div>
+</div>

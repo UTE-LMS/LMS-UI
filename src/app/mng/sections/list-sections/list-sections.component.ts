@@ -22,11 +22,16 @@ import { TermService } from '@services/course/term.service';
 import { ImportTemplateFormat } from '@services/common/import-file.util';
 import { CsvImportModalComponent } from '@widget/csv-import-modal/csv-import-modal.component';
 import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
+import { EmptyStateComponent } from '@widget/empty-state/empty-state.component';
 import { ErrorStateComponent } from '@widget/error-state/error-state.component';
+import { PageHeaderComponent } from '@widget/page-header/page-header.component';
+import { TablePaginateComponent } from '@widget/paginate/paginate.component';
+import { Paginate } from '@widget/paginate/paginate.model';
+import { PaginatedSelectComponent } from '@widget/paginated-select/paginated-select.component';
+import { SearchInputComponent } from '@widget/search-input/search-input.component';
 import { TestDataFlagComponent } from '@widget/test-data-flag/test-data-flag.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzSelectModule } from 'ng-zorro-antd/select';
-import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { catchError, debounceTime, distinctUntilChanged, EMPTY, map, of, Subject } from 'rxjs';
 import { SectionModalComponent } from '../section-modal/section-modal.component';
@@ -41,8 +46,10 @@ import { displayEnrolledCount, sectionLecturersText } from '../sections.util';
   templateUrl: './list-sections.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    FormsModule, RouterLink, NzTableModule, NzButtonModule, NzSelectModule, NzSpinModule,
-    CsvImportModalComponent, DisplayChipComponent, ErrorStateComponent, TestDataFlagComponent, SectionModalComponent,
+    FormsModule, RouterLink, NzTableModule, NzButtonModule, NzSelectModule,
+    CsvImportModalComponent, DisplayChipComponent, EmptyStateComponent, ErrorStateComponent,
+    PageHeaderComponent, PaginatedSelectComponent, SearchInputComponent, TablePaginateComponent,
+    TestDataFlagComponent, SectionModalComponent,
   ],
 })
 export class ListSectionsComponent implements OnInit {
@@ -56,6 +63,8 @@ export class ListSectionsComponent implements OnInit {
   protected readonly urlConst = UrlConstant.ROUTE.MANAGEMENT;
   protected readonly sectionStatusDisplay = SECTION_STATUS_DISPLAY;
   protected readonly syllabusStatusDisplay = SYLLABUS_STATUS_DISPLAY;
+  protected readonly formatTermLabel = (t: ITerm): string => t.code;
+  protected readonly formatCourseLabel = (c: ICourse): string => `${c.code} · ${c.name}`;
 
   readonly roles = signal<string[]>([]);
   readonly currentUserId = signal('');
@@ -69,6 +78,17 @@ export class ListSectionsComponent implements OnInit {
   readonly page = signal(0);
   readonly size = signal(20);
   readonly totalElements = signal(0);
+  readonly pageConfig = computed(() => {
+    const total = this.totalElements();
+    const limit = this.size();
+    return new Paginate<ISection>(
+      this.page() + 1,
+      Math.max(1, Math.ceil(total / limit)),
+      total,
+      limit,
+      this.sections(),
+    );
+  });
 
   readonly termSelect = createPaginatedSelect<ITerm>({
     fetchPage: ({ page, size, search }) => this.termSvc.getTerms(search, undefined, page, size),
@@ -221,6 +241,14 @@ export class ListSectionsComponent implements OnInit {
     this.size.set(newSize);
     this.page.set(0);
     this.loadSections();
+  }
+
+  onPaginateChange(cfg: Paginate<ISection>): void {
+    if (cfg.limit !== this.size()) {
+      this.onPageSizeChange(cfg.limit);
+      return;
+    }
+    this.onPageIndexChange(cfg.currentPage);
   }
 
   enrolledText(section: ISection): string {

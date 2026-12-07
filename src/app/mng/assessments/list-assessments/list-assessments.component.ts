@@ -17,7 +17,9 @@ import { CourseService } from '@services/course/course.service';
 import { SectionService } from '@services/course/section.service';
 import { SyllabusService } from '@services/course/syllabus.service';
 import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
+import { EmptyStateComponent } from '@widget/empty-state/empty-state.component';
 import { ErrorStateComponent } from '@widget/error-state/error-state.component';
+import { PageHeaderComponent } from '@widget/page-header/page-header.component';
 import { TestDataFlagComponent } from '@widget/test-data-flag/test-data-flag.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzTableModule } from 'ng-zorro-antd/table';
@@ -39,8 +41,8 @@ export interface IRowAction {
   templateUrl: './list-assessments.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    RouterLink, NzTableModule, NzButtonModule, DisplayChipComponent, ErrorStateComponent,
-    TestDataFlagComponent, AssessmentCreateModalComponent, AssessmentImportModalComponent,
+    RouterLink, NzTableModule, NzButtonModule, DisplayChipComponent, EmptyStateComponent, ErrorStateComponent,
+    PageHeaderComponent, TestDataFlagComponent, AssessmentCreateModalComponent, AssessmentImportModalComponent,
   ],
 })
 export class ListAssessmentsComponent implements OnInit {

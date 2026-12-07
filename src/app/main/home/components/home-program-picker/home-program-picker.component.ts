@@ -3,6 +3,8 @@ import { ChangeDetectionStrategy, Component, computed, input, output, signal } f
 import { FormsModule } from '@angular/forms';
 import { IFaculty } from '@models/faculty/faculty.model';
 import { IProgram } from '@models/program/program.model';
+import { EmptyStateComponent } from '@widget/empty-state/empty-state.component';
+import { SearchInputComponent } from '@widget/search-input/search-input.component';
 
 export interface IProgramFacultyChip {
   id: string;
@@ -15,7 +17,7 @@ export interface IProgramFacultyChip {
   selector: 'app-home-program-picker',
   templateUrl: './home-program-picker.component.html',
   styleUrl: './home-program-picker.component.css',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, EmptyStateComponent, SearchInputComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomeProgramPickerComponent {
