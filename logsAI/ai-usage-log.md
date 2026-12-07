@@ -1632,8 +1632,9 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 
 ### 3. Kết quả kiểm chứng
 - **ESLint (`npm run lint`):** `All files pass linting.` (0 lỗi, 0 cảnh báo).
-- **Unit & Integration Tests (`npm run test:ci`):** **149/149 test files passed, 1310/1310 tests passed** (0 failed, 0 skipped); coverage: Statements `91.26%` (`1870/2049`), Branches `83.46%` (`1237/1482`), Functions `92%` (`483/525`), Lines `91.1%` (`1679/1843`).
-- **Production Build (`npm run build`):** `Application bundle generation complete.` (`Initial total: 1.58 MB` / gzip `292.16 kB`, exit code `0`, không còn cảnh báo vượt budget).
+- **Unit & Integration Tests (`npm run test:ci`):** **149/149 test files passed, 1311/1311 tests passed** (0 failed, 0 skipped; đã bổ sung test kiểm tra runtime DI của `BugReportModalComponent` với `NzModalModule`); coverage: Statements `91.26%` (`1870/2049`), Branches `83.46%` (`1237/1482`), Functions `92%` (`483/525`), Lines `91.1%` (`1679/1843`).
+- **E2E Smoke & A11y (`npm run e2e`):** **14/14 passed** (Playwright Chromium + quét tiếp cận `axe`, `0` vi phạm serious/critical; đã khôi phục `NzModalModule` trong `BugReportModalComponent` và sửa `role="img"` cho nút ẩn/hiện mật khẩu trong `PasswordInputComponent`).
+- **Production Build (`npm run build`):** `Application bundle generation complete.` (`Initial total: 1.58 MB` / gzip `292.15 kB`, exit code `0`, không còn cảnh báo vượt budget).
 - **Development Build (`npm run build:dev`):** `Application bundle generation complete.` (`Initial total: 3.51 MB`, exit code `0`).
 
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_

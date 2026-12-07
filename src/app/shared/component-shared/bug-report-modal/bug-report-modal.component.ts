@@ -6,7 +6,7 @@ import { IBugsReportDTO } from '@models/common/bugs-report.model';
 import { BugsReportService } from '@services/common/bugs-report.service';
 import { NzGridModule } from 'ng-zorro-antd/grid';
 import { NzInputModule } from 'ng-zorro-antd/input';
-import { NzModalService } from 'ng-zorro-antd/modal';
+import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { finalize } from 'rxjs';
@@ -16,7 +16,7 @@ import { finalize } from 'rxjs';
  */
 @Component({
   selector: 'app-bug-report-modal',
-  imports: [FormsModule, NzGridModule, NzInputModule],
+  imports: [FormsModule, NzGridModule, NzInputModule, NzModalModule],
   templateUrl: './bug-report-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

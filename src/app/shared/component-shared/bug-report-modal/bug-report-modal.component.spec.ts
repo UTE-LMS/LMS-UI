@@ -25,7 +25,9 @@ describe('BugReportModalComponent', () => {
         { provide: ToastrService, useValue: { success: vi.fn(), error: vi.fn() } },
         { provide: NgxSpinnerService, useValue: { show: vi.fn(), hide: vi.fn() } },
       ],
-    }).compileComponents();
+    })
+      .overrideProvider(NzModalService, { useValue: modalSvc })
+      .compileComponents();
 
     fixture = TestBed.createComponent(BugReportModalComponent);
     component = fixture.componentInstance;
@@ -39,5 +41,24 @@ describe('BugReportModalComponent', () => {
     component.bugReportData.otherInfo = 'Lỗi hiển thị biểu đồ';
     component.submitReport();
     expect(bugsSvc.submitBugsReport).toHaveBeenCalled();
+  });
+});
+
+describe('BugReportModalComponent (runtime DI)', () => {
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [BugReportModalComponent],
+      providers: [
+        { provide: BugsReportService, useValue: { submitBugsReport: vi.fn(() => of({ status: 'success' })) } },
+        { provide: ToastrService, useValue: { success: vi.fn(), error: vi.fn() } },
+        { provide: NgxSpinnerService, useValue: { show: vi.fn(), hide: vi.fn() } },
+      ],
+    }).compileComponents();
+  });
+
+  it('khởi tạo được qua NzModalModule mà không cần override NzModalService ở root', () => {
+    const fixture = TestBed.createComponent(BugReportModalComponent);
+    fixture.detectChanges();
+    expect(fixture.componentInstance).toBeTruthy();
   });
 });
