@@ -67,6 +67,7 @@ export class ReviewAssessmentComponent implements OnInit {
   readonly currentUserId = signal('');
   readonly assessment = signal<IAssessment | null>(null);
   readonly section = signal<ISection | null>(null);
+  readonly sectionLoading = signal(false);
   readonly coverage = signal<ICoverage | null>(null);
   readonly clos = signal<IClo[]>([]);
   readonly sectionAssessments = signal<IAssessment[] | null>(null);
@@ -105,6 +106,9 @@ export class ReviewAssessmentComponent implements OnInit {
       return true;
     }
     if (!roles.includes(SystemConstant.ROLE.LECTURER)) {
+      return false;
+    }
+    if (this.sectionLoading()) {
       return false;
     }
     const sec = this.section();
@@ -149,7 +153,9 @@ export class ReviewAssessmentComponent implements OnInit {
         if (assessment.scope === 'SECTION' && assessment.sectionId) {
           this.loadSectionAssessments(assessment.sectionId);
           if (this.sectionSvc && typeof this.sectionSvc.getSection === 'function') {
+            this.sectionLoading.set(true);
             this.sectionSvc.getSection(assessment.sectionId).pipe(catchError(() => of(null))).subscribe(sec => {
+              this.sectionLoading.set(false);
               this.section.set(sec);
             });
           }

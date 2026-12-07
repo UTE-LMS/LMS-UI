@@ -22,9 +22,10 @@ describe('ListSyllabiComponent (Server-side Course Search & ADR 0010)', () => {
   const mockTerms: ITerm[] = [
     {
       id: 'term-1',
-      code: 'HK1_2026_2027',
-      startDate: '2026-09-01',
-      endDate: '2027-01-15',
+      code: '2026-2027-HK1',
+      academicYear: '2026-2027',
+      semester: 1,
+      sortOrder: 20261,
       status: 'OPEN',
     },
   ];
@@ -90,6 +91,7 @@ describe('ListSyllabiComponent (Server-side Course Search & ADR 0010)', () => {
     lockSyllabus: ReturnType<typeof vi.fn>;
   };
   let termSvcMock: {
+    getGroupedTerms: ReturnType<typeof vi.fn>;
     getTerms: ReturnType<typeof vi.fn>;
     getTermById: ReturnType<typeof vi.fn>;
   };
@@ -176,6 +178,9 @@ describe('ListSyllabiComponent (Server-side Course Search & ADR 0010)', () => {
       lockSyllabus: vi.fn(() => of({ ...mockSyllabus, status: 'ARCHIVED' as const })),
     };
     termSvcMock = {
+      getGroupedTerms: vi.fn(() => of([
+        { academicYear: '2026-2027', terms: mockTerms },
+      ])),
       getTerms: vi.fn(() => of({
         content: mockTerms,
         page: 0,

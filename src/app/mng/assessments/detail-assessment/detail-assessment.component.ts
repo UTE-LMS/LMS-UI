@@ -84,6 +84,7 @@ export class DetailAssessmentComponent implements OnInit {
   readonly currentUserId = signal('');
   readonly assessment = signal<IAssessment | null>(null);
   readonly section = signal<ISection | null>(null);
+  readonly sectionLoading = signal(false);
   readonly course = signal<ICourse | null>(null);
   readonly items = signal<IAssessmentItem[]>([]);
   readonly cloWeights = signal<IAssessmentCloWeight[]>([]);
@@ -211,8 +212,8 @@ export class DetailAssessmentComponent implements OnInit {
     if (!a) return false;
     if (roles.includes(SystemConstant.ROLE.ADMIN)) return true;
     const isFacultyMgr = roles.includes(SystemConstant.ROLE.DEAN) || roles.includes(SystemConstant.ROLE.VICE_DEAN);
-    if (isFacultyMgr) {
-      return this.isSameFaculty();
+    if (isFacultyMgr && this.isSameFaculty()) {
+      return true;
     }
     if (!roles.includes(SystemConstant.ROLE.LECTURER)) {
       return false;
@@ -229,7 +230,7 @@ export class DetailAssessmentComponent implements OnInit {
     return !this.courseSvc;
   });
 
-  /** Khóa / mở khóa ma trận và nhập điểm: chỉ ADMIN hoặc LECTURER phụ trách lớp (DEAN/VICE_DEAN bị chặn ở BE). */
+  /** Khóa / mở khóa ma trận và nhập điểm: chỉ ADMIN hoặc LECTURER phụ trách lớp (DEAN/VICE_DEAN không kiêm LECTURER hoặc khác lớp bị chặn). */
   readonly canLockUnlock = computed(() => {
     const a = this.assessment();
     const roles = this.roles();
@@ -240,6 +241,9 @@ export class DetailAssessmentComponent implements OnInit {
       return true;
     }
     if (!roles.includes(SystemConstant.ROLE.LECTURER)) {
+      return false;
+    }
+    if (this.sectionLoading()) {
       return false;
     }
     const sec = this.section();
@@ -398,11 +402,18 @@ export class DetailAssessmentComponent implements OnInit {
         if (assessment.scope === 'SECTION' && assessment.sectionId) {
           this.loadSectionAssessments(assessment.sectionId);
           if (this.sectionSvc && typeof this.sectionSvc.getSection === 'function') {
-            this.sectionSvc.getSection(assessment.sectionId).pipe(catchError(() => of(null))).subscribe(sec => {
-              this.section.set(sec);
-              if (sec?.courseId) {
-                this.loadCourseMeta(sec.courseId);
-              }
+            this.sectionLoading.set(true);
+            this.sectionSvc.getSection(assessment.sectionId).pipe(
+              catchError(() => of(null)),
+            ).subscribe({
+              next: sec => {
+                this.sectionLoading.set(false);
+                this.section.set(sec);
+                if (sec?.courseId) {
+                  this.loadCourseMeta(sec.courseId);
+                }
+              },
+              error: () => this.sectionLoading.set(false),
             });
           }
         } else {

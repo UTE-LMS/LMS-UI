@@ -105,7 +105,7 @@ describe('ReportsPageComponent', () => {
     getCourseById: ReturnType<typeof vi.fn>;
   };
   let sectionSvc: { getSections: ReturnType<typeof vi.fn>; getSection: ReturnType<typeof vi.fn>; };
-  let termSvc: { getTerms: ReturnType<typeof vi.fn>; getTermById: ReturnType<typeof vi.fn>; };
+  let termSvc: { getGroupedTerms: ReturnType<typeof vi.fn>; getTerms: ReturnType<typeof vi.fn>; getTermById: ReturnType<typeof vi.fn>; };
   let toastr: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn>; warning: ReturnType<typeof vi.fn>; };
 
   async function setupWithRoles(
@@ -152,11 +152,20 @@ describe('ReportsPageComponent', () => {
       getSection: vi.fn(() => EMPTY),
     };
     termSvc = {
+      getGroupedTerms: vi.fn(() => of([
+        {
+          academicYear: '2025-2026',
+          terms: [
+            { id: 'term-1', code: '2025-2026-HK1', academicYear: '2025-2026', semester: 1, sortOrder: 20251, status: 'OPEN' },
+            { id: 'term-2', code: '2025-2026-HK2', academicYear: '2025-2026', semester: 2, sortOrder: 20252, status: 'OPEN' },
+          ],
+        },
+      ])),
       getTerms: vi.fn(() => of({
         ...emptyPage,
         content: [
-          { id: 'term-1', code: 'HK1-2526', status: 'OPEN' },
-          { id: 'term-2', code: 'HK2-2526', status: 'OPEN' },
+          { id: 'term-1', code: '2025-2026-HK1', academicYear: '2025-2026', semester: 1, sortOrder: 20251, status: 'OPEN' },
+          { id: 'term-2', code: '2025-2026-HK2', academicYear: '2025-2026', semester: 2, sortOrder: 20252, status: 'OPEN' },
         ],
       })),
       getTermById: vi.fn(() => EMPTY),
@@ -195,6 +204,7 @@ describe('ReportsPageComponent', () => {
     expect(courseSvc.getCourses).not.toHaveBeenCalled();
     expect(courseSvc.getProgramCourses).not.toHaveBeenCalled();
     expect(sectionSvc.getSections).not.toHaveBeenCalled();
+    expect(termSvc.getGroupedTerms).not.toHaveBeenCalled();
     expect(termSvc.getTerms).not.toHaveBeenCalled();
 
     const opts = component.runOptions();

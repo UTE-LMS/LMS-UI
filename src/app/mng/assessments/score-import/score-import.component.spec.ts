@@ -61,10 +61,11 @@ describe('ScoreImportComponent', () => {
 
   const mockTerm: ITerm = {
     id: 'term_1',
-    code: 'HK1-2526',
+    code: '2025-2026-HK1',
+    academicYear: '2025-2026',
+    semester: 1,
+    sortOrder: 20251,
     status: 'OPEN',
-    startDate: '2025-01-01T00:00:00Z',
-    endDate: '2025-05-01T00:00:00Z',
   };
 
   const mockAssessment: IAssessment = {
@@ -379,13 +380,11 @@ describe('ScoreImportComponent', () => {
     expect(toastr.success).toHaveBeenCalledWith(expect.stringContaining('dữ liệu cũ'));
   });
 
-  it('cho phép nhập/ghi đè điểm khi Section CLOSED và Term OPEN kể cả khi endDate đã qua', () => {
+  it('cho phép nhập/ghi đè điểm khi Section CLOSED và Term OPEN', () => {
     sectionSvc.getSection.mockReturnValue(of({ ...mockSection, status: 'CLOSED' }));
     termSvc.getTermById.mockReturnValue(of({
       ...mockTerm,
       status: 'OPEN',
-      startDate: '2020-01-01T00:00:00Z',
-      endDate: '2020-06-01T00:00:00Z',
     }));
 
     component.loadAssessment();
@@ -457,5 +456,19 @@ describe('ScoreImportComponent', () => {
     })));
     component.uploadAndValidate();
     expect(component.errorMessage()).toBe('Thiếu lý do giải trình khi ghi đè điểm');
+  });
+
+  it('DEAN / VICE_DEAN kiêm LECTURER được nhập điểm lớp mình phụ trách, bị chặn trên lớp GV khác hoặc khi gỡ role LECTURER', () => {
+    component.roles.set([SystemConstant.ROLE.DEAN, SystemConstant.ROLE.LECTURER]);
+    component.currentUserId.set('gv_1');
+    component.section.set({ ...mockSection, lecturerIds: ['gv_1'] });
+    expect(component.importBlockReason()).toBeNull();
+
+    component.section.set({ ...mockSection, lecturerIds: ['gv_other'] });
+    expect(component.importBlockReason()).toContain('giảng viên trực tiếp phụ trách');
+
+    component.roles.set([SystemConstant.ROLE.VICE_DEAN]);
+    component.section.set({ ...mockSection, lecturerIds: ['gv_1'] });
+    expect(component.importBlockReason()).toContain('quản trị viên hoặc giảng viên');
   });
 });

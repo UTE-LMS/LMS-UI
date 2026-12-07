@@ -18,16 +18,57 @@
     </ng-container>
   </app-page-header>
 
-  <div class="mt-5 flex flex-wrap items-center gap-3">
-    <label class="sr-only" for="termFilter">Học kỳ</label>
-    <app-paginated-select
-      selectId="termFilter"
-      selectClass="w-52"
-      [select]="termSelect"
-      [labelFn]="formatTermLabel"
-      placeholder="Tất cả học kỳ"
-      [ngModel]="termFilter()"
-      (ngModelChange)="onTermFilterChange($event)"
+  @if (canFilterByLecturer()) {
+  <div class="mt-4 flex flex-wrap items-center gap-3">
+    <nz-radio-group
+      nzButtonStyle="solid"
+      [ngModel]="onlyMySections()"
+      (ngModelChange)="onOnlyMySectionsChange($event)"
+    >
+      <label nz-radio-button [nzValue]="false">
+        {{ isAdmin() ? 'Tất cả lớp' : 'Tất cả lớp của khoa' }}
+      </label>
+      <label nz-radio-button [nzValue]="true">
+        <i class="fa-solid fa-chalkboard-user mr-1.5" aria-hidden="true"></i>Lớp tôi phụ trách
+      </label>
+    </nz-radio-group>
+
+    @if (!onlyMySections() && lecturerListAvailable()) {
+    <label class="sr-only" for="lecturerFilter">Lọc theo giảng viên</label>
+    <nz-select
+      nzId="lecturerFilter"
+      class="w-72"
+      nzMode="multiple"
+      nzShowSearch
+      nzAllowClear
+      [nzMaxTagCount]="2"
+      nzPlaceHolder="Tất cả giảng viên"
+      [ngModel]="selectedLecturerIds()"
+      (ngModelChange)="onLecturerFilterChange($event)"
+    >
+      @for (lec of lecturerOptions(); track lec.id) {
+      <nz-option [nzValue]="lec.id" [nzLabel]="lec.fullName + ' (' + lec.username + ')'" />
+      }
+    </nz-select>
+    }
+  </div>
+  }
+
+  <div class="mt-4 flex flex-wrap items-center gap-3">
+    <app-academic-year-term-select
+      mode="filter"
+      layout="inline"
+      yearSelectId="academicYearFilter"
+      termSelectId="termFilter"
+      yearSelectClass="w-44"
+      termSelectClass="w-56"
+      yearPlaceholder="Tất cả năm học"
+      termPlaceholder="Tất cả học kỳ"
+      termPlaceholderInYear="Tất cả học kỳ trong năm"
+      [academicYear]="academicYearFilter()"
+      [termId]="termFilter()"
+      (groupsLoaded)="groupedTerms.set($event)"
+      (selectionChange)="onTermSelectionChange($event)"
     />
 
     <label class="sr-only" for="courseFilter">Học phần</label>
@@ -68,7 +109,7 @@
       <tr>
         <th nzWidth="170px">Mã lớp</th>
         <th>Học phần</th>
-        <th nzWidth="120px">Học kỳ</th>
+        <th nzWidth="150px">Học kỳ</th>
         <th nzWidth="190px">Đề cương</th>
         <th nzWidth="170px">Giảng viên</th>
         <th nzWidth="90px" nzAlign="right">Ghi danh</th>
@@ -127,15 +168,15 @@
 <ng-template #emptyTpl>
   <app-empty-state
     title="Chưa có lớp học phần nào khớp bộ lọc."
-    [description]="canCreate() ? null : 'Bạn chỉ thấy các lớp mình phụ trách hoặc quản lý.'"
+    [description]="emptyDescription()"
   >
-    @if (canCreate()) {
+    @if (canCreate() && !onlyMySections()) {
     <button nz-button nzType="primary" type="button" (click)="isModalVisible.set(true)">Thêm lớp đầu tiên</button>
     }
   </app-empty-state>
 </ng-template>
 
-<app-section-modal [isVisible]="isModalVisible()" [terms]="termSelect.options()" [courses]="courseSelect.options()"
+<app-section-modal [isVisible]="isModalVisible()" [terms]="loadedTerms()" [courses]="courseSelect.options()"
   [lecturerOptions]="lecturerOptions()" [lecturerListAvailable]="lecturerListAvailable()"
   (visibleChange)="isModalVisible.set($event)" (saved)="onSaved()" />
 

@@ -137,6 +137,13 @@ describe('SectionModalComponent (F05a US-19)', () => {
     expect(sectionSvc.createSection).toHaveBeenCalledTimes(1);
   });
 
+  it('chọn phân cấp Năm học -> Học kỳ cập nhật đúng form.controls.termId', () => {
+    component.onTermSelectionChange({ academicYear: '2025-2026', termId: 't1', termIds: ['t1'] });
+    expect(component.selectedAcademicYear()).toBe('2025-2026');
+    expect(component.selectedTermId()).toBe('t1');
+    expect(component.form.controls.termId.value).toBe('t1');
+  });
+
   it('chế độ sửa: chỉ gửi lecturerIds qua updateLecturers, không đụng học phần/đề cương/học kỳ', () => {
     fixture.componentRef.setInput('isVisible', false);
     fixture.detectChanges();

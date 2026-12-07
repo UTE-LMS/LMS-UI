@@ -1,18 +1,19 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { SystemConstant } from '@constants/system.constant';
 import { ICourse } from '@models/course/course.model';
-import { ITerm } from '@models/course/term.model';
+import { IAcademicYearGroup, ITerm } from '@models/course/term.model';
 import { AuthService } from '@services/auth/auth.service';
 import { CourseService } from '@services/course/course.service';
 import { SectionService } from '@services/course/section.service';
 import { TermService } from '@services/course/term.service';
-import { NzModalService } from 'ng-zorro-antd/modal';
+import { ModalOptions, NzModalService } from 'ng-zorro-antd/modal';
 import { ToastrService } from 'ngx-toastr';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { ListCoursesComponent } from './list-courses.component';
 
-describe('ListCoursesComponent (F03 US-09/AC-1 & F05a US-18)', () => {
+describe('ListCoursesComponent (F03 US-09/AC-1 & F05a US-18 ADR 0018)', () => {
   let fixture: ComponentFixture<ListCoursesComponent>;
   let component: ListCoursesComponent;
 
@@ -34,9 +35,26 @@ describe('ListCoursesComponent (F03 US-09/AC-1 & F05a US-18)', () => {
   const mockTerms: ITerm[] = [
     {
       id: '671dcba5f123456789abcde0',
-      code: '2026-HK1',
+      code: '2026-2027-HK1',
       academicYear: '2026-2027',
+      semester: 1,
+      sortOrder: 20261,
       status: 'SCORE_LOCKED',
+    },
+    {
+      id: '671dcba5f123456789abcde9',
+      code: '2026-2027-HK2',
+      academicYear: '2026-2027',
+      semester: 2,
+      sortOrder: 20262,
+      status: 'OPEN',
+    },
+  ];
+
+  const mockGroups: IAcademicYearGroup[] = [
+    {
+      academicYear: '2026-2027',
+      terms: mockTerms,
     },
   ];
 
@@ -62,21 +80,12 @@ describe('ListCoursesComponent (F03 US-09/AC-1 & F05a US-18)', () => {
     ])),
   };
 
-  const pagedTerms = (content: ITerm[], totalElements = content.length, page = 0, size = 20) => ({
-    content,
-    page,
-    size,
-    totalElements,
-    totalPages: Math.max(1, Math.ceil(totalElements / size)),
-    last: (page + 1) * size >= totalElements,
-  });
-
   const termSvc = {
-    getTerms: vi.fn(() => of(pagedTerms(mockTerms))),
+    getGroupedTerms: vi.fn(() => of(mockGroups)),
+    createAcademicYear: vi.fn(() => of(mockGroups[0])),
     updateTermStatus: vi.fn(() => of(mockTerms[0])),
     deleteTerm: vi.fn(() => of(undefined)),
-    createTerm: vi.fn(),
-    updateTerm: vi.fn(),
+    deleteAcademicYear: vi.fn(() => of(undefined)),
   };
 
   const authSvc = {
@@ -90,7 +99,11 @@ describe('ListCoursesComponent (F03 US-09/AC-1 & F05a US-18)', () => {
   };
 
   const modalSvc = {
-    confirm: vi.fn(),
+    confirm: vi.fn((opts: ModalOptions) => {
+      if (typeof opts.nzOnOk === 'function') {
+        (opts.nzOnOk as (e?: unknown) => unknown)({});
+      }
+    }),
     warning: vi.fn(),
   };
 
@@ -98,6 +111,9 @@ describe('ListCoursesComponent (F03 US-09/AC-1 & F05a US-18)', () => {
     vi.clearAllMocks();
     authSvc.getRoles.mockReturnValue([SystemConstant.ROLE.ADMIN]);
     authSvc.getFacultyId.mockReturnValue('fac_cntt_01');
+    termSvc.getGroupedTerms.mockReturnValue(of(mockGroups));
+    termSvc.deleteTerm.mockReturnValue(of(undefined));
+    termSvc.deleteAcademicYear.mockReturnValue(of(undefined));
 
     await TestBed.configureTestingModule({
       imports: [ListCoursesComponent],
@@ -110,7 +126,9 @@ describe('ListCoursesComponent (F03 US-09/AC-1 & F05a US-18)', () => {
         { provide: ToastrService, useValue: alertSvc },
         { provide: NzModalService, useValue: modalSvc },
       ],
-    }).compileComponents();
+    })
+      .overrideProvider(NzModalService, { useValue: modalSvc })
+      .compileComponents();
 
     fixture = TestBed.createComponent(ListCoursesComponent);
     component = fixture.componentInstance;
@@ -186,6 +204,25 @@ describe('ListCoursesComponent (F03 US-09/AC-1 & F05a US-18)', () => {
     expect(reloadSpy).toHaveBeenCalled();
   });
 
+  it('hiển thị nhóm theo năm học, thu gọn/mở rộng và không còn cột Ngày bắt đầu/kết thúc hay nút Sửa kỳ', () => {
+    component.switchTab('TERMS');
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Tạo năm học');
+    expect(text).toContain('Năm học 2026-2027');
+    expect(text).toContain('2026-2027-HK1');
+    expect(text).toContain('Học kỳ 1');
+    expect(text).toContain('Xóa năm học');
+    expect(text).not.toContain('Ngày bắt đầu');
+    expect(text).not.toContain('Ngày kết thúc');
+
+    component.toggleYearGroup('2026-2027');
+    fixture.detectChanges();
+    expect(component.isYearCollapsed('2026-2027')).toBe(true);
+    expect((fixture.nativeElement as HTMLElement).textContent ?? '').not.toContain('2026-2027-HK1');
+  });
+
   it('yêu cầu nhập lý do giải trình khi mở lại học kỳ SCORE_LOCKED -> OPEN (US-18/AC-3)', () => {
     component.switchTab('TERMS');
     fixture.detectChanges();
@@ -207,22 +244,36 @@ describe('ListCoursesComponent (F03 US-09/AC-1 & F05a US-18)', () => {
     });
   });
 
-  it('tab Học kỳ hỗ trợ tìm kiếm (debounce 300ms), lọc status và phân trang server-side', async () => {
+  it('tab Học kỳ hỗ trợ tìm kiếm (debounce 300ms) và lọc status qua getGroupedTerms', async () => {
     vi.useFakeTimers();
     try {
-      termSvc.getTerms.mockClear();
+      termSvc.getGroupedTerms.mockClear();
       component.onTermStatusFilterChange('OPEN');
-      expect(termSvc.getTerms).toHaveBeenLastCalledWith(undefined, 'OPEN', 0, 20);
+      expect(termSvc.getGroupedTerms).toHaveBeenLastCalledWith(undefined, 'OPEN');
 
       component.onTermSearchChange('2026');
       await vi.advanceTimersByTimeAsync(350);
-      expect(termSvc.getTerms).toHaveBeenLastCalledWith('2026', 'OPEN', 0, 20);
-
-      component.onTermPageIndexChange(2);
-      expect(termSvc.getTerms).toHaveBeenLastCalledWith('2026', 'OPEN', 1, 20);
+      expect(termSvc.getGroupedTerms).toHaveBeenLastCalledWith('2026', 'OPEN');
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('xóa 1 kỳ lẻ và xóa cả năm học, hiển thị thông báo 422 từ backend nếu còn dữ liệu tham chiếu', () => {
+    component.switchTab('TERMS');
+    fixture.detectChanges();
+
+    component.confirmDeleteTerm(mockTerms[0]);
+    expect(termSvc.deleteTerm).toHaveBeenCalledWith('671dcba5f123456789abcde0');
+    expect(alertSvc.success).toHaveBeenCalledWith(expect.stringContaining('2026-2027-HK1'));
+
+    termSvc.deleteAcademicYear.mockReturnValue(throwError(() => new HttpErrorResponse({
+      status: 422,
+      error: { status: 422, code: 'BUSINESS_RULE_VIOLATION', message: 'Không thể xóa năm học vì có học kỳ đã gắn lớp học phần' },
+    })));
+    component.confirmDeleteAcademicYear(mockGroups[0]);
+    expect(termSvc.deleteAcademicYear).toHaveBeenCalledWith('2026-2027');
+    expect(alertSvc.error).toHaveBeenCalledWith(expect.stringContaining('lớp học phần'));
   });
 });
 
@@ -237,7 +288,7 @@ describe('ListCoursesComponent mở thẳng tab Học kỳ (F05a: liên kết t�
           provide: CourseService,
           useValue: { getCourses: vi.fn(() => of({ content: [], page: 0, size: 10, totalElements: 0, totalPages: 0, last: true })) },
         },
-        { provide: TermService, useValue: { getTerms: vi.fn(() => of({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0, last: true })) } },
+        { provide: TermService, useValue: { getGroupedTerms: vi.fn(() => of([])) } },
         { provide: AuthService, useValue: { getRoles: vi.fn(() => [SystemConstant.ROLE.ADMIN]) } },
         { provide: ToastrService, useValue: { success: vi.fn(), error: vi.fn() } },
         { provide: NzModalService, useValue: { confirm: vi.fn() } },

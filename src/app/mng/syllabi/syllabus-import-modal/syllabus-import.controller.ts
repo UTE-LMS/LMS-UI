@@ -1,11 +1,10 @@
 import { computed, signal, Signal, WritableSignal } from '@angular/core';
-import { createPaginatedSelect, PaginatedSelect } from '@builder/paginated-select.builder';
 import { IApiFieldError } from '@models/common/response-data.model';
 import {
   ISyllabusChapterImportResponse,
   ISyllabusCsvImportResponse,
 } from '@models/course/syllabus.model';
-import { ITerm } from '@models/course/term.model';
+import { IAcademicYearGroup } from '@models/course/term.model';
 import { toApiError, toUserError } from '@services/common/api-error.util';
 import {
   ImportTemplateFormat,
@@ -16,8 +15,10 @@ import {
 import { IImportFilePreview } from '@services/common/import-preview.util';
 import { SyllabusService } from '@services/course/syllabus.service';
 import { TermService } from '@services/course/term.service';
+import { IAcademicYearTermSelection } from '@widget/academic-year-term-select/academic-year-term-select.component';
+import { groupTermsByAcademicYear } from '@widget/academic-year-term-select/academic-year-term-select.util';
 import { ToastrService } from 'ngx-toastr';
-import { EMPTY } from 'rxjs';
+import { catchError, map, of } from 'rxjs';
 
 export interface ISyllabusImportControllerDeps {
   syllabusSvc: SyllabusService;
@@ -29,8 +30,8 @@ export interface ISyllabusImportControllerDeps {
 }
 
 export interface ISyllabusImportController {
-  readonly termSelect: PaginatedSelect<ITerm>;
-  readonly formatTermOptionLabel: (t: ITerm) => string;
+  readonly termGroups: WritableSignal<IAcademicYearGroup[]>;
+  readonly importAcademicYear: WritableSignal<string | null>;
   readonly isImportModalVisible: WritableSignal<boolean>;
   readonly importStep: WritableSignal<1 | 2 | 3>;
   readonly importVersion: WritableSignal<string>;
@@ -51,6 +52,7 @@ export interface ISyllabusImportController {
   readonly unknownPreviewCloCodes: Signal<string[]>;
   openImportModal(): void;
   onImportTermChange(termId: string | null): void;
+  onImportTermSelectionChange(sel: IAcademicYearTermSelection): void;
   closeImportModal(): void;
   downloadCsvTemplate(format?: ImportTemplateFormat): void;
   onFileSelected(event: Event): void;
@@ -71,12 +73,8 @@ export interface ISyllabusImportController {
 export function createSyllabusImportController(
   deps: ISyllabusImportControllerDeps,
 ): ISyllabusImportController {
-  const termSelect = createPaginatedSelect<ITerm>({
-    fetchPage: ({ page, size, search }) => deps.termSvc.getTerms(search, undefined, page, size),
-    getId: t => t.id,
-    fetchById: id => (deps.termSvc.getTermById ? deps.termSvc.getTermById(id) : EMPTY),
-  });
-  const formatTermOptionLabel = (t: ITerm): string => `${t.code}${t.academicYear ? ` (${t.academicYear})` : ''}`;
+  const termGroups = signal<IAcademicYearGroup[]>([]);
+  const importAcademicYear = signal<string | null>(null);
 
   const isImportModalVisible = signal(false);
   const importStep = signal<1 | 2 | 3>(1);
@@ -135,9 +133,22 @@ export function createSyllabusImportController(
     chaptersFieldErrors.set([]);
   }
 
+  function loadTermGroups(): void {
+    const request$ = typeof deps.termSvc.getGroupedTerms === 'function'
+      ? deps.termSvc.getGroupedTerms()
+      : (typeof deps.termSvc.getTerms === 'function'
+        ? deps.termSvc.getTerms(undefined, undefined, 0, 100).pipe(
+          map(res => groupTermsByAcademicYear(res.content ?? [])),
+        )
+        : of([] as IAcademicYearGroup[]));
+    request$.pipe(catchError(() => of([] as IAcademicYearGroup[]))).subscribe(groups => {
+      termGroups.set(groups ?? []);
+    });
+  }
+
   return {
-    termSelect,
-    formatTermOptionLabel,
+    termGroups,
+    importAcademicYear,
     isImportModalVisible,
     importStep,
     importVersion,
@@ -160,9 +171,9 @@ export function createSyllabusImportController(
     openImportModal(): void {
       importStep.set(1);
       importVersion.set('');
-      termSelect.loadInitial();
+      importAcademicYear.set(null);
       importEffectiveFromTermId.set(null);
-      termSelect.syncSelected(null);
+      loadTermGroups();
       selectedFile.set(null);
       importPreview.set(null);
       createdSyllabusId.set('');
@@ -174,7 +185,11 @@ export function createSyllabusImportController(
 
     onImportTermChange(termId: string | null): void {
       importEffectiveFromTermId.set(termId);
-      termSelect.syncSelected(termId);
+    },
+
+    onImportTermSelectionChange(sel: IAcademicYearTermSelection): void {
+      importAcademicYear.set(sel.academicYear);
+      importEffectiveFromTermId.set(sel.termId);
     },
 
     closeImportModal(): void {

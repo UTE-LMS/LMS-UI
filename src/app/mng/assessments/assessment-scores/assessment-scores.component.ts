@@ -8,10 +8,12 @@ import { SystemConstant } from '@constants/system.constant';
 import { UrlConstant } from '@constants/url.constant';
 import { IAssessment, IAssessmentScoreItem } from '@models/assessment/assessment.model';
 import { IUserError } from '@models/common/user-error.model';
+import { ISection } from '@models/course/section.model';
 import { AssessmentService, ScoreExportFormat } from '@services/assessment/assessment.service';
 import { AuthService } from '@services/auth/auth.service';
 import { toUserError } from '@services/common/api-error.util';
 import { fileNameFromDisposition, saveBlobAs } from '@services/common/import-file.util';
+import { SectionService } from '@services/course/section.service';
 import { AlertBannerComponent } from '@widget/alert-banner/alert-banner.component';
 import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
 import { EmptyStateComponent } from '@widget/empty-state/empty-state.component';
@@ -26,7 +28,7 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { ToastrService } from 'ngx-toastr';
-import { catchError, debounceTime, distinctUntilChanged, forkJoin, map, of, Subject } from 'rxjs';
+import { catchError, debounceTime, distinctUntilChanged, finalize, forkJoin, map, of, Subject } from 'rxjs';
 import { formatNumber } from '../assessments.util';
 
 export interface IScoreColumn {
@@ -62,6 +64,7 @@ type ScoreViewMode = 'MATRIX' | 'DETAIL';
 export class AssessmentScoresComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly assessmentSvc = inject(AssessmentService);
+  private readonly sectionSvc = inject(SectionService, { optional: true });
   private readonly authSvc = inject(AuthService);
   private readonly toastr = inject(ToastrService, { optional: true });
 
@@ -72,10 +75,24 @@ export class AssessmentScoresComponent implements OnInit {
   protected readonly formatNumber = formatNumber;
 
   readonly roles = signal<string[]>([]);
-  readonly canImportScores = computed(() => (
-    this.roles().includes(SystemConstant.ROLE.ADMIN)
-    || this.roles().includes(SystemConstant.ROLE.LECTURER)
-  ));
+  readonly currentUserId = signal('');
+  readonly section = signal<ISection | null>(null);
+  readonly sectionLoading = signal(false);
+  readonly canImportScores = computed(() => {
+    const roles = this.roles();
+    if (roles.includes(SystemConstant.ROLE.ADMIN)) {
+      return true;
+    }
+    if (!roles.includes(SystemConstant.ROLE.LECTURER)) {
+      return false;
+    }
+    if (this.sectionLoading()) {
+      return false;
+    }
+    const sec = this.section();
+    const uid = this.currentUserId();
+    return sec && uid ? sec.lecturerIds.includes(uid) : true;
+  });
   readonly isLecturer = computed(() => this.roles().includes(SystemConstant.ROLE.LECTURER));
   readonly assessment = signal<IAssessment | null>(null);
   readonly scores = signal<IAssessmentScoreItem[]>([]);
@@ -174,6 +191,7 @@ export class AssessmentScoresComponent implements OnInit {
 
   ngOnInit(): void {
     this.roles.set(this.authSvc.getRoles());
+    this.currentUserId.set(this.authSvc.getUserId?.() ?? '');
     this.searchSubject$
       .pipe(
         map(q => q.trim()),
@@ -193,6 +211,7 @@ export class AssessmentScoresComponent implements OnInit {
     this.isLoading.set(true);
     this.loadError.set(null);
     const assessmentId = this.id();
+    this.section.set(null);
     forkJoin({
       assessment: this.assessmentSvc.getAssessment(assessmentId).pipe(catchError(() => of(null))),
       scoresPage: this.assessmentSvc.getScores(
@@ -204,6 +223,14 @@ export class AssessmentScoresComponent implements OnInit {
     }).subscribe({
       next: ({ assessment, scoresPage }) => {
         this.assessment.set(assessment);
+        if (assessment?.sectionId && this.sectionSvc && typeof this.sectionSvc.getSection === 'function') {
+          this.sectionLoading.set(true);
+          this.sectionSvc.getSection(assessment.sectionId).pipe(
+            catchError(() => of(null)),
+            finalize(() => this.sectionLoading.set(false)),
+            takeUntilDestroyed(this.destroyRef),
+          ).subscribe(sec => this.section.set(sec));
+        }
         this.applyScoresPage(scoresPage);
         this.isLoading.set(false);
       },

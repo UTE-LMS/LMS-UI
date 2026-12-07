@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   effect,
   inject,
   input,
@@ -8,18 +9,19 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
-  FormBuilder,
-  FormGroup,
   FormsModule,
+  NonNullableFormBuilder,
   ReactiveFormsModule,
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { ITerm, ITermRequest, ITermUpdateRequest } from '@models/course/term.model';
-import { toApiError } from '@services/common/api-error.util';
+import { IAcademicYearGroup } from '@models/course/term.model';
+import { toApiError, toUserError } from '@services/common/api-error.util';
 import { TermService } from '@services/course/term.service';
+import { AlertBannerComponent } from '@widget/alert-banner/alert-banner.component';
 import { FieldErrorDisplayComponent } from '@widget/field-error-display/field-error-display.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzFormModule } from 'ng-zorro-antd/form';
@@ -27,17 +29,28 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { ToastrService } from 'ngx-toastr';
 
-function dateRangeValidator(group: AbstractControl): ValidationErrors | null {
-  const start = group.get('startDate')?.value as string | null;
-  const end = group.get('endDate')?.value as string | null;
-  if (start && end && new Date(start).getTime() > new Date(end).getTime()) {
-    return { dateRangeInvalid: true };
+const ACADEMIC_YEAR_REGEX = /^(\d{4})-(\d{4})$/;
+
+function academicYearValidator(control: AbstractControl): ValidationErrors | null {
+  const value = String(control.value ?? '').trim();
+  if (!value) {
+    return null;
+  }
+  const match = ACADEMIC_YEAR_REGEX.exec(value);
+  if (!match) {
+    return { academicYearFormat: true };
+  }
+  const startYear = Number(match[1]);
+  const endYear = Number(match[2]);
+  if (endYear !== startYear + 1) {
+    return { academicYearNotConsecutive: true };
   }
   return null;
 }
 
 /**
- * Modal Thêm / Sửa Học kỳ (F05a US-18, phục vụ mốc hiệu lực đề cương F03 US-10).
+ * Modal Tạo năm học mới (F05a US-18, ADR 0018):
+ * Nhập `YYYY-YYYY`, backend tự sinh 3 học kỳ HK1, HK2, HK3 ở trạng thái OPEN.
  */
 @Component({
   selector: 'app-term-modal',
@@ -50,55 +63,72 @@ function dateRangeValidator(group: AbstractControl): ValidationErrors | null {
     NzButtonModule,
     NzFormModule,
     NzInputModule,
+    AlertBannerComponent,
     FieldErrorDisplayComponent,
   ],
 })
 export class TermModalComponent {
   private readonly termSvc = inject(TermService);
-  private readonly fb = inject(FormBuilder);
+  private readonly fb = inject(NonNullableFormBuilder);
   private readonly alert = inject(ToastrService);
 
   readonly isVisible = input<boolean>(false);
-  readonly editingTerm = input<ITerm | null>(null);
 
   readonly visibleChange = output<boolean>();
-  readonly savedSuccess = output<ITerm>();
+  readonly savedSuccess = output<IAcademicYearGroup>();
 
   readonly isSubmitting = signal(false);
+  readonly submitError = signal<string | null>(null);
 
-  readonly termForm: FormGroup = this.fb.group(
-    {
-      code: ['', [Validators.required, Validators.pattern(/^[A-Za-z0-9_-]{2,30}$/)]],
-      academicYear: [''],
-      startDate: [''],
-      endDate: [''],
-    },
-    { validators: [dateRangeValidator] },
-  );
+  readonly termForm = this.fb.group({
+    academicYear: ['', [Validators.required, academicYearValidator]],
+  });
+
+  private readonly academicYearInput = toSignal(this.termForm.controls.academicYear.valueChanges, {
+    initialValue: '',
+  });
+
+  readonly academicYearErrorMsg = computed<string>(() => {
+    const ctrl = this.termForm.controls.academicYear;
+    void this.academicYearInput();
+    if (!(ctrl.dirty || ctrl.touched) || !ctrl.errors) {
+      return '';
+    }
+    if (ctrl.hasError('required')) {
+      return 'Vui lòng nhập năm học.';
+    }
+    if (ctrl.hasError('academicYearFormat')) {
+      return 'Năm học phải theo định dạng YYYY-YYYY (ví dụ: 2025-2026).';
+    }
+    if (ctrl.hasError('academicYearNotConsecutive')) {
+      return 'Năm kết thúc phải bằng năm bắt đầu + 1 (ví dụ: 2025-2026).';
+    }
+    return '';
+  });
+
+  readonly previewTerms = computed<{ code: string; label: string; }[]>(() => {
+    const trimmed = this.academicYearInput().trim();
+    const match = ACADEMIC_YEAR_REGEX.exec(trimmed);
+    if (!match) {
+      return [];
+    }
+    const startYear = Number(match[1]);
+    const endYear = Number(match[2]);
+    if (endYear !== startYear + 1) {
+      return [];
+    }
+    return [1, 2, 3].map(sem => ({
+      code: `${trimmed}-HK${sem}`,
+      label: `Học kỳ ${sem} · Đang mở`,
+    }));
+  });
 
   constructor() {
     effect(() => {
-      const visible = this.isVisible();
-      const current = this.editingTerm();
-      if (visible) {
+      if (this.isVisible()) {
         untracked(() => {
-          if (current) {
-            this.termForm.reset({
-              code: current.code,
-              academicYear: current.academicYear ?? '',
-              startDate: current.startDate ? current.startDate.slice(0, 10) : '',
-              endDate: current.endDate ? current.endDate.slice(0, 10) : '',
-            });
-            this.termForm.get('code')?.disable();
-          } else {
-            this.termForm.reset({
-              code: '',
-              academicYear: '',
-              startDate: '',
-              endDate: '',
-            });
-            this.termForm.get('code')?.enable();
-          }
+          this.submitError.set(null);
+          this.termForm.reset({ academicYear: '' });
         });
       }
     });
@@ -111,70 +141,44 @@ export class TermModalComponent {
   }
 
   handleCancel(): void {
-    this.visibleChange.emit(false);
+    if (!this.isSubmitting()) {
+      this.visibleChange.emit(false);
+    }
   }
 
   submitTerm(): void {
+    if (this.isSubmitting()) {
+      return;
+    }
+    this.submitError.set(null);
+    const ctrl = this.termForm.controls.academicYear;
+    const trimmed = ctrl.value.trim();
+    if (trimmed !== ctrl.value) {
+      ctrl.setValue(trimmed);
+    }
+    ctrl.markAsDirty();
+    ctrl.markAsTouched();
+    ctrl.updateValueAndValidity({ onlySelf: true });
+
     if (this.termForm.invalid) {
-      Object.values(this.termForm.controls).forEach(c => {
-        c.markAsDirty();
-        c.updateValueAndValidity({ onlySelf: true });
-      });
       return;
     }
 
-    const raw = this.termForm.getRawValue() as {
-      code: string;
-      academicYear: string;
-      startDate: string;
-      endDate: string;
-    };
-    const startIso = raw.startDate ? `${raw.startDate}T00:00:00Z` : undefined;
-    const endIso = raw.endDate ? `${raw.endDate}T23:59:59Z` : undefined;
-    const yearTrimmed = raw.academicYear?.trim() || undefined;
-
     this.isSubmitting.set(true);
-    const current = this.editingTerm();
-
-    if (current) {
-      const updatePayload: ITermUpdateRequest = {
-        academicYear: yearTrimmed,
-        startDate: startIso,
-        endDate: endIso,
-      };
-      this.termSvc.updateTerm(current.id, updatePayload).subscribe({
-        next: saved => {
-          this.isSubmitting.set(false);
-          this.alert.success('Cập nhật học kỳ thành công');
-          this.visibleChange.emit(false);
-          this.savedSuccess.emit(saved);
-        },
-        error: err => {
-          this.isSubmitting.set(false);
-          const apiErr = toApiError(err);
-          this.alert.error(apiErr?.message ?? 'Không thể cập nhật học kỳ');
-        },
-      });
-    } else {
-      const createPayload: ITermRequest = {
-        code: raw.code.trim().toUpperCase(),
-        academicYear: yearTrimmed,
-        startDate: startIso,
-        endDate: endIso,
-      };
-      this.termSvc.createTerm(createPayload).subscribe({
-        next: saved => {
-          this.isSubmitting.set(false);
-          this.alert.success('Tạo học kỳ mới thành công');
-          this.visibleChange.emit(false);
-          this.savedSuccess.emit(saved);
-        },
-        error: err => {
-          this.isSubmitting.set(false);
-          const apiErr = toApiError(err);
-          this.alert.error(apiErr?.message ?? 'Không thể tạo học kỳ');
-        },
-      });
-    }
+    this.termSvc.createAcademicYear({ academicYear: trimmed }).subscribe({
+      next: saved => {
+        this.isSubmitting.set(false);
+        const count = saved.terms?.length ?? 3;
+        this.alert.success(`Đã tạo năm học ${saved.academicYear} gồm ${count} học kỳ`);
+        this.visibleChange.emit(false);
+        this.savedSuccess.emit(saved);
+      },
+      error: err => {
+        this.isSubmitting.set(false);
+        const message = toApiError(err)?.message ?? toUserError(err).message ?? 'Không thể tạo năm học';
+        this.submitError.set(message);
+        this.alert.error(message);
+      },
+    });
   }
 }

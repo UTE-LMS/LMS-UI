@@ -139,7 +139,7 @@ describe('CalculationsPageComponent', () => {
   };
   let pvSvc: { getProgramVersions: ReturnType<typeof vi.fn>; getProgramVersionById: ReturnType<typeof vi.fn>; };
   let sectionSvc: { getSections: ReturnType<typeof vi.fn>; getSection: ReturnType<typeof vi.fn>; };
-  let termSvc: { getTerms: ReturnType<typeof vi.fn>; getTermById: ReturnType<typeof vi.fn>; };
+  let termSvc: { getGroupedTerms: ReturnType<typeof vi.fn>; getTerms: ReturnType<typeof vi.fn>; getTermById: ReturnType<typeof vi.fn>; };
   let toastr: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn>; warning: ReturnType<typeof vi.fn>; };
 
   async function setup(options: {
@@ -175,7 +175,11 @@ describe('CalculationsPageComponent', () => {
       })),
       getSection: vi.fn(() => EMPTY),
     };
-    termSvc = { getTerms: vi.fn(() => of(emptyPage)), getTermById: vi.fn(() => EMPTY) };
+    termSvc = {
+      getGroupedTerms: vi.fn(() => of([])),
+      getTerms: vi.fn(() => of(emptyPage)),
+      getTermById: vi.fn(() => EMPTY),
+    };
     toastr = { success: vi.fn(), error: vi.fn(), warning: vi.fn() };
 
     const paramMap = options.routeId ? convertToParamMap({ id: options.routeId }) : convertToParamMap({});
@@ -207,6 +211,7 @@ describe('CalculationsPageComponent', () => {
   it('không tải trước dropdown danh mục lúc mới vào trang và không gọi trùng aggregate-results?size=100 khi trang đầu đã đủ', () => {
     expect(pvSvc.getProgramVersions).not.toHaveBeenCalled();
     expect(sectionSvc.getSections).not.toHaveBeenCalled();
+    expect(termSvc.getGroupedTerms).not.toHaveBeenCalled();
     expect(termSvc.getTerms).not.toHaveBeenCalled();
 
     expect(calcSvc.getAggregateResults).toHaveBeenCalledTimes(1);

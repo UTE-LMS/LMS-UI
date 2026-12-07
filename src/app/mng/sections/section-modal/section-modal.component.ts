@@ -1,5 +1,5 @@
 import {
-  ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked,
+  ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked, viewChild,
 } from '@angular/core';
 import { FormsModule, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { createPaginatedSelect } from '@builder/paginated-select.builder';
@@ -15,6 +15,10 @@ import { CourseService } from '@services/course/course.service';
 import { SectionService } from '@services/course/section.service';
 import { SyllabusService } from '@services/course/syllabus.service';
 import { TermService } from '@services/course/term.service';
+import {
+  AcademicYearTermSelectComponent,
+  IAcademicYearTermSelection,
+} from '@widget/academic-year-term-select/academic-year-term-select.component';
 import { AlertBannerComponent } from '@widget/alert-banner/alert-banner.component';
 import { PaginatedSelectComponent } from '@widget/paginated-select/paginated-select.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -27,7 +31,7 @@ import { EMPTY, of } from 'rxjs';
 
 /**
  * Modal mở lớp học phần mới hoặc đổi giảng viên phụ trách (F05a US-19).
- * - `section = null`: mở lớp (mã lớp, học kỳ OPEN, học phần, đề cương CONFIRMED, giảng viên).
+ * - `section = null`: mở lớp (mã lớp, năm học -> học kỳ OPEN, học phần, đề cương CONFIRMED, giảng viên).
  * - `section != null`: chỉ đổi giảng viên; học phần, đề cương, học kỳ là bất biến (backend D3).
  * Kiểm tra ở đây chỉ để phản hồi nhanh; backend quyết định và lỗi 409/422 của nó được hiển thị nguyên văn.
  */
@@ -37,7 +41,7 @@ import { EMPTY, of } from 'rxjs';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule, ReactiveFormsModule, NzModalModule, NzButtonModule, NzFormModule,
-    NzInputModule, NzSelectModule, AlertBannerComponent, PaginatedSelectComponent,
+    NzInputModule, NzSelectModule, AcademicYearTermSelectComponent, AlertBannerComponent, PaginatedSelectComponent,
   ],
 })
 export class SectionModalComponent {
@@ -48,6 +52,8 @@ export class SectionModalComponent {
   private readonly courseSvc = inject(CourseService, { optional: true });
   private readonly authSvc = inject(AuthService, { optional: true });
   private readonly alert = inject(ToastrService);
+
+  private readonly termPicker = viewChild<AcademicYearTermSelectComponent>('termPicker');
 
   readonly isVisible = input(false);
   readonly section = input<ISection | null>(null);
@@ -65,17 +71,11 @@ export class SectionModalComponent {
   readonly submitError = signal<string | null>(null);
   readonly syllabi = signal<ISyllabus[]>([]);
   readonly isLoadingSyllabi = signal(false);
+  readonly selectedAcademicYear = signal<string | null>(null);
+  readonly selectedTermId = signal<string | null>(null);
 
   readonly hasTermService = Boolean(this.termSvc);
   readonly hasCourseService = Boolean(this.courseSvc);
-
-  readonly termSelect = createPaginatedSelect<ITerm>({
-    fetchPage: ({ page, size, search }) => (this.termSvc
-      ? this.termSvc.getTerms(search, 'OPEN', page, size)
-      : of({ content: this.terms(), page: 0, size: 20, totalElements: this.terms().length, totalPages: 1, last: true })),
-    getId: t => t.id,
-    fetchById: id => (this.termSvc ? this.termSvc.getTermById(id) : EMPTY),
-  });
 
   readonly courseSelect = createPaginatedSelect<ICourse>({
     fetchPage: ({ page, size, search }) => {
@@ -91,11 +91,8 @@ export class SectionModalComponent {
     fetchById: id => (this.courseSvc ? this.courseSvc.getCourseById(id) : EMPTY),
   });
 
-  readonly termOptions = computed(() => (this.termSvc ? this.termSelect.options() : this.terms()));
   readonly courseOptions = computed(() => (this.courseSvc ? this.courseSelect.options() : this.courses()));
 
-  protected readonly formatTermOptionLabel = (t: ITerm): string => `${t.code}${t.status === 'OPEN' ? '' : ' (không còn mở)'}`;
-  protected readonly isTermDisabled = (t: ITerm): boolean => t.status !== 'OPEN';
   protected readonly formatCourseOptionLabel = (c: ICourse): string => `${c.code} · ${c.name}`;
 
   readonly form = this.fb.group({
@@ -119,8 +116,14 @@ export class SectionModalComponent {
     return this.section() !== null;
   }
 
-  onTermChange(termId: string): void {
-    this.termSelect.syncSelected(termId);
+  onTermSelectionChange(sel: IAcademicYearTermSelection): void {
+    this.selectedAcademicYear.set(sel.academicYear);
+    this.selectedTermId.set(sel.termId);
+    const termCtrl = this.form.controls.termId;
+    termCtrl.setValue(sel.termId ?? '');
+    termCtrl.markAsDirty();
+    termCtrl.markAsTouched();
+    termCtrl.updateValueAndValidity({ onlySelf: true });
   }
 
   onCourseChange(courseId: string): void {
@@ -202,9 +205,11 @@ export class SectionModalComponent {
   private resetForm(current: ISection | null): void {
     this.submitError.set(null);
     this.syllabi.set([]);
+    this.selectedAcademicYear.set(null);
+    this.selectedTermId.set(current?.termId ?? null);
     if (!current) {
-      if (this.termSvc) {
-        this.termSelect.loadInitial();
+      if (this.hasTermService) {
+        this.termPicker()?.loadGroups();
       }
       if (this.courseSvc) {
         this.courseSelect.loadInitial();

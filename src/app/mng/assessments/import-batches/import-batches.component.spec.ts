@@ -5,6 +5,7 @@ import { IImportBatch } from '@models/assessment/score-import.model';
 import { AssessmentService } from '@services/assessment/assessment.service';
 import { ScoreImportService } from '@services/assessment/score-import.service';
 import { AuthService } from '@services/auth/auth.service';
+import { SectionService } from '@services/course/section.service';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { ToastrService } from 'ngx-toastr';
 import { of } from 'rxjs';
@@ -27,12 +28,13 @@ describe('ImportBatchesComponent (F05b lịch sử nhập điểm)', () => {
   let fixture: ComponentFixture<ImportBatchesComponent>;
   let component: ImportBatchesComponent;
   let importSvc: Record<string, ReturnType<typeof vi.fn>>;
-  let authSvc: { getRoles: ReturnType<typeof vi.fn>; };
+  let authSvc: { getRoles: ReturnType<typeof vi.fn>; getUserId: ReturnType<typeof vi.fn>; };
   let modal: { confirm: ReturnType<typeof vi.fn>; };
 
   beforeEach(async () => {
     authSvc = {
       getRoles: vi.fn(() => [SystemConstant.ROLE.LECTURER]),
+      getUserId: vi.fn(() => 'gv1'),
     };
     importSvc = {
       listBatches: vi.fn(() => of([
@@ -52,6 +54,7 @@ describe('ImportBatchesComponent (F05b lịch sử nhập điểm)', () => {
       providers: [
         provideRouter([]),
         { provide: AssessmentService, useValue: { getAssessment: () => of({ id: 'ass1', sectionId: 'sec1', name: 'Giữa kỳ' }) } },
+        { provide: SectionService, useValue: { getSection: () => of({ id: 'sec1', code: 'CS101-01', courseId: 'c1', syllabusId: 'sy1', termId: 't1', lecturerIds: ['gv1'], status: 'OPEN' }) } },
         { provide: ScoreImportService, useValue: importSvc },
         { provide: AuthService, useValue: authSvc },
         { provide: NzModalService, useValue: modal },
@@ -123,5 +126,25 @@ describe('ImportBatchesComponent (F05b lịch sử nhập điểm)', () => {
     expect(component.canManageBatches()).toBe(false);
     expect(component.canRollback(batch('x', 'HAS_ERRORS', ''))).toBe(false);
     expect((fixture.nativeElement as HTMLElement).textContent ?? '').not.toContain('Nhập điểm mới');
+  });
+
+  it('DEAN / VICE_DEAN kiêm LECTURER chỉ thao tác lô nhập điểm trên lớp mình phụ trách, bị ẩn trên lớp GV khác', () => {
+    component.roles.set([SystemConstant.ROLE.DEAN, SystemConstant.ROLE.LECTURER]);
+    component.currentUserId.set('gv1');
+    component.section.set({
+      id: 'sec1', code: 'CS101-01', courseId: 'c1', syllabusId: 'sy1', termId: 't1',
+      lecturerIds: ['gv1'], status: 'OPEN',
+    });
+    fixture.detectChanges();
+    expect(component.canManageBatches()).toBe(true);
+    expect(component.canRollback(batch('x', 'HAS_ERRORS', ''))).toBe(true);
+
+    component.section.set({
+      id: 'sec1', code: 'CS101-01', courseId: 'c1', syllabusId: 'sy1', termId: 't1',
+      lecturerIds: ['gv_other'], status: 'OPEN',
+    });
+    fixture.detectChanges();
+    expect(component.canManageBatches()).toBe(false);
+    expect(component.canRollback(batch('x', 'HAS_ERRORS', ''))).toBe(false);
   });
 });
