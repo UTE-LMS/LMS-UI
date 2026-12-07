@@ -1,0 +1,13 @@
+@if (warnings().length > 0) {
+  <div class="border border-amber-200 bg-amber-50/70 rounded-lg p-3 text-xs text-amber-900" role="status">
+    <div class="font-semibold mb-1.5 flex items-center gap-1.5 text-amber-950">
+      <i class="fa-solid fa-triangle-exclamation text-amber-600" aria-hidden="true"></i>
+      <span>{{ title() }} ({{ warnings().length }}):</span>
+    </div>
+    <ul class="m-0 pl-5 list-disc space-y-0.5">
+      @for (w of warnings(); track $index) {
+        <li>{{ w }}</li>
+      }
+    </ul>
+  </div>
+}

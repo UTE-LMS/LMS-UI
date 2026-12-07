@@ -19,8 +19,13 @@ import { toUserError } from '@services/common/api-error.util';
 import { CourseService } from '@services/course/course.service';
 import { EnrollmentService } from '@services/course/enrollment.service';
 import { SectionService } from '@services/course/section.service';
+import { AlertBannerComponent } from '@widget/alert-banner/alert-banner.component';
+import { AuditReasonModalComponent } from '@widget/audit-reason-modal/audit-reason-modal.component';
 import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
 import { ErrorStateComponent } from '@widget/error-state/error-state.component';
+import { TablePaginateComponent } from '@widget/paginate/paginate.component';
+import { Paginate } from '@widget/paginate/paginate.model';
+import { SearchInputComponent } from '@widget/search-input/search-input.component';
 import { TestDataFlagComponent } from '@widget/test-data-flag/test-data-flag.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzModalModule } from 'ng-zorro-antd/modal';
@@ -43,7 +48,8 @@ type RosterFilter = 'ALL' | EnrollmentStatus;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DatePipe, FormsModule, RouterLink, NzTableModule, NzButtonModule, NzModalModule, NzSelectModule,
-    DisplayChipComponent, ErrorStateComponent, TestDataFlagComponent, SectionModalComponent,
+    AlertBannerComponent, AuditReasonModalComponent, DisplayChipComponent, ErrorStateComponent, SearchInputComponent,
+    TablePaginateComponent, TestDataFlagComponent, SectionModalComponent,
   ],
 })
 export class DetailSectionComponent implements OnInit {
@@ -86,6 +92,17 @@ export class DetailSectionComponent implements OnInit {
   readonly rosterPage = signal(0);
   readonly rosterSize = signal(20);
   readonly rosterTotalElements = signal(0);
+  readonly rosterPageConfig = computed(() => {
+    const total = this.rosterTotalElements();
+    const limit = this.rosterSize();
+    return new Paginate<IEnrollment>(
+      this.rosterPage() + 1,
+      Math.max(1, Math.ceil(total / limit)),
+      total,
+      limit,
+      this.visibleEnrollments(),
+    );
+  });
   readonly isLoadingRoster = signal(false);
   private readonly rosterSearchSubject$ = new Subject<string>();
 
@@ -272,6 +289,14 @@ export class DetailSectionComponent implements OnInit {
     this.rosterSize.set(newSize);
     this.rosterPage.set(0);
     this.loadRoster();
+  }
+
+  onRosterPaginateChange(cfg: Paginate<IEnrollment>): void {
+    if (cfg.limit !== this.rosterSize()) {
+      this.onRosterPageSizeChange(cfg.limit);
+      return;
+    }
+    this.onRosterPageIndexChange(cfg.currentPage);
   }
 
   /** Rút khỏi lớp hoặc ghi danh lại một sinh viên (US-20/AC-4). Số đếm lấy lại từ API, UI không tự cộng trừ. */

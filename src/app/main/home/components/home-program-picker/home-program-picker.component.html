@@ -24,30 +24,12 @@
         </div>
       </div>
 
-      <div class="relative w-full lg:w-80">
-        <i
-          class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"
-          aria-hidden="true"
-        ></i>
-        <input
-          type="search"
-          aria-label="Tìm kiếm chương trình đào tạo"
-          placeholder="Tìm theo mã ngành, tên CTĐT, khoa..."
-          class="w-full pl-8 pr-8 py-2 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#005a94] focus:ring-2 focus:ring-[#005a94]/15 transition-colors"
-          [ngModel]="searchQuery()"
-          (ngModelChange)="searchQuery.set($event)"
-        />
-        @if (searchQuery()) {
-        <button
-          type="button"
-          aria-label="Xóa từ khóa tìm kiếm"
-          (click)="searchQuery.set('')"
-          class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 bg-transparent border-0 p-0.5 cursor-pointer text-xs"
-        >
-          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-        </button>
-        }
-      </div>
+      <app-search-input
+        placeholder="Tìm theo mã ngành, tên CTĐT, khoa..."
+        ariaLabel="Tìm kiếm chương trình đào tạo"
+        widthClass="w-full lg:w-80"
+        [(value)]="searchQuery"
+      />
     </div>
 
     @if (facultyChips().length > 1) {
@@ -185,31 +167,23 @@
       </div>
     </article>
     } @empty {
-    <div class="col-span-full bg-slate-50 rounded-2xl border border-dashed border-slate-300 p-8 text-center space-y-3">
-      <div class="w-11 h-11 rounded-full bg-white border border-slate-200 text-slate-400 flex items-center justify-center mx-auto">
-        <i class="fa-solid fa-folder-open text-lg" aria-hidden="true"></i>
-      </div>
-      @if (hasActiveFilters()) {
-      <div class="space-y-1">
-        <p class="text-sm font-semibold text-slate-800 m-0">
-          Không tìm thấy chương trình đào tạo phù hợp
-        </p>
-        <p class="text-xs text-slate-600 m-0">
-          Thử thay đổi từ khóa tìm kiếm hoặc chọn lại khoa quản lý.
-        </p>
-      </div>
-      <button
-        type="button"
-        (click)="clearFilters()"
-        class="px-3.5 py-1.5 rounded-lg bg-[#005a94] hover:bg-[#003b64] text-white text-xs font-semibold border-0 cursor-pointer"
+    <div class="col-span-full">
+      <app-empty-state
+        variant="dashed"
+        icon="fa-folder-open"
+        [title]="hasActiveFilters() ? 'Không tìm thấy chương trình đào tạo phù hợp' : 'Hiện chưa có chương trình đào tạo nào đang áp dụng.'"
+        [description]="hasActiveFilters() ? 'Thử thay đổi từ khóa tìm kiếm hoặc chọn lại khoa quản lý.' : null"
       >
-        Xóa bộ lọc
-      </button>
-      } @else {
-      <p class="text-xs text-slate-600 m-0">
-        Hiện chưa có chương trình đào tạo nào đang áp dụng.
-      </p>
-      }
+        @if (hasActiveFilters()) {
+        <button
+          type="button"
+          (click)="clearFilters()"
+          class="mt-2 px-3.5 py-1.5 rounded-lg bg-[#005a94] hover:bg-[#003b64] text-white text-xs font-semibold border-0 cursor-pointer"
+        >
+          Xóa bộ lọc
+        </button>
+        }
+      </app-empty-state>
     </div>
     }
   </div>

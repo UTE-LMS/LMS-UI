@@ -1,31 +1,27 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { PROGRAM_VERSION_STATUS_DISPLAY } from '@constants/academic-display.constant';
 import { SystemConstant } from '@constants/system.constant';
 import { UrlConstant } from '@constants/url.constant';
-import { IProgramCourseCsvImportResponse } from '@models/course/course.model';
 import { IProgram } from '@models/program/program.model';
-import {
-  IProgramCsvImportResponse,
-  IProgramVersion,
-} from '@models/program/program-version.model';
+import { IProgramVersion } from '@models/program/program-version.model';
 import { AuthService } from '@services/auth/auth.service';
 import { toApiError } from '@services/common/api-error.util';
 import { CourseService } from '@services/course/course.service';
 import { ProgramVersionService } from '@services/program/program-version.service';
 import { ProgramService } from '@services/program/program.service';
-import { StatusChipComponent } from '@widget/status-chip/status-chip.component';
+import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
 import { Paginate } from '@widget/paginate/paginate.model';
 import { TablePaginateComponent } from '@widget/paginate/paginate.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
-import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
 import { NzSelectModule } from 'ng-zorro-antd/select';
-import { NzStepsModule } from 'ng-zorro-antd/steps';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { ToastrService } from 'ngx-toastr';
-import { ImportTemplateFormat, saveBlobAs, templateFileNameFor } from '@services/common/import-file.util';
-import { ImportFilePreviewComponent } from '@widget/import-file-preview/import-file-preview.component';
+import { ImportTemplateFormat } from '@services/common/import-file.util';
+import { createCurriculumImportController } from '../curriculum-version-import-modal/curriculum-import.controller';
+import { CurriculumVersionImportModalComponent } from '../curriculum-version-import-modal/curriculum-version-import-modal.component';
 
 @Component({
   selector: 'app-list-curriculum-versions',
@@ -38,12 +34,10 @@ import { ImportFilePreviewComponent } from '@widget/import-file-preview/import-f
     NzTableModule,
     NzButtonModule,
     NzModalModule,
-    NzInputModule,
     NzSelectModule,
-    NzStepsModule,
-    StatusChipComponent,
+    DisplayChipComponent,
     TablePaginateComponent,
-    ImportFilePreviewComponent,
+    CurriculumVersionImportModalComponent,
   ],
 })
 export class ListCurriculumVersionsComponent implements OnInit {
@@ -57,6 +51,7 @@ export class ListCurriculumVersionsComponent implements OnInit {
   private readonly modal = inject(NzModalService);
 
   readonly urlConst = UrlConstant;
+  protected readonly versionStatusDisplay = PROGRAM_VERSION_STATUS_DISPLAY;
 
   readonly programs = signal<IProgram[]>([]);
   readonly selectedProgramId = signal<string>('');
@@ -100,69 +95,28 @@ export class ListCurriculumVersionsComponent implements OnInit {
     return Boolean(userFacultyId);
   });
 
-  // Modal Import CSV CTĐT 3 bước (Chọn tệp & Phiên bản -> Xem trước & Xác nhận PLO/PI -> Khung học phần)
-  readonly isImportModalVisible = signal(false);
-  readonly importStep = signal<0 | 1 | 2>(0);
-  readonly importVersion = signal('');
-  readonly importApplicableCohort = signal('');
-  readonly importDurationYears = signal<number | null>(null);
-  readonly importTotalCredits = signal<number | null>(null);
-  readonly selectedFile = signal<File | null>(null);
-  readonly isImporting = signal(false);
-  readonly importResult = signal<IProgramCsvImportResponse | null>(null);
-  readonly createdProgramVersionId = signal<string>('');
-  readonly selectedCoursesFile = signal<File | null>(null);
-  readonly isImportingCourses = signal(false);
-  readonly coursesImportResult = signal<IProgramCourseCsvImportResponse | null>(null);
-
-  /** Danh sách dòng dữ liệu xem trước trích xuất từ PLO và PI trong phản hồi preview CSV */
-  readonly previewRows = computed(() => {
-    const res = this.importResult();
-    if (!res) {
-      return [];
-    }
-    const rows: {
-      code: string;
-      typeLabel: string;
-      capabilityLevel?: number;
-      credits?: number;
-      content: string;
-    }[] = [];
-
-    (res.plos || []).forEach(raw => {
-      const item = raw as Record<string, unknown>;
-      const rawContent = item['contentSummary'] ?? item['contentOriginal'] ?? item['content'];
-      rows.push({
-        code: typeof item['code'] === 'string' ? item['code'] : '—',
-        typeLabel: 'PLO',
-        capabilityLevel:
-          typeof item['capabilityLevel'] === 'number'
-            ? item['capabilityLevel']
-            : typeof item['capabilityLevelRaw'] === 'number'
-              ? item['capabilityLevelRaw']
-              : undefined,
-        content: typeof rawContent === 'string' ? rawContent : '—',
-      });
-    });
-
-    (res.pis || []).forEach(raw => {
-      const item = raw as Record<string, unknown>;
-      const rawContent = item['contentShort'] ?? item['contentOriginal'] ?? item['content'];
-      rows.push({
-        code: typeof item['code'] === 'string' ? item['code'] : '—',
-        typeLabel: 'PI',
-        capabilityLevel:
-          typeof item['capabilityLevel'] === 'number'
-            ? item['capabilityLevel']
-            : typeof item['capabilityLevelRaw'] === 'number'
-              ? item['capabilityLevelRaw']
-              : undefined,
-        content: typeof rawContent === 'string' ? rawContent : '—',
-      });
-    });
-
-    return rows;
+  // Modal Import CSV CTĐT 3 bước (ủy quyền cho controller dùng chung với modal tách riêng)
+  readonly importCtrl = createCurriculumImportController({
+    versionSvc: this.versionSvc,
+    courseSvc: this.courseSvc,
+    alert: this.alert,
+    getProgramId: () => this.selectedProgramId(),
+    onImported: () => this.loadVersions(),
   });
+  readonly isImportModalVisible = this.importCtrl.isImportModalVisible;
+  readonly importStep = this.importCtrl.importStep;
+  readonly importVersion = this.importCtrl.importVersion;
+  readonly importApplicableCohort = this.importCtrl.importApplicableCohort;
+  readonly importDurationYears = this.importCtrl.importDurationYears;
+  readonly importTotalCredits = this.importCtrl.importTotalCredits;
+  readonly selectedFile = this.importCtrl.selectedFile;
+  readonly isImporting = this.importCtrl.isImporting;
+  readonly importResult = this.importCtrl.importResult;
+  readonly createdProgramVersionId = this.importCtrl.createdProgramVersionId;
+  readonly selectedCoursesFile = this.importCtrl.selectedCoursesFile;
+  readonly isImportingCourses = this.importCtrl.isImportingCourses;
+  readonly coursesImportResult = this.importCtrl.coursesImportResult;
+  readonly previewRows = this.importCtrl.previewRows;
 
   ngOnInit(): void {
     this.userRoles.set(this.authSvc.getRoles());
@@ -254,180 +208,63 @@ export class ListCurriculumVersionsComponent implements OnInit {
   }
 
   openImportModal(): void {
-    this.importStep.set(0);
-    this.importVersion.set('');
-    this.importApplicableCohort.set('');
-    this.importDurationYears.set(null);
-    this.importTotalCredits.set(null);
-    this.selectedFile.set(null);
-    this.importResult.set(null);
-    this.createdProgramVersionId.set('');
-    this.selectedCoursesFile.set(null);
-    this.isImportingCourses.set(false);
-    this.coursesImportResult.set(null);
-    this.isImportModalVisible.set(true);
+    this.importCtrl.openImportModal();
   }
 
   closeImportModal(): void {
-    this.isImportModalVisible.set(false);
+    this.importCtrl.closeImportModal();
   }
 
   downloadImportTemplate(format: ImportTemplateFormat = 'csv'): void {
-    this.versionSvc.downloadImportTemplate(format).subscribe({
-      next: blob => saveBlobAs(blob, templateFileNameFor('program-version-template.csv', format)),
-      error: () => {
-        this.alert.error('Không thể tải tệp mẫu');
-      },
-    });
+    this.importCtrl.downloadImportTemplate(format);
   }
 
   onFileSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    this.selectedFile.set(input.files?.[0] ?? null);
+    this.importCtrl.onFileSelected(event);
   }
 
-  private buildImportMetadata(): {
-    totalCredits: number | null;
-    durationYears: number | null;
-    applicableCohort: string | null;
-  } {
-    const rawCredits = this.importTotalCredits();
-    const rawYears = this.importDurationYears();
-    const totalCredits =
-      rawCredits !== null && String(rawCredits).trim() !== '' && !Number.isNaN(Number(rawCredits))
-        ? Number(rawCredits)
-        : null;
-    const durationYears =
-      rawYears !== null && String(rawYears).trim() !== '' && !Number.isNaN(Number(rawYears))
-        ? Number(rawYears)
-        : null;
-    const cleanCohort = this.importApplicableCohort().trim();
-    return {
-      totalCredits,
-      durationYears,
-      applicableCohort: cleanCohort || null,
-    };
+  onProgramFilePicked(file: File): void {
+    this.importCtrl.onProgramFilePicked(file);
   }
 
   submitPreview(): void {
-    const ver = this.importVersion().trim();
-    const file = this.selectedFile();
-    if (!ver || !file) {
-      this.alert.warning('Vui lòng nhập tên phiên bản và chọn tệp CSV');
-      return;
-    }
-    const metadata = this.buildImportMetadata();
-    if (metadata.totalCredits !== null && metadata.totalCredits < 0) {
-      this.alert.warning('Tổng tín chỉ không được âm');
-      return;
-    }
-    if (metadata.durationYears !== null && metadata.durationYears < 0) {
-      this.alert.warning('Thời gian đào tạo không được âm');
-      return;
-    }
-    if (metadata.applicableCohort && metadata.applicableCohort.length > 50) {
-      this.alert.warning('Khóa đào tạo tối đa 50 ký tự');
-      return;
-    }
-    this.isImporting.set(true);
-    this.versionSvc.previewImportProgramCsv(this.selectedProgramId(), ver, file, metadata).subscribe({
-      next: res => {
-        this.isImporting.set(false);
-        this.importResult.set(res);
-        this.importStep.set(1);
-      },
-      error: err => {
-        this.isImporting.set(false);
-        const apiErr = toApiError(err);
-        this.alert.error(apiErr?.message ?? 'Xem trước tệp CSV thất bại');
-      },
-    });
+    this.importCtrl.submitPreview();
   }
 
   submitImportCheck(): void {
-    this.submitPreview();
+    this.importCtrl.submitPreview();
   }
 
   confirmImport(): void {
-    const ver = this.importVersion().trim();
-    const file = this.selectedFile();
-    if (!ver || !file) {
-      return;
-    }
-    const metadata = this.buildImportMetadata();
-    this.isImporting.set(true);
-    this.versionSvc.importProgramCsv(this.selectedProgramId(), ver, file, metadata).subscribe({
-      next: res => {
-        this.isImporting.set(false);
-        this.importResult.set(res);
-        this.createdProgramVersionId.set(res.programVersionId);
-        this.selectedCoursesFile.set(null);
-        this.coursesImportResult.set(null);
-        this.importStep.set(2);
-        this.alert.success(
-          `Đã import PLO/PI phiên bản CTĐT [${res.version}] (Đang áp dụng). Vui lòng tiếp tục import Khung học phần để hoàn tất.`,
-        );
-        this.loadVersions();
-      },
-      error: err => {
-        this.isImporting.set(false);
-        const apiErr = toApiError(err);
-        this.alert.error(apiErr?.message ?? 'Import phiên bản CTĐT thất bại');
-      },
-    });
+    this.importCtrl.confirmImport();
   }
 
   confirmImportSave(): void {
-    this.confirmImport();
+    this.importCtrl.confirmImport();
   }
 
   downloadCoursesImportTemplate(format: ImportTemplateFormat = 'csv'): void {
-    const pvId = this.createdProgramVersionId();
-    if (!pvId) {
-      return;
-    }
-    this.courseSvc.downloadProgramCoursesImportTemplate(pvId, format).subscribe({
-      next: blob => saveBlobAs(blob, templateFileNameFor('program-courses-template.csv', format)),
-      error: err => {
-        const apiErr = toApiError(err);
-        this.alert.error(apiErr?.message ?? 'Tải file mẫu khung học phần thất bại');
-      },
-    });
+    this.importCtrl.downloadCoursesImportTemplate(format);
   }
 
   onCoursesFileSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0] ?? null;
-    this.selectedCoursesFile.set(file);
-    this.coursesImportResult.set(null);
+    this.importCtrl.onCoursesFileSelected(event);
+  }
+
+  onCoursesFilePicked(file: File): void {
+    this.importCtrl.onCoursesFilePicked(file);
+  }
+
+  onCoursesFileCleared(): void {
+    this.importCtrl.onCoursesFileCleared();
   }
 
   submitCoursesImport(): void {
-    const pvId = this.createdProgramVersionId();
-    const file = this.selectedCoursesFile();
-    if (!pvId || !file) {
-      this.alert.warning('Vui lòng chọn tệp khung học phần (.csv hoặc .xlsx)');
-      return;
-    }
-    this.isImportingCourses.set(true);
-    this.courseSvc.importProgramCoursesCsv(pvId, file).subscribe({
-      next: res => {
-        this.isImportingCourses.set(false);
-        this.coursesImportResult.set(res);
-        this.alert.success(
-          `Đã import khung học phần: ${res.importedCount} thêm mới, ${res.updatedCount} cập nhật`,
-        );
-      },
-      error: err => {
-        this.isImportingCourses.set(false);
-        const apiErr = toApiError(err);
-        this.alert.error(apiErr?.message ?? 'Import khung học phần thất bại');
-      },
-    });
+    this.importCtrl.submitCoursesImport();
   }
 
   finishImportModal(): void {
-    this.isImportModalVisible.set(false);
+    this.importCtrl.finishImportModal();
   }
 
   confirmLockVersion(version: IProgramVersion): void {

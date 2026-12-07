@@ -1,14 +1,8 @@
-<div class="page-header mb-6">
-  <h1 class="text-2xl font-bold text-slate-900 tracking-tight m-0">Nhật ký thao tác</h1>
-  <div class="title-underline"></div>
-  <p class="text-sm text-slate-600 mt-2">
-    @if (isAdmin()) {
-      Quản trị viên tra cứu toàn hệ thống. Nhật ký chỉ đọc, không sửa hoặc xóa.
-    } @else {
-      Trưởng khoa / Phó trưởng khoa tra cứu nhật ký trong phạm vi Khoa phụ trách. Nhật ký chỉ đọc, không sửa hoặc xóa.
-    }
-  </p>
-</div>
+<app-page-header
+  title="Nhật ký thao tác"
+  [showUnderline]="true"
+  [subtitle]="isAdmin() ? 'Quản trị viên tra cứu toàn hệ thống. Nhật ký chỉ đọc, không sửa hoặc xóa.' : 'Trưởng khoa / Phó trưởng khoa tra cứu nhật ký trong phạm vi Khoa phụ trách. Nhật ký chỉ đọc, không sửa hoặc xóa.'"
+/>
 
 <section aria-label="Bộ lọc" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
   <div>
@@ -36,56 +30,26 @@
   @if (isAdmin()) {
   <div>
     <label class="font-medium text-sm" for="a-user">Người thực hiện</label>
-    <nz-select
-      id="a-user"
-      class="w-full"
-      nzAllowClear
-      [nzLoading]="userSelect.loading()"
-      [nzDropdownRender]="userFooterTpl"
-      nzPlaceHolder="Mọi người dùng"
+    <app-paginated-select
+      selectId="a-user"
+      [select]="userSelect"
+      [labelFn]="formatUserLabel"
+      [showSearch]="false"
+      placeholder="Mọi người dùng"
       [ngModel]="manager.filter.userId || null"
-      (nzOpenChange)="userSelect.onOpenChange($event)"
-      (nzScrollToBottom)="userSelect.loadMore()"
-      (ngModelChange)="onUserFilterChange($event)">
-      @for (u of userSelect.options(); track u.id) {
-        <nz-option [nzLabel]="u.username + (u.fullName ? ' (' + u.fullName + ')' : '')" [nzValue]="u.id" />
-      }
-    </nz-select>
-    <ng-template #userFooterTpl>
-      @if (userSelect.loadingMore()) {
-        <div class="px-3 py-2 text-center text-xs text-slate-500">
-          <nz-spin nzSimple nzSize="small" class="mr-1.5" />Đang tải thêm...
-        </div>
-      }
-    </ng-template>
+      (ngModelChange)="onUserFilterChange($event)"
+    />
   </div>
   <div>
     <label class="font-medium text-sm" for="a-faculty">Khoa</label>
-    <nz-select
-      id="a-faculty"
-      class="w-full"
-      nzAllowClear
-      nzShowSearch
-      [nzServerSearch]="true"
-      [nzLoading]="facultySelect.loading()"
-      [nzDropdownRender]="facultyFooterTpl"
-      nzPlaceHolder="Mọi Khoa"
+    <app-paginated-select
+      selectId="a-faculty"
+      [select]="facultySelect"
+      [labelFn]="formatFacultyLabel"
+      placeholder="Mọi Khoa"
       [ngModel]="manager.filter.facultyId || null"
-      (nzOpenChange)="facultySelect.onOpenChange($event)"
-      (nzOnSearch)="facultySelect.onSearch($event)"
-      (nzScrollToBottom)="facultySelect.loadMore()"
-      (ngModelChange)="onFacultyFilterChange($event)">
-      @for (f of facultySelect.options(); track f.id) {
-        <nz-option [nzLabel]="f.code + ' - ' + f.name" [nzValue]="f.id" />
-      }
-    </nz-select>
-    <ng-template #facultyFooterTpl>
-      @if (facultySelect.loadingMore()) {
-        <div class="px-3 py-2 text-center text-xs text-slate-500">
-          <nz-spin nzSimple nzSize="small" class="mr-1.5" />Đang tải thêm...
-        </div>
-      }
-    </ng-template>
+      (ngModelChange)="onFacultyFilterChange($event)"
+    />
   </div>
   }
   <div>
@@ -115,14 +79,13 @@
   @if (manager.isLoading() && !(manager.listData().data || []).length) {
     <p class="py-8 text-center text-slate-600"><i class="fa-solid fa-spinner fa-spin mr-1.25" aria-hidden="true"></i>Đang tải nhật ký…</p>
   } @else if (manager.hasError()) {
-    <div class="py-8 text-center" role="alert">
-      <p class="mb-3 text-red-700 font-medium">Không tải được nhật ký. Kiểm tra kết nối hoặc quyền truy cập.</p>
-      <button nz-button type="button" (click)="manager.triggerReload()">
-        <i class="fa-solid fa-rotate-right mr-1.25" aria-hidden="true"></i>Thử lại
-      </button>
-    </div>
+    <app-error-state [error]="auditLogsReadError()" (retry)="manager.triggerReload()" />
   } @else if (!(manager.listData().data || []).length) {
-    <p class="py-8 text-center text-slate-600">Không có bản ghi nào khớp bộ lọc. Thử nới khoảng thời gian.</p>
+    <app-empty-state
+      variant="plain"
+      title="Không có bản ghi nào khớp bộ lọc."
+      description="Thử nới khoảng thời gian."
+    />
   } @else {
     <nz-table class="table-border table-cell-middle table-margin-bot" nzSize="middle" nzShowPagination="false"
       [nzFrontPagination]="false" [nzData]="manager.listData().data || []" [nzScroll]="{ x: '1120px' }">

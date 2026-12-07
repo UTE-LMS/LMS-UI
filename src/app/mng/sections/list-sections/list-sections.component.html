@@ -1,83 +1,53 @@
 <div class="mx-auto max-w-7xl p-6">
-  <div class="flex flex-wrap items-end gap-3">
-    <div>
-      <p class="m-0 text-xs font-semibold uppercase tracking-wider text-blue-700">Lớp học</p>
-      <h1 class="m-0 text-2xl font-bold text-slate-900">Lớp học phần</h1>
-    </div>
-    <app-test-data-flag />
-    <span class="flex-1"></span>
-    @if (canBulkImportEnrollments()) {
-    <button nz-button type="button" (click)="isBulkEnrollmentImportVisible.set(true)">
-      <i class="fa-solid fa-users mr-1.5" aria-hidden="true"></i>Import ghi danh nhiều lớp
-    </button>
-    }
-    @if (canCreate()) {
-    <button nz-button type="button" (click)="isSectionImportVisible.set(true)">
-      <i class="fa-solid fa-file-import mr-1.5" aria-hidden="true"></i>Import Lớp học phần
-    </button>
-    <button nz-button nzType="primary" type="button" (click)="isModalVisible.set(true)">
-      <i class="fa-solid fa-plus mr-1.5" aria-hidden="true"></i>Thêm lớp
-    </button>
-    }
-  </div>
+  <app-page-header title="Lớp học phần" eyebrow="Lớp học">
+    <app-test-data-flag headerBadges />
+    <ng-container headerActions>
+      @if (canBulkImportEnrollments()) {
+      <button nz-button type="button" (click)="isBulkEnrollmentImportVisible.set(true)">
+        <i class="fa-solid fa-users mr-1.5" aria-hidden="true"></i>Import ghi danh nhiều lớp
+      </button>
+      }
+      @if (canCreate()) {
+      <button nz-button type="button" (click)="isSectionImportVisible.set(true)">
+        <i class="fa-solid fa-file-import mr-1.5" aria-hidden="true"></i>Import Lớp học phần
+      </button>
+      <button nz-button nzType="primary" type="button" (click)="isModalVisible.set(true)">
+        <i class="fa-solid fa-plus mr-1.5" aria-hidden="true"></i>Thêm lớp
+      </button>
+      }
+    </ng-container>
+  </app-page-header>
 
   <div class="mt-5 flex flex-wrap items-center gap-3">
     <label class="sr-only" for="termFilter">Học kỳ</label>
-    <nz-select
-      nzId="termFilter"
-      class="w-52"
-      nzAllowClear
-      nzShowSearch
-      [nzServerSearch]="true"
-      [nzLoading]="termSelect.loading()"
-      [nzDropdownRender]="termFooterTpl"
-      nzPlaceHolder="Tất cả học kỳ"
+    <app-paginated-select
+      selectId="termFilter"
+      selectClass="w-52"
+      [select]="termSelect"
+      [labelFn]="formatTermLabel"
+      placeholder="Tất cả học kỳ"
       [ngModel]="termFilter()"
-      (nzOpenChange)="termSelect.onOpenChange($event)"
-      (nzOnSearch)="termSelect.onSearch($event)"
-      (nzScrollToBottom)="termSelect.loadMore()"
-      (ngModelChange)="onTermFilterChange($event)">
-      @for (term of termSelect.options(); track term.id) {
-      <nz-option [nzValue]="term.id" [nzLabel]="term.code" />
-      }
-    </nz-select>
-    <ng-template #termFooterTpl>
-      @if (termSelect.loadingMore()) {
-        <div class="px-3 py-2 text-center text-xs text-slate-500">
-          <nz-spin nzSimple nzSize="small" class="mr-1.5" />Đang tải thêm...
-        </div>
-      }
-    </ng-template>
+      (ngModelChange)="onTermFilterChange($event)"
+    />
 
     <label class="sr-only" for="courseFilter">Học phần</label>
-    <nz-select
-      nzId="courseFilter"
-      class="w-72"
-      nzAllowClear
-      nzShowSearch
-      [nzServerSearch]="true"
-      [nzLoading]="courseSelect.loading()"
-      [nzDropdownRender]="courseFooterTpl"
-      nzPlaceHolder="Tất cả học phần"
+    <app-paginated-select
+      selectId="courseFilter"
+      selectClass="w-72"
+      [select]="courseSelect"
+      [labelFn]="formatCourseLabel"
+      placeholder="Tất cả học phần"
       [ngModel]="courseFilter()"
-      (nzOpenChange)="courseSelect.onOpenChange($event)"
-      (nzOnSearch)="courseSelect.onSearch($event)"
-      (nzScrollToBottom)="courseSelect.loadMore()"
-      (ngModelChange)="onCourseFilterChange($event)">
-      @for (course of courseSelect.options(); track course.id) {
-      <nz-option [nzValue]="course.id" [nzLabel]="course.code + ' · ' + course.name" />
-      }
-    </nz-select>
-    <ng-template #courseFooterTpl>
-      @if (courseSelect.loadingMore()) {
-        <div class="px-3 py-2 text-center text-xs text-slate-500">
-          <nz-spin nzSimple nzSize="small" class="mr-1.5" />Đang tải thêm...
-        </div>
-      }
-    </ng-template>
+      (ngModelChange)="onCourseFilterChange($event)"
+    />
 
-    <input class="h-8 w-56 rounded border border-slate-400 px-2 text-sm" type="search" placeholder="Tìm mã lớp"
-      aria-label="Tìm mã lớp" [ngModel]="codeSearch()" (ngModelChange)="onCodeSearchChange($event)" />
+    <app-search-input
+      placeholder="Tìm mã lớp"
+      ariaLabel="Tìm mã lớp"
+      widthClass="w-56"
+      [value]="codeSearch()"
+      (searchChange)="onCodeSearchChange($event)"
+    />
   </div>
 
   @if (loadError(); as error) {
@@ -88,18 +58,11 @@
     class="mt-4"
     nzSize="middle"
     [nzFrontPagination]="false"
-    [nzShowPagination]="true"
-    [nzTotal]="totalElements()"
-    [nzPageIndex]="page() + 1"
-    [nzPageSize]="size()"
-    [nzShowSizeChanger]="true"
-    [nzPageSizeOptions]="[10, 20, 50, 100]"
+    [nzShowPagination]="false"
     [nzData]="sections()"
     [nzLoading]="isLoading()"
     [nzNoResult]="emptyTpl"
     [nzScroll]="{ x: '960px' }"
-    (nzPageIndexChange)="onPageIndexChange($event)"
-    (nzPageSizeChange)="onPageSizeChange($event)"
   >
     <thead>
       <tr>
@@ -151,6 +114,9 @@
       }
     </tbody>
   </nz-table>
+  <div class="mt-3">
+    <app-table-paginate [pageConfig]="pageConfig()" (pageChange)="onPaginateChange($event)" />
+  </div>
   <p class="mt-3 text-xs text-slate-700">
     Giảng viên chỉ thấy lớp mình phụ trách. "—" ở cột Ghi danh là chưa có danh sách ghi danh (chưa nhập danh sách lớp,
     hoặc tất cả đã rút); xem chi tiết lớp để phân biệt.
@@ -159,14 +125,14 @@
 </div>
 
 <ng-template #emptyTpl>
-  <div class="py-10 text-center text-slate-700">
-    <p class="mb-3">Chưa có lớp học phần nào khớp bộ lọc.</p>
+  <app-empty-state
+    title="Chưa có lớp học phần nào khớp bộ lọc."
+    [description]="canCreate() ? null : 'Bạn chỉ thấy các lớp mình phụ trách hoặc quản lý.'"
+  >
     @if (canCreate()) {
     <button nz-button nzType="primary" type="button" (click)="isModalVisible.set(true)">Thêm lớp đầu tiên</button>
-    } @else {
-    <p class="m-0 text-xs">Bạn chỉ thấy các lớp mình phụ trách hoặc quản lý.</p>
     }
-  </div>
+  </app-empty-state>
 </ng-template>
 
 <app-section-modal [isVisible]="isModalVisible()" [terms]="termSelect.options()" [courses]="courseSelect.options()"

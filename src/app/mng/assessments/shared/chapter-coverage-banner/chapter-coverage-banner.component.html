@@ -1,0 +1,47 @@
+@if (visible()) {
+  @if (coverage(); as cc) {
+    @if (isMissing()) {
+      <div [class]="wrapperClass() + ' rounded-lg border-2 border-amber-400 bg-amber-50 p-3.5 text-xs text-amber-950'" role="alert">
+        <div class="font-bold text-amber-900 flex items-center gap-1.5">
+          <i class="fa-solid fa-triangle-exclamation text-amber-600" aria-hidden="true"></i>
+          <span>{{ resolvedWarningTitle() }}</span>
+        </div>
+        @if (warningDescription(); as desc) {
+          <p class="m-0 mt-1 text-amber-900">{{ desc }}</p>
+        }
+        @if (showWarnings() && cc.warnings.length > 0) {
+          <ul class="m-0 mt-1.5 list-disc pl-5 text-amber-900 space-y-0.5">
+            @for (w of cc.warnings; track w) {
+              <li>{{ w }}</li>
+            }
+          </ul>
+        }
+        <div class="mt-2 flex flex-wrap gap-1.5">
+          @for (code of cc.coveredCloCodes; track code) {
+            <span class="inline-flex items-center gap-1 rounded border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800">
+              <i class="fa-solid fa-circle-check" aria-hidden="true"></i>{{ code }}
+            </span>
+          }
+          @for (code of cc.missingCloCodes; track code) {
+            <span class="inline-flex items-center gap-1 rounded border border-rose-300 bg-rose-50 px-2 py-0.5 font-semibold text-rose-800">
+              <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>Thiếu {{ code }}
+            </span>
+          }
+        </div>
+      </div>
+    } @else if (cc.requiredCloCodes.length > 0) {
+      <div [class]="wrapperClass() + ' rounded border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs text-emerald-900'" role="status">
+        <i class="fa-solid fa-circle-check mr-1.5 text-emerald-600" aria-hidden="true"></i>
+        <strong>{{ successTitle() }}</strong>
+        {{ successPrefix() }} {{ cc.requiredCloCodes.join(', ') }}
+        @if (showChapters()) {
+          của chương
+          @for (ch of cc.chapters; track ch.id; let last = $last) {
+            <strong>{{ ch.code }}</strong>@if (!last) {, }
+          }
+        }
+        .
+      </div>
+    }
+  }
+}

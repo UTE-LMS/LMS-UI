@@ -10,15 +10,19 @@ import { AuditAction, IAuditLog, IAuditLogFilter } from '@models/common/audit-lo
 import { IFaculty } from '@models/faculty/faculty.model';
 import { IUser } from '@models/user/user.model';
 import { AuthService } from '@services/auth/auth.service';
+import { buildReadError } from '@services/common/api-error.util';
 import { FacultyService } from '@services/faculty/faculty.service';
 import { AuditLogService } from '@services/user/audit-log.service';
 import { UserService } from '@services/user/user.service';
+import { EmptyStateComponent } from '@widget/empty-state/empty-state.component';
+import { ErrorStateComponent } from '@widget/error-state/error-state.component';
+import { PageHeaderComponent } from '@widget/page-header/page-header.component';
+import { PaginatedSelectComponent } from '@widget/paginated-select/paginated-select.component';
 import { TablePaginateComponent } from '@widget/paginate/paginate.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzDatePickerModule } from 'ng-zorro-antd/date-picker';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzSelectModule } from 'ng-zorro-antd/select';
-import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { EMPTY } from 'rxjs';
 
@@ -54,7 +58,7 @@ export function buildDiff(log: IAuditLog | null): IAuditDiffRow[] {
   selector: 'app-list-audit-logs',
   imports: [
     FormsModule, DatePipe, JsonPipe, NzButtonModule, NzDatePickerModule, NzInputModule, NzSelectModule,
-    NzSpinModule, NzTableModule, TablePaginateComponent,
+    NzTableModule, EmptyStateComponent, ErrorStateComponent, PageHeaderComponent, PaginatedSelectComponent, TablePaginateComponent,
   ],
   templateUrl: './list-audit-logs.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -69,6 +73,8 @@ export class ListAuditLogsComponent {
   protected readonly actionOptions = toOptions(AUDIT_ACTION_LABEL);
   protected readonly entityLabel = AUDIT_ENTITY_LABEL;
   protected readonly entityOptions = Object.entries(AUDIT_ENTITY_LABEL).map(([value, label]) => ({ value, label }));
+  protected readonly formatUserLabel = (u: IUser): string => `${u.username}${u.fullName ? ` (${u.fullName})` : ''}`;
+  protected readonly formatFacultyLabel = (f: IFaculty): string => `${f.code} - ${f.name}`;
 
   readonly userRoles = signal<string[]>(this.authSvc?.getRoles?.() ?? []);
   readonly isAdmin = computed(() => {
@@ -109,6 +115,14 @@ export class ListAuditLogsComponent {
   readonly manager = createListManagerFilter<IAuditLog, IAuditLogFilter>(
     (filter, page, size) => this.auditLogSvc.filter(filter, page - 1, size),
   );
+  protected readonly auditLogsReadError = computed(() => buildReadError(
+    'Không tải được nhật ký. Kiểm tra kết nối hoặc quyền truy cập.',
+    {
+      kind: this.manager.loadError()?.kind ?? 'SERVER',
+      retryable: true,
+      correlationId: this.manager.loadError()?.correlationId ?? null,
+    },
+  ));
 
   readonly diffRows = computed<IAuditDiffRow[]>(() => buildDiff(this.selected()));
 

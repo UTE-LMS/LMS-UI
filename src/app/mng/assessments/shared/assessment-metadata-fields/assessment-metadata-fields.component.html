@@ -1,0 +1,109 @@
+<div [formGroup]="form()" [class]="gridClass()">
+  <ng-content select="[extraBeforeFields]" />
+
+  @if (showIdentityFields()) {
+    @if (showCode()) {
+      <div>
+        <label class="mb-1 block text-sm font-medium" [attr.for]="idPrefix() + 'Code'">
+          Mã bài <span class="text-[#8c2f39]" aria-hidden="true">*</span>
+        </label>
+        <input
+          [attr.id]="idPrefix() + 'Code'"
+          class="h-8 w-full rounded border border-slate-400 px-2 text-sm"
+          formControlName="code"
+          aria-required="true"
+          placeholder="Ví dụ: GK, CK, QT1"
+        />
+        <app-field-error-display
+          [displayError]="hasFieldError('code')"
+          errorMsg="Mã bài gồm chữ, số, dấu chấm, gạch ngang (1–40 ký tự)."
+        />
+      </div>
+    }
+
+    <div [class.md:col-span-2]="layout() === 'inline'">
+      <label class="mb-1 block text-sm font-medium" [attr.for]="idPrefix() + 'Name'">
+        {{ nameLabel() }}
+        @if (nameRequired()) {
+          <span class="text-[#8c2f39]" aria-hidden="true">*</span>
+        }
+      </label>
+      <input
+        [attr.id]="idPrefix() + 'Name'"
+        class="h-8 w-full rounded border border-slate-400 px-2 text-sm disabled:bg-slate-100"
+        formControlName="name"
+        [attr.aria-required]="nameRequired() ? 'true' : null"
+        placeholder="Ví dụ: Kiểm tra giữa kỳ"
+      />
+      <app-field-error-display
+        [displayError]="hasFieldError('name')"
+        errorMsg="Vui lòng nhập tên bài đánh giá (tối đa 200 ký tự)."
+      />
+    </div>
+
+    <div>
+      <label class="mb-1 block text-sm font-medium" [attr.for]="idPrefix() + 'Type'">Loại bài đánh giá</label>
+      <nz-select
+        [nzId]="idPrefix() + 'Type'"
+        class="w-full"
+        formControlName="type"
+        nzAllowClear
+        [nzPlaceHolder]="typePhasePlaceholder()"
+      >
+        @for (opt of typeOptions; track opt.value) {
+          <nz-option [nzValue]="opt.value" [nzLabel]="opt.label" />
+        }
+      </nz-select>
+    </div>
+
+    <div>
+      <label class="mb-1 block text-sm font-medium" [attr.for]="idPrefix() + 'Phase'">Giai đoạn</label>
+      <nz-select
+        [nzId]="idPrefix() + 'Phase'"
+        class="w-full"
+        formControlName="phase"
+        nzAllowClear
+        [nzPlaceHolder]="typePhasePlaceholder()"
+      >
+        @for (opt of phaseOptions; track opt.value) {
+          <nz-option [nzValue]="opt.value" [nzLabel]="opt.label" />
+        }
+      </nz-select>
+    </div>
+
+    <div [class.md:col-span-2]="layout() === 'modal'">
+      <label class="mb-1 block text-sm font-medium" [attr.for]="idPrefix() + 'Date'">Ngày đánh giá</label>
+      <input
+        [attr.id]="idPrefix() + 'Date'"
+        type="date"
+        class="h-8 w-full rounded border border-slate-400 px-2 text-sm disabled:bg-slate-100"
+        formControlName="scheduledDate"
+      />
+    </div>
+
+    <ng-content select="[extraAfterDate]" />
+  }
+
+  <div class="md:col-span-2">
+    <label class="mb-1 block text-sm font-medium" [attr.for]="idPrefix() + 'Chapters'">{{ chaptersLabel() }}</label>
+    <nz-select
+      [nzId]="idPrefix() + 'Chapters'"
+      nzMode="multiple"
+      nzShowSearch
+      class="w-full"
+      formControlName="chapterIds"
+      [nzPlaceHolder]="chaptersPlaceholder()"
+    >
+      @for (ch of chapters(); track ch.id) {
+        <nz-option [nzValue]="ch.id" [nzLabel]="chapterLabel(ch)" />
+      }
+    </nz-select>
+    @if (showEmptyChaptersHint() && chapters().length === 0) {
+      <p class="m-0 mt-1 text-xs text-slate-500">
+        Đề cương chưa khai báo danh mục chương. Bạn vẫn có thể import bài kiểm tra hoặc gán chương sau trong chi tiết đề cương.
+      </p>
+    }
+  </div>
+
+  <ng-content select="[extraAfterFields]" />
+</div>

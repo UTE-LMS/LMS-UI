@@ -1,17 +1,12 @@
 <div class="mx-auto max-w-7xl p-6">
-  <div class="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-    <div>
-      <p class="m-0 mb-1 text-xs font-semibold uppercase tracking-wider text-blue-600">Hệ thống</p>
-      <h1 class="m-0 text-2xl font-bold tracking-tight text-slate-900">Quản lý Sinh viên</h1>
-      <div class="title-underline"></div>
-      @if (!canWrite()) {
-      <p class="m-0 mt-2 text-xs text-slate-600">
-        Chế độ chỉ đọc: hiển thị sinh viên đang ghi danh trong các lớp học phần bạn phụ trách.
-      </p>
-      }
-    </div>
-    @if (canWrite()) {
-    <div class="flex flex-wrap items-center gap-2.5">
+  <app-page-header
+    title="Quản lý Sinh viên"
+    eyebrow="Hệ thống"
+    [subtitle]="!canWrite() ? 'Chế độ chỉ đọc: hiển thị sinh viên đang ghi danh trong các lớp học phần bạn phụ trách.' : null"
+    [showUnderline]="true"
+  >
+    <ng-container headerActions>
+      @if (canWrite()) {
       <button
         id="btnOpenImportStudentStatuses"
         nz-button
@@ -30,9 +25,9 @@
       >
         <i class="fa-solid fa-file-import mr-1.5" aria-hidden="true"></i>Import sinh viên mới
       </button>
-    </div>
-    }
-  </div>
+      }
+    </ng-container>
+  </app-page-header>
 
   <!-- Thanh tìm kiếm & bộ lọc -->
   <div class="mb-4 rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
@@ -280,19 +275,19 @@
 </div>
 
 <ng-template #emptyTpl>
-  <div class="py-10 text-center text-slate-600">
-    @if (hasActiveFilters()) {
-    <p class="mb-2 text-sm">Không tìm thấy sinh viên nào khớp bộ lọc.</p>
+  @if (hasActiveFilters()) {
+  <app-empty-state title="Không tìm thấy sinh viên nào khớp bộ lọc." icon="fa-magnifying-glass">
     <button nz-button nzType="link" type="button" (click)="resetFilters()">Đặt lại bộ lọc</button>
-    } @else {
-    <p class="mb-3 text-sm">Chưa có sinh viên nào trong phạm vi hiển thị.</p>
+  </app-empty-state>
+  } @else {
+  <app-empty-state title="Chưa có sinh viên nào trong phạm vi hiển thị.">
     @if (canWrite()) {
     <button nz-button nzType="primary" type="button" (click)="isCreateImportVisible.set(true)">
       <i class="fa-solid fa-file-import mr-1.5" aria-hidden="true"></i>Import sinh viên mới
     </button>
     }
-    }
-  </div>
+  </app-empty-state>
+  }
 </ng-template>
 
 <!-- Modal 1: Import tạo mới sinh viên (mặc định ACTIVE) -->

@@ -40,88 +40,40 @@
     </div>
 
     @if (errorMessage(); as err) {
-    <div class="mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2" role="alert">
-      <i class="fa-solid fa-circle-exclamation text-rose-600 mt-0.5 shrink-0" aria-hidden="true"></i>
-      <span>{{ err }}</span>
+    <div class="mb-4">
+      <app-alert-banner tone="error" [message]="err" />
     </div>
     }
 
     @if (step() === 1) {
     <div class="space-y-4">
-      <div class="rounded-lg border border-blue-200 bg-blue-50/70 p-3.5 text-xs text-blue-900 space-y-2.5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="font-semibold text-blue-950">
-            <i class="fa-solid fa-file-arrow-down mr-1.5 text-blue-600" aria-hidden="true"></i>
-            Tệp mẫu điền sẵn danh sách CLO của đề cương
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <button
-              id="btnDownloadCloPiCsvTemplate"
-              type="button"
-              nz-button
-              nzType="default"
-              nzSize="small"
-              (click)="downloadTemplate('csv')"
-            >
-              <i class="fa-solid fa-download mr-1.5" aria-hidden="true"></i>Mẫu CSV
-            </button>
-            <button
-              id="btnDownloadCloPiXlsxTemplate"
-              type="button"
-              nz-button
-              nzType="primary"
-              nzSize="small"
-              (click)="downloadTemplate('xlsx')"
-            >
-              <i class="fa-solid fa-file-excel mr-1.5" aria-hidden="true"></i>Mẫu Excel (.xlsx)
-            </button>
-          </div>
-        </div>
-        <p class="m-0 text-blue-800 leading-relaxed">
+      <app-import-guide-banner
+        title="Tệp mẫu điền sẵn danh sách CLO của đề cương"
+        layout="inline"
+        csvButtonId="btnDownloadCloPiCsvTemplate"
+        xlsxButtonId="btnDownloadCloPiXlsxTemplate"
+        csvLabel="Mẫu CSV"
+        xlsxLabel="Mẫu Excel (.xlsx)"
+        (downloadTemplate)="downloadTemplate($event)"
+      >
+        <p class="m-0 leading-relaxed">
           Tệp mẫu đã điền sẵn toàn bộ <code>cloCode</code> theo thứ tự tăng dần. Bạn chỉ cần điền <code>piCode</code> và <code>linkWeight</code> (trong khoảng <code>(0, 1]</code>). Nếu một CLO nối nhiều PI thì nhân thêm dòng cùng <code>cloCode</code>; nếu CLO chưa nối PI thì để trống cả 2 cột.
         </p>
-      </div>
+      </app-import-guide-banner>
 
-      <div>
-        <label for="cloPiLinksImportFile" class="block text-xs font-semibold text-slate-700 mb-1.5">
-          Chọn tệp ánh xạ CLO–PI (.csv hoặc .xlsx) <span class="text-rose-500">*</span>
-        </label>
-        <div class="flex flex-wrap items-center gap-2.5 rounded-lg border border-slate-300 bg-white px-3 py-2">
-          <input
-            #cloPiFileInput
-            id="cloPiLinksImportFile"
-            type="file"
-            [accept]="importFileAccept"
-            class="sr-only"
-            (change)="onFileSelected($event)"
-          />
-          <label
-            for="cloPiLinksImportFile"
-            class="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 transition m-0"
-          >
-            <i class="fa-solid fa-folder-open" aria-hidden="true"></i>
-            <span>{{ selectedFile() ? 'Đổi tệp' : 'Chọn tệp' }}</span>
-          </label>
-          @if (selectedFile(); as picked) {
-          <span class="flex-1 min-w-0 flex items-center gap-1.5 text-xs text-slate-800">
-            <i class="fa-solid fa-file-lines text-emerald-600 shrink-0" aria-hidden="true"></i>
-            <strong class="truncate">{{ picked.name }}</strong>
-            <span class="text-slate-500 shrink-0">({{ picked.size }} bytes)</span>
-          </span>
-          <button
-            type="button"
-            class="text-slate-400 hover:text-red-500 p-1 rounded transition cursor-pointer bg-transparent border-0"
-            title="Gỡ bỏ tệp"
-            aria-label="Gỡ bỏ tệp"
-            (click)="removeSelectedFile(cloPiFileInput)"
-          >
-            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-          </button>
-          } @else {
-          <span class="text-xs text-slate-500">Chưa chọn tệp nào (hỗ trợ .csv hoặc .xlsx, tối đa 10MB)</span>
-          }
-        </div>
-      </div>
+      <app-import-file-picker
+        variant="compact"
+        inputId="cloPiLinksImportFile"
+        label="Chọn tệp ánh xạ CLO–PI (.csv hoặc .xlsx)"
+        [required]="true"
+        [file]="selectedFile()"
+        [disabled]="isImporting()"
+        hint="hỗ trợ .csv hoặc .xlsx, tối đa 10MB"
+        compactEmptyText="Chưa chọn tệp nào (hỗ trợ .csv hoặc .xlsx, tối đa 10MB)"
+        (fileSelected)="onFilePicked($event)"
+        (fileCleared)="removeSelectedFile()"
+        (validationError)="onFileValidationError($event)"
+      />
 
       @if (selectedFile(); as file) {
       <app-import-file-preview
@@ -146,16 +98,10 @@
         Tổng số liên kết hợp lệ đọc được: <strong>{{ res.linkCount }}</strong> liên kết.
       </div>
 
-      @if (res.warnings && res.warnings.length > 0) {
-      <div class="rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900">
-        <div class="font-semibold mb-1">Cảnh báo ({{ res.warnings.length }}):</div>
-        <ul class="list-disc pl-5 m-0 space-y-0.5">
-          @for (w of res.warnings; track $index) {
-          <li>{{ w }}</li>
-          }
-        </ul>
-      </div>
-      }
+      <app-import-warnings-box
+        title="Cảnh báo"
+        [warnings]="res.warnings"
+      />
 
       <div class="max-h-64 overflow-auto border border-slate-200 rounded-lg">
         <nz-table

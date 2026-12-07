@@ -4,17 +4,25 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { createListManagerNoFilter } from '@builder/list-mng-no-filter.builder';
+import { TERM_STATUS_DISPLAY } from '@constants/academic-display.constant';
 import { SystemConstant } from '@constants/system.constant';
 import { ICourse } from '@models/course/course.model';
 import { ITerm, TermStatus } from '@models/course/term.model';
 import { IUser } from '@models/user/user.model';
 import { AuthService } from '@services/auth/auth.service';
-import { toApiError } from '@services/common/api-error.util';
+import { buildReadError, toApiError } from '@services/common/api-error.util';
 import { CourseService } from '@services/course/course.service';
 import { SectionService } from '@services/course/section.service';
 import { TermService } from '@services/course/term.service';
+import { AuditReasonModalComponent } from '@widget/audit-reason-modal/audit-reason-modal.component';
+import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
+import { EmptyStateComponent } from '@widget/empty-state/empty-state.component';
+import { ErrorStateComponent } from '@widget/error-state/error-state.component';
+import { PageHeaderComponent } from '@widget/page-header/page-header.component';
 import { TablePaginateComponent } from '@widget/paginate/paginate.component';
-import { StatusChipComponent } from '@widget/status-chip/status-chip.component';
+import { Paginate } from '@widget/paginate/paginate.model';
+import { SearchInputComponent } from '@widget/search-input/search-input.component';
+import { resolveStatusDisplay } from '@widget/status-chip/status-display.util';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
@@ -42,8 +50,13 @@ import { TermModalComponent } from '../term-modal/term-modal.component';
     NzModalModule,
     NzSelectModule,
     NzSpinModule,
+    AuditReasonModalComponent,
+    EmptyStateComponent,
+    ErrorStateComponent,
+    PageHeaderComponent,
+    SearchInputComponent,
     TablePaginateComponent,
-    StatusChipComponent,
+    DisplayChipComponent,
     CourseModalComponent,
     CourseImportModalComponent,
     TermModalComponent,
@@ -60,6 +73,7 @@ export class ListCoursesComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
 
   readonly activeTab = signal<'COURSES' | 'TERMS'>('COURSES');
+  protected readonly termChip = (status: TermStatus) => resolveStatusDisplay(TERM_STATUS_DISPLAY, status).display;
   readonly userRoles = signal<string[]>([]);
   readonly userFacultyId = signal<string | undefined>(undefined);
 
@@ -111,10 +125,27 @@ export class ListCoursesComponent implements OnInit {
   readonly termPage = signal(0);
   readonly termSize = signal(20);
   readonly termTotalElements = signal(0);
+  readonly termPageConfig = computed(() => {
+    const total = this.termTotalElements();
+    const limit = this.termSize();
+    return new Paginate<ITerm>(
+      this.termPage() + 1,
+      Math.max(1, Math.ceil(total / limit)),
+      total,
+      limit,
+      this.terms(),
+    );
+  });
   readonly termSearch = signal('');
   readonly termStatusFilter = signal<TermStatus | null>(null);
   readonly isTermsLoading = signal(false);
   readonly hasTermsError = signal(false);
+  protected readonly coursesReadError = computed(() => buildReadError('Không tải được danh mục học phần.', {
+    kind: this.manager.loadError()?.kind ?? 'SERVER',
+    retryable: true,
+    correlationId: this.manager.loadError()?.correlationId ?? null,
+  }));
+  protected readonly termsReadError = buildReadError('Không tải được danh sách học kỳ.');
   readonly isTermModalVisible = signal(false);
   readonly editingTerm = signal<ITerm | null>(null);
   private readonly termSearchSubject$ = new Subject<string>();
@@ -312,6 +343,14 @@ export class ListCoursesComponent implements OnInit {
     this.termSize.set(newSize);
     this.termPage.set(0);
     this.loadTerms();
+  }
+
+  onTermPaginateChange(cfg: Paginate<ITerm>): void {
+    if (cfg.limit !== this.termSize()) {
+      this.onTermPageSizeChange(cfg.limit);
+      return;
+    }
+    this.onTermPageIndexChange(cfg.currentPage);
   }
 
   openCreateTermModal(): void {

@@ -20,6 +20,7 @@ import {
 import { ITerm, ITermRequest, ITermUpdateRequest } from '@models/course/term.model';
 import { toApiError } from '@services/common/api-error.util';
 import { TermService } from '@services/course/term.service';
+import { FieldErrorDisplayComponent } from '@widget/field-error-display/field-error-display.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzInputModule } from 'ng-zorro-antd/input';
@@ -49,6 +50,7 @@ function dateRangeValidator(group: AbstractControl): ValidationErrors | null {
     NzButtonModule,
     NzFormModule,
     NzInputModule,
+    FieldErrorDisplayComponent,
   ],
 })
 export class TermModalComponent {

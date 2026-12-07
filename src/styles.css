@@ -24,6 +24,9 @@
   /* Form field */
   @import "./assets/css/form-field-css.css";
 
+  /* Admin UI shared styles */
+  @import "./assets/css/admin-ui.css";
+
   /* Other custom */
   @import "./assets/css/other-custom.css";
 

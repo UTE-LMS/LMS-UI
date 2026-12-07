@@ -1,0 +1,273 @@
+<nz-modal
+  [nzVisible]="ctrl().isImportModalVisible()"
+  nzTitle="Import Đề cương Học phần"
+  [nzWidth]="760"
+  [nzMaskClosable]="false"
+  (nzOnCancel)="ctrl().closeImportModal()"
+  [nzFooter]="importModalFooter"
+>
+  <ng-container *nzModalContent>
+    <div class="flex items-center justify-between gap-2 mb-5 p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+      <div class="flex items-center gap-2" [class.font-bold]="ctrl().importStep() === 1" [class.text-blue-700]="ctrl().importStep() === 1">
+        <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-blue-600 text-white font-bold">1</span>
+        <span>Chọn tệp Đề cương</span>
+      </div>
+      <div class="h-px flex-1 bg-slate-300"></div>
+      <div class="flex items-center gap-2" [class.font-bold]="ctrl().importStep() === 2" [class.text-blue-700]="ctrl().importStep() === 2">
+        <span class="inline-flex items-center justify-center w-5 h-5 rounded-full" [class.bg-blue-600]="ctrl().importStep() >= 2" [class.text-white]="ctrl().importStep() >= 2" [class.bg-slate-300]="ctrl().importStep() < 2">2</span>
+        <span>Xem trước &amp; Xác nhận Đề cương</span>
+      </div>
+      <div class="h-px flex-1 bg-slate-300"></div>
+      <div class="flex items-center gap-2" [class.font-bold]="ctrl().importStep() === 3" [class.text-blue-700]="ctrl().importStep() === 3">
+        <span class="inline-flex items-center justify-center w-5 h-5 rounded-full" [class.bg-blue-600]="ctrl().importStep() >= 3" [class.text-white]="ctrl().importStep() >= 3" [class.bg-slate-300]="ctrl().importStep() < 3">3</span>
+        <span>Import Chương (Xem trước)</span>
+      </div>
+    </div>
+
+    @if (ctrl().importStep() === 1) {
+      <div class="space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Mã phiên bản đề cương <span class="text-rose-500">*</span></label>
+            <input
+              nz-input
+              [ngModel]="ctrl().importVersion()"
+              (ngModelChange)="ctrl().importVersion.set($event)"
+              placeholder="Ví dụ: 2026-v1"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Hiệu lực từ học kỳ (tùy chọn)</label>
+            <app-paginated-select
+              [select]="ctrl().termSelect"
+              [labelFn]="ctrl().formatTermOptionLabel"
+              placeholder="Chọn học kỳ..."
+              [ngModel]="ctrl().importEffectiveFromTermId()"
+              (ngModelChange)="ctrl().onImportTermChange($event)"
+            />
+          </div>
+        </div>
+
+        <app-import-guide-banner
+          title="Tệp mẫu Đề cương (.csv hoặc .xlsx — 4 cột CLO)"
+          layout="inline"
+          [csvButtonId]="null"
+          [xlsxButtonId]="null"
+          (downloadTemplate)="ctrl().downloadCsvTemplate($event)"
+        >
+          <p class="m-0">
+            Các cột: <code>cloCode</code>, <code>cloDescription</code>, <code>bloomLevel</code>, <code>defaultPassThreshold</code>.
+          </p>
+          <p class="m-0 mt-1.5 text-[11px] leading-relaxed">
+            <i class="fa-solid fa-shield-halved mr-1" aria-hidden="true"></i>
+            Đề cương độc lập với CTĐT: khi re-import cùng phiên bản, hệ thống tự bảo toàn và ánh xạ lại (remap) liên kết CLO–PI cho mọi CTĐT đang dùng học phần (và chặn xóa CLO đã có liên kết PI). Thiết lập liên kết CLO–PI được thực hiện tại Tab <strong>Ma trận CLO–PI</strong> trong Chi tiết Phiên bản CTĐT.
+          </p>
+        </app-import-guide-banner>
+
+        <div>
+          <app-import-file-picker
+            variant="compact"
+            inputId="syllabusImportFile"
+            label="Tệp Đề cương (.csv hoặc .xlsx)"
+            [required]="true"
+            [file]="ctrl().selectedFile()"
+            [validateClient]="false"
+            (fileSelected)="ctrl().onSyllabusFilePicked($event)"
+            (fileCleared)="ctrl().onSyllabusFileCleared()"
+          />
+          @if (ctrl().selectedFile(); as f) {
+            <app-import-file-preview
+              class="block mt-3"
+              [file]="f"
+              [maxRows]="6"
+              title="Xem trước nhanh tệp đề cương"
+            />
+          }
+        </div>
+      </div>
+    } @else if (ctrl().importStep() === 2 && ctrl().importPreview(); as preview) {
+      <div class="space-y-4">
+        <div class="grid grid-cols-2 gap-3 text-center">
+          <div class="p-3 rounded-lg bg-blue-50 border border-blue-200">
+            <div class="text-xs text-blue-700">Phiên bản</div>
+            <div class="text-base font-bold text-blue-900">{{ preview.version }}</div>
+          </div>
+          <div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200">
+            <div class="text-xs text-emerald-700">Số CLO đọc được</div>
+            <div class="text-base font-bold text-emerald-900">{{ preview.cloCount }}</div>
+          </div>
+        </div>
+
+        <app-import-warnings-box
+          title="Cảnh báo kiểm tra"
+          [warnings]="preview.warnings"
+        />
+
+        <div class="max-h-60 overflow-auto border border-slate-200 rounded-lg">
+          <table class="min-w-full text-xs border-collapse">
+            <thead class="sticky top-0 z-10 bg-slate-50 border-b border-slate-200">
+              <tr>
+                <th class="p-2 text-left whitespace-nowrap">Mã CLO</th>
+                <th class="p-2 text-center whitespace-nowrap">Bloom</th>
+                <th class="p-2 text-left whitespace-nowrap">Nội dung CLO</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (clo of preview.clos; track clo.id) {
+                <tr class="border-b border-slate-100">
+                  <td class="p-2 font-bold text-slate-900">{{ clo.code }}</td>
+                  <td class="p-2 text-center">{{ clo.bloomLevel }}</td>
+                  <td class="p-2 text-slate-700">{{ clo.contentOriginal || '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    } @else if (ctrl().importStep() === 3) {
+      <div class="space-y-4">
+        <div class="p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-start gap-2.5">
+          <i class="fa-solid fa-circle-check text-emerald-600 text-base mt-0.5 shrink-0" aria-hidden="true"></i>
+          <div>
+            <div class="font-semibold text-emerald-950">
+              Đã tạo phiên bản đề cương <strong>{{ ctrl().createdSyllabusVersion() }}</strong> (Đang áp dụng).
+            </div>
+            <p class="m-0 mt-0.5 text-emerald-800">
+              Bạn có thể tải tệp chương (.csv hoặc .xlsx), xem trước dữ liệu chương &amp; CLO bên dưới rồi bấm <strong>Xác nhận Import chương</strong> (hoặc bỏ qua để import sau tại trang chi tiết).
+            </p>
+          </div>
+        </div>
+
+        <app-chapter-import-panel
+          pickerVariant="compact"
+          pickerInputId="syllabusChaptersFile"
+          pickerLabel="Chọn tệp Chương đề cương (.csv hoặc .xlsx)"
+          [csvButtonId]="null"
+          [xlsxButtonId]="null"
+          [selectedFile]="ctrl().selectedChaptersFile()"
+          [isLoading]="ctrl().isImportingChapters()"
+          [importResult]="ctrl().chaptersImportResult()"
+          [errorMessage]="ctrl().chaptersImportError()"
+          [fieldErrors]="ctrl().chaptersFieldErrors()"
+          previewTitle="Xem trước danh sách chương trước khi xác nhận"
+          (downloadTemplate)="ctrl().downloadChaptersImportTemplate($event)"
+          (fileSelected)="ctrl().onChaptersFilePicked($event)"
+          (fileCleared)="ctrl().resetChaptersFile()"
+          (validationError)="ctrl().onChaptersValidationError($event)"
+          (previewLoaded)="ctrl().onChaptersPreviewLoaded($event)"
+        >
+          <div chapterPreviewExtra>
+            @if (ctrl().unknownPreviewCloCodes().length > 0) {
+              <div class="mt-3 p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900" role="status">
+                <i class="fa-solid fa-triangle-exclamation mr-1.5 text-amber-600" aria-hidden="true"></i>
+                Trong phần xem trước có mã CLO chưa thấy trong đề cương vừa nhập:
+                <strong>{{ ctrl().unknownPreviewCloCodes().join(', ') }}</strong>. Máy chủ sẽ kiểm tra chính thức khi bạn xác nhận import.
+              </div>
+            }
+          </div>
+
+          <div chapterResultExtra>
+            @if (ctrl().chaptersImportResult(); as chRes) {
+              @if (chRes.chapters.length > 0) {
+                <div class="max-h-52 overflow-auto border border-slate-200 rounded-lg">
+                  <table class="min-w-full text-xs border-collapse">
+                    <thead class="sticky top-0 z-10 bg-slate-50 border-b border-slate-200">
+                      <tr>
+                        <th class="w-12 p-2 text-center whitespace-nowrap">STT</th>
+                        <th class="w-24 p-2 text-left whitespace-nowrap">Mã chương</th>
+                        <th class="p-2 text-left whitespace-nowrap">Tên chương</th>
+                        <th class="w-40 p-2 text-left whitespace-nowrap">CLO được gán</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (ch of chRes.chapters; track ch.id; let i = $index) {
+                        <tr class="border-b border-slate-100">
+                          <td class="p-2 text-center text-slate-500">{{ i + 1 }}</td>
+                          <td class="p-2 font-bold text-blue-900 whitespace-nowrap">{{ ch.code }}</td>
+                          <td class="p-2 text-slate-800">
+                            <div class="font-medium">{{ ch.title }}</div>
+                            @if (ch.description) {
+                              <div class="text-[11px] text-slate-500 mt-0.5">{{ ch.description }}</div>
+                            }
+                          </td>
+                          <td class="p-2 text-slate-700">
+                            @if (ch.clos.length > 0) {
+                              @for (c of ch.clos; track c.id; let last = $last) {
+                                <span>{{ c.code }}{{ last ? '' : ', ' }}</span>
+                              }
+                            } @else {
+                              <span class="italic text-amber-700">Chưa gán CLO</span>
+                            }
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            }
+          </div>
+        </app-chapter-import-panel>
+      </div>
+    }
+  </ng-container>
+
+  <ng-template #importModalFooter>
+    <div class="flex items-center justify-between gap-2 w-full">
+      @if (ctrl().importStep() === 3 && ctrl().chaptersImportResult()) {
+        <button nz-button nzType="default" type="button" (click)="ctrl().resetChaptersFile()">
+          <i class="fa-solid fa-rotate-left mr-1.5" aria-hidden="true"></i>Tải tệp khác
+        </button>
+      } @else {
+        <div></div>
+      }
+
+      <div class="flex items-center gap-2">
+        @if (ctrl().importStep() === 1) {
+          <button nz-button nzType="default" type="button" (click)="ctrl().closeImportModal()">Hủy</button>
+          <button nz-button nzType="primary" type="button" [nzLoading]="ctrl().isImporting()" (click)="ctrl().previewImportStep()">
+            Xem trước
+          </button>
+        } @else if (ctrl().importStep() === 2) {
+          <button nz-button nzType="default" type="button" [disabled]="ctrl().isConfirmingImport()" (click)="ctrl().closeImportModal()">Hủy</button>
+          <button nz-button nzType="default" type="button" [disabled]="ctrl().isConfirmingImport()" (click)="ctrl().importStep.set(1)">Quay lại</button>
+          <button nz-button nzType="primary" type="button" [nzLoading]="ctrl().isConfirmingImport()" (click)="ctrl().confirmImportStep()">
+            Xác nhận Import
+          </button>
+        } @else if (!ctrl().chaptersImportResult()) {
+          <button nz-button nzType="default" type="button" [disabled]="ctrl().isImportingChapters()" (click)="ctrl().closeImportModal()">
+            Bỏ qua / Hoàn tất
+          </button>
+          <a
+            nz-button
+            nzType="default"
+            [routerLink]="['/mng/syllabi', ctrl().createdSyllabusId()]"
+            (click)="ctrl().closeImportModal()"
+          >
+            Xem chi tiết đề cương
+          </a>
+          <button
+            nz-button
+            nzType="primary"
+            type="button"
+            [nzLoading]="ctrl().isImportingChapters()"
+            [disabled]="!ctrl().selectedChaptersFile() || ctrl().isImportingChapters()"
+            (click)="ctrl().submitChaptersImport()"
+          >
+            <i class="fa-solid fa-cloud-arrow-up mr-1.5" aria-hidden="true"></i>Xác nhận Import chương
+          </button>
+        } @else {
+          <button nz-button nzType="default" type="button" (click)="ctrl().closeImportModal()">Hoàn tất</button>
+          <a
+            nz-button
+            nzType="primary"
+            [routerLink]="['/mng/syllabi', ctrl().createdSyllabusId()]"
+            (click)="ctrl().closeImportModal()"
+          >
+            Xem chi tiết đề cương
+          </a>
+        }
+      </div>
+    </div>
+  </ng-template>
+</nz-modal>

@@ -331,3 +331,11 @@ export function buildCalculationRunOptions(
 ): CalculationRunOptionView[] {
   return filterCalculationRuns(runs, criteria).map(run => formatCalculationRunOption(run, lookups));
 }
+
+/** Quy đổi tỷ lệ 0–1 sang phần trăm bị chặn trong khoảng 0–100% để vẽ thanh tiến độ. */
+export function clampRatioPercent(value: number | null | undefined): number {
+  if (value === null || value === undefined || Number.isNaN(value)) {
+    return 0;
+  }
+  return Math.max(0, Math.min(1, value)) * 100;
+}

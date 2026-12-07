@@ -3,7 +3,6 @@ import {
   Component,
   computed,
   effect,
-  ElementRef,
   inject,
   input,
   output,
@@ -12,19 +11,30 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SystemConstant } from '@constants/system.constant';
+import { ICsvImportRowError } from '@models/common/response-data.model';
 import { ICourseImportResultResponse } from '@models/course/course.model';
 import { IFaculty } from '@models/faculty/faculty.model';
 import { AuthService } from '@services/auth/auth.service';
 import { toApiError } from '@services/common/api-error.util';
+import {
+  formatFileSize,
+  ImportTemplateFormat,
+  saveBlobAs,
+  templateFileNameFor,
+  validateImportFile,
+} from '@services/common/import-file.util';
 import { CourseService } from '@services/course/course.service';
 import { FacultyService } from '@services/faculty/faculty.service';
+import { AlertBannerComponent } from '@widget/alert-banner/alert-banner.component';
+import { ImportErrorTableComponent } from '@widget/import-error-table/import-error-table.component';
+import { ImportFilePickerComponent } from '@widget/import-file-picker/import-file-picker.component';
+import { ImportFilePreviewComponent } from '@widget/import-file-preview/import-file-preview.component';
+import { ImportGuideBannerComponent } from '@widget/import-guide-banner/import-guide-banner.component';
+import { IImportSummaryItem, ImportResultSummaryComponent } from '@widget/import-result-summary/import-result-summary.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { NzSelectModule } from 'ng-zorro-antd/select';
-import { NzTableModule } from 'ng-zorro-antd/table';
 import { ToastrService } from 'ngx-toastr';
-import { ImportTemplateFormat, importFileNameError, saveBlobAs, templateFileNameFor } from '@services/common/import-file.util';
-import { ImportFilePreviewComponent } from '@widget/import-file-preview/import-file-preview.component';
 
 /**
  * Modal nạp danh mục học phần hàng loạt từ tệp CSV (F03 US-09/AC-4, ADR 0017 - ADMIN, DEAN, VICE_DEAN).
@@ -34,7 +44,18 @@ import { ImportFilePreviewComponent } from '@widget/import-file-preview/import-f
   templateUrl: './course-import-modal.component.html',
   styleUrl: './course-import-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, NzModalModule, NzButtonModule, NzSelectModule, NzTableModule, ImportFilePreviewComponent],
+  imports: [
+    FormsModule,
+    NzModalModule,
+    NzButtonModule,
+    NzSelectModule,
+    AlertBannerComponent,
+    ImportErrorTableComponent,
+    ImportFilePickerComponent,
+    ImportFilePreviewComponent,
+    ImportGuideBannerComponent,
+    ImportResultSummaryComponent,
+  ],
 })
 export class CourseImportModalComponent {
   private readonly courseSvc = inject(CourseService);
@@ -42,7 +63,7 @@ export class CourseImportModalComponent {
   private readonly authSvc = inject(AuthService, { optional: true });
   private readonly alert = inject(ToastrService);
 
-  @ViewChild('fileInput') fileInputRef?: ElementRef<HTMLInputElement>;
+  @ViewChild('filePicker') filePickerRef?: ImportFilePickerComponent;
 
   readonly isVisible = input<boolean>(false);
   readonly isVisibleChange = output<boolean>();
@@ -50,7 +71,6 @@ export class CourseImportModalComponent {
 
   readonly selectedFile = signal<File | null>(null);
   readonly isLoading = signal<boolean>(false);
-  readonly isDragging = signal<boolean>(false);
   readonly importResult = signal<ICourseImportResultResponse | null>(null);
   readonly errorMessage = signal<string | null>(null);
   readonly activeFaculties = signal<IFaculty[]>([]);
@@ -64,6 +84,26 @@ export class CourseImportModalComponent {
       || roles.includes(SystemConstant.ROLE.VICE_DEAN)
     ) && !this.isAdmin();
   });
+
+  protected readonly summaryItems = computed<IImportSummaryItem[]>(() => {
+    const res = this.importResult();
+    if (!res) {
+      return [];
+    }
+    return [
+      { label: 'Tổng số dòng', value: res.totalRows, tone: 'neutral' },
+      { label: 'Thành công', value: res.successCount, tone: 'success' },
+      { label: 'Dòng bị lỗi', value: res.failureCount, tone: res.failureCount > 0 ? 'danger' : 'neutral' },
+    ];
+  });
+
+  protected readonly mappedErrors = computed<ICsvImportRowError[]>(() => (
+    (this.importResult()?.errors ?? []).map(err => ({
+      row: err.row,
+      key: err.code ?? '',
+      message: err.message,
+    }))
+  ));
 
   constructor() {
     effect(() => {
@@ -94,31 +134,17 @@ export class CourseImportModalComponent {
     }
   }
 
-  onDragOver(event: DragEvent): void {
-    event.preventDefault();
-    event.stopPropagation();
-    if (!this.isLoading()) {
-      this.isDragging.set(true);
-    }
+  onPickerFileSelected(file: File): void {
+    this.importResult.set(null);
+    this.errorMessage.set(null);
+    this.selectedFile.set(file);
   }
 
-  onDragLeave(event: DragEvent): void {
-    event.preventDefault();
-    event.stopPropagation();
-    this.isDragging.set(false);
-  }
-
-  onDrop(event: DragEvent): void {
-    event.preventDefault();
-    event.stopPropagation();
-    this.isDragging.set(false);
-    if (this.isLoading()) {
-      return;
-    }
-
-    const files = event.dataTransfer?.files;
-    if (files && files.length > 0) {
-      this.validateAndSetFile(files[0]);
+  onPickerValidationError(err: string | null): void {
+    this.importResult.set(null);
+    this.errorMessage.set(err);
+    if (err) {
+      this.selectedFile.set(null);
     }
   }
 
@@ -133,15 +159,13 @@ export class CourseImportModalComponent {
     this.selectedFile.set(null);
     this.errorMessage.set(null);
     this.importResult.set(null);
-    if (this.fileInputRef?.nativeElement) {
-      this.fileInputRef.nativeElement.value = '';
-    }
+    this.filePickerRef?.resetNativeInput();
   }
 
   downloadTemplate(format: ImportTemplateFormat = 'csv'): void {
     this.courseSvc.downloadCoursesImportTemplate(format).subscribe({
-      next: (blob) => saveBlobAs(blob, templateFileNameFor('courses-template.csv', format)),
-      error: (err) => {
+      next: blob => saveBlobAs(blob, templateFileNameFor('courses-template.csv', format)),
+      error: err => {
         const apiErr = toApiError(err);
         this.alert.error(apiErr?.message ?? 'Không thể tải tệp mẫu');
       },
@@ -164,7 +188,7 @@ export class CourseImportModalComponent {
       : this.courseSvc.importCourses(file);
 
     import$.subscribe({
-      next: (res) => {
+      next: res => {
         this.isLoading.set(false);
         this.importResult.set(res);
 
@@ -175,7 +199,7 @@ export class CourseImportModalComponent {
           this.alert.warning('Không có học phần nào được thêm mới.');
         }
       },
-      error: (err) => {
+      error: err => {
         this.isLoading.set(false);
         const apiErr = toApiError(err);
         this.errorMessage.set(apiErr?.message ?? 'Đã xảy ra lỗi trong quá trình nạp tệp.');
@@ -185,49 +209,27 @@ export class CourseImportModalComponent {
   }
 
   formatFileSize(bytes: number): string {
-    if (bytes === 0) return '0 B';
-    const k = 1024;
-    const sizes = ['B', 'KB', 'MB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+    return formatFileSize(bytes);
   }
 
   private validateAndSetFile(file: File): void {
     this.importResult.set(null);
     this.errorMessage.set(null);
-
-    const nameError = importFileNameError(file.name);
-    if (nameError) {
-      this.errorMessage.set(nameError);
+    const err = validateImportFile(file);
+    if (err) {
+      this.errorMessage.set(err);
       this.selectedFile.set(null);
       return;
     }
-
-    if (file.size === 0) {
-      this.errorMessage.set('Tệp đã chọn rỗng, không có dữ liệu.');
-      this.selectedFile.set(null);
-      return;
-    }
-
-    // Tối đa 10MB
-    if (file.size > 10 * 1024 * 1024) {
-      this.errorMessage.set('Kích thước tệp vượt quá giới hạn cho phép (10MB).');
-      this.selectedFile.set(null);
-      return;
-    }
-
     this.selectedFile.set(file);
   }
 
   private resetState(): void {
     this.selectedFile.set(null);
     this.isLoading.set(false);
-    this.isDragging.set(false);
     this.importResult.set(null);
     this.errorMessage.set(null);
     this.selectedFacultyId.set(null);
-    if (this.fileInputRef?.nativeElement) {
-      this.fileInputRef.nativeElement.value = '';
-    }
+    this.filePickerRef?.resetNativeInput();
   }
 }

@@ -1,0 +1,14 @@
+<div [class]="containerClass()">
+  @if (icon(); as ic) {
+    <div [class]="variant() === 'dashed' ? 'mb-2 text-slate-400' : 'mb-1.5 text-slate-400'">
+      <i [class]="'fa-solid ' + (variant() === 'plain' ? 'text-lg ' : 'text-xl ') + ic" aria-hidden="true"></i>
+    </div>
+  }
+  <p [class]="titleClass()">{{ title() }}</p>
+  @if (description(); as desc) {
+    <p class="m-0 mt-1 text-xs text-slate-500">{{ desc }}</p>
+  }
+  <div [class]="variant() === 'table' ? 'mt-3 empty-actions' : 'empty-actions'">
+    <ng-content />
+  </div>
+</div>

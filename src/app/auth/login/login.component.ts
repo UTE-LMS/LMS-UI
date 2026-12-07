@@ -12,6 +12,8 @@ import { toApiError } from '@services/common/api-error.util';
 import { FormValidatorService } from '@services/common/form-validator.service';
 import { trimmedMinLength } from '@validators/trimmed.validator';
 import { FieldErrorDisplayComponent } from '@widget/field-error-display/field-error-display.component';
+import { AuthPageShellComponent } from '../shared/auth-page-shell/auth-page-shell.component';
+import { PasswordInputComponent } from '../shared/password-input/password-input.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzCheckboxModule } from 'ng-zorro-antd/checkbox';
 import { NzDividerModule } from 'ng-zorro-antd/divider';
@@ -27,7 +29,7 @@ const GENERIC_LOGIN_FAILED = 'Tên đăng nhập hoặc mật khẩu không chí
 @Component({
   selector: 'app-login',
   templateUrl: './login.component.html',
-  styleUrls: ['../auth.component.css', './login.component.css'],
+  styleUrl: './login.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ReactiveFormsModule,
@@ -40,6 +42,8 @@ const GENERIC_LOGIN_FAILED = 'Tên đăng nhập hoặc mật khẩu không chí
     NzTooltipModule,
     FieldErrorDisplayComponent,
     GoogleSigninButtonDirective,
+    AuthPageShellComponent,
+    PasswordInputComponent,
   ],
 })
 export class LoginComponent implements OnInit {
@@ -53,7 +57,6 @@ export class LoginComponent implements OnInit {
 
   form!: FormGroup<MakeForm<ILoginRequest>>;
   readonly isSubmitting = signal(false);
-  readonly showPassLogin = signal(false);
   /** Thông báo lỗi từ backend (401, 400 không gắn được vào ô nhập), hiển thị ngay trong thẻ đăng nhập. */
   readonly loginErrorMsg = signal('');
   /** Chỉ hiện nút Google khi đã cấu hình client ID (ADR 0016); rỗng thì ẩn và không nạp script của Google. */
@@ -75,10 +78,6 @@ export class LoginComponent implements OnInit {
       username: ['', [Validators.required, trimmedMinLength(3)]],
       password: ['', [Validators.required]],
     });
-  }
-
-  toggleShowPassLogin(): void {
-    this.showPassLogin.update(prev => !prev);
   }
 
   onSubmit(): void {

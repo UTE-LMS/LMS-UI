@@ -13,6 +13,7 @@ import { FacultyService } from '@services/faculty/faculty.service';
 import { UserService } from '@services/user/user.service';
 import { passwordBytesValidator } from '@validators/password-bytes.validator';
 import { notBlankValidator, trimmedEmailValidator, trimmedMinLength } from '@validators/trimmed.validator';
+import { ActionDockComponent } from '@widget/action-dock/action-dock.component';
 import { FieldErrorDisplayComponent } from '@widget/field-error-display/field-error-display.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzGridModule } from 'ng-zorro-antd/grid';
@@ -37,6 +38,7 @@ type ServerFieldKey = 'username' | 'email' | 'password' | 'fullName';
     NzButtonModule,
     NzSelectModule,
     NzTableModule,
+    ActionDockComponent,
     FieldErrorDisplayComponent,
   ],
   templateUrl: './form-users.component.html',

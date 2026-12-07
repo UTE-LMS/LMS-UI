@@ -4,14 +4,15 @@ import { FormsModule } from '@angular/forms';
 import { IFaculty } from '@models/faculty/faculty.model';
 import { IProgramVersion } from '@models/program/program-version.model';
 import { IProgram } from '@models/program/program.model';
-import { StatusChipComponent } from '@widget/status-chip/status-chip.component';
-import { NzSelectModule } from 'ng-zorro-antd/select';
+import { PROGRAM_VERSION_STATUS_DISPLAY } from '@constants/academic-display.constant';
+import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
+import { HomeFacultyProgramFilterComponent } from '../home-faculty-program-filter/home-faculty-program-filter.component';
 
 @Component({
   selector: 'app-home-version-selector',
   templateUrl: './home-version-selector.component.html',
   styleUrl: './home-version-selector.component.css',
-  imports: [CommonModule, FormsModule, NzSelectModule, StatusChipComponent],
+  imports: [CommonModule, FormsModule, DisplayChipComponent, HomeFacultyProgramFilterComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomeVersionSelectorComponent {
@@ -28,6 +29,7 @@ export class HomeVersionSelectorComponent {
   readonly selectedCohort = input<string | null>(null);
   readonly selectedVersionId = input<string | null>(null);
   readonly isLoadingVersions = input<boolean>(false);
+  protected readonly versionStatusDisplay = PROGRAM_VERSION_STATUS_DISPLAY;
 
   readonly facultyChange = output<string | null>();
   readonly programChange = output<string | null>();

@@ -8,9 +8,14 @@
 >
   <ng-container *nzModalContent>
     <form [formGroup]="form" (keydown.enter)="$event.preventDefault()">
-      <div class="grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-2">
+      <app-assessment-metadata-fields
+        [form]="form"
+        [chapters]="chapters()"
+        idPrefix="new"
+        typePhasePlaceholder="Chọn loại"
+      >
         @if (mode() === 'SECTION') {
-          <div class="md:col-span-2">
+          <div extraBeforeFields class="md:col-span-2">
             <label class="mb-1 block text-sm font-medium" for="newTemplate">Sao chép từ khung theo đề cương</label>
             <nz-select nzId="newTemplate" class="w-full" formControlName="templateId" nzAllowClear nzPlaceHolder="Không dùng khung (tự soạn câu hỏi sau)">
               @for (tpl of templates(); track tpl.id) {
@@ -22,56 +27,11 @@
             </p>
           </div>
         }
-        <div>
-          <label class="mb-1 block text-sm font-medium" for="newCode">Mã bài <span class="text-[#8c2f39]" aria-hidden="true">*</span></label>
-          <input id="newCode" class="h-8 w-full rounded border border-slate-400 px-2 text-sm" formControlName="code" aria-required="true"
-            placeholder="Ví dụ: GK, CK, QT1" />
-          @if (form.controls.code.touched && form.controls.code.invalid) {
-            <p class="m-0 mt-1 text-xs text-red-600">Mã bài gồm chữ, số, dấu chấm, gạch ngang (1–40 ký tự).</p>
-          }
-        </div>
-        <div>
-          <label class="mb-1 block text-sm font-medium" for="newName">Tên bài <span class="text-[#8c2f39]" aria-hidden="true">*</span></label>
-          <input id="newName" class="h-8 w-full rounded border border-slate-400 px-2 text-sm" formControlName="name" aria-required="true"
-            placeholder="Ví dụ: Kiểm tra giữa kỳ" />
-          @if (form.controls.name.touched && form.controls.name.invalid) {
-            <p class="m-0 mt-1 text-xs text-red-600">Vui lòng nhập tên bài đánh giá (tối đa 200 ký tự).</p>
-          }
-        </div>
-        <div>
-          <label class="mb-1 block text-sm font-medium" for="newType">Loại bài đánh giá</label>
-          <nz-select nzId="newType" class="w-full" formControlName="type" nzAllowClear nzPlaceHolder="Chọn loại">
-            @for (opt of typeOptions; track opt.value) {
-              <nz-option [nzValue]="opt.value" [nzLabel]="opt.label" />
-            }
-          </nz-select>
-        </div>
-        <div>
-          <label class="mb-1 block text-sm font-medium" for="newPhase">Giai đoạn</label>
-          <nz-select nzId="newPhase" class="w-full" formControlName="phase" nzAllowClear nzPlaceHolder="Chọn giai đoạn">
-            @for (opt of phaseOptions; track opt.value) {
-              <nz-option [nzValue]="opt.value" [nzLabel]="opt.label" />
-            }
-          </nz-select>
-        </div>
-        <div class="md:col-span-2">
-          <label class="mb-1 block text-sm font-medium" for="newDate">Ngày đánh giá</label>
-          <input id="newDate" type="date" class="h-8 w-full rounded border border-slate-400 px-2 text-sm" formControlName="scheduledDate" />
-        </div>
-        <div class="md:col-span-2">
-          <label class="mb-1 block text-sm font-medium" for="newChapters">Chương của đề cương (1 – nhiều chương)</label>
-          <nz-select nzId="newChapters" nzMode="multiple" nzShowSearch class="w-full" formControlName="chapterIds"
-            nzPlaceHolder="Chọn chương bài kiểm tra bao phủ (tùy chọn)">
-            @for (ch of chapters(); track ch.id) {
-              <nz-option [nzValue]="ch.id" [nzLabel]="chapterOptionLabel(ch)" />
-            }
-          </nz-select>
-        </div>
-      </div>
+      </app-assessment-metadata-fields>
 
-      @if (submitError()) {
-        <div class="mt-4 rounded border border-red-300 bg-red-50 p-2 text-sm text-red-700" role="alert">
-          {{ submitError() }}
+      @if (submitError(); as err) {
+        <div class="mt-4">
+          <app-alert-banner tone="error" [message]="err" />
         </div>
       }
     </form>

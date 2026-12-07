@@ -144,3 +144,26 @@ export function toUserError(err: unknown): IUserError {
     suggestReload: kind === 'CONFLICT',
   };
 }
+
+/**
+ * Tạo đối tượng `IUserError` chuẩn hóa cho các trạng thái lỗi đọc dữ liệu trên UI
+ * khi muốn giữ nguyên thông điệp đặc thù của từng màn hình.
+ */
+export function buildReadError(
+  message: string,
+  options: Partial<Omit<IUserError, 'message'>> = {},
+): IUserError {
+  return {
+    kind: options.kind ?? 'SERVER',
+    status: options.status ?? 0,
+    code: options.code ?? null,
+    title: options.title ?? 'Không tải được dữ liệu',
+    message,
+    serverMessage: options.serverMessage ?? null,
+    hint: options.hint ?? null,
+    fieldErrors: options.fieldErrors ?? [],
+    correlationId: options.correlationId ?? null,
+    retryable: options.retryable ?? true,
+    suggestReload: options.suggestReload ?? false,
+  };
+}

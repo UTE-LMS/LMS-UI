@@ -13,7 +13,11 @@ import { ScoreImportService } from '@services/assessment/score-import.service';
 import { AuthService } from '@services/auth/auth.service';
 import { toUserError } from '@services/common/api-error.util';
 import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
+import { EmptyStateComponent } from '@widget/empty-state/empty-state.component';
 import { ErrorStateComponent } from '@widget/error-state/error-state.component';
+import { PageHeaderComponent } from '@widget/page-header/page-header.component';
+import { TablePaginateComponent } from '@widget/paginate/paginate.component';
+import { Paginate } from '@widget/paginate/paginate.model';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
 import { NzTableModule } from 'ng-zorro-antd/table';
@@ -31,7 +35,10 @@ export const ERRORS_PAGE_SIZE = 50;
  */
 @Component({
   selector: 'app-import-batches',
-  imports: [DatePipe, RouterLink, NzButtonModule, NzModalModule, NzTableModule, DisplayChipComponent, ErrorStateComponent],
+  imports: [
+    DatePipe, RouterLink, NzButtonModule, NzModalModule, NzTableModule,
+    DisplayChipComponent, EmptyStateComponent, ErrorStateComponent, PageHeaderComponent, TablePaginateComponent,
+  ],
   templateUrl: './import-batches.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -66,6 +73,18 @@ export class ImportBatchesComponent implements OnInit {
   readonly rowErrors = signal<IImportRowError[]>([]);
   readonly errorsTotal = signal(0);
   readonly errorsPage = signal(1);
+  readonly errorsLimit = signal(ERRORS_PAGE_SIZE);
+  readonly errorsPageConfig = computed(() => {
+    const total = this.errorsTotal();
+    const limit = this.errorsLimit();
+    return new Paginate<IImportRowError>(
+      this.errorsPage(),
+      Math.max(1, Math.ceil(total / limit)),
+      total,
+      limit,
+      this.visibleErrors(),
+    );
+  });
   readonly errorsLoading = signal(false);
   readonly errorTypeFilter = signal<string | null>(null);
   readonly rollingBack = signal(false);
@@ -124,7 +143,7 @@ export class ImportBatchesComponent implements OnInit {
     }
     this.errorsLoading.set(true);
     this.errorsPage.set(page);
-    this.importSvc.getErrors(batch.id, page - 1, ERRORS_PAGE_SIZE).pipe(
+    this.importSvc.getErrors(batch.id, page - 1, this.errorsLimit()).pipe(
       finalize(() => this.errorsLoading.set(false)),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
@@ -138,6 +157,15 @@ export class ImportBatchesComponent implements OnInit {
         this.toastr.error('Không tải được danh sách lỗi của lần nhập này');
       },
     });
+  }
+
+  onErrorsPageChange(cfg: Paginate<IImportRowError>): void {
+    if (cfg.limit !== this.errorsLimit()) {
+      this.errorsLimit.set(cfg.limit);
+      this.loadErrors(1);
+      return;
+    }
+    this.loadErrors(cfg.currentPage);
   }
 
   canRollback(batch: IImportBatch): boolean {

@@ -8,183 +8,28 @@
   (nzVisibleChange)="onVisibleChange($event)"
 >
   <ng-container *nzModalContent>
-    <div class="bg-blue-50/70 border border-blue-200 rounded-lg p-3.5 mb-4 text-xs text-blue-900 leading-relaxed">
-      <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-        <div class="space-y-1">
-          <div class="font-semibold text-blue-950 flex items-center gap-1.5">
-            <i class="fa-solid fa-circle-info text-blue-600" aria-hidden="true"></i>
-            Quy cách tệp import chương đề cương (.csv hoặc .xlsx)
-          </div>
-          <p class="m-0 text-blue-800">
-            Tệp mẫu gồm 4 cột: <code>code</code>, <code>title</code>, <code>description</code>, <code>cloCodes</code>
-            (nhiều CLO phân tách bằng dấu <code>;</code>, ví dụ <code>CLO1;CLO2</code>).
-          </p>
-          <p class="m-0 text-blue-800">
-            Hệ thống kiểm tra toàn bộ tệp trước khi lưu và cập nhật theo <code>code</code> (trùng mã sẽ cập nhật, giữ nguyên ID; bỏ cột <code>description</code> hoặc <code>cloCodes</code> khỏi header sẽ giữ nguyên giá trị cũ).
-          </p>
-        </div>
-        <div class="shrink-0 flex flex-col gap-1.5">
-          <button
-            id="btn-chapter-template-csv"
-            type="button"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-blue-100 text-blue-700 border border-blue-300 rounded-md font-medium text-xs transition shadow-xs cursor-pointer"
-            (click)="downloadTemplate('csv')"
-          >
-            <i class="fa-solid fa-download" aria-hidden="true"></i>
-            Tải file mẫu CSV
-          </button>
-          <button
-            id="btn-chapter-template-xlsx"
-            type="button"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-blue-100 text-blue-700 border border-blue-300 rounded-md font-medium text-xs transition shadow-xs cursor-pointer"
-            (click)="downloadTemplate('xlsx')"
-          >
-            <i class="fa-solid fa-file-excel" aria-hidden="true"></i>
-            Tải file mẫu Excel (.xlsx)
-          </button>
-        </div>
-      </div>
-    </div>
-
-    @if (errorMessage()) {
-    <div class="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-xs space-y-1.5" role="alert">
-      <div class="flex items-start gap-2 font-medium">
-        <i class="fa-solid fa-circle-exclamation shrink-0 text-red-500 mt-0.5" aria-hidden="true"></i>
-        <span>{{ errorMessage() }}</span>
-      </div>
-      @if (fieldErrors().length > 0) {
-      <ul class="m-0 pl-5 list-disc space-y-0.5 text-red-700">
-        @for (fe of fieldErrors(); track $index) {
-        <li>
-          @if (fe.field) {
-          <span class="font-semibold">{{ fe.field }}: </span>
-          }
-          <span>{{ fe.message }}</span>
-        </li>
-        }
-      </ul>
-      }
-    </div>
-    }
-
-    @if (!importResult()) {
-    <div
-      class="border-2 border-dashed rounded-xl p-6 text-center transition cursor-pointer relative"
-      [class.border-blue-500]="isDragging()"
-      [class.bg-blue-50]="isDragging()"
-      [class.border-slate-300]="!isDragging() && !selectedFile()"
-      [class.hover:border-blue-400]="!selectedFile()"
-      [class.bg-slate-50]="!selectedFile()"
-      [class.border-emerald-400]="selectedFile()"
-      [class.bg-emerald-50]="selectedFile()"
-      (dragover)="onDragOver($event)"
-      (dragleave)="onDragLeave($event)"
-      (drop)="onDrop($event)"
-      (click)="fileInput.click()"
-    >
-      <input
-        #fileInput
-        type="file"
-        [accept]="acceptTypes"
-        class="hidden"
-        (change)="onFileSelected($event)"
-      />
-
-      @if (!selectedFile()) {
-      <div class="flex flex-col items-center justify-center py-4">
-        <div class="w-12 h-12 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xl mb-3">
-          <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
-        </div>
-        <p class="font-medium text-slate-800 text-sm mb-1">
-          Kéo thả tệp vào đây, hoặc <span class="text-blue-600 hover:underline">nhấp để duyệt tệp</span>
-        </p>
-        <p class="text-xs text-slate-500 m-0">Hỗ trợ định dạng .csv (UTF-8) hoặc .xlsx, dung lượng tối đa 10MB (từ chối .xls)</p>
-      </div>
-      } @else {
-      <div class="flex items-center justify-between p-2">
-        <div class="flex items-center gap-3 text-left">
-          <div class="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center text-lg shrink-0">
-            <i class="fa-solid fa-file-lines" aria-hidden="true"></i>
-          </div>
-          <div>
-            <div class="font-medium text-slate-900 text-sm truncate max-w-sm" [title]="selectedFile()!.name">
-              {{ selectedFile()!.name }}
-            </div>
-            <div class="text-xs text-slate-500">{{ formatFileSize(selectedFile()!.size) }}</div>
-          </div>
-        </div>
-        <button
-          type="button"
-          class="text-slate-400 hover:text-red-500 p-2 rounded-md hover:bg-white transition cursor-pointer"
-          (click)="$event.stopPropagation(); removeSelectedFile()"
-          title="Gỡ bỏ tệp"
-          aria-label="Gỡ bỏ tệp"
-        >
-          <i class="fa-solid fa-trash-can text-sm" aria-hidden="true"></i>
-        </button>
-      </div>
-      }
-    </div>
-
-    @if (selectedFile()) {
-    <app-import-file-preview
-      class="block mt-4"
-      [file]="selectedFile()"
-      [requiredColumns]="['code', 'title']"
-      title="Xem trước dữ liệu chương trước khi nhập"
+    <app-chapter-import-panel
+      #chapterPanel
+      [selectedFile]="selectedFile()"
+      [isLoading]="isLoading()"
+      [importResult]="importResult()"
+      [errorMessage]="errorMessage()"
+      [fieldErrors]="fieldErrors()"
+      (downloadTemplate)="downloadTemplate($event)"
+      (fileSelected)="onPanelFileSelected($event)"
+      (fileCleared)="removeSelectedFile()"
+      (validationError)="onPanelValidationError($event)"
     />
-    }
-    }
-
-    @if (importResult(); as result) {
-    <div class="mt-2 space-y-4">
-      <div class="grid grid-cols-3 gap-3">
-        <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 text-center">
-          <div class="text-xs text-slate-500 font-medium">Tổng số dòng</div>
-          <div class="text-xl font-bold text-slate-800 mt-0.5">{{ result.totalRows }}</div>
-        </div>
-        <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-3 text-center">
-          <div class="text-xs text-emerald-700 font-medium">Thêm mới</div>
-          <div class="text-xl font-bold text-emerald-700 mt-0.5">{{ result.importedCount }}</div>
-        </div>
-        <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 text-center">
-          <div class="text-xs text-blue-700 font-medium">Cập nhật</div>
-          <div class="text-xl font-bold text-blue-700 mt-0.5">{{ result.updatedCount }}</div>
-        </div>
-      </div>
-
-      <div class="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-xs flex items-center gap-2">
-        <i class="fa-solid fa-circle-check text-emerald-600 text-base" aria-hidden="true"></i>
-        <span>
-          Đã xử lý {{ result.totalRows }} dòng: thêm mới <strong>{{ result.importedCount }}</strong>, cập nhật <strong>{{ result.updatedCount }}</strong> chương.
-        </span>
-      </div>
-
-      @if (result.warnings.length > 0) {
-      <div class="border border-amber-200 bg-amber-50/70 rounded-lg p-3 text-xs text-amber-900">
-        <div class="font-semibold mb-1.5 flex items-center gap-1.5 text-amber-950">
-          <i class="fa-solid fa-triangle-exclamation text-amber-600" aria-hidden="true"></i>
-          Cảnh báo sau import ({{ result.warnings.length }})
-        </div>
-        <ul class="m-0 pl-5 list-disc space-y-1">
-          @for (warning of result.warnings; track $index) {
-          <li>{{ warning }}</li>
-          }
-        </ul>
-      </div>
-      }
-    </div>
-    }
   </ng-container>
 
   <ng-template #modalFooterTpl>
     <div class="flex items-center justify-between w-full">
       @if (importResult()) {
-      <button nz-button nzType="default" type="button" (click)="removeSelectedFile()">
-        <i class="fa-solid fa-rotate-left mr-1.5" aria-hidden="true"></i>Tải tệp khác
-      </button>
+        <button nz-button nzType="default" type="button" (click)="removeSelectedFile()">
+          <i class="fa-solid fa-rotate-left mr-1.5" aria-hidden="true"></i>Tải tệp khác
+        </button>
       } @else {
-      <div></div>
+        <div></div>
       }
 
       <div class="flex items-center gap-2">
@@ -192,16 +37,16 @@
           {{ importResult() ? 'Đóng' : 'Hủy bỏ' }}
         </button>
         @if (!importResult()) {
-        <button
-          nz-button
-          nzType="primary"
-          type="button"
-          [nzLoading]="isLoading()"
-          [disabled]="!selectedFile() || isLoading()"
-          (click)="submitImport()"
-        >
-          <i class="fa-solid fa-cloud-arrow-up mr-1.5" aria-hidden="true"></i>Xác nhận Import chương
-        </button>
+          <button
+            nz-button
+            nzType="primary"
+            type="button"
+            [nzLoading]="isLoading()"
+            [disabled]="!selectedFile() || isLoading()"
+            (click)="submitImport()"
+          >
+            <i class="fa-solid fa-cloud-arrow-up mr-1.5" aria-hidden="true"></i>Xác nhận Import chương
+          </button>
         }
       </div>
     </div>

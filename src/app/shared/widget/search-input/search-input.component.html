@@ -1,0 +1,25 @@
+<div class="search-box relative" [class]="widthClass()">
+  <i class="fa-solid fa-magnifying-glass search-icon" aria-hidden="true"></i>
+  <input
+    nz-input
+    [attr.type]="inputType()"
+    class="search-input"
+    [attr.id]="inputId()"
+    [attr.aria-label]="ariaLabel()"
+    [placeholder]="placeholder()"
+    [disabled]="disabled()"
+    [ngModel]="value()"
+    (ngModelChange)="onValueChange($event)"
+    (keyup.enter)="onEnter()"
+  />
+  @if (value() && !disabled()) {
+    <button
+      type="button"
+      class="search-clear-btn"
+      aria-label="Xóa tìm kiếm"
+      (click)="clear()"
+    >
+      <i class="fa-solid fa-circle-xmark" aria-hidden="true"></i>
+    </button>
+  }
+</div>

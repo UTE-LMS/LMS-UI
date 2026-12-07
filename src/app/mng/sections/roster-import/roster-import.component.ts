@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, OnInit, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SECTION_STATUS_DISPLAY, TERM_STATUS_DISPLAY } from '@constants/academic-display.constant';
 import { UrlConstant } from '@constants/url.constant';
@@ -9,7 +9,10 @@ import { EnrollmentService } from '@services/course/enrollment.service';
 import { SectionService } from '@services/course/section.service';
 import { TermService } from '@services/course/term.service';
 import { ActionDockComponent, DockTone } from '@widget/action-dock/action-dock.component';
+import { AlertBannerComponent } from '@widget/alert-banner/alert-banner.component';
+import { ImportFilePickerComponent } from '@widget/import-file-picker/import-file-picker.component';
 import { ImportFilePreviewComponent } from '@widget/import-file-preview/import-file-preview.component';
+import { StatCardComponent } from '@widget/stat-card/stat-card.component';
 import { TestDataFlagComponent } from '@widget/test-data-flag/test-data-flag.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzTableModule } from 'ng-zorro-antd/table';
@@ -30,7 +33,10 @@ type ImportStep = 'PICK' | 'DONE';
   selector: 'app-roster-import',
   templateUrl: './roster-import.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, NzButtonModule, NzTableModule, ActionDockComponent, ImportFilePreviewComponent, TestDataFlagComponent],
+  imports: [
+    RouterLink, NzButtonModule, NzTableModule, ActionDockComponent, AlertBannerComponent,
+    ImportFilePickerComponent, ImportFilePreviewComponent, StatCardComponent, TestDataFlagComponent,
+  ],
 })
 export class RosterImportComponent implements OnInit {
   private readonly sectionSvc = inject(SectionService);
@@ -38,7 +44,7 @@ export class RosterImportComponent implements OnInit {
   private readonly enrollmentSvc = inject(EnrollmentService);
 
   readonly sectionId = input.required<string>();
-  private readonly fileInput = viewChild<ElementRef<HTMLInputElement>>('fileInput');
+  private readonly filePicker = viewChild<ImportFilePickerComponent>('filePicker');
 
   protected readonly urlConst = UrlConstant.ROUTE.MANAGEMENT;
 
@@ -103,21 +109,32 @@ export class RosterImportComponent implements OnInit {
     if (!picked) {
       return;
     }
-    const problem = validateRosterFile(picked);
-    this.fileError.set(problem);
-    this.file.set(problem ? null : picked);
+    this.handlePickedFile(picked);
   }
 
-  chooseAnother(): void {
+  onFilePicked(picked: File): void {
+    this.rowErrors.set([]);
+    this.submitError.set(null);
+    this.handlePickedFile(picked);
+  }
+
+  onFileCleared(): void {
     this.file.set(null);
     this.fileError.set(null);
     this.submitError.set(null);
     this.rowErrors.set([]);
-    const input = this.fileInput()?.nativeElement;
-    if (input) {
-      input.value = '';
-      input.click();
-    }
+  }
+
+  chooseAnother(): void {
+    this.onFileCleared();
+    this.filePicker()?.resetNativeInput();
+    this.filePicker()?.openPicker();
+  }
+
+  private handlePickedFile(picked: File): void {
+    const problem = validateRosterFile(picked);
+    this.fileError.set(problem);
+    this.file.set(problem ? null : picked);
   }
 
   submit(): void {
@@ -164,11 +181,6 @@ export class RosterImportComponent implements OnInit {
   }
 
   private download(content: string, fileName: string): void {
-    const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8;' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = fileName;
-    link.click();
-    URL.revokeObjectURL(url);
+    saveBlobAs(new Blob([content], { type: 'text/csv;charset=utf-8;' }), fileName);
   }
 }

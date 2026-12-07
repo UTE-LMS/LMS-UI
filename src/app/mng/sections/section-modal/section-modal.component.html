@@ -21,31 +21,19 @@
         <nz-form-item>
           <nz-form-label nzRequired nzFor="sectionTerm">Học kỳ</nz-form-label>
           <nz-form-control nzErrorTip="Chọn học kỳ.">
-            <nz-select
-              nzId="sectionTerm"
+            <app-paginated-select
+              selectId="sectionTerm"
               formControlName="termId"
-              class="w-full"
-              nzPlaceHolder="Chọn học kỳ"
-              [nzShowSearch]="hasTermService"
-              [nzServerSearch]="hasTermService"
-              [nzLoading]="termSelect.loading()"
-              [nzDropdownRender]="termFooterTpl"
-              (nzOpenChange)="hasTermService && termSelect.onOpenChange($event)"
-              (nzOnSearch)="hasTermService && termSelect.onSearch($event)"
-              (nzScrollToBottom)="hasTermService && termSelect.loadMore()"
-              (ngModelChange)="onTermChange($event)">
-              @for (term of termOptions(); track term.id) {
-              <nz-option [nzValue]="term.id" [nzLabel]="term.code + (term.status === 'OPEN' ? '' : ' (không còn mở)')"
-                [nzDisabled]="term.status !== 'OPEN'" />
-              }
-            </nz-select>
-            <ng-template #termFooterTpl>
-              @if (termSelect.loadingMore()) {
-                <div class="px-3 py-2 text-center text-xs text-slate-500">
-                  <nz-spin nzSimple nzSize="small" class="mr-1.5" />Đang tải thêm...
-                </div>
-              }
-            </ng-template>
+              [select]="termSelect"
+              [labelFn]="formatTermOptionLabel"
+              [disabledFn]="isTermDisabled"
+              [allowClear]="false"
+              [showSearch]="hasTermService"
+              [enableRemote]="hasTermService"
+              [staticOptions]="termOptions()"
+              placeholder="Chọn học kỳ"
+              (valueChange)="onTermChange($any($event) ?? '')"
+            />
           </nz-form-control>
           <div class="mt-1 text-xs text-slate-600">Chỉ mở được lớp trong học kỳ đang mở.</div>
         </nz-form-item>
@@ -53,30 +41,17 @@
         <nz-form-item>
           <nz-form-label nzRequired nzFor="sectionCourse">Học phần</nz-form-label>
           <nz-form-control nzErrorTip="Chọn học phần.">
-            <nz-select
-              nzId="sectionCourse"
+            <app-paginated-select
+              selectId="sectionCourse"
               formControlName="courseId"
-              class="w-full"
-              nzShowSearch
-              [nzServerSearch]="hasCourseService"
-              [nzLoading]="courseSelect.loading()"
-              [nzDropdownRender]="courseFooterTpl"
-              nzPlaceHolder="Chọn học phần"
-              (nzOpenChange)="hasCourseService && courseSelect.onOpenChange($event)"
-              (nzOnSearch)="hasCourseService && courseSelect.onSearch($event)"
-              (nzScrollToBottom)="hasCourseService && courseSelect.loadMore()"
-              (ngModelChange)="onCourseChange($event)">
-              @for (course of courseOptions(); track course.id) {
-              <nz-option [nzValue]="course.id" [nzLabel]="course.code + ' · ' + course.name" />
-              }
-            </nz-select>
-            <ng-template #courseFooterTpl>
-              @if (courseSelect.loadingMore()) {
-                <div class="px-3 py-2 text-center text-xs text-slate-500">
-                  <nz-spin nzSimple nzSize="small" class="mr-1.5" />Đang tải thêm...
-                </div>
-              }
-            </ng-template>
+              [select]="courseSelect"
+              [labelFn]="formatCourseOptionLabel"
+              [allowClear]="false"
+              [enableRemote]="hasCourseService"
+              [staticOptions]="courseOptions()"
+              placeholder="Chọn học phần"
+              (valueChange)="onCourseChange($any($event) ?? '')"
+            />
           </nz-form-control>
         </nz-form-item>
 
@@ -122,9 +97,7 @@
       </nz-form-item>
 
       @if (submitError(); as message) {
-      <div class="rounded border border-[#d9a0a6] bg-[#fdf2f3] p-3 text-sm text-[#8c2f39]" role="alert">
-        <i class="fa-solid fa-circle-exclamation mr-1.5" aria-hidden="true"></i>{{ message }}
-      </div>
+      <app-alert-banner tone="error" [message]="message" />
       }
     </form>
   </ng-container>

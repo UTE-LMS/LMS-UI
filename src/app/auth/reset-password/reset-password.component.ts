@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { UrlConstant } from '@constants/url.constant';
@@ -10,25 +10,24 @@ import { AuthService } from '@services/auth/auth.service';
 import { FormValidatorService } from '@services/common/form-validator.service';
 import { mustMatch } from '@validators/must-match.validator';
 import { FieldErrorDisplayComponent } from '@widget/field-error-display/field-error-display.component';
+import { AuthPageShellComponent } from '../shared/auth-page-shell/auth-page-shell.component';
+import { PasswordInputComponent } from '../shared/password-input/password-input.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzFormModule } from 'ng-zorro-antd/form';
-import { NzInputModule } from 'ng-zorro-antd/input';
-import { NzTooltipModule } from 'ng-zorro-antd/tooltip';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 
 @Component({
   selector: 'app-reset-password',
   templateUrl: './reset-password.component.html',
-  styleUrls: ['../auth.component.css', './reset-password.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ReactiveFormsModule,
     NzFormModule,
-    NzInputModule,
     NzButtonModule,
-    NzTooltipModule,
     FieldErrorDisplayComponent,
+    AuthPageShellComponent,
+    PasswordInputComponent,
   ],
 })
 export class ResetPasswordComponent implements OnInit, OnDestroy {
@@ -46,7 +45,6 @@ export class ResetPasswordComponent implements OnInit, OnDestroy {
   //////////////////////////////
 
   form!: FormGroup<MakeForm<IResetPasswordDTO>>;
-  showPass = signal(false);
   resetPassToken = '';
 
   ngOnInit(): void {
@@ -75,10 +73,6 @@ export class ResetPasswordComponent implements OnInit, OnDestroy {
     }, {
       validators: mustMatch('password', 'repassword'),
     });
-  }
-
-  toggleShowPassLogin(): void {
-    this.showPass.update(prev => !prev);
   }
 
   onResetPass(): void {

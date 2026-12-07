@@ -16,11 +16,12 @@ import { ISyllabus } from '@models/course/syllabus.model';
 import { CloService } from '@services/course/clo.service';
 import { CourseService } from '@services/course/course.service';
 import { SyllabusService } from '@services/course/syllabus.service';
-import { BloomLevelLabelComponent } from '@widget/level-label/bloom-level-label.component';
-import { StatusChipComponent } from '@widget/status-chip/status-chip.component';
+import { SYLLABUS_STATUS_DISPLAY } from '@constants/academic-display.constant';
+import { CloPiMatrixGridComponent } from '@component-shared/clo-pi-matrix-grid/clo-pi-matrix-grid.component';
+import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
+import { PaginatedSelectComponent } from '@widget/paginated-select/paginated-select.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzSelectModule } from 'ng-zorro-antd/select';
-import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { EMPTY, of } from 'rxjs';
 import { CloPiLinksImportModalComponent } from '../clo-pi-links-import-modal/clo-pi-links-import-modal.component';
 
@@ -31,10 +32,10 @@ import { CloPiLinksImportModalComponent } from '../clo-pi-links-import-modal/clo
   imports: [
     FormsModule,
     NzSelectModule,
-    NzSpinModule,
     NzButtonModule,
-    StatusChipComponent,
-    BloomLevelLabelComponent,
+    PaginatedSelectComponent,
+    DisplayChipComponent,
+    CloPiMatrixGridComponent,
     CloPiLinksImportModalComponent,
   ],
 })
@@ -48,8 +49,14 @@ export class CloPiMatrixTableComponent {
   readonly programCourses = input<IProgramCourse[]>([]);
   readonly initialCourseId = input<string | null>(null);
   readonly canManageLinks = input<boolean>(false);
+  protected readonly syllabusStatusDisplay = SYLLABUS_STATUS_DISPLAY;
 
   readonly hasCourseService = Boolean(this.courseSvc);
+
+  protected readonly programCourseValueFn = (pc: IProgramCourse): string => pc.courseId;
+  protected readonly programCourseLabelFn = (pc: IProgramCourse): string => {
+    return `${pc.course?.code ?? pc.courseId} — ${pc.course?.name ?? ''}`;
+  };
 
   readonly courseSelect = createPaginatedSelect<IProgramCourse>({
     fetchPage: ({ page, size, search }) => (this.courseSvc && this.versionId()
@@ -187,6 +194,8 @@ export class CloPiMatrixTableComponent {
       },
     });
   }
+
+  protected readonly linkCellFn = (cloId: string, piId: string): ICloPiLinkCell | undefined => this.getLinkCell(cloId, piId);
 
   getLinkCell(cloId: string, piId: string): ICloPiLinkCell | undefined {
     return this.matrix()?.links?.find(l => l.cloId === cloId && l.piId === piId);

@@ -5,8 +5,11 @@ import { AbstractControl, FormBuilder, FormsModule, ReactiveFormsModule, Validat
 import { ActivatedRoute, Router } from '@angular/router';
 import { createPaginatedSelect } from '@builder/paginated-select.builder';
 import {
+  CALCULATION_RUN_STATUS_DISPLAY,
+  STALE_BADGE_DISPLAY,
+} from '@constants/academic-display.constant';
+import {
   CALCULATION_SCOPE_LABEL,
-  CALCULATION_STATUS_LABEL,
   RESULT_LEVEL_LABEL,
 } from '@constants/analytics-display.constant';
 import { UrlConstant } from '@constants/url.constant';
@@ -22,9 +25,13 @@ import {
   StudentResultResponse,
 } from '@models/measurement/measurement.model';
 import { IProgramVersion, formatProgramVersionLabel } from '@models/program/program-version.model';
-import { TraceModalComponent } from '@mng/reports/trace-modal/trace-modal.component';
+import {
+  AggregateResultsTableComponent,
+  fromAggregateResultResponse,
+} from '@component-shared/measurement/aggregate-results-table/aggregate-results-table.component';
+import { TraceModalComponent } from '@component-shared/trace-modal/trace-modal.component';
 import { AuthService } from '@services/auth/auth.service';
-import { toApiError, toUserError } from '@services/common/api-error.util';
+import { buildReadError, toApiError, toUserError } from '@services/common/api-error.util';
 import { invalidatePaginatedSelect } from '@services/course/program-course-select.util';
 import { SectionService } from '@services/course/section.service';
 import { TermService } from '@services/course/term.service';
@@ -34,11 +41,17 @@ import {
 } from '@services/measurement/calculation-run-display.util';
 import { CalculationService } from '@services/measurement/calculation.service';
 import { ProgramVersionService } from '@services/program/program-version.service';
+import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
+import { EmptyStateComponent } from '@widget/empty-state/empty-state.component';
 import { ErrorStateComponent } from '@widget/error-state/error-state.component';
+import { FieldErrorDisplayComponent } from '@widget/field-error-display/field-error-display.component';
+import { PageHeaderComponent } from '@widget/page-header/page-header.component';
+import { PaginatedSelectComponent } from '@widget/paginated-select/paginated-select.component';
 import { TablePaginateComponent } from '@widget/paginate/paginate.component';
 import { Paginate } from '@widget/paginate/paginate.model';
 import { StaleWarningComponent } from '@widget/stale-warning/stale-warning.component';
-import { NzAlertModule } from 'ng-zorro-antd/alert';
+import { UnofficialLabelComponent } from '@widget/unofficial-label/unofficial-label.component';
+import { resolveStatusDisplay } from '@widget/status-chip/status-display.util';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzCardModule } from 'ng-zorro-antd/card';
 import { NzCheckboxModule } from 'ng-zorro-antd/checkbox';
@@ -81,11 +94,17 @@ const SCOPE_OPTION_LABEL: Record<CalculationScope, string> = {
     NzTableModule,
     NzTagModule,
     NzTabsModule,
-    NzAlertModule,
     NzTooltipModule,
+    DisplayChipComponent,
+    EmptyStateComponent,
     ErrorStateComponent,
+    FieldErrorDisplayComponent,
+    PageHeaderComponent,
+    PaginatedSelectComponent,
     TablePaginateComponent,
     StaleWarningComponent,
+    UnofficialLabelComponent,
+    AggregateResultsTableComponent,
     TraceModalComponent,
   ],
   templateUrl: './calculations-page.component.html',
@@ -112,9 +131,15 @@ export class CalculationsPageComponent implements OnInit {
   protected readonly calculationsRoute = UrlConstant.ROUTE.MANAGEMENT.CALCULATIONS;
   protected readonly scopeLabel = CALCULATION_SCOPE_LABEL;
   protected readonly scopeOptionLabel = SCOPE_OPTION_LABEL;
-  protected readonly statusLabel = CALCULATION_STATUS_LABEL;
+  protected readonly staleBadgeDisplay = STALE_BADGE_DISPLAY;
+  protected readonly runStatusChip = (status: unknown) => resolveStatusDisplay(CALCULATION_RUN_STATUS_DISPLAY, status).display;
   protected readonly levelLabel = RESULT_LEVEL_LABEL;
   protected readonly formatProgramVersionLabel = formatProgramVersionLabel;
+  protected readonly formatPvStatusLabel = (pv: IProgramVersion): string => {
+    return `${formatProgramVersionLabel(pv)} (${this.versionStatusLabel(pv.status)})`;
+  };
+  protected readonly formatSectionCodeLabel = (s: ISection): string => s.code;
+  protected readonly formatTermLabel = (t: ITerm): string => t.code;
   protected readonly formatRunContext = (run: CalculationRunResponse): string => formatCalculationRunOption(run).primaryLabel;
   protected readonly formatResultContext = formatMeasurementResultContext;
 
@@ -138,6 +163,7 @@ export class CalculationsPageComponent implements OnInit {
   readonly runs = signal<CalculationRunResponse[]>([]);
   readonly loadingRuns = signal<boolean>(false);
   readonly runsError = signal<string | null>(null);
+  readonly runsUserError = computed(() => (this.runsError() ? buildReadError(this.runsError()!) : null));
   readonly runsPage = signal<number>(0);
   readonly runsSize = signal<number>(20);
   readonly runsTotalElements = signal<number>(0);
@@ -258,8 +284,14 @@ export class CalculationsPageComponent implements OnInit {
 
   // Aggregate results pagination
   readonly aggregateResults = signal<AggregateResultResponse[]>([]);
+  readonly aggregateRows = computed(() => this.aggregateResults().map(
+    agg => fromAggregateResultResponse(agg, this.formatResultContext(agg)),
+  ));
   readonly loadingAggregates = signal<boolean>(false);
   readonly aggregatesError = signal<string | null>(null);
+  readonly aggregatesUserError = computed(() => (
+    this.aggregatesError() ? buildReadError(this.aggregatesError()!) : null
+  ));
   readonly aggPage = signal<number>(0);
   readonly aggSize = signal<number>(20);
   readonly aggTotalElements = signal<number>(0);
@@ -276,6 +308,9 @@ export class CalculationsPageComponent implements OnInit {
   readonly studentResults = signal<StudentResultResponse[]>([]);
   readonly loadingStudents = signal<boolean>(false);
   readonly studentsError = signal<string | null>(null);
+  readonly studentsUserError = computed(() => (
+    this.studentsError() ? buildReadError(this.studentsError()!) : null
+  ));
   readonly stuPage = signal<number>(0);
   readonly stuSize = signal<number>(20);
   readonly stuTotalElements = signal<number>(0);

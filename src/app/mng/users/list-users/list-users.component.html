@@ -1,58 +1,35 @@
-<div class="page-header mb-6">
-  <div class="text-xs uppercase tracking-wider font-semibold text-blue-600 mb-1">Hệ thống</div>
-  <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-    <div>
-      <h1 class="text-2xl font-bold text-slate-900 tracking-tight m-0">Người dùng và phân quyền</h1>
-      <div class="title-underline"></div>
-    </div>
-    <div class="flex flex-wrap items-center gap-3">
-      <!-- Ô tìm kiếm tên đăng nhập theo UI.pdf trang 33 -->
-      <div class="search-box relative">
-        <i class="fa-solid fa-magnifying-glass search-icon"></i>
-        <input
-          nz-input
-          type="text"
-          class="search-input"
-          placeholder="Tìm tên đăng nhập"
-          [ngModel]="searchKeyword()"
-          (ngModelChange)="searchKeyword.set($event)"
-        />
-        @if (searchKeyword()) {
-        <button
-          type="button"
-          class="search-clear-btn"
-          (click)="clearSearch()"
-          aria-label="Xóa tìm kiếm"
-        >
-          <i class="fa-solid fa-circle-xmark"></i>
-        </button>
-        }
-      </div>
+<app-page-header title="Người dùng và phân quyền" eyebrow="Hệ thống" [showUnderline]="true">
+  <ng-container headerActions>
+    <app-search-input
+      placeholder="Tìm tên đăng nhập"
+      ariaLabel="Tìm tên đăng nhập"
+      [(value)]="searchKeyword"
+      (cleared)="clearSearch()"
+    />
 
-      @if (isAdmin()) {
-      <button
-        id="btnOpenImportUsers"
-        nz-button
-        nzType="default"
-        type="button"
-        (click)="openImportModal()"
-      >
-        <i class="fa-solid fa-file-import mr-1.5 text-blue-600"></i>Import Người dùng
-      </button>
-      }
+    @if (isAdmin()) {
+    <button
+      id="btnOpenImportUsers"
+      nz-button
+      nzType="default"
+      type="button"
+      (click)="openImportModal()"
+    >
+      <i class="fa-solid fa-file-import mr-1.5 text-blue-600"></i>Import Người dùng
+    </button>
+    }
 
-      <!-- Nút Thêm người dùng -->
-      <a
-        nz-button
-        nzType="primary"
-        class="add-user-btn"
-        [routerLink]="urlConst.ROUTE.MANAGEMENT.USERS_NEW"
-      >
-        <i class="fa-solid fa-plus mr-1.5"></i>Thêm người dùng
-      </a>
-    </div>
-  </div>
-</div>
+    <!-- Nút Thêm người dùng -->
+    <a
+      nz-button
+      nzType="primary"
+      class="add-user-btn"
+      [routerLink]="urlConst.ROUTE.MANAGEMENT.USERS_NEW"
+    >
+      <i class="fa-solid fa-plus mr-1.5"></i>Thêm người dùng
+    </a>
+  </ng-container>
+</app-page-header>
 
 <div class="table-card">
   <nz-table
@@ -137,16 +114,8 @@
           >
             @if (selectedSwitcherId() === item.id) {
               <i class="fa-solid fa-spinner fa-spin text-xs text-blue-600"></i>
-            } @else {
-              <span
-                class="status-dot"
-                [class.status-dot-active]="item.status === 'ACTIVE'"
-                [class.status-dot-locked]="item.status !== 'ACTIVE'"
-              ></span>
             }
-            <span class="status-label">
-              {{ item.status === 'ACTIVE' ? 'Hoạt động' : 'Bị khóa' }}
-            </span>
+            <app-display-chip [display]="userStatusDisplay[item.status === 'ACTIVE' ? 'ACTIVE' : 'LOCKED']" />
           </button>
         </td>
 
@@ -188,28 +157,20 @@
     <p class="m-0 text-sm">Đang tải danh sách người dùng...</p>
   </div>
   } @else if (manager.hasError()) {
-  <div class="py-10 text-center" role="alert">
-    <div class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-rose-50 text-rose-500 mb-2">
-      <i class="fa-solid fa-circle-exclamation text-lg"></i>
-    </div>
-    <p class="mb-3 text-rose-600 font-medium">Không tải được danh sách người dùng.</p>
-    <button nz-button type="button" (click)="manager.triggerReload()">
-      <i class="fa-solid fa-rotate-right mr-1.5"></i>Thử lại
-    </button>
-  </div>
+  <app-error-state [error]="usersReadError()" (retry)="manager.triggerReload()" />
   } @else if (searchKeyword() && (!displayUsers() || displayUsers().length === 0)) {
-  <div class="py-10 text-center text-slate-500">
-    <i class="fa-solid fa-magnifying-glass text-xl mb-2 text-slate-400"></i>
-    <p class="m-0 text-sm">Không tìm thấy người dùng phù hợp với từ khóa "{{ searchKeyword() }}".</p>
-    <button nz-button nzType="link" (click)="clearSearch()" class="mt-1">Xóa bộ lọc</button>
-  </div>
+  <app-empty-state
+    [title]="'Không tìm thấy người dùng phù hợp với từ khóa &quot;' + searchKeyword() + '&quot;.'"
+    icon="fa-magnifying-glass"
+  >
+    <button nz-button nzType="link" type="button" (click)="clearSearch()">Xóa bộ lọc</button>
+  </app-empty-state>
   } @else {
-  <div class="py-10 text-center text-slate-500">
-    <p class="mb-3">Chưa có người dùng nào.</p>
+  <app-empty-state title="Chưa có người dùng nào.">
     <a nz-button nzType="primary" [routerLink]="urlConst.ROUTE.MANAGEMENT.USERS_NEW">
       <i class="fa-solid fa-plus mr-1.5"></i>Thêm người dùng đầu tiên
     </a>
-  </div>
+  </app-empty-state>
   }
 </ng-template>
 

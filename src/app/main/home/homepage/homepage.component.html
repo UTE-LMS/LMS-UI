@@ -109,19 +109,7 @@
   </div>
 
   @if (hasErrorFaculties()) {
-  <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-4" role="alert">
-    <div class="text-xs text-rose-800 font-medium">
-      Không thể tải danh sách Khoa đào tạo. Vui lòng kiểm tra kết nối và thử lại.
-    </div>
-    <button
-      nz-button
-      type="button"
-      (click)="loadFaculties()"
-      class="px-3 py-1 rounded bg-rose-700 text-white text-xs font-semibold border-0 cursor-pointer"
-    >
-      Thử lại
-    </button>
-  </div>
+  <app-error-state [error]="facultiesReadError" (retry)="loadFaculties()" />
   }
 
   <!-- ===================================================================== -->
@@ -171,7 +159,7 @@
             <h3 class="text-base font-bold text-slate-900 m-0">
               {{ selectedProgram()?.name ?? 'Chương trình đào tạo' }} ({{ selectedProgram()?.code ?? '—' }})
             </h3>
-            <app-status-chip [label]="ver.status === 'ACTIVE' ? 'Đang áp dụng' : 'Lưu trữ'" [tone]="ver.status === 'ACTIVE' ? 'success' : 'neutral'" />
+            <app-display-chip [display]="versionStatusDisplay[ver.status === 'ACTIVE' ? 'ACTIVE' : 'ARCHIVED']" />
           </div>
           <div class="text-xs text-slate-600 flex flex-wrap items-center gap-3">
             <span>Phiên bản: <strong class="text-slate-800">{{ ver.version }}</strong></span>
@@ -220,19 +208,7 @@
       </div>
 
       @if (hasErrorDetails()) {
-      <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-4" role="alert">
-        <span class="text-xs text-rose-800 font-medium">
-          Đã xảy ra lỗi khi tải thông tin chi tiết phiên bản chương trình đào tạo.
-        </span>
-        <button
-          nz-button
-          type="button"
-          (click)="retryLoadVersionDetails()"
-          class="px-3 py-1 rounded bg-rose-700 text-white text-xs font-semibold border-0 cursor-pointer"
-        >
-          Thử lại
-        </button>
-      </div>
+      <app-error-state [error]="detailsReadError" (retry)="retryLoadVersionDetails()" />
       }
 
       <!-- TAB 1: KHUNG CHUẨN ĐẦU RA PLO / PI DẠNG THẺ PHÂN CẤP -->
@@ -629,17 +605,11 @@
         <p class="text-xs m-0">Đang nạp đề cương và ma trận đối sánh CLO × PI...</p>
       </div>
       } @else if (hasErrorMatrix()) {
-      <div class="py-8 text-center bg-rose-50 border border-rose-200 rounded-2xl p-4" role="alert">
-        <p class="text-rose-800 text-xs font-medium mb-3">Không tải được ma trận liên kết CLO × PI.</p>
-        <button
-          nz-button
-          type="button"
-          data-testid="retry-matrix-btn"
-          (click)="retryLoadMatrix()"
-        >
-          Thử lại
-        </button>
-      </div>
+      <app-error-state
+        [error]="matrixReadError"
+        retryTestId="retry-matrix-btn"
+        (retry)="retryLoadMatrix()"
+      />
       } @else if (!selectedSyllabusId()) {
       <div class="py-10 text-center text-slate-600 bg-slate-50 border border-dashed border-slate-300 rounded-2xl">
         <p class="text-xs m-0">Vui lòng chọn Khoa, Chương trình đào tạo, Phiên bản, Học phần và Đề cương ở các thẻ phía trên để xem chi tiết CLO &amp; Ma trận CLO × PI.</p>
@@ -657,67 +627,18 @@
           <span class="px-2.5 py-1 rounded-lg bg-[#edf4ff] text-[#003b64] border border-[#c7ddf7] font-semibold">
             Đề cương: {{ syl.version }}
           </span>
-          <app-status-chip [label]="syl.status === 'CONFIRMED' ? 'Đã duyệt' : 'Lưu trữ'" [tone]="syl.status === 'CONFIRMED' ? 'success' : 'neutral'" />
+          <app-display-chip [display]="syllabusStatusDisplay[syl.status === 'CONFIRMED' ? 'CONFIRMED' : 'ARCHIVED']" />
         </div>
       </div>
       }
 
-      <div class="overflow-x-auto border border-slate-200 rounded-2xl shadow-xs bg-white">
-        <table class="clo-pi-matrix-table w-full border-collapse text-xs">
-          <thead>
-            <tr class="bg-slate-100 text-slate-800 border-b border-slate-200">
-              <th class="p-3 text-left min-w-64 border-r border-slate-200">
-                Chuẩn đầu ra Học phần (CLO)
-              </th>
-              @for (pi of matrixPis(); track pi.id) {
-              <th class="p-2.5 text-center min-w-32 border-r border-slate-200">
-                <div class="font-bold text-blue-900">{{ pi.code }}</div>
-                <div class="text-xs text-slate-600 line-clamp-1" [title]="pi.contentShort || pi.contentOriginal">
-                  {{ pi.contentShort || pi.contentOriginal || '—' }}
-                </div>
-              </th>
-              }
-            </tr>
-          </thead>
-          <tbody>
-            @for (clo of matrixClos(); track clo.id) {
-            <tr class="clo-row border-b border-slate-200 hover:bg-slate-50/70">
-              <td class="p-3 border-r border-slate-200 align-top">
-                <div class="flex items-center justify-between gap-2 mb-1">
-                  <span class="font-bold text-slate-900 text-sm">{{ clo.code }}</span>
-                  <app-bloom-level-label [level]="clo.bloomLevel" />
-                </div>
-                <div class="text-slate-700 leading-snug">{{ clo.contentOriginal || '—' }}</div>
-              </td>
-
-              @for (pi of matrixPis(); track pi.id) {
-              <td class="matrix-cell p-2.5 text-center border-r border-slate-200 align-middle">
-                @if (getMatrixCell(clo.id, pi.id); as cell) {
-                <div class="matrix-cell-linked inline-flex items-center gap-1.5 p-1.5 rounded-lg bg-blue-50/70 border border-blue-200">
-                  <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-blue-700 text-white text-xs font-bold" title="Đã liên kết">✓</span>
-                  <span class="text-slate-800 font-medium" title="Trọng số đóng góp">W: {{ cell.weight !== null && cell.weight !== undefined ? cell.weight : '—' }}</span>
-                </div>
-                } @else {
-                <span class="matrix-cell-unlinked text-slate-500 font-medium select-none" title="Chưa có liên kết (không quy đổi thành 0)">—</span>
-                }
-              </td>
-              }
-            </tr>
-            } @empty {
-            <tr>
-              <td [attr.colspan]="matrixPis().length + 1" class="text-center py-8 text-slate-500">
-                Đề cương học phần chưa cấu hình chuẩn đầu ra (CLO) nào.
-              </td>
-            </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-
-      <div class="text-xs text-slate-600 flex items-center gap-1.5 mt-2">
-        <i class="fa-solid fa-shield-halved text-[#005a94]" aria-hidden="true"></i>
-        <span>* Lưu ý: Ô chưa có liên kết hoặc trọng số để trống sẽ hiển thị —, tuyệt đối không hiển thị số 0.</span>
-      </div>
+      <app-clo-pi-matrix-grid
+        [clos]="matrixClos()"
+        [pis]="matrixPis()"
+        [cellLookup]="matrixCellFn"
+        emptyText="Đề cương học phần chưa cấu hình chuẩn đầu ra (CLO) nào."
+        [showLegendFootnote]="true"
+      />
       }
     </div>
   </section>

@@ -12,20 +12,21 @@
 
   <!-- Cảnh báo khóa trạng thái hoặc không đủ quyền -->
   @if (importBlockReason(); as reason) {
-    <div id="score-import-block-banner" class="mb-6 flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900" role="status">
-      <i class="fa-solid fa-lock mt-0.5 text-base text-amber-700" aria-hidden="true"></i>
-      <div>
-        <div class="font-semibold">Không thể nhập hoặc sửa điểm lúc này</div>
-        <p class="m-0 mt-0.5">{{ reason }}</p>
-      </div>
+    <div id="score-import-block-banner" class="mb-6">
+      <app-alert-banner
+        tone="warning"
+        icon="fa-lock"
+        role="status"
+        title="Không thể nhập hoặc sửa điểm lúc này"
+        [message]="reason"
+      />
     </div>
   }
 
   <!-- Cảnh báo lỗi -->
   @if (errorMessage(); as msg) {
-    <div class="mb-6 flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
-      <i class="fa-solid fa-circle-exclamation mt-0.5 text-base text-red-600"></i>
-      <span>{{ msg }}</span>
+    <div class="mb-6">
+      <app-alert-banner tone="error" [message]="msg" />
     </div>
   }
 
@@ -66,49 +67,16 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
           <div>
-            <label for="scoreImportFile" class="block text-xs font-semibold text-slate-700 mb-1.5">Tệp điểm (.csv hoặc .xlsx)</label>
-            <div class="flex flex-wrap items-center gap-2.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5">
-              <input
-                #scoreFileInput
-                id="scoreImportFile"
-                type="file"
-                accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                class="sr-only"
-                [disabled]="!canImportScores()"
-                (change)="onFileChange($event)"
-              />
-              <label
-                for="scoreImportFile"
-                class="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition m-0"
-                [class.cursor-pointer]="canImportScores()"
-                [class.bg-blue-50]="canImportScores()"
-                [class.text-blue-700]="canImportScores()"
-                [class.hover:bg-blue-100]="canImportScores()"
-                [class.cursor-not-allowed]="!canImportScores()"
-                [class.bg-slate-100]="!canImportScores()"
-                [class.text-slate-400]="!canImportScores()"
-              >
-                <i class="fa-solid fa-folder-open" aria-hidden="true"></i>
-                <span>{{ file() ? 'Đổi tệp' : 'Chọn tệp' }}</span>
-              </label>
-              @if (file(); as picked) {
-                <span class="flex-1 min-w-0 flex items-center gap-1.5 text-xs text-slate-800">
-                  <i class="fa-solid fa-file-lines text-emerald-600 shrink-0" aria-hidden="true"></i>
-                  <span class="font-medium truncate">{{ picked.name }}</span>
-                </span>
-                <button
-                  type="button"
-                  class="text-slate-400 hover:text-red-500 p-1 rounded transition cursor-pointer bg-transparent border-0"
-                  title="Gỡ bỏ tệp"
-                  aria-label="Gỡ bỏ tệp"
-                  (click)="file.set(null); csvHeaders.set([]); errorMessage.set(null); scoreFileInput.value = ''"
-                >
-                  <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                </button>
-              } @else {
-                <span class="text-xs text-slate-500">Chưa chọn tệp nào</span>
-              }
-            </div>
+            <app-import-file-picker
+              variant="compact"
+              inputId="scoreImportFile"
+              label="Tệp điểm (.csv hoặc .xlsx)"
+              [file]="file()"
+              [disabled]="!canImportScores()"
+              [validateClient]="false"
+              (fileSelected)="onFilePicked($event)"
+              (fileCleared)="onFileCleared()"
+            />
           </div>
           <div>
             <label for="reimportPolicySelect" class="block text-xs font-semibold text-slate-700 mb-1.5">Chính sách nhập lại điểm</label>
@@ -127,11 +95,10 @@
 
         @if (isOverwritePolicy()) {
           <div class="mt-4 space-y-3">
-            <div id="overwrite-policy-warning" class="flex items-start gap-2.5 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900" role="note">
-              <i class="fa-solid fa-triangle-exclamation mt-0.5 text-amber-600" aria-hidden="true"></i>
-              <span>
+            <div id="overwrite-policy-warning">
+              <app-alert-banner tone="warning" role="note">
                 Chính sách ghi đè sẽ cập nhật lại điểm cũ của các sinh viên có trong tệp, ghi nhận vào nhật ký kiểm toán (<code>SCORE_UPDATE</code>) và đánh dấu kết quả đo lường trước đó của lớp là dữ liệu cũ.
-              </span>
+              </app-alert-banner>
             </div>
             <div>
               <div class="flex items-center justify-between mb-1">
@@ -272,22 +239,10 @@
       <!-- Thống kê phân tích lô -->
       @if (batch.stats; as st) {
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-            <div class="text-xs font-medium text-slate-500">Tổng số dòng</div>
-            <div class="mt-1 text-2xl font-bold text-slate-900">{{ st.totalRows }}</div>
-          </div>
-          <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-            <div class="text-xs font-medium text-slate-500">Dòng hợp lệ</div>
-            <div class="mt-1 text-2xl font-bold text-emerald-600">{{ st.validRows }}</div>
-          </div>
-          <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-            <div class="text-xs font-medium text-slate-500">Dòng lỗi</div>
-            <div class="mt-1 text-2xl font-bold" [class.text-red-600]="st.errorRows > 0" [class.text-slate-900]="st.errorRows === 0">{{ st.errorRows }}</div>
-          </div>
-          <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-            <div class="text-xs font-medium text-slate-500">Điểm số ghi nhận</div>
-            <div class="mt-1 text-2xl font-bold text-blue-600">{{ st.scoreCount }}</div>
-          </div>
+          <app-stat-card label="Tổng số dòng" [value]="st.totalRows" />
+          <app-stat-card label="Dòng hợp lệ" tone="success" [value]="st.validRows" />
+          <app-stat-card label="Dòng lỗi" [tone]="st.errorRows > 0 ? 'danger' : 'neutral'" [value]="st.errorRows" />
+          <app-stat-card label="Điểm số ghi nhận" tone="primary" [value]="st.scoreCount" />
         </div>
       }
 
@@ -325,7 +280,7 @@
       }
 
       <!-- Thanh hành động -->
-      <div class="flex items-center justify-between rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+      <app-action-dock>
         <button
           nz-button
           nzDanger
@@ -349,7 +304,7 @@
           <i class="fa-solid fa-check mr-1.5"></i>
           <span>Xác nhận ghi điểm vào CSDL</span>
         </button>
-      </div>
+      </app-action-dock>
     </div>
   }
 </div>

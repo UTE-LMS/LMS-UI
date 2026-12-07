@@ -6,14 +6,16 @@ import { ISyllabus } from '@models/course/syllabus.model';
 import { IFaculty } from '@models/faculty/faculty.model';
 import { IProgramVersion } from '@models/program/program-version.model';
 import { IProgram } from '@models/program/program.model';
-import { StatusChipComponent } from '@widget/status-chip/status-chip.component';
+import { SYLLABUS_STATUS_DISPLAY } from '@constants/academic-display.constant';
+import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
 import { NzSelectModule } from 'ng-zorro-antd/select';
+import { HomeFacultyProgramFilterComponent } from '../home-faculty-program-filter/home-faculty-program-filter.component';
 
 @Component({
   selector: 'app-home-syllabus-selector',
   templateUrl: './home-syllabus-selector.component.html',
   styleUrl: './home-syllabus-selector.component.css',
-  imports: [CommonModule, FormsModule, NzSelectModule, StatusChipComponent],
+  imports: [CommonModule, FormsModule, NzSelectModule, DisplayChipComponent, HomeFacultyProgramFilterComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomeSyllabusSelectorComponent {
@@ -43,6 +45,7 @@ export class HomeSyllabusSelectorComponent {
   readonly syllabusChange = output<string | null>();
 
   readonly courseSearch = signal<string>('');
+  protected readonly syllabusStatusDisplay = SYLLABUS_STATUS_DISPLAY;
 
   readonly filteredProgramCourses = computed<IProgramCourse[]>(() => {
     const query = this.courseSearch().trim().toLowerCase();

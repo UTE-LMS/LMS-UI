@@ -116,41 +116,6 @@
   border: 0;
 }
 
-/* Thanh thao tác dính đáy */
-.form-dock {
-  position: sticky;
-  bottom: 0;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 32px;
-  padding: 16px 0 0;
-  background: #ffffff;
-  border-top: 1px solid #e2e8f0;
-}
-
-.form-dock-msg {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.form-dock-dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #dc2626;
-  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2);
-}
-
-.form-dock-text {
-  color: #dc2626;
-}
-
 .cancel-btn {
   border-radius: 8px;
   height: 38px;

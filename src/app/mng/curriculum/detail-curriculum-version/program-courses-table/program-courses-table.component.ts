@@ -2,6 +2,10 @@ import { ChangeDetectionStrategy, Component, DestroyRef, effect, OnInit, compute
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import {
+  COURSE_CATEGORY_OPTIONS_WITH_CODE,
+  getCourseCategoryLabel,
+} from '@constants/academic-display.constant';
+import {
   CourseCategory,
   CourseType,
   IProgramCourse,
@@ -10,6 +14,8 @@ import {
 import { ProgramVersionStatus } from '@models/program/program-version.model';
 import { toApiError } from '@services/common/api-error.util';
 import { CourseService } from '@services/course/course.service';
+import { TablePaginateComponent } from '@widget/paginate/paginate.component';
+import { Paginate } from '@widget/paginate/paginate.model';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzModalModule } from 'ng-zorro-antd/modal';
@@ -19,8 +25,8 @@ import { ToastrService } from 'ngx-toastr';
 import {
   ImportTemplateFormat, importFileNameError, saveBlobAs, templateFileNameFor,
 } from '@services/common/import-file.util';
-import { ImportFilePreviewComponent } from '@widget/import-file-preview/import-file-preview.component';
 import { debounceTime, distinctUntilChanged, map, Subject } from 'rxjs';
+import { ProgramCoursesImportPanelComponent } from '../../shared/program-courses-import-panel/program-courses-import-panel.component';
 
 @Component({
   selector: 'app-program-courses-table',
@@ -33,7 +39,8 @@ import { debounceTime, distinctUntilChanged, map, Subject } from 'rxjs';
     NzInputModule,
     NzSelectModule,
     NzModalModule,
-    ImportFilePreviewComponent,
+    TablePaginateComponent,
+    ProgramCoursesImportPanelComponent,
   ],
 })
 export class ProgramCoursesTableComponent implements OnInit {
@@ -59,6 +66,17 @@ export class ProgramCoursesTableComponent implements OnInit {
   readonly page = signal(0);
   readonly size = signal(20);
   readonly totalElements = signal(0);
+  readonly pageConfig = computed(() => {
+    const total = this.hasLoadedServerPage() ? this.totalElements() : this.filteredProgramCourses().length;
+    const limit = this.size();
+    return new Paginate<IProgramCourse>(
+      this.page() + 1,
+      Math.max(1, Math.ceil(total / limit)),
+      total,
+      limit,
+      this.filteredProgramCourses(),
+    );
+  });
   readonly pagedCourses = signal<IProgramCourse[]>([]);
   readonly hasLoadedServerPage = signal(false);
   readonly isLoading = signal(false);
@@ -73,21 +91,7 @@ export class ProgramCoursesTableComponent implements OnInit {
 
   readonly semesterOptions = [1, 2, 3, 4, 5, 6, 7, 8];
 
-  readonly categoryOptions: { value: CourseCategory; label: string; }[] = [
-    { value: 'FOUNDATION', label: 'Đại cương (FOUNDATION)' },
-    { value: 'MAJOR_FOUNDATION', label: 'Cơ sở ngành (MAJOR_FOUNDATION)' },
-    { value: 'SPECIALIZED', label: 'Chuyên ngành (SPECIALIZED)' },
-    { value: 'CAPSTONE_PROJECT', label: 'Đồ án / Thực tập (CAPSTONE_PROJECT)' },
-    { value: 'THESIS', label: 'Khóa luận tốt nghiệp (THESIS)' },
-  ];
-
-  private readonly categoryLabelMap: Record<string, string> = {
-    FOUNDATION: 'Đại cương',
-    MAJOR_FOUNDATION: 'Cơ sở ngành',
-    SPECIALIZED: 'Chuyên ngành',
-    CAPSTONE_PROJECT: 'Đồ án / Thực tập',
-    THESIS: 'Khóa luận TN',
-  };
+  readonly categoryOptions = COURSE_CATEGORY_OPTIONS_WITH_CODE;
 
   readonly filteredProgramCourses = computed(() => (
     this.hasLoadedServerPage() ? this.pagedCourses() : this.programCourses()
@@ -186,6 +190,14 @@ export class ProgramCoursesTableComponent implements OnInit {
     this.loadProgramCourses();
   }
 
+  onPaginateChange(cfg: Paginate<IProgramCourse>): void {
+    if (cfg.limit !== this.size()) {
+      this.onPageSizeChange(cfg.limit);
+      return;
+    }
+    this.onPageIndexChange(cfg.currentPage);
+  }
+
   openImportModal(): void {
     this.selectedFile.set(null);
     this.importResult.set(null);
@@ -216,6 +228,24 @@ export class ProgramCoursesTableComponent implements OnInit {
       return;
     }
     this.selectedFile.set(file);
+    this.importErrorMsg.set(null);
+  }
+
+  onImportFilePicked(file: File): void {
+    this.importResult.set(null);
+    const nameError = importFileNameError(file.name);
+    if (nameError) {
+      this.selectedFile.set(null);
+      this.importErrorMsg.set(nameError);
+      return;
+    }
+    this.selectedFile.set(file);
+    this.importErrorMsg.set(null);
+  }
+
+  onImportFileCleared(): void {
+    this.selectedFile.set(null);
+    this.importResult.set(null);
     this.importErrorMsg.set(null);
   }
 
@@ -257,10 +287,7 @@ export class ProgramCoursesTableComponent implements OnInit {
   }
 
   getCategoryLabel(cat?: string): string {
-    if (!cat) {
-      return '—';
-    }
-    return this.categoryLabelMap[cat] ?? cat;
+    return getCourseCategoryLabel(cat);
   }
 
   getCourseCode(pc: IProgramCourse): string {

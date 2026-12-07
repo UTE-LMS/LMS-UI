@@ -35,6 +35,48 @@ export function templateRequestParams(format: ImportTemplateFormat): Record<stri
   return format === 'xlsx' ? { format } : {};
 }
 
+export const IMPORT_MAX_BYTES = 10 * 1024 * 1024;
+
+/** Kiểm tra nhanh tên, dung lượng rỗng và giới hạn kích thước tệp import (.csv / .xlsx). */
+export function validateImportFile(file: File, maxBytes = IMPORT_MAX_BYTES): string | null {
+  const nameError = importFileNameError(file.name);
+  if (nameError) {
+    return nameError;
+  }
+  if (file.size === 0) {
+    return 'Tệp đã chọn rỗng, không có dữ liệu.';
+  }
+  if (file.size > maxBytes) {
+    const maxMb = Math.round(maxBytes / (1024 * 1024));
+    return `Kích thước tệp vượt quá giới hạn cho phép (${maxMb}MB).`;
+  }
+  return null;
+}
+
+/** Định dạng kích thước tệp sang B / KB / MB dễ đọc. */
+export function formatFileSize(bytes: number): string {
+  if (bytes <= 0) {
+    return '0 B';
+  }
+  const k = 1024;
+  const sizes = ['B', 'KB', 'MB'];
+  const i = Math.min(sizes.length - 1, Math.floor(Math.log(bytes) / Math.log(k)));
+  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
+}
+
+/** Rút trích tên tệp từ header `Content-Disposition` (hỗ trợ cả `filename*=` UTF-8 và `filename=`). */
+export function fileNameFromDisposition(header: string | null, fallback: string): string {
+  const match = header ? /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(header) : null;
+  if (!match) {
+    return fallback;
+  }
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return match[1];
+  }
+}
+
 /** Lưu `blob` xuống máy người dùng với tên `fileName`. */
 export function saveBlobAs(blob: Blob, fileName: string): void {
   const url = URL.createObjectURL(blob);

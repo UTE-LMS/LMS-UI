@@ -24,11 +24,7 @@
         <span>{{ version()?.durationYears ?? '—' }} năm</span>
         @if (version()?.status; as st) {
         <span class="ml-2">
-          @if (st === 'ACTIVE') {
-          <app-status-chip label="Đang áp dụng" tone="success" icon="fa-circle-check" />
-          } @else {
-          <app-status-chip label="Đã lưu trữ" tone="neutral" icon="fa-box-archive" />
-          }
+          <app-display-chip [display]="versionStatusDisplay[st === 'ACTIVE' ? 'ACTIVE' : 'ARCHIVED']" />
         </span>
         }
       </div>

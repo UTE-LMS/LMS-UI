@@ -1,8 +1,12 @@
 import { IStatusDisplay } from '@models/common/status-display.model';
+import { CourseCategory } from '@models/course/course.model';
 import { EnrollmentStatus, SectionStatus } from '@models/course/section.model';
-import { TermStatus } from '@models/course/term.model';
 import { SyllabusStatus } from '@models/course/syllabus.model';
+import { TermStatus } from '@models/course/term.model';
+import { CalculationStatus } from '@models/measurement/measurement.model';
+import { ProgramVersionStatus } from '@models/program/program-version.model';
 import { StudentStatus } from '@models/student/student.model';
+import { UserStatus } from '@models/user/user.model';
 
 /**
  * Nhãn trạng thái học kỳ, lớp học phần, ghi danh và đề cương, đặt một chỗ (rule 02: mỗi trạng thái có CHỮ,
@@ -130,3 +134,129 @@ export const STUDENT_STATUS_OPTIONS: readonly { value: StudentStatus; label: str
 
 /** Tham số truy vấn mở thẳng tab "Học kỳ" của màn Học phần & Học kỳ (F03/F05a dùng chung một màn hình học kỳ). */
 export const ACADEMIC_TERMS_TAB_QUERY = { tab: 'terms' } as const;
+
+export const PROGRAM_VERSION_STATUS_DISPLAY: Record<ProgramVersionStatus, IStatusDisplay> = {
+  ACTIVE: {
+    label: 'Đang áp dụng',
+    description: 'Phiên bản CTĐT đang áp dụng cho công bố và đo lường.',
+    icon: 'fa-circle-check',
+    tone: 'success',
+    lineStyle: 'solid',
+  },
+  ARCHIVED: {
+    label: 'Đã lưu trữ',
+    description: 'Phiên bản CTĐT đã lưu trữ, chỉ phục vụ tra cứu.',
+    icon: 'fa-box-archive',
+    tone: 'neutral',
+    lineStyle: 'solid',
+  },
+};
+
+export const CALCULATION_RUN_STATUS_DISPLAY: Record<CalculationStatus, IStatusDisplay> = {
+  PENDING: {
+    label: 'Đang chờ',
+    description: 'Lượt tính toán đang xếp hàng chờ xử lý.',
+    icon: 'fa-clock',
+    tone: 'neutral',
+    lineStyle: 'dashed',
+  },
+  PROCESSING: {
+    label: 'Đang tính',
+    description: 'Hệ thống đang tổng hợp kết quả đo lường.',
+    icon: 'fa-spinner',
+    tone: 'info',
+    lineStyle: 'dashed',
+  },
+  SUCCESS: {
+    label: 'Hoàn tất',
+    description: 'Lượt tính đã hoàn tất và sẵn sàng xem kết quả.',
+    icon: 'fa-circle-check',
+    tone: 'success',
+    lineStyle: 'solid',
+  },
+  FAILED: {
+    label: 'Thất bại',
+    description: 'Lượt tính gặp lỗi và chưa có kết quả tổng hợp.',
+    icon: 'fa-circle-exclamation',
+    tone: 'danger',
+    lineStyle: 'dotted',
+  },
+};
+
+export const USER_STATUS_DISPLAY: Record<UserStatus, IStatusDisplay> = {
+  ACTIVE: {
+    label: 'Hoạt động',
+    description: 'Tài khoản đang hoạt động và được phép đăng nhập.',
+    icon: 'fa-user-check',
+    tone: 'success',
+    lineStyle: 'solid',
+  },
+  LOCKED: {
+    label: 'Bị khóa',
+    description: 'Tài khoản đã bị khóa, không thể đăng nhập.',
+    icon: 'fa-user-lock',
+    tone: 'danger',
+    lineStyle: 'dotted',
+  },
+};
+
+export const FACULTY_STATUS_DISPLAY: Record<'ACTIVE' | 'INACTIVE', IStatusDisplay> = {
+  ACTIVE: {
+    label: 'Hoạt động',
+    description: 'Khoa đang hoạt động.',
+    icon: 'fa-circle-check',
+    tone: 'success',
+    lineStyle: 'solid',
+  },
+  INACTIVE: {
+    label: 'Vô hiệu hóa',
+    description: 'Khoa đã tạm ngừng hoạt động.',
+    icon: 'fa-ban',
+    tone: 'neutral',
+    lineStyle: 'dashed',
+  },
+};
+
+export const STALE_BADGE_DISPLAY: IStatusDisplay = {
+  label: 'Dữ liệu đã cũ',
+  description: 'Điểm hoặc cấu trúc đã thay đổi sau lần tính này; cần tính lại để cập nhật.',
+  icon: 'fa-triangle-exclamation',
+  tone: 'warning',
+  lineStyle: 'dashed',
+};
+
+export const COURSE_CATEGORY_LABELS: Record<CourseCategory, string> = {
+  FOUNDATION: 'Đại cương',
+  MAJOR_FOUNDATION: 'Cơ sở ngành',
+  SPECIALIZED: 'Chuyên ngành',
+  CAPSTONE_PROJECT: 'Đồ án / Thực tập',
+  THESIS: 'Khóa luận TN',
+};
+
+export const COURSE_CATEGORY_OPTIONS: readonly { value: CourseCategory; label: string; }[] = [
+  { value: 'FOUNDATION', label: 'Đại cương' },
+  { value: 'MAJOR_FOUNDATION', label: 'Cơ sở ngành' },
+  { value: 'SPECIALIZED', label: 'Chuyên ngành' },
+  { value: 'CAPSTONE_PROJECT', label: 'Đồ án / Thực tập' },
+  { value: 'THESIS', label: 'Khóa luận tốt nghiệp' },
+];
+
+export const COURSE_CATEGORY_OPTIONS_WITH_CODE: readonly { value: CourseCategory; label: string; }[] =
+  COURSE_CATEGORY_OPTIONS.map(opt => ({ value: opt.value, label: `${opt.label} (${opt.value})` }));
+
+export const PLO_CATEGORY_LABELS: Record<'GENERAL' | 'SPECIALIZED', string> = {
+  GENERAL: 'Kiến thức chung',
+  SPECIALIZED: 'Chuyên ngành',
+};
+
+export const PUBLIC_PLO_CATEGORY_LABELS: Record<'GENERAL' | 'SPECIALIZED', string> = {
+  GENERAL: 'Đại cương',
+  SPECIALIZED: 'Chuyên ngành',
+};
+
+export function getCourseCategoryLabel(category?: string | null): string {
+  if (!category) {
+    return '—';
+  }
+  return (COURSE_CATEGORY_LABELS as Record<string, string>)[category] ?? category;
+}

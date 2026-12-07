@@ -6,6 +6,7 @@ import { FormsModule, NonNullableFormBuilder, ReactiveFormsModule, Validators } 
 import { BLOOM_LEVEL_OPTIONS } from '@constants/assessment-display.constant';
 import { IAssessmentItem } from '@models/assessment/assessment.model';
 import { IClo } from '@models/course/clo.model';
+import { FieldErrorDisplayComponent } from '@widget/field-error-display/field-error-display.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { NzSelectModule } from 'ng-zorro-antd/select';
@@ -25,7 +26,7 @@ const CODE_PATTERN = /^[A-Za-z0-9._ -]{1,40}$/;
   selector: 'app-assessment-item-modal',
   templateUrl: './assessment-item-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ReactiveFormsModule, NzModalModule, NzButtonModule, NzSelectModule],
+  imports: [FormsModule, ReactiveFormsModule, NzModalModule, NzButtonModule, NzSelectModule, FieldErrorDisplayComponent],
 })
 export class AssessmentItemModalComponent {
   private readonly fb = inject(NonNullableFormBuilder);

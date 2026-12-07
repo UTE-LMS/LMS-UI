@@ -293,7 +293,7 @@ describe('ListFacultiesComponent (M3: Admin Faculty Management & Nhân sự Qu�
       expect(alert.success).toHaveBeenCalledWith('Đã vô hiệu hóa Khoa thành công.');
     });
 
-    it('bắt lỗi HTTP 422 FACULTY_HAS_ACTIVE_PROGRAMS và hiển thị modal cảnh báo #activeProgramWarningModal', () => {
+    it('bắt lỗi HTTP 422 FACULTY_HAS_ACTIVE_PROGRAMS và chỉ mở 1 modal cảnh báo duy nhất (không mở trùng)', () => {
       const fit = mockFaculties[0];
       facultySvc.updateFacultyStatus.mockImplementation(() => throwError(() => new HttpErrorResponse({
         status: 422,
@@ -306,20 +306,11 @@ describe('ListFacultiesComponent (M3: Admin Faculty Management & Nhân sự Qu�
       component.applyStatusToggle(fit);
       fixture.detectChanges();
 
-      expect(component.activeProgramWarningModalVisible()).toBe(true);
-      expect(component.activeProgramWarningMessage()).toContain('Khoa còn chương trình đào tạo đang hoạt động');
       expect(warningSpy).toHaveBeenCalledTimes(1);
-
-      const el = fixture.nativeElement as HTMLElement;
-      const modal = el.querySelector('#activeProgramWarningModal');
-      expect(modal).not.toBeNull();
-      expect(modal?.textContent).toContain('Không thể vô hiệu hóa Khoa');
-      expect(modal?.textContent).toContain('Khoa còn chương trình đào tạo đang hoạt động');
-
-      const btnClose = el.querySelector('#btnCloseActiveProgramWarning') as HTMLButtonElement;
-      btnClose.click();
-      fixture.detectChanges();
-      expect(component.activeProgramWarningModalVisible()).toBe(false);
+      const warningArgs = warningSpy.mock.calls[0][0] as { nzTitle?: string; nzContent?: string; };
+      expect(warningArgs.nzTitle).toContain('Không thể vô hiệu hóa Khoa');
+      expect(warningArgs.nzContent).toContain('Khoa còn chương trình đào tạo đang hoạt động');
+      expect(document.querySelector('#activeProgramWarningModal')).toBeNull();
     });
   });
 
@@ -336,8 +327,7 @@ describe('ListFacultiesComponent (M3: Admin Faculty Management & Nhân sự Qu�
       expect(component.assignedPms().length).toBe(1);
       expect(component.assignedPms()[0].fullName).toBe('TS. Nguyễn Văn Nam');
 
-      const el = fixture.nativeElement as HTMLElement;
-      expect(el.querySelectorAll('.pm-item').length).toBe(1);
+      expect(document.querySelectorAll('.pm-item').length).toBe(1);
     });
 
     it('gán DEAN / VICE_DEAN mới thành công vào Khoa', () => {
@@ -367,8 +357,7 @@ describe('ListFacultiesComponent (M3: Admin Faculty Management & Nhân sự Qu�
       fixture.detectChanges();
 
       expect(component.conflictError()).toContain('Vi phạm ràng buộc 1 nhân sự = 1 Khoa');
-      const el = fixture.nativeElement as HTMLElement;
-      const conflictBanner = el.querySelector('#pmConflictAlert');
+      const conflictBanner = document.querySelector('#pmConflictAlert');
       expect(conflictBanner).not.toBeNull();
       expect(conflictBanner?.textContent).toContain('Người dùng đã là nhân sự quản lý của Khoa khác');
     });
@@ -396,8 +385,7 @@ describe('ListFacultiesComponent (M3: Admin Faculty Management & Nhân sự Qu�
       expect(targetIds).toContain('fac_fme_02');
       expect(targetIds).toContain('fac_fee_03');
 
-      const el = fixture.nativeElement as HTMLElement;
-      const btnConfirm = el.querySelector('#btnConfirmTransfer') as HTMLButtonElement;
+      const btnConfirm = document.querySelector<HTMLButtonElement>('#btnConfirmTransfer')!;
       expect(btnConfirm.disabled).toBe(true);
 
       component.transferTargetFacultyId.set('fac_fee_03');

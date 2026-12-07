@@ -114,4 +114,9 @@ describe('ErrorStateComponent - trạng thái lỗi dùng chung (US-40)', () => 
     expect(host().querySelector('img')).toBeNull();
     expect(host().textContent).toContain('<img src=x onerror=alert(1)>');
   });
+
+  it('gắn data-testid lên nút Thử lại khi truyền retryTestId', () => {
+    render(makeError({}), { retryTestId: 'retry-matrix-btn' });
+    expect(host().querySelector('[data-testid="retry-matrix-btn"]')).not.toBeNull();
+  });
 });

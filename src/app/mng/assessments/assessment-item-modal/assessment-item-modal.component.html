@@ -12,12 +12,14 @@
         <div>
           <label class="mb-1 block text-sm font-medium" for="itemCode">Mã câu hỏi <span class="text-[#8c2f39]" aria-hidden="true">*</span></label>
           <input id="itemCode" class="h-8 w-full rounded border border-slate-400 px-2 text-sm" formControlName="code" placeholder="Ví dụ: C1, Câu 1, 1a" aria-required="true" />
-          @if (attempted() && form.controls.code.errors?.['required']) {
-            <p class="m-0 mt-1 text-xs text-red-600">Vui lòng nhập mã câu hỏi.</p>
-          }
-          @if (attempted() && duplicateCode()) {
-            <p class="m-0 mt-1 text-xs text-red-600">Mã câu hỏi đã tồn tại trong bài đánh giá này.</p>
-          }
+          <app-field-error-display
+            [displayError]="attempted() && !!form.controls.code.errors?.['required']"
+            errorMsg="Vui lòng nhập mã câu hỏi."
+          />
+          <app-field-error-display
+            [displayError]="attempted() && duplicateCode()"
+            errorMsg="Mã câu hỏi đã tồn tại trong bài đánh giá này."
+          />
         </div>
         <div>
           <label class="mb-1 block text-sm font-medium" for="itemBloom">Mức độ Bloom <span class="text-[#8c2f39]" aria-hidden="true">*</span></label>
@@ -26,9 +28,10 @@
               <nz-option [nzValue]="opt.value" [nzLabel]="opt.label" />
             }
           </nz-select>
-          @if (attempted() && form.controls.bloomLevel.errors?.['required']) {
-            <p class="m-0 mt-1 text-xs text-red-600">Vui lòng chọn mức độ Bloom.</p>
-          }
+          <app-field-error-display
+            [displayError]="attempted() && !!form.controls.bloomLevel.errors?.['required']"
+            errorMsg="Vui lòng chọn mức độ Bloom."
+          />
         </div>
       </div>
 
@@ -93,12 +96,14 @@
           </tbody>
         </table>
 
-        @if (attempted() && duplicateClo()) {
-          <p class="m-0 mt-2 text-xs text-red-600">Có CLO bị trùng lặp trong cùng một câu hỏi.</p>
-        }
-        @if (attempted() && hasMissingCloOrScore()) {
-          <p class="m-0 mt-2 text-xs text-red-600">Vui lòng chọn CLO và nhập điểm tối đa (> 0) cho tất cả các dòng.</p>
-        }
+        <app-field-error-display
+          [displayError]="attempted() && duplicateClo()"
+          errorMsg="Có CLO bị trùng lặp trong cùng một câu hỏi."
+        />
+        <app-field-error-display
+          [displayError]="attempted() && hasMissingCloOrScore()"
+          errorMsg="Vui lòng chọn CLO và nhập điểm tối đa (> 0) cho tất cả các dòng."
+        />
       </section>
     </form>
   </ng-container>

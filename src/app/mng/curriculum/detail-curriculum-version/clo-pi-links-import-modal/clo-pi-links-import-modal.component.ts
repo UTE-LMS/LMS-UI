@@ -12,14 +12,17 @@ import {
 import { IClo, ICloPiLinkImportResponse } from '@models/course/clo.model';
 import { toApiError } from '@services/common/api-error.util';
 import {
-  IMPORT_FILE_ACCEPT,
   ImportTemplateFormat,
-  importFileNameError,
   saveBlobAs,
   templateFileNameFor,
+  validateImportFile,
 } from '@services/common/import-file.util';
 import { CloService } from '@services/course/clo.service';
+import { AlertBannerComponent } from '@widget/alert-banner/alert-banner.component';
+import { ImportFilePickerComponent } from '@widget/import-file-picker/import-file-picker.component';
 import { ImportFilePreviewComponent } from '@widget/import-file-preview/import-file-preview.component';
+import { ImportGuideBannerComponent } from '@widget/import-guide-banner/import-guide-banner.component';
+import { ImportWarningsBoxComponent } from '@widget/import-warnings-box/import-warnings-box.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { NzTableModule } from 'ng-zorro-antd/table';
@@ -33,7 +36,16 @@ import { ToastrService } from 'ngx-toastr';
   selector: 'app-clo-pi-links-import-modal',
   templateUrl: './clo-pi-links-import-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NzModalModule, NzButtonModule, NzTableModule, ImportFilePreviewComponent],
+  imports: [
+    NzModalModule,
+    NzButtonModule,
+    NzTableModule,
+    AlertBannerComponent,
+    ImportFilePickerComponent,
+    ImportFilePreviewComponent,
+    ImportGuideBannerComponent,
+    ImportWarningsBoxComponent,
+  ],
 })
 export class CloPiLinksImportModalComponent {
   private readonly cloSvc = inject(CloService);
@@ -48,8 +60,6 @@ export class CloPiLinksImportModalComponent {
 
   readonly closed = output<void>();
   readonly imported = output<ICloPiLinkImportResponse>();
-
-  protected readonly importFileAccept = IMPORT_FILE_ACCEPT;
 
   readonly step = signal<1 | 2>(1);
   readonly selectedFile = signal<File | null>(null);
@@ -113,26 +123,28 @@ export class CloPiLinksImportModalComponent {
       return;
     }
 
-    const nameErr = importFileNameError(file.name);
-    if (nameErr) {
-      this.errorMessage.set(nameErr);
-      this.selectedFile.set(null);
-      return;
-    }
-
-    if (file.size === 0) {
-      this.errorMessage.set('Tệp đã chọn rỗng, không có dữ liệu.');
-      this.selectedFile.set(null);
-      return;
-    }
-
-    if (file.size > 10 * 1024 * 1024) {
-      this.errorMessage.set('Kích thước tệp vượt quá giới hạn cho phép (10MB).');
+    const err = validateImportFile(file);
+    if (err) {
+      this.errorMessage.set(err);
       this.selectedFile.set(null);
       return;
     }
 
     this.selectedFile.set(file);
+  }
+
+  onFilePicked(file: File): void {
+    this.errorMessage.set(null);
+    this.previewResult.set(null);
+    this.selectedFile.set(file);
+  }
+
+  onFileValidationError(err: string | null): void {
+    this.errorMessage.set(err);
+    if (err) {
+      this.selectedFile.set(null);
+      this.previewResult.set(null);
+    }
   }
 
   removeSelectedFile(fileInput?: HTMLInputElement): void {

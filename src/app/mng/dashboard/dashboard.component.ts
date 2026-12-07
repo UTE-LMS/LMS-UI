@@ -8,11 +8,17 @@ import { SystemConstant } from '@constants/system.constant';
 import { UrlConstant } from '@constants/url.constant';
 import { AggregateResultResponse, CalculationRunResponse } from '@models/measurement/measurement.model';
 import { AuthService } from '@services/auth/auth.service';
+import { buildReadError } from '@services/common/api-error.util';
 import { SectionService } from '@services/course/section.service';
 import { CalculationService } from '@services/measurement/calculation.service';
+import { clampRatioPercent } from '@services/measurement/calculation-run-display.util';
+import { AttainmentMeterListComponent } from '@component-shared/measurement/attainment-meter-list/attainment-meter-list.component';
+import { EmptyStateComponent } from '@widget/empty-state/empty-state.component';
+import { ErrorStateComponent } from '@widget/error-state/error-state.component';
+import { PageHeaderComponent } from '@widget/page-header/page-header.component';
 import { StaleWarningComponent } from '@widget/stale-warning/stale-warning.component';
+import { StatCardComponent } from '@widget/stat-card/stat-card.component';
 import { UnofficialLabelComponent } from '@widget/unofficial-label/unofficial-label.component';
-import { NzButtonModule } from 'ng-zorro-antd/button';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
 
 export interface IQuickLink {
@@ -59,7 +65,10 @@ export function latestSuccessfulRun(runs: readonly CalculationRunResponse[]): Ca
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, DecimalPipe, RouterLink, NzButtonModule, StaleWarningComponent, UnofficialLabelComponent],
+  imports: [
+    DatePipe, DecimalPipe, RouterLink, AttainmentMeterListComponent, EmptyStateComponent, ErrorStateComponent,
+    PageHeaderComponent, StaleWarningComponent, StatCardComponent, UnofficialLabelComponent,
+  ],
 })
 export class DashboardComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
@@ -77,6 +86,7 @@ export class DashboardComponent implements OnInit {
 
   readonly loading = signal(false);
   readonly loadFailed = signal(false);
+  protected readonly dashboardError = buildReadError('Không tải được dữ liệu tổng quan. Kiểm tra kết nối rồi thử lại.');
   readonly sectionsTotal = signal<number | null>(null);
   readonly runs = signal<CalculationRunResponse[]>([]);
   readonly cloResults = signal<AggregateResultResponse[]>([]);
@@ -138,6 +148,6 @@ export class DashboardComponent implements OnInit {
 
   /** Độ rộng thanh: mean là tỷ lệ 0–1 do backend tính; chỉ nhân 100 để vẽ. */
   meterWidth(mean: number | null | undefined): number {
-    return mean === null || mean === undefined ? 0 : Math.max(0, Math.min(1, mean)) * 100;
+    return clampRatioPercent(mean);
   }
 }

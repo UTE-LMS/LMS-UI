@@ -1,0 +1,61 @@
+<div class="inline-flex flex-wrap items-center gap-2">
+  @if (csvFirst()) {
+    <button
+      nz-button
+      [nzType]="buttonType()"
+      [nzSize]="size()"
+      type="button"
+      [nzLoading]="loadingFormat() === 'csv'"
+      [disabled]="disabled()"
+      (click)="exportFormat.emit('csv')"
+    >
+      @if (showIcons()) {
+        <i class="fa-solid fa-file-csv mr-1.25" aria-hidden="true"></i>
+      }
+      {{ csvLabel() }}
+    </button>
+    <button
+      nz-button
+      [nzType]="buttonType()"
+      [nzSize]="size()"
+      type="button"
+      [nzLoading]="loadingFormat() === 'xlsx'"
+      [disabled]="disabled()"
+      (click)="exportFormat.emit('xlsx')"
+    >
+      @if (showIcons()) {
+        <i class="fa-solid fa-file-excel mr-1.25 text-emerald-700" aria-hidden="true"></i>
+      }
+      {{ excelLabel() }}
+    </button>
+  } @else {
+    <button
+      nz-button
+      [nzType]="buttonType()"
+      [nzSize]="size()"
+      type="button"
+      [nzLoading]="loadingFormat() === 'xlsx'"
+      [disabled]="disabled()"
+      (click)="exportFormat.emit('xlsx')"
+    >
+      @if (showIcons()) {
+        <i class="fa-solid fa-file-excel mr-1.25 text-emerald-700" aria-hidden="true"></i>
+      }
+      {{ excelLabel() }}
+    </button>
+    <button
+      nz-button
+      [nzType]="buttonType()"
+      [nzSize]="size()"
+      type="button"
+      [nzLoading]="loadingFormat() === 'csv'"
+      [disabled]="disabled()"
+      (click)="exportFormat.emit('csv')"
+    >
+      @if (showIcons()) {
+        <i class="fa-solid fa-file-csv mr-1.25" aria-hidden="true"></i>
+      }
+      {{ csvLabel() }}
+    </button>
+  }
+</div>

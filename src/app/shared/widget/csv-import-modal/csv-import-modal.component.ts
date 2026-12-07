@@ -1,7 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
+  computed,
   inject,
   input,
   output,
@@ -11,12 +11,20 @@ import {
 import { ICsvImportResultResponse } from '@models/common/response-data.model';
 import { toApiError } from '@services/common/api-error.util';
 import {
-  IMPORT_FILE_ACCEPT, ImportTemplateFormat, importFileNameError, saveBlobAs, templateFileNameFor,
+  formatFileSize,
+  ImportTemplateFormat,
+  saveBlobAs,
+  templateFileNameFor,
+  validateImportFile,
 } from '@services/common/import-file.util';
+import { AlertBannerComponent } from '@widget/alert-banner/alert-banner.component';
+import { ImportErrorTableComponent } from '@widget/import-error-table/import-error-table.component';
+import { ImportFilePickerComponent } from '@widget/import-file-picker/import-file-picker.component';
 import { ImportFilePreviewComponent } from '@widget/import-file-preview/import-file-preview.component';
+import { ImportGuideBannerComponent } from '@widget/import-guide-banner/import-guide-banner.component';
+import { IImportSummaryItem, ImportResultSummaryComponent } from '@widget/import-result-summary/import-result-summary.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzModalModule } from 'ng-zorro-antd/modal';
-import { NzTableModule } from 'ng-zorro-antd/table';
 import { ToastrService } from 'ngx-toastr';
 import { Observable } from 'rxjs';
 
@@ -24,12 +32,21 @@ import { Observable } from 'rxjs';
   selector: 'app-csv-import-modal',
   templateUrl: './csv-import-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NzModalModule, NzButtonModule, NzTableModule, ImportFilePreviewComponent],
+  imports: [
+    NzModalModule,
+    NzButtonModule,
+    AlertBannerComponent,
+    ImportErrorTableComponent,
+    ImportFilePickerComponent,
+    ImportFilePreviewComponent,
+    ImportGuideBannerComponent,
+    ImportResultSummaryComponent,
+  ],
 })
 export class CsvImportModalComponent {
   private readonly alert = inject(ToastrService);
 
-  @ViewChild('fileInput') fileInputRef?: ElementRef<HTMLInputElement>;
+  @ViewChild('filePicker') filePickerRef?: ImportFilePickerComponent;
 
   readonly isVisible = input<boolean>(false);
   readonly nzTitle = input.required<string>();
@@ -46,13 +63,22 @@ export class CsvImportModalComponent {
   readonly isVisibleChange = output<boolean>();
   readonly importSuccess = output<ICsvImportResultResponse>();
 
-  protected readonly acceptTypes = IMPORT_FILE_ACCEPT;
-
   readonly selectedFile = signal<File | null>(null);
   readonly isLoading = signal<boolean>(false);
-  readonly isDragging = signal<boolean>(false);
   readonly importResult = signal<ICsvImportResultResponse | null>(null);
   readonly errorMessage = signal<string | null>(null);
+
+  protected readonly summaryItems = computed<IImportSummaryItem[]>(() => {
+    const res = this.importResult();
+    if (!res) {
+      return [];
+    }
+    return [
+      { label: 'Tổng số dòng', value: res.totalRows, tone: 'neutral' },
+      { label: 'Thành công', value: res.successCount, tone: 'success' },
+      { label: 'Dòng bị lỗi', value: res.failureCount, tone: res.failureCount > 0 ? 'danger' : 'neutral' },
+    ];
+  });
 
   handleCancel(): void {
     if (this.isLoading()) {
@@ -68,30 +94,17 @@ export class CsvImportModalComponent {
     }
   }
 
-  onDragOver(event: DragEvent): void {
-    event.preventDefault();
-    event.stopPropagation();
-    if (!this.isLoading()) {
-      this.isDragging.set(true);
-    }
+  onPickerFileSelected(file: File): void {
+    this.importResult.set(null);
+    this.errorMessage.set(null);
+    this.selectedFile.set(file);
   }
 
-  onDragLeave(event: DragEvent): void {
-    event.preventDefault();
-    event.stopPropagation();
-    this.isDragging.set(false);
-  }
-
-  onDrop(event: DragEvent): void {
-    event.preventDefault();
-    event.stopPropagation();
-    this.isDragging.set(false);
-    if (this.isLoading()) {
-      return;
-    }
-    const files = event.dataTransfer?.files;
-    if (files && files.length > 0) {
-      this.validateAndSetFile(files[0]);
+  onPickerValidationError(err: string | null): void {
+    this.importResult.set(null);
+    this.errorMessage.set(err);
+    if (err) {
+      this.selectedFile.set(null);
     }
   }
 
@@ -106,15 +119,13 @@ export class CsvImportModalComponent {
     this.selectedFile.set(null);
     this.errorMessage.set(null);
     this.importResult.set(null);
-    if (this.fileInputRef?.nativeElement) {
-      this.fileInputRef.nativeElement.value = '';
-    }
+    this.filePickerRef?.resetNativeInput();
   }
 
   downloadTemplate(format: ImportTemplateFormat = 'csv'): void {
     this.downloadTemplateFn()(format).subscribe({
-      next: (blob) => saveBlobAs(blob, templateFileNameFor(this.templateFileName(), format)),
-      error: (err) => {
+      next: blob => saveBlobAs(blob, templateFileNameFor(this.templateFileName(), format)),
+      error: err => {
         const apiErr = toApiError(err);
         this.alert.error(apiErr?.message ?? 'Không thể tải tệp mẫu');
       },
@@ -132,7 +143,7 @@ export class CsvImportModalComponent {
     this.errorMessage.set(null);
 
     this.importFileFn()(file).subscribe({
-      next: (res) => {
+      next: res => {
         this.isLoading.set(false);
         this.importResult.set(res);
         if (res.successCount > 0) {
@@ -142,7 +153,7 @@ export class CsvImportModalComponent {
           this.alert.warning(`Không có ${this.entityLabel()} nào được import thành công.`);
         }
       },
-      error: (err) => {
+      error: err => {
         this.isLoading.set(false);
         const apiErr = toApiError(err);
         this.errorMessage.set(apiErr?.message ?? 'Đã xảy ra lỗi trong quá trình import tệp.');
@@ -152,29 +163,15 @@ export class CsvImportModalComponent {
   }
 
   formatFileSize(bytes: number): string {
-    if (bytes === 0) return '0 B';
-    const k = 1024;
-    const sizes = ['B', 'KB', 'MB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
+    return formatFileSize(bytes);
   }
 
   private validateAndSetFile(file: File): void {
     this.importResult.set(null);
     this.errorMessage.set(null);
-    const nameError = importFileNameError(file.name);
-    if (nameError) {
-      this.errorMessage.set(nameError);
-      this.selectedFile.set(null);
-      return;
-    }
-    if (file.size === 0) {
-      this.errorMessage.set('Tệp đã chọn rỗng, không có dữ liệu.');
-      this.selectedFile.set(null);
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      this.errorMessage.set('Kích thước tệp vượt quá giới hạn cho phép (10MB).');
+    const err = validateImportFile(file);
+    if (err) {
+      this.errorMessage.set(err);
       this.selectedFile.set(null);
       return;
     }
@@ -184,11 +181,8 @@ export class CsvImportModalComponent {
   private resetState(): void {
     this.selectedFile.set(null);
     this.isLoading.set(false);
-    this.isDragging.set(false);
     this.importResult.set(null);
     this.errorMessage.set(null);
-    if (this.fileInputRef?.nativeElement) {
-      this.fileInputRef.nativeElement.value = '';
-    }
+    this.filePickerRef?.resetNativeInput();
   }
 }

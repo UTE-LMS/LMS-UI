@@ -1,14 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { toObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { SystemConstant } from '@constants/system.constant';
 import { UrlConstant } from '@constants/url.constant';
 import { ModalData } from '@models/common/modal-data.model';
 import { IUser } from '@models/user/user.model';
-import { httpStatusOf } from '@services/common/api-error.util';
+import { buildReadError, httpStatusOf } from '@services/common/api-error.util';
 import { UserService } from '@services/user/user.service';
-import { BreadCrumb } from '@widget/breadcrumb/breadcrumb.model';
-import { NzButtonModule } from 'ng-zorro-antd/button';
+import { ErrorStateComponent } from '@widget/error-state/error-state.component';
+import { PageHeaderComponent } from '@widget/page-header/page-header.component';
 import { catchError, map, Observable, of, switchMap, tap } from 'rxjs';
 import { FormUsersComponent } from '../form-users/form-users.component';
 
@@ -25,7 +25,7 @@ interface ILoadResult {
  */
 @Component({
   selector: 'app-detail-users',
-  imports: [RouterLink, NzButtonModule, FormUsersComponent],
+  imports: [ErrorStateComponent, PageHeaderComponent, FormUsersComponent],
   templateUrl: './detail-users.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -41,13 +41,17 @@ export class DetailUsersComponent {
   /** Tăng lên để nạp lại khi bấm "Thử lại". */
   private readonly reloadTick = signal(0);
 
-  protected readonly breadcrumbObj = computed(() => new BreadCrumb({
-    heading: this.id() ? 'Sửa người dùng' : 'Thêm người dùng',
-    listBreadcrumb: [
-      { title: 'Hệ thống', link: UrlConstant.ROUTE.MANAGEMENT.DASHBOARD },
-      { title: 'Người dùng và phân quyền', link: UrlConstant.ROUTE.MANAGEMENT.USERS },
-    ],
-  }));
+  protected readonly pageTitle = computed(() => (this.id() ? 'Sửa người dùng' : 'Thêm người dùng'));
+  protected readonly notFoundError = buildReadError('Không tìm thấy dữ liệu yêu cầu.', {
+    kind: 'NOT_FOUND',
+    status: 404,
+    title: 'Không tìm thấy dữ liệu',
+    retryable: false,
+  });
+  protected readonly loadError = buildReadError(
+    'Không tải được thông tin người dùng. Có thể bạn không đủ quyền hoặc máy chủ đang gặp sự cố.',
+    { retryable: true },
+  );
 
   constructor() {
     toObservable(computed(() => ({ id: this.id(), tick: this.reloadTick() }))).pipe(

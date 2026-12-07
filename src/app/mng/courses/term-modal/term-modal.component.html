@@ -59,8 +59,11 @@
       </div>
 
       @if (termForm.hasError('dateRangeInvalid')) {
-      <div class="text-rose-600 text-xs mt-1" role="alert">
-        Ngày kết thúc học kỳ không được trước ngày bắt đầu.
+      <div role="alert">
+        <app-field-error-display
+          [displayError]="true"
+          errorMsg="Ngày kết thúc học kỳ không được trước ngày bắt đầu."
+        />
       </div>
       }
     </form>

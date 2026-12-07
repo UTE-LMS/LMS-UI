@@ -2,6 +2,8 @@ import { computed, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ModalData } from '@models/common/modal-data.model';
 import { IPagedResults } from '@models/common/response-data.model';
+import { IUserError } from '@models/common/user-error.model';
+import { toUserError } from '@services/common/api-error.util';
 import { Paginate } from '@widget/paginate/paginate.model';
 import { catchError, Observable, of, switchMap, tap } from 'rxjs';
 
@@ -44,6 +46,7 @@ export function createListManagerNoFilter<T>(
   // Trạng thái tải/lỗi để màn hình phân biệt "đang tải", "lỗi" và "danh sách rỗng" (rule 02)
   const isLoading = signal(true);
   const hasError = signal(false);
+  const loadError = signal<IUserError | null>(null);
 
   // Auto call API
   const listResponse = toSignal(
@@ -51,11 +54,13 @@ export function createListManagerNoFilter<T>(
       switchMap(query => {
         isLoading.set(true);
         hasError.set(false);
+        loadError.set(null);
         return fetchDataFn(query.page, query.size, searchValue(), query.sort, query.column).pipe(
           tap(() => isLoading.set(false)),
-          catchError(() => {
+          catchError(err => {
             isLoading.set(false);
             hasError.set(true);
+            loadError.set(toUserError(err));
             return of(null);
           }),
         );
@@ -111,6 +116,7 @@ export function createListManagerNoFilter<T>(
     listData,
     isLoading,
     hasError,
+    loadError,
     applySearch,
     resetFilter,
     pageChange,

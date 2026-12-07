@@ -8,10 +8,15 @@ import { UrlConstant } from '@constants/url.constant';
 import { IFaculty } from '@models/faculty/faculty.model';
 import { IProgram, IProgramRequest } from '@models/program/program.model';
 import { AuthService } from '@services/auth/auth.service';
-import { toApiError } from '@services/common/api-error.util';
+import { buildReadError, toApiError } from '@services/common/api-error.util';
 import { FacultyService } from '@services/faculty/faculty.service';
 import { ProgramService } from '@services/program/program.service';
+import { EmptyStateComponent } from '@widget/empty-state/empty-state.component';
+import { ErrorStateComponent } from '@widget/error-state/error-state.component';
+import { FieldErrorDisplayComponent } from '@widget/field-error-display/field-error-display.component';
+import { PageHeaderComponent } from '@widget/page-header/page-header.component';
 import { TablePaginateComponent } from '@widget/paginate/paginate.component';
+import { SearchInputComponent } from '@widget/search-input/search-input.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzGridModule } from 'ng-zorro-antd/grid';
@@ -37,6 +42,11 @@ import { ToastrService } from 'ngx-toastr';
     NzInputModule,
     NzSelectModule,
     RouterLink,
+    EmptyStateComponent,
+    ErrorStateComponent,
+    FieldErrorDisplayComponent,
+    PageHeaderComponent,
+    SearchInputComponent,
     TablePaginateComponent,
   ],
 })
@@ -67,6 +77,11 @@ export class ListProgramsComponent implements OnInit {
         : this.programSvc.getPrograms(page - 1, size);
     },
   );
+  protected readonly programsReadError = computed(() => buildReadError('Không tải được danh sách chương trình đào tạo.', {
+    kind: this.manager.loadError()?.kind ?? 'SERVER',
+    retryable: true,
+    correlationId: this.manager.loadError()?.correlationId ?? null,
+  }));
 
   /** Từ khóa tìm kiếm chương trình đào tạo */
   readonly searchKeyword = signal('');
