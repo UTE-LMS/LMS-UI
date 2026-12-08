@@ -1,6 +1,6 @@
 <div class="space-y-6">
   <app-page-header
-    title="Báo cáo QA & Truy vết ngược"
+    title="Báo cáo & Truy vết"
     subtitle="Sinh báo cáo từ kết quả đã tính, hiển thị mẫu số và giới hạn dữ liệu, hỗ trợ xuất CSV/Excel và truy vết về dòng tệp điểm gốc."
   />
 
@@ -69,22 +69,22 @@
         />
       </div>
 
-      <div>
-        <label class="block text-xs font-medium text-slate-600 mb-1" for="rep-section">
-          Lớp học phần {{ requiresSection() ? '(bắt buộc)' : '(cho báo cáo CLO theo lớp)' }}
-          @if (requiresSection()) {
+      @if (requiresSection()) {
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1" for="rep-section">
+            Lớp học phần (bắt buộc)
             <span class="text-rose-600">*</span>
-          }
-        </label>
-        <app-paginated-select
-          selectId="rep-section"
-          [select]="sectionSelect"
-          [labelFn]="formatSectionOptionLabel"
-          [placeholder]="selectedRun() ? 'Lớp học phần thuộc lượt tính đã chọn' : ((selectedProgramVersionId() || selectedCourseId()) ? 'Lớp học phần theo bộ lọc' : 'Chọn lớp học phần')"
-          [ngModel]="selectedSectionId()"
-          (ngModelChange)="onSectionChange($event)"
-        />
-      </div>
+          </label>
+          <app-paginated-select
+            selectId="rep-section"
+            [select]="sectionSelect"
+            [labelFn]="formatSectionOptionLabel"
+            [placeholder]="selectedRun() ? 'Lớp học phần thuộc lượt tính đã chọn' : ((selectedProgramVersionId() || selectedCourseId()) ? 'Lớp học phần theo bộ lọc' : 'Chọn lớp học phần')"
+            [ngModel]="selectedSectionId()"
+            (ngModelChange)="onSectionChange($event)"
+          />
+        </div>
+      }
 
       <div>
         <label class="block text-xs font-medium text-slate-600 mb-1" for="rep-title">Tiêu đề báo cáo (tùy chọn)</label>

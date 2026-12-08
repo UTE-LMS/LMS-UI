@@ -528,4 +528,48 @@ describe('ReportsPageComponent', () => {
     expect(text).toContain('Dữ liệu đã cũ');
     expect(text).toContain('Điểm đã thay đổi sau lần tính');
   });
+
+  it('chỉ hiển thị combobox Lớp học phần khi loại báo cáo là SECTION_CLO và xóa sectionId khi chuyển loại khác', () => {
+    const el = fixture.nativeElement as HTMLElement;
+
+    // Mặc định PROGRAM_PLO -> ẩn #rep-section
+    expect(component.selectedType()).toBe('PROGRAM_PLO');
+    expect(el.querySelector('#rep-section')).toBeNull();
+
+    // COURSE_PI -> vẫn ẩn #rep-section
+    component.onTypeChange('COURSE_PI');
+    fixture.detectChanges();
+    expect(el.querySelector('#rep-section')).toBeNull();
+
+    // SECTION_CLO -> hiển thị #rep-section
+    component.onTypeChange('SECTION_CLO');
+    fixture.detectChanges();
+    expect(el.querySelector('#rep-section')).not.toBeNull();
+
+    // Chọn section rồi chuyển về COURSE_PI -> ẩn #rep-section, xóa selectedSectionId và generate() không gửi sectionId
+    component.onSectionChange('sec-1');
+    expect(component.selectedSectionId()).toBe('sec-1');
+    component.onTypeChange('COURSE_PI');
+    fixture.detectChanges();
+    expect(el.querySelector('#rep-section')).toBeNull();
+    expect(component.selectedSectionId()).toBeNull();
+
+    reportSvc.generateReport.mockReturnValue(of({
+      id: 'rep-pi',
+      type: 'COURSE_PI',
+      title: 'Báo cáo PI',
+      runId: 'run-prog-1',
+      summary: { items: [] },
+    }));
+    component.selectedRunId.set('run-prog-1');
+    component.onCourseChange('c1');
+    component.generate();
+    expect(reportSvc.generateReport).toHaveBeenCalledWith({
+      type: 'COURSE_PI',
+      runId: 'run-prog-1',
+      title: undefined,
+      sectionId: undefined,
+      courseId: 'c1',
+    });
+  });
 });

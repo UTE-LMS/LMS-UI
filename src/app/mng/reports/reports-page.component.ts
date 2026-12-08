@@ -319,7 +319,7 @@ export class ReportsPageComponent implements OnInit {
       {
         programVersionId: this.canFilterProgramVersion ? this.selectedProgramVersionId() : null,
         courseId: this.selectedCourseId(),
-        sectionIds: this.selectedSectionId() ? [this.selectedSectionId()!] : [],
+        sectionIds: this.requiresSection() && this.selectedSectionId() ? [this.selectedSectionId()!] : [],
         ...(filterTermIds.length > 0 ? { termIds: filterTermIds } : {}),
         reportType: this.selectedType(),
       },
@@ -416,6 +416,10 @@ export class ReportsPageComponent implements OnInit {
       return;
     }
     this.selectedType.set(type);
+    if (type !== 'SECTION_CLO') {
+      this.selectedSectionId.set(null);
+      this.sectionSelect.syncSelected(null);
+    }
     this.reconcileSelectedRun();
   }
 
@@ -564,7 +568,7 @@ export class ReportsPageComponent implements OnInit {
       type,
       runId,
       title: this.reportTitle().trim() || undefined,
-      sectionId: this.selectedSectionId() ?? undefined,
+      sectionId: this.requiresSection() ? (this.selectedSectionId() ?? undefined) : undefined,
       courseId: !this.isLecturerOnly && type === 'COURSE_PI' ? (this.selectedCourseId() ?? undefined) : undefined,
     };
 

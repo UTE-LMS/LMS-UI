@@ -11,7 +11,7 @@ export const reportsMngMenu: ISiderMenu[] = [
       SystemConstant.MNG_ROLE.LECTURER,
     ],
     icon: 'fa-solid fa-chart-pie',
-    title: 'Báo cáo QA & Truy vết',
+    title: 'Báo cáo & Truy vết',
     routerLink: UrlConstant.ROUTE.MANAGEMENT.REPORTS,
     listChild: [],
   },

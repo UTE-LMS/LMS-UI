@@ -124,7 +124,7 @@ export const mngRoutes: Routes = [
           rolesRelation: 'OR',
         },
         loadChildren: () => import('./reports/reports.routes').then(m => m.reportsRoutes),
-        title: `Báo cáo QA & Truy vết | ${SystemConstant.WEB_NAME}`,
+        title: `Báo cáo & Truy vết | ${SystemConstant.WEB_NAME}`,
       },
       {
         path: 'analytics',
