@@ -19,6 +19,57 @@ export const ANALYTICS_DIMENSION_DISPLAY: Record<AnalyticsDimension, { label: st
   STUDENT: { label: 'Theo sinh viên', hint: 'Kết quả chi tiết của từng sinh viên (mã thay thế).' },
 };
 
+/** Cấp kết quả hợp lệ theo từng chiều phân tích (không bao gồm CURRICULUM_CLASSIFICATION, vốn phụ thuộc phân loại). */
+export const ANALYTICS_DIMENSION_LEVELS: Record<Exclude<AnalyticsDimension, 'CURRICULUM_CLASSIFICATION'>, readonly ResultLevel[]> = {
+  TIME_TERM: ['PLO', 'PI', 'CLO'],
+  COURSE_SECTIONS: ['CLO'],
+  COHORT: ['PLO', 'PI'],
+  ASSESSMENT_COMPONENT: ['ASSESSMENT_CLO'],
+  COURSE_LECTURER: ['CLO'],
+  STUDENT: ['PLO', 'PI', 'CLO'],
+};
+
+/** Cấp kết quả hợp lệ theo từng cách phân nhóm của chiều CURRICULUM_CLASSIFICATION. */
+export const CLASSIFICATION_TYPE_LEVELS: Record<CurriculumClassificationType, readonly ResultLevel[]> = {
+  PLO_CATEGORY: ['PLO'],
+  COURSE_TYPE: ['CLO'],
+  BLOOM_LEVEL: ['CLO'],
+};
+
+export interface AnalyticsLevelScopeContext {
+  hasProgramVersion?: boolean;
+  hasCourseOrSection?: boolean;
+}
+
+const LECTURER_ALLOWED_LEVELS: ReadonlySet<ResultLevel> = new Set(['CLO', 'ASSESSMENT_CLO']);
+
+/** Trả về danh sách cấp kết quả hợp lý cho chiều, phân loại, phạm vi quyền và ngữ cảnh lọc hiện tại. */
+export function allowedLevelsForAnalytics(
+  dimension: AnalyticsDimension,
+  classificationType: CurriculumClassificationType,
+  canAnalyzeProgramScope: boolean,
+  scope?: AnalyticsLevelScopeContext,
+): readonly ResultLevel[] {
+  let base: readonly ResultLevel[];
+  if (dimension === 'CURRICULUM_CLASSIFICATION') {
+    base = CLASSIFICATION_TYPE_LEVELS[classificationType];
+  } else if (canAnalyzeProgramScope && (dimension === 'TIME_TERM' || dimension === 'STUDENT')) {
+    if (scope?.hasCourseOrSection) {
+      base = ['CLO'];
+    } else if (scope?.hasProgramVersion) {
+      base = ['PLO', 'PI'];
+    } else {
+      base = ANALYTICS_DIMENSION_LEVELS[dimension];
+    }
+  } else {
+    base = ANALYTICS_DIMENSION_LEVELS[dimension];
+  }
+  if (canAnalyzeProgramScope) {
+    return base;
+  }
+  return base.filter(level => LECTURER_ALLOWED_LEVELS.has(level));
+}
+
 export const RESULT_LEVEL_LABEL: Record<ResultLevel, string> = {
   PLO: 'PLO',
   PI: 'PI',
