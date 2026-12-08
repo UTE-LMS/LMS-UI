@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { createPaginatedSelect } from '@builder/paginated-select.builder';
 import {
-  ANALYTICS_DIMENSION_DISPLAY, CLASSIFICATION_TYPE_LABEL, RESULT_LEVEL_LABEL,
+  allowedLevelsForAnalytics, ANALYTICS_DIMENSION_DISPLAY, CLASSIFICATION_TYPE_LABEL, RESULT_LEVEL_LABEL,
 } from '@constants/analytics-display.constant';
 import { ASSESSMENT_TYPE_LABEL, toOptions } from '@constants/assessment-display.constant';
 import { PLACEHOLDER } from '@constants/measurement-display.constant';
@@ -84,10 +84,26 @@ export const LECTURER_DIMENSIONS: readonly AnalyticsDimension[] = [
   'STUDENT',
 ];
 
-const LECTURER_SECTION_OR_COURSE_DIMENSIONS: readonly AnalyticsDimension[] = [
+const PROGRAM_VERSION_DIMENSIONS: readonly AnalyticsDimension[] = [
   'TIME_TERM',
+  'COHORT',
   'ASSESSMENT_COMPONENT',
+  'CURRICULUM_CLASSIFICATION',
+  'STUDENT',
+];
+
+const TERM_FILTER_DIMENSIONS: readonly AnalyticsDimension[] = [
+  'TIME_TERM',
   'COURSE_SECTIONS',
+  'COURSE_LECTURER',
+  'STUDENT',
+];
+
+const SECTION_FILTER_DIMENSIONS: readonly AnalyticsDimension[] = [
+  'TIME_TERM',
+  'COURSE_SECTIONS',
+  'ASSESSMENT_COMPONENT',
+  'COURSE_LECTURER',
   'STUDENT',
 ];
 
@@ -223,9 +239,6 @@ export class AnalyticsPageComponent implements OnInit {
     : this.isLecturerOnly
       ? LECTURER_DIMENSIONS
       : [];
-  readonly availableLevelOptions = this.canAnalyzeProgramScope
-    ? toOptions(RESULT_LEVEL_LABEL)
-    : toOptions(RESULT_LEVEL_LABEL).filter(o => o.value === 'CLO' || o.value === 'ASSESSMENT_CLO');
   protected readonly roleScopeBadge: { label: string; icon: string; tone: 'sky' | 'indigo' | 'emerald' | 'slate'; } =
     this.isGlobal
       ? { label: 'Phạm vi: Toàn hệ thống', icon: 'fa-globe', tone: 'sky' }
@@ -278,6 +291,77 @@ export class AnalyticsPageComponent implements OnInit {
   readonly classificationType = signal<CurriculumClassificationType>(
     this.isLecturerOnly ? 'BLOOM_LEVEL' : 'PLO_CATEGORY',
   );
+  readonly availableLevelOptions = computed(() => {
+    const dim = this.dimension();
+    const cls = this.effectiveClassificationType();
+    return allowedLevelsForAnalytics(dim, cls, this.canAnalyzeProgramScope, {
+      hasProgramVersion: this.showProgramVersionFilter() && Boolean(this.programVersionId()),
+      hasCourseOrSection: (this.showCourseFilter() && Boolean(this.courseId()))
+        || (this.showSectionFilter() && this.sectionIds().length > 0),
+    }).map(value => ({ value, label: RESULT_LEVEL_LABEL[value] }));
+  });
+  readonly showLevelFilter = computed(() => this.availableLevelOptions().length > 1);
+  readonly fixedLevelLabel = computed(() => {
+    const opts = this.availableLevelOptions();
+    return opts.length === 1 ? opts[0].label : null;
+  });
+  readonly effectiveClassificationType = computed<CurriculumClassificationType>(
+    () => (this.isLecturerOnly ? 'BLOOM_LEVEL' : this.classificationType()),
+  );
+  readonly showProgramVersionFilter = computed(
+    () => this.canAnalyzeProgramScope && PROGRAM_VERSION_DIMENSIONS.includes(this.dimension()),
+  );
+  readonly showCourseFilter = computed(() => {
+    const dim = this.dimension();
+    if (dim === 'COHORT') {
+      return false;
+    }
+    return dim !== 'CURRICULUM_CLASSIFICATION' || this.effectiveClassificationType() === 'BLOOM_LEVEL';
+  });
+  readonly showTermFilter = computed(() => {
+    const dim = this.dimension();
+    return TERM_FILTER_DIMENSIONS.includes(dim)
+      || (dim === 'CURRICULUM_CLASSIFICATION' && this.effectiveClassificationType() === 'COURSE_TYPE');
+  });
+  readonly showSectionFilter = computed(() => {
+    const dim = this.dimension();
+    return SECTION_FILTER_DIMENSIONS.includes(dim)
+      || (dim === 'CURRICULUM_CLASSIFICATION' && this.effectiveClassificationType() === 'BLOOM_LEVEL');
+  });
+  readonly showCohortsFilter = computed(() => {
+    if (!this.canAnalyzeProgramScope) {
+      return false;
+    }
+    const dim = this.dimension();
+    return dim === 'COHORT'
+      || dim === 'STUDENT'
+      || (dim === 'CURRICULUM_CLASSIFICATION' && this.effectiveClassificationType() === 'PLO_CATEGORY');
+  });
+  readonly showSubjectFilter = computed(() => this.dimension() !== 'CURRICULUM_CLASSIFICATION');
+  readonly levelPlaceholder = computed(() => {
+    const opts = this.availableLevelOptions();
+    return opts.length === 1 ? `${opts[0].label} (mặc định của chiều)` : 'Mặc định của chiều';
+  });
+  readonly subjectFilterLabel = computed(() => {
+    const codes = this.availableLevelOptions()
+      .map(o => o.value)
+      .filter((v): v is 'PLO' | 'PI' | 'CLO' => v === 'PLO' || v === 'PI' || v === 'CLO');
+    const unique = Array.from(new Set(codes));
+    return unique.length > 0 ? `Chuẩn (${unique.join(' / ')})` : 'Chuẩn (CLO)';
+  });
+  readonly subjectFilterPlaceholder = computed(() => {
+    const codes = this.availableLevelOptions()
+      .map(o => o.value)
+      .filter((v): v is 'PLO' | 'PI' | 'CLO' => v === 'PLO' || v === 'PI' || v === 'CLO');
+    const unique = Array.from(new Set(codes));
+    if (unique.includes('PLO') && unique.includes('PI')) {
+      return 'Ví dụ: PLO1, PI1.2';
+    }
+    if (unique.includes('PI')) {
+      return 'Ví dụ: PI1.2, CLO1';
+    }
+    return 'Ví dụ: CLO1, CLO2';
+  });
   readonly selectedLecturerIds = signal<string[]>([]);
   readonly lecturerIdsText = signal('');
   readonly studentIdsText = signal('');
@@ -300,25 +384,161 @@ export class AnalyticsPageComponent implements OnInit {
   readonly subjectIdsText = signal('');
   readonly passedFilter = signal<'ALL' | 'true' | 'false'>('ALL');
 
-  readonly scopeValidationMessage = computed<string | null>(() => {
+  private readonly scopeRequirements = computed<{
+    pv: boolean;
+    course: boolean;
+    section: boolean;
+    message: string | null;
+  }>(() => {
     const dim = this.dimension();
+    const cls = this.effectiveClassificationType();
+    const hasPv = this.showProgramVersionFilter() && Boolean(this.programVersionId());
+    const hasCourse = this.showCourseFilter() && Boolean(this.courseId());
+    const hasSection = this.showSectionFilter() && this.sectionIds().length > 0;
+    const hasCourseOrSection = hasCourse || hasSection;
+    const lvl = this.level();
+
     if (this.isLecturerOnly) {
-      if (dim === 'CURRICULUM_CLASSIFICATION' && !this.courseId()) {
-        return 'Vui lòng chọn Học phần bạn phụ trách trước khi phân tích theo mức Bloom.';
-      }
-      if (LECTURER_SECTION_OR_COURSE_DIMENSIONS.includes(dim) && !this.courseId() && this.sectionIds().length === 0) {
-        return 'Vui lòng chọn ít nhất một Học phần hoặc Lớp học phần bạn phụ trách trước khi phân tích.';
-      }
       if (dim === 'COURSE_LECTURER' && !this.currentUserId) {
-        return 'Không xác định được tài khoản giảng viên hiện tại để phân tích.';
+        return {
+          pv: false,
+          course: !hasSection,
+          section: !hasCourse,
+          message: 'Không xác định được tài khoản giảng viên hiện tại để phân tích.',
+        };
       }
-      return null;
+      if (dim === 'CURRICULUM_CLASSIFICATION') {
+        return {
+          pv: false,
+          course: true,
+          section: false,
+          message: hasCourse ? null : 'Vui lòng chọn Học phần bạn phụ trách trước khi phân tích theo mức Bloom.',
+        };
+      }
+      return {
+        pv: false,
+        course: !hasSection,
+        section: !hasCourse,
+        message: hasCourseOrSection
+          ? null
+          : 'Vui lòng chọn ít nhất một Học phần hoặc Lớp học phần bạn phụ trách trước khi phân tích.',
+      };
     }
-    if (this.isFacultyScoped && !this.programVersionId() && !this.courseId()) {
-      return 'Vui lòng chọn Phiên bản CTĐT hoặc Học phần thuộc Khoa bạn quản lý trước khi phân tích.';
+
+    if (dim === 'COHORT') {
+      return {
+        pv: true,
+        course: false,
+        section: false,
+        message: hasPv ? null : 'Vui lòng chọn Phiên bản CTĐT trước khi phân tích theo khóa.',
+      };
     }
-    return null;
+
+    if (dim === 'CURRICULUM_CLASSIFICATION') {
+      if (cls === 'PLO_CATEGORY' || cls === 'COURSE_TYPE') {
+        return {
+          pv: true,
+          course: false,
+          section: false,
+          message: hasPv ? null : 'Vui lòng chọn Phiên bản CTĐT trước khi phân tích theo phân loại này.',
+        };
+      }
+      if (this.isFacultyScoped) {
+        return {
+          pv: !hasCourse,
+          course: !hasPv,
+          section: false,
+          message: (hasPv || hasCourse)
+            ? null
+            : 'Vui lòng chọn Phiên bản CTĐT hoặc Học phần thuộc Khoa bạn quản lý trước khi phân tích.',
+        };
+      }
+      return { pv: false, course: false, section: false, message: null };
+    }
+
+    if (dim === 'COURSE_SECTIONS' || dim === 'COURSE_LECTURER') {
+      if (this.isFacultyScoped) {
+        return {
+          pv: false,
+          course: true,
+          section: false,
+          message: hasCourse ? null : 'Vui lòng chọn Học phần thuộc Khoa bạn quản lý trước khi phân tích.',
+        };
+      }
+      return {
+        pv: false,
+        course: !hasSection,
+        section: !hasCourse,
+        message: hasCourseOrSection ? null : 'Vui lòng chọn Học phần hoặc Lớp học phần trước khi phân tích.',
+      };
+    }
+
+    if (dim === 'ASSESSMENT_COMPONENT') {
+      return {
+        pv: !hasCourse,
+        course: !hasPv,
+        section: false,
+        message: (hasPv || hasCourse)
+          ? null
+          : 'Vui lòng chọn Phiên bản CTĐT hoặc Học phần trước khi phân tích theo thành phần đánh giá.',
+      };
+    }
+
+    // TIME_TERM & STUDENT
+    if (this.isFacultyScoped) {
+      if (lvl === 'PLO' || lvl === 'PI') {
+        return {
+          pv: true,
+          course: false,
+          section: false,
+          message: hasPv ? null : `Vui lòng chọn Phiên bản CTĐT khi phân tích ở cấp ${lvl}.`,
+        };
+      }
+      if (lvl === 'CLO') {
+        return {
+          pv: false,
+          course: true,
+          section: false,
+          message: hasCourse ? null : 'Vui lòng chọn Học phần thuộc Khoa bạn quản lý khi phân tích ở cấp CLO.',
+        };
+      }
+      return {
+        pv: !hasCourse,
+        course: !hasPv,
+        section: false,
+        message: (hasPv || hasCourse)
+          ? null
+          : 'Vui lòng chọn Phiên bản CTĐT hoặc Học phần thuộc Khoa bạn quản lý trước khi phân tích.',
+      };
+    }
+
+    if (lvl === 'PLO' || lvl === 'PI') {
+      return {
+        pv: true,
+        course: false,
+        section: false,
+        message: hasPv ? null : `Vui lòng chọn Phiên bản CTĐT khi phân tích ở cấp ${lvl}.`,
+      };
+    }
+    if (lvl === 'CLO') {
+      return {
+        pv: false,
+        course: !hasSection,
+        section: !hasCourse,
+        message: hasCourseOrSection ? null : 'Vui lòng chọn Học phần hoặc Lớp học phần khi phân tích ở cấp CLO.',
+      };
+    }
+    return {
+      pv: !hasCourseOrSection,
+      course: !hasPv && !hasSection,
+      section: !hasPv && !hasCourse,
+      message: (hasPv || hasCourseOrSection)
+        ? null
+        : 'Vui lòng chọn ít nhất một phạm vi: Phiên bản CTĐT, Học phần hoặc Lớp học phần.',
+    };
   });
+
+  readonly scopeValidationMessage = computed<string | null>(() => this.scopeRequirements().message);
 
   readonly canSubmitQuery = computed(
     () => this.canAccessAnalytics
@@ -326,12 +546,9 @@ export class AnalyticsPageComponent implements OnInit {
       && this.scopeValidationMessage() === null,
   );
 
-  readonly requiresCourseFilter = computed(
-    () => this.isLecturerOnly && this.dimension() === 'CURRICULUM_CLASSIFICATION',
-  );
-  readonly requiresSectionOrCourseFilter = computed(
-    () => this.isLecturerOnly && LECTURER_SECTION_OR_COURSE_DIMENSIONS.includes(this.dimension()),
-  );
+  readonly isProgramVersionRequired = computed(() => this.scopeRequirements().pv);
+  readonly isCourseRequired = computed(() => this.scopeRequirements().course);
+  readonly isSectionRequired = computed(() => this.scopeRequirements().section);
 
   readonly selectedRun = computed<CalculationRunResponse | null>(() => {
     const id = this.runId();
@@ -364,7 +581,7 @@ export class AnalyticsPageComponent implements OnInit {
       const runSectionIds = run?.scopeRef?.sectionIds ?? [];
       const runCourseIds = run?.scopeRef?.courseIds ?? [];
       const runTermId = run?.scopeRef?.termId;
-      const effectivePvId = this.canAnalyzeProgramScope
+      const effectivePvId = this.showProgramVersionFilter()
         ? (this.programVersionId() ?? run?.programVersionId ?? null)
         : null;
 
@@ -432,19 +649,24 @@ export class AnalyticsPageComponent implements OnInit {
       const runSectionIds = run?.scopeRef?.sectionIds ?? [];
       const runCourseIds = run?.scopeRef?.courseIds ?? [];
       const runTermId = run?.scopeRef?.termId;
-      const selectedTerms = this.termIds();
-      const singleTermId = selectedTerms.length === 1 ? selectedTerms[0] : runTermId;
-      const academicYear = singleTermId || selectedTerms.length > 0 ? undefined : (this.selectedAcademicYear() ?? undefined);
-      const pvId = this.canAnalyzeProgramScope
+      const selectedTerms = this.showTermFilter() ? this.termIds() : [];
+      const singleTermId = selectedTerms.length === 1
+        ? selectedTerms[0]
+        : (selectedTerms.length === 0 ? runTermId : undefined);
+      const academicYear = singleTermId
+        ? undefined
+        : (this.showTermFilter() ? (this.selectedAcademicYear() ?? undefined) : undefined);
+      const pvId = this.showProgramVersionFilter()
         ? (this.programVersionId() ?? run?.programVersionId ?? undefined)
         : undefined;
+      const effectiveCourseId = this.showCourseFilter() ? (this.courseId() ?? undefined) : undefined;
       const fetchSize = runSectionIds.length > 0 || runCourseIds.length > 0 || selectedTerms.length > 1
         ? Math.max(size, 100)
         : size;
 
       const req$ = academicYear
-        ? this.sectionSvc.getSections(singleTermId, this.courseId() ?? undefined, search, page, fetchSize, pvId, academicYear)
-        : this.sectionSvc.getSections(singleTermId, this.courseId() ?? undefined, search, page, fetchSize, pvId);
+        ? this.sectionSvc.getSections(singleTermId, effectiveCourseId, search, page, fetchSize, pvId, academicYear)
+        : this.sectionSvc.getSections(singleTermId, effectiveCourseId, search, page, fetchSize, pvId);
 
       return req$.pipe(
         map(res => {
@@ -482,11 +704,11 @@ export class AnalyticsPageComponent implements OnInit {
   readonly runOptions = computed(() => buildCalculationRunOptions(
     this.runs(),
     {
-      programVersionId: this.canAnalyzeProgramScope ? this.programVersionId() : null,
-      courseId: this.courseId(),
-      termIds: this.termIds(),
-      sectionIds: this.sectionIds(),
-      cohorts: this.dimension() === 'COHORT' && this.canAnalyzeProgramScope ? splitList(this.cohortsText()) : [],
+      programVersionId: this.showProgramVersionFilter() ? this.programVersionId() : null,
+      courseId: this.showCourseFilter() ? this.courseId() : null,
+      termIds: this.showTermFilter() ? this.termIds() : [],
+      sectionIds: this.showSectionFilter() ? this.sectionIds() : [],
+      cohorts: this.showCohortsFilter() ? splitList(this.cohortsText()) : [],
     },
     this.runLookups(),
   ));
@@ -619,6 +841,7 @@ export class AnalyticsPageComponent implements OnInit {
     this.sectionSelect.syncSelected([]);
     invalidatePaginatedSelect(this.sectionSelect);
     this.runsReload$.next(pvId);
+    this.reconcileLevel();
     this.reconcileSelectedRun();
     this.studentPage.set(0);
   }
@@ -630,6 +853,7 @@ export class AnalyticsPageComponent implements OnInit {
     this.sectionSelect.syncSelected([]);
     invalidatePaginatedSelect(this.sectionSelect);
     this.clearLecturerStudentCache();
+    this.reconcileLevel();
     this.reconcileSelectedRun();
     this.studentPage.set(0);
   }
@@ -637,8 +861,39 @@ export class AnalyticsPageComponent implements OnInit {
   onTermIdsChange(termIds: string[]): void {
     const ids = termIds ?? [];
     this.termIds.set(ids);
+    const knownSections = new Map(this.sectionSelect.options().map(s => [s.id, s]));
+    const currentSectionIds = this.sectionIds();
+    let nextSectionIds = currentSectionIds;
+
+    if (ids.length > 0) {
+      nextSectionIds = currentSectionIds.filter(id => {
+        const sec = knownSections.get(id);
+        return Boolean(sec && ids.includes(sec.termId));
+      });
+    } else if (this.selectedAcademicYear()) {
+      const year = this.selectedAcademicYear();
+      const yearTermIds = this.groupedTerms().find(g => g.academicYear === year)?.terms.map(t => t.id) ?? [];
+      nextSectionIds = yearTermIds.length > 0
+        ? currentSectionIds.filter(id => {
+          const sec = knownSections.get(id);
+          return Boolean(sec && yearTermIds.includes(sec.termId));
+        })
+        : [];
+    }
+
+    this.sectionIds.set(nextSectionIds);
     invalidatePaginatedSelect(this.sectionSelect);
-    this.sectionSelect.syncSelected(this.sectionIds());
+    if (nextSectionIds.length > 0) {
+      const keptSections = nextSectionIds
+        .map(id => knownSections.get(id))
+        .filter((s): s is ISection => Boolean(s));
+      if (keptSections.length > 0) {
+        this.sectionSelect.pinItems(keptSections);
+      }
+      this.sectionSelect.syncSelected(nextSectionIds);
+    } else {
+      this.sectionSelect.syncSelected([]);
+    }
     this.clearLecturerStudentCache();
     this.reconcileSelectedRun();
     this.studentPage.set(0);
@@ -654,6 +909,7 @@ export class AnalyticsPageComponent implements OnInit {
     this.sectionIds.set(ids);
     this.sectionSelect.syncSelected(ids);
     this.clearLecturerStudentCache();
+    this.reconcileLevel();
     this.reconcileSelectedRun();
     this.studentPage.set(0);
   }
@@ -692,6 +948,7 @@ export class AnalyticsPageComponent implements OnInit {
     invalidatePaginatedSelect(this.sectionSelect);
     this.sectionSelect.syncSelected(this.sectionIds());
     this.clearLecturerStudentCache();
+    this.reconcileLevel();
     this.studentPage.set(0);
   }
 
@@ -729,14 +986,57 @@ export class AnalyticsPageComponent implements OnInit {
     this.onStudentPageChange(cfg.currentPage);
   }
 
+  private reconcileLevel(): void {
+    const current = this.level();
+    if (current && !this.availableLevelOptions().some(o => o.value === current)) {
+      this.level.set(null);
+    }
+  }
+
+  private syncFilterSelectsOnContextChange(
+    prevShowPv: boolean,
+    prevShowCourse: boolean,
+    prevShowTerm: boolean,
+  ): void {
+    if (prevShowPv !== this.showProgramVersionFilter() && this.courseSelect.initialized()) {
+      invalidatePaginatedSelect(this.courseSelect);
+      this.courseSelect.syncSelected(this.courseId());
+    }
+    if (
+      (prevShowPv !== this.showProgramVersionFilter()
+        || prevShowCourse !== this.showCourseFilter()
+        || prevShowTerm !== this.showTermFilter())
+      && this.sectionSelect.initialized()
+    ) {
+      invalidatePaginatedSelect(this.sectionSelect);
+      this.sectionSelect.syncSelected(this.sectionIds());
+    }
+  }
+
+  onClassificationTypeChange(type: CurriculumClassificationType): void {
+    const prevShowPv = this.showProgramVersionFilter();
+    const prevShowCourse = this.showCourseFilter();
+    const prevShowTerm = this.showTermFilter();
+    this.classificationType.set(type);
+    this.syncFilterSelectsOnContextChange(prevShowPv, prevShowCourse, prevShowTerm);
+    this.reconcileLevel();
+    this.reconcileSelectedRun();
+  }
+
   selectDimension(dimension: AnalyticsDimension): void {
     if (!this.availableDimensions.includes(dimension)) {
       return;
     }
+    const prevShowPv = this.showProgramVersionFilter();
+    const prevShowCourse = this.showCourseFilter();
+    const prevShowTerm = this.showTermFilter();
     this.dimension.set(dimension);
     if (this.isLecturerOnly && dimension === 'CURRICULUM_CLASSIFICATION') {
       this.classificationType.set('BLOOM_LEVEL');
     }
+    this.syncFilterSelectsOnContextChange(prevShowPv, prevShowCourse, prevShowTerm);
+    this.reconcileLevel();
+    this.reconcileSelectedRun();
     this.studentPage.set(0);
     this.result.set(null);
     this.error.set(null);
@@ -775,28 +1075,37 @@ export class AnalyticsPageComponent implements OnInit {
     }
   }
 
-  /** Gom tham số đang chọn. Trường chỉ dùng cho một chiều hoặc phạm vi cấp CTĐT thì chỉ gửi khi hợp lệ. */
+  /** Gom tham số đang chọn. Trường chỉ dùng cho một chiều hoặc đang ẩn theo chiều/phạm vi thì không gửi. */
   buildQuery(): IAnalyticsQuery {
     const dimension = this.dimension();
     const rawLevel = this.level();
-    const allowedLevel = rawLevel && this.availableLevelOptions.some(o => o.value === rawLevel) ? rawLevel : undefined;
+    const hasCourseOrSection = (this.showCourseFilter() && Boolean(this.courseId()))
+      || (this.showSectionFilter() && this.sectionIds().length > 0);
+    const fixedTimeTermClo = dimension === 'TIME_TERM'
+      && !this.showLevelFilter()
+      && hasCourseOrSection
+      && this.showProgramVersionFilter()
+      && Boolean(this.programVersionId());
+    const allowedLevel = this.showLevelFilter()
+      ? (rawLevel && this.availableLevelOptions().some(o => o.value === rawLevel) ? rawLevel : undefined)
+      : (fixedTimeTermClo ? 'CLO' : undefined);
     const query: IAnalyticsQuery = {
       dimension,
-      programVersionId: this.canAnalyzeProgramScope ? (this.programVersionId() ?? undefined) : undefined,
-      courseId: this.courseId() ?? undefined,
-      termIds: this.termIds(),
-      sectionIds: this.sectionIds(),
+      programVersionId: this.showProgramVersionFilter() ? (this.programVersionId() ?? undefined) : undefined,
+      courseId: this.showCourseFilter() ? (this.courseId() ?? undefined) : undefined,
+      termIds: this.showTermFilter() ? this.termIds() : undefined,
+      sectionIds: this.showSectionFilter() ? this.sectionIds() : undefined,
       level: allowedLevel,
       runId: this.runId() ?? undefined,
     };
-    if (dimension === 'COHORT' && this.canAnalyzeProgramScope) {
+    if (this.showCohortsFilter()) {
       query.cohorts = splitList(this.cohortsText());
     }
     if (dimension === 'ASSESSMENT_COMPONENT') {
       query.assessmentTypes = this.assessmentTypes();
     }
     if (dimension === 'CURRICULUM_CLASSIFICATION') {
-      query.classificationType = this.isLecturerOnly ? 'BLOOM_LEVEL' : this.classificationType();
+      query.classificationType = this.effectiveClassificationType();
     } else {
       const subjectIds = splitList(this.subjectIdsText());
       if (subjectIds.length > 0) {
@@ -972,11 +1281,18 @@ export class AnalyticsPageComponent implements OnInit {
     const run = this.selectedRun();
     const runSectionIds = run?.scopeRef?.sectionIds ?? [];
     const runCourseIds = run?.scopeRef?.courseIds ?? [];
-    const singleTermId = selectedTerms.length === 1 ? selectedTerms[0] : run?.scopeRef?.termId;
+    const singleTermId = selectedTerms.length === 1
+      ? selectedTerms[0]
+      : (selectedTerms.length === 0 ? run?.scopeRef?.termId : undefined);
+    const academicYear = singleTermId ? undefined : (this.selectedAcademicYear() ?? undefined);
+
+    const sectionsReq$ = academicYear
+      ? this.sectionSvc.getSections(singleTermId, this.courseId() ?? undefined, undefined, 0, 100, undefined, academicYear)
+      : this.sectionSvc.getSections(singleTermId, this.courseId() ?? undefined, undefined, 0, 100);
 
     const sectionIds$ = chosenSectionIds.length > 0
       ? of(chosenSectionIds)
-      : this.sectionSvc.getSections(singleTermId, this.courseId() ?? undefined, undefined, 0, 100).pipe(
+      : sectionsReq$.pipe(
         map(res => {
           let list = filterLecturerSections(res.content ?? [], this.currentUserId);
           if (runSectionIds.length > 0) {
@@ -984,6 +1300,9 @@ export class AnalyticsPageComponent implements OnInit {
           }
           if (runCourseIds.length > 0) {
             list = list.filter(s => runCourseIds.includes(s.courseId));
+          }
+          if (selectedTerms.length > 1) {
+            list = list.filter(s => selectedTerms.includes(s.termId));
           }
           return list.map(s => s.id);
         }),

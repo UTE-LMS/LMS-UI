@@ -82,17 +82,24 @@
     <section class="analytics-card" aria-label="Bộ lọc">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <h2 class="text-base font-semibold text-slate-900 m-0">Bộ lọc dữ liệu</h2>
-        <span class="rounded-full bg-[#e8f3ff] border border-[#bfdcfa] px-3 py-1 text-xs font-semibold text-[#005a94]">
-          {{ dimensionDisplay[dimension()].label }}
-        </span>
+        <div class="flex flex-wrap items-center gap-2">
+          @if (fixedLevelLabel(); as fixedLevel) {
+            <span class="rounded-full bg-slate-100 border border-slate-200 px-3 py-1 text-xs font-medium text-slate-700">
+              Cấp kết quả: <b>{{ fixedLevel }}</b>
+            </span>
+          }
+          <span class="rounded-full bg-[#e8f3ff] border border-[#bfdcfa] px-3 py-1 text-xs font-semibold text-[#005a94]">
+            {{ dimensionDisplay[dimension()].label }}
+          </span>
+        </div>
       </div>
 
       <div class="filter-tray grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        @if (canAnalyzeProgramScope) {
+        @if (showProgramVersionFilter()) {
           <div>
             <label class="font-medium text-sm text-slate-800 block mb-1" for="f-pv">
               Phiên bản CTĐT
-              @if (isFacultyScoped && !courseId()) {
+              @if (isProgramVersionRequired()) {
                 <span class="text-rose-600">*</span>
               }
             </label>
@@ -118,81 +125,94 @@
             (valueChange)="onRunIdChange($event)"
           />
         </div>
-        <div>
-          <label class="font-medium text-sm text-slate-800 block mb-1" for="f-course">
-            Học phần
-            @if (requiresCourseFilter() || (isFacultyScoped && !programVersionId())) {
-              <span class="text-rose-600">*</span>
+        @if (showCourseFilter()) {
+          <div>
+            <label class="font-medium text-sm text-slate-800 block mb-1" for="f-course">
+              Học phần
+              @if (isCourseRequired()) {
+                <span class="text-rose-600">*</span>
+              }
+            </label>
+            <app-paginated-select
+              selectId="f-course"
+              [select]="courseSelect"
+              [labelFn]="formatCourseOptionLabel"
+              [placeholder]="selectedRun() ? 'Học phần thuộc lần tính đã chọn' : (showProgramVersionFilter() && programVersionId() ? 'Học phần thuộc phiên bản đã chọn' : 'Chọn học phần')"
+              [ngModel]="courseId()"
+              (ngModelChange)="onCourseChange($event)"
+            />
+          </div>
+        }
+        @if (showTermFilter()) {
+          <div class="sm:col-span-2 lg:col-span-2">
+            <label class="font-medium text-sm text-slate-800 block mb-1" for="f-term">Năm học &amp; Học kỳ</label>
+            <app-academic-year-term-select
+              mode="multiple"
+              yearSelectId="f-academic-year"
+              termSelectId="f-term"
+              yearPlaceholder="Tất cả năm học"
+              [termPlaceholder]="selectedRun() ? 'Học kỳ thuộc lần tính đã chọn' : 'Tất cả học kỳ'"
+              [academicYear]="selectedAcademicYear()"
+              [termIds]="termIds()"
+              [allowedTermIds]="allowedTermIds()"
+              (groupsLoaded)="groupedTerms.set($event)"
+              (selectionChange)="onTermSelectionChange($event)"
+            />
+          </div>
+        }
+        @if (showSectionFilter()) {
+          <div>
+            <label class="font-medium text-sm text-slate-800 block mb-1" for="f-section">
+              Lớp học phần
+              @if (isSectionRequired()) {
+                <span class="text-rose-600">*</span>
+              }
+            </label>
+            <app-paginated-select
+              selectId="f-section"
+              mode="multiple"
+              [select]="sectionSelect"
+              [labelFn]="formatSectionOptionLabel"
+              [placeholder]="selectedRun() ? 'Lớp học phần thuộc lần tính đã chọn' : (((showProgramVersionFilter() && programVersionId()) || (showCourseFilter() && courseId()) || (showTermFilter() && (selectedAcademicYear() || termIds().length > 0))) ? 'Lớp học phần theo bộ lọc' : 'Tất cả lớp')"
+              [ngModel]="sectionIds()"
+              (ngModelChange)="onSectionIdsChange($event)"
+            />
+            @if ((dimension() === 'COURSE_SECTIONS' || dimension() === 'COURSE_LECTURER') && sectionIds().length > 0) {
+              <small class="text-slate-600 block mt-1">
+                Đã chọn lớp cụ thể — hệ thống ưu tiên theo các lớp này và bỏ qua lọc Học kỳ khi phân tích.
+              </small>
             }
-          </label>
-          <app-paginated-select
-            selectId="f-course"
-            [select]="courseSelect"
-            [labelFn]="formatCourseOptionLabel"
-            [placeholder]="selectedRun() ? 'Học phần thuộc lần tính đã chọn' : (programVersionId() ? 'Học phần thuộc phiên bản đã chọn' : 'Chọn học phần')"
-            [ngModel]="courseId()"
-            (ngModelChange)="onCourseChange($event)"
-          />
-        </div>
-        <div class="sm:col-span-2 lg:col-span-2">
-          <label class="font-medium text-sm text-slate-800 block mb-1" for="f-term">Năm học &amp; Học kỳ</label>
-          <app-academic-year-term-select
-            mode="multiple"
-            yearSelectId="f-academic-year"
-            termSelectId="f-term"
-            yearPlaceholder="Tất cả năm học"
-            [termPlaceholder]="selectedRun() ? 'Học kỳ thuộc lần tính đã chọn' : 'Tất cả học kỳ'"
-            [academicYear]="selectedAcademicYear()"
-            [termIds]="termIds()"
-            [allowedTermIds]="allowedTermIds()"
-            (groupsLoaded)="groupedTerms.set($event)"
-            (selectionChange)="onTermSelectionChange($event)"
-          />
-        </div>
-        <div>
-          <label class="font-medium text-sm text-slate-800 block mb-1" for="f-section">
-            Lớp học phần
-            @if (requiresSectionOrCourseFilter() && !courseId()) {
-              <span class="text-rose-600">*</span>
-            }
-          </label>
-          <app-paginated-select
-            selectId="f-section"
-            mode="multiple"
-            [select]="sectionSelect"
-            [labelFn]="formatSectionOptionLabel"
-            [placeholder]="selectedRun() ? 'Lớp học phần thuộc lần tính đã chọn' : ((programVersionId() || courseId()) ? 'Lớp học phần theo bộ lọc' : 'Tất cả lớp')"
-            [ngModel]="sectionIds()"
-            (ngModelChange)="onSectionIdsChange($event)"
-          />
-        </div>
-        <div>
-          <label class="font-medium text-sm text-slate-800 block mb-1" for="f-level">Cấp kết quả</label>
-          <nz-select id="f-level" class="w-full" nzAllowClear nzPlaceHolder="Mặc định của chiều"
-            [ngModel]="level()" (ngModelChange)="level.set($event)">
-            @for (o of availableLevelOptions; track o.value) {
-              <nz-option [nzLabel]="o.label" [nzValue]="o.value" />
-            }
-          </nz-select>
-        </div>
+          </div>
+        }
+        @if (showLevelFilter()) {
+          <div>
+            <label class="font-medium text-sm text-slate-800 block mb-1" for="f-level">Cấp kết quả</label>
+            <nz-select id="f-level" class="w-full" nzAllowClear [nzPlaceHolder]="levelPlaceholder()"
+              [ngModel]="level()" (ngModelChange)="level.set($event)">
+              @for (o of availableLevelOptions(); track o.value) {
+                <nz-option [nzLabel]="o.label" [nzValue]="o.value" />
+              }
+            </nz-select>
+          </div>
+        }
+        @if (showCohortsFilter()) {
+          <div>
+            <label class="font-medium text-sm text-slate-800 block mb-1" for="f-cohort">Khóa</label>
+            <input id="f-cohort" nz-input class="ant-input w-full" placeholder="Ví dụ: K22, K23"
+              [ngModel]="cohortsText()" (ngModelChange)="onCohortsChange($event)" aria-describedby="f-cohort-hint" />
+            <small id="f-cohort-hint" class="text-slate-600 block mt-1">
+              @if (selectedRun()?.scopeRef?.cohorts?.length) {
+                Khóa trong lần tính: {{ selectedRun()!.scopeRef!.cohorts!.join(', ') }}.
+              } @else if (dimension() === 'STUDENT') {
+                Lọc tập sinh viên thuộc các khóa này (tùy chọn).
+              } @else {
+                Để trống thì tự lấy các khóa áp dụng trong lượt tính.
+              }
+            </small>
+          </div>
+        }
 
         @switch (dimension()) {
-          @case ('COHORT') {
-            @if (canAnalyzeProgramScope) {
-              <div>
-                <label class="font-medium text-sm text-slate-800 block mb-1" for="f-cohort">Khóa</label>
-                <input id="f-cohort" nz-input class="ant-input w-full" placeholder="Ví dụ: K22, K23"
-                  [ngModel]="cohortsText()" (ngModelChange)="onCohortsChange($event)" aria-describedby="f-cohort-hint" />
-                <small id="f-cohort-hint" class="text-slate-600 block mt-1">
-                  @if (selectedRun()?.scopeRef?.cohorts?.length) {
-                    Khóa trong lần tính: {{ selectedRun()!.scopeRef!.cohorts!.join(', ') }}.
-                  } @else {
-                    Để trống thì lấy các khóa áp dụng của CTĐT.
-                  }
-                </small>
-              </div>
-            }
-          }
           @case ('ASSESSMENT_COMPONENT') {
             <div>
               <label class="font-medium text-sm text-slate-800 block mb-1" for="f-atype">Loại bài đánh giá</label>
@@ -208,7 +228,7 @@
             <div>
               <label class="font-medium text-sm text-slate-800 block mb-1" for="f-class">Phân loại theo</label>
               <nz-select id="f-class" class="w-full" [ngModel]="classificationType()"
-                (ngModelChange)="classificationType.set($event)">
+                (ngModelChange)="onClassificationTypeChange($event)">
                 @for (o of availableClassificationOptions; track o.value) {
                   <nz-option [nzLabel]="o.label" [nzValue]="o.value" />
                 }
@@ -280,13 +300,13 @@
             </div>
           }
         }
-        @if (dimension() !== 'CURRICULUM_CLASSIFICATION') {
+        @if (showSubjectFilter()) {
           <div>
             <label class="font-medium text-sm text-slate-800 block mb-1" for="f-subject">
-              {{ canAnalyzeProgramScope ? 'Chuẩn (PLO / PI / CLO)' : 'Chuẩn (CLO)' }}
+              {{ subjectFilterLabel() }}
             </label>
             <input id="f-subject" nz-input class="ant-input w-full"
-              [placeholder]="canAnalyzeProgramScope ? 'Ví dụ: PLO1, PI1.2' : 'Ví dụ: CLO1, CLO2'"
+              [placeholder]="subjectFilterPlaceholder()"
               [ngModel]="subjectIdsText()" (ngModelChange)="subjectIdsText.set($event)" />
           </div>
         }
