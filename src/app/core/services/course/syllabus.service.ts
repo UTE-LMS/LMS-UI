@@ -6,6 +6,7 @@ import {
   ISyllabus,
   ISyllabusChapter,
   ISyllabusCsvImportResponse,
+  ISyllabusDetailResponse,
   ISyllabusStatusUpdateRequest,
   SyllabusStatus,
   SyllabusTemplatePart,
@@ -71,6 +72,25 @@ export class SyllabusService {
 
   getSyllabusById(id: string): Observable<ISyllabus> {
     return this.http.get<ISyllabus>(UrlConstant.API.SYLLABUS_DETAIL(id), {
+      context: this.inlineErrors(),
+    });
+  }
+
+  /**
+   * Chi tiết đề cương tổng hợp trong MỘT lần gọi (GET /syllabi/{id}/detail):
+   * syllabus + clos + chapters + khối theo từng PV (programVersion + pis + plos + cloPiLinks).
+   * Không truyền programVersionIds thì backend tự suy từ clo-pi-links.
+   */
+  getSyllabusDetail(
+    id: string,
+    programVersionIds?: readonly string[],
+  ): Observable<ISyllabusDetailResponse> {
+    let params = new HttpParams();
+    for (const pvId of programVersionIds ?? []) {
+      params = params.append('programVersionIds', pvId);
+    }
+    return this.http.get<ISyllabusDetailResponse>(UrlConstant.API.SYLLABUS_DETAIL_COMPOSITE(id), {
+      params,
       context: this.inlineErrors(),
     });
   }

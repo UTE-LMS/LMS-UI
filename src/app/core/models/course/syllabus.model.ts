@@ -1,3 +1,6 @@
+import { IClo, ICloPiLink } from '@models/course/clo.model';
+import { IPi, IPlo } from '@models/program/plo-pi.model';
+import { IProgramVersion } from '@models/program/program-version.model';
 import { IVerificationResponse } from '@models/program/program-verification.model';
 
 export type SyllabusStatus = 'CONFIRMED' | 'ARCHIVED';
@@ -47,6 +50,22 @@ export interface ISyllabusChapter {
   clos: ISyllabusChapterCloBrief[];
   createdAt?: string | null;
   updatedAt?: string | null;
+}
+
+/** Một khối theo phiên bản CTĐT trong syllabus detail tổng hợp. programVersion có thể null khi PV đã bị xóa. */
+export interface IProgramVersionBlock {
+  programVersion: IProgramVersion | null;
+  pis: IPi[];
+  plos: IPlo[];
+  cloPiLinks: ICloPiLink[];
+}
+
+/** Payload GET /api/v1/syllabi/{id}/detail: một lần gọi cho syllabus + clos + chapters + mọi khối PV. */
+export interface ISyllabusDetailResponse {
+  syllabus: ISyllabus;
+  clos: IClo[];
+  chapters: ISyllabusChapter[];
+  programVersions: IProgramVersionBlock[];
 }
 
 export interface ISyllabusCsvImportResponse {

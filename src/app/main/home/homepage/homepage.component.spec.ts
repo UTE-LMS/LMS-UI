@@ -17,7 +17,7 @@ import { ProgramService } from '@services/program/program.service';
 import { of, throwError } from 'rxjs';
 import { HomepageComponent } from './homepage.component';
 
-describe('HomepageComponent — M2 Public Homepage (R1, Q22)', () => {
+describe('HomepageComponent - M2 Public Homepage (R1, Q22)', () => {
   const facultyId1 = 'fac_fit_01';
   const facultyId2 = 'fac_fme_02';
   const programId1 = 'prog_se_01';
@@ -592,7 +592,7 @@ describe('HomepageComponent — M2 Public Homepage (R1, Q22)', () => {
   });
 
   describe('5. Giao diện Đề cương (SYLLABI): Ma trận Ánh xạ CLO × PI & Invariant Q22 enforcement', () => {
-    it('strictly displays dash (—) and NEVER numeric 0 for unlinked cells or null weights (Q22)', () => {
+    it('strictly displays dash (-) and NEVER numeric 0 for unlinked cells or null weights (Q22)', () => {
       const { fixture, component, compiled } = createComponent();
 
       component.onSelectFaculty(facultyId1);
@@ -621,14 +621,14 @@ describe('HomepageComponent — M2 Public Homepage (R1, Q22)', () => {
       expect(unlinkedCells.length).toBe(2);
       for (const cellEl of unlinkedCells) {
         const text = (cellEl.textContent ?? '').trim();
-        expect(text).toBe('—');
+        expect(text).toBe('-');
         expect(text).not.toContain('0');
       }
 
       const linkedCells = Array.from(compiled.querySelectorAll('.matrix-cell-linked'));
       expect(linkedCells.length).toBe(2);
       expect(linkedCells[0]?.textContent).toContain('W: 0.5');
-      expect(linkedCells[1]?.textContent).toContain('W: —');
+      expect(linkedCells[1]?.textContent).toContain('W: -');
       expect(linkedCells[1]?.textContent).not.toContain('W: 0');
     });
   });

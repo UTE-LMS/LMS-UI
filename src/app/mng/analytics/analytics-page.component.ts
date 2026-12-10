@@ -59,7 +59,7 @@ import { NzTableModule } from 'ng-zorro-antd/table';
 import { ToastrService } from 'ngx-toastr';
 import { catchError, debounceTime, distinctUntilChanged, EMPTY, finalize, forkJoin, map, of, Subject, switchMap } from 'rxjs';
 
-/** Chỉ số người dùng chọn để vẽ. Đều là tỷ lệ 0–1 do backend tính sẵn trong từng ô. */
+/** Chỉ số người dùng chọn để vẽ. Đều là tỷ lệ 0-1 do backend tính sẵn trong từng ô. */
 export type AnalyticsMetric = 'mean' | 'passRate' | 'passRateOfEnrolled';
 
 export const METRIC_LABEL: Record<AnalyticsMetric, string> = {
@@ -270,6 +270,8 @@ export class AnalyticsPageComponent implements OnInit {
 
   readonly lecturerStudentOptions = signal<ILecturerStudentOption[]>([]);
   readonly loadingLecturerStudents = signal(false);
+  /** Lỗi tải danh sách sinh viên (403/404/lỗi máy chủ): hiện rõ dưới ô lọc, phần analytics còn lại vẫn chạy. */
+  readonly lecturerStudentsError = signal<IUserError | null>(null);
   readonly selectedStudentIds = signal<string[]>([]);
 
   // Tham số truy vấn
@@ -1222,7 +1224,7 @@ export class AnalyticsPageComponent implements OnInit {
     this.runExport('xlsx');
   }
 
-  /** Độ rộng thanh theo % của trục 0–100%; giá trị đã là tỷ lệ 0–1 nên chỉ nhân 100 để vẽ. */
+  /** Độ rộng thanh theo % của trục 0-100%; giá trị đã là tỷ lệ 0-1 nên chỉ nhân 100 để vẽ. */
   barWidth(value: number | null): number {
     return clampRatioPercent(value);
   }
@@ -1271,12 +1273,13 @@ export class AnalyticsPageComponent implements OnInit {
       || !this.isLecturerOnly
       || this.loadingLecturerStudents()
       || this.lecturerStudentOptions().length > 0
-      || typeof this.enrollmentSvc?.getEnrollments !== 'function'
+      || typeof this.enrollmentSvc?.getEnrollmentsBySections !== 'function'
     ) {
       return;
     }
     const chosenSectionIds = this.sectionIds();
     this.loadingLecturerStudents.set(true);
+    this.lecturerStudentsError.set(null);
     const selectedTerms = this.termIds();
     const run = this.selectedRun();
     const runSectionIds = run?.scopeRef?.sectionIds ?? [];
@@ -1314,29 +1317,38 @@ export class AnalyticsPageComponent implements OnInit {
         if (ids.length === 0) {
           return of([]);
         }
+        // Batch endpoint: tối đa 100 sectionIds/lần; >100 thì chia chunk, KHÔNG âm thầm cắt.
+        // Backend đã khử trùng theo studentId; lỗi 403/404 hiện rõ, không fallback về vòng lặp cũ.
+        const chunks: string[][] = [];
+        for (let i = 0; i < ids.length; i += 100) {
+          chunks.push(ids.slice(i, i + 100));
+        }
         return forkJoin(
-          ids.map(secId => this.enrollmentSvc.getEnrollments(secId, 'ENROLLED', undefined, 0, 100).pipe(
-            map(list => list.enrollments ?? []),
-            catchError(() => of([])),
-          )),
-        ).pipe(map(chunks => chunks.flat()));
+          chunks.map(chunk => this.enrollmentSvc.getEnrollmentsBySections(chunk, 'ENROLLED')),
+        ).pipe(map(groups => groups.flat()));
       }),
       finalize(() => this.loadingLecturerStudents.set(false)),
       takeUntilDestroyed(this.destroyRef),
-    ).subscribe(enrollments => {
-      const seen = new Map<string, ILecturerStudentOption>();
-      for (const e of enrollments) {
-        const studentId = e.studentId?.trim();
-        if (!studentId || seen.has(studentId)) {
-          continue;
+    ).subscribe({
+      next: enrollments => {
+        const options: ILecturerStudentOption[] = [];
+        for (const e of enrollments) {
+          const studentId = e.studentId?.trim();
+          if (!studentId) {
+            continue;
+          }
+          options.push({
+            studentId,
+            studentCode: e.studentCode?.trim() ?? studentId,
+            studentName: trimmedNonEmpty(e.studentName),
+          });
         }
-        seen.set(studentId, {
-          studentId,
-          studentCode: e.studentCode?.trim() || studentId,
-          studentName: trimmedNonEmpty(e.studentName),
-        });
-      }
-      this.lecturerStudentOptions.set(Array.from(seen.values()));
+        this.lecturerStudentOptions.set(options);
+      },
+      error: err => {
+        this.lecturerStudentOptions.set([]);
+        this.lecturerStudentsError.set(toUserError(err));
+      },
     });
   }
 

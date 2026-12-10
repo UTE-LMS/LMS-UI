@@ -18,16 +18,16 @@
         Chi tiết Đề cương Học phần &amp; Chuẩn đầu ra
       </div>
       <h1 class="text-2xl font-bold text-slate-900 m-0">
-        {{ syllabus()?.courseCode ?? '—' }} — {{ syllabus()?.courseName ?? '—' }}
+        {{ syllabus()?.courseCode ?? '-' }} - {{ syllabus()?.courseName ?? '-' }}
       </h1>
       <div class="flex flex-wrap items-center gap-3 text-sm text-slate-600 mt-2">
-        <span>Phiên bản đề cương: <strong class="text-slate-900">{{ syllabus()?.version ?? '—' }}</strong></span>
+        <span>Phiên bản đề cương: <strong class="text-slate-900">{{ syllabus()?.version ?? '-' }}</strong></span>
         <span>·</span>
-        <span>Hiệu lực từ: <strong>{{ syllabus()?.effectiveFromTermCode || '—' }}</strong></span>
+        <span>Hiệu lực từ: <strong>{{ syllabus()?.effectiveFromTermCode || '-' }}</strong></span>
         <span>·</span>
         <span>
           Hiệu lực đến:
-          <strong>{{ syllabus()?.effectiveToTermCode || '— (Còn hiệu lực)' }}</strong>
+          <strong>{{ syllabus()?.effectiveToTermCode || '- (Còn hiệu lực)' }}</strong>
         </span>
         @if (syllabus()?.status; as st) {
         <span>
@@ -62,7 +62,7 @@
   @if (syllabus()?.status === 'ARCHIVED') {
   <div class="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900" role="status">
     <i class="fa-solid fa-lock mr-1.5" aria-hidden="true"></i>
-    Đề cương đã khóa lưu trữ: mọi dữ liệu CLO, chương và liên kết CLO–PI chỉ xem, không thể chỉnh sửa hoặc import đè.
+    Đề cương đã khóa lưu trữ: mọi dữ liệu CLO, chương và liên kết CLO-PI chỉ xem, không thể chỉnh sửa hoặc import đè.
   </div>
   }
 
@@ -74,7 +74,7 @@
           Danh mục Chuẩn đầu ra Học phần (CLO)
         </h2>
         <p class="text-xs text-slate-500 m-0 mt-0.5">
-          Mã CLO chỉ có ý nghĩa trong phạm vi một đề cương học phần. Mức Bloom (1–6) biểu thị bậc nhận thức, không quy đổi thành điểm số.
+          Mã CLO chỉ có ý nghĩa trong phạm vi một đề cương học phần. Mức Bloom (1-6) biểu thị bậc nhận thức, không quy đổi thành điểm số.
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-3">
@@ -83,7 +83,7 @@
           id="syllabusPvFilter"
           class="w-64"
           nzAllowClear
-          nzPlaceHolder="Lọc liên kết CLO–PI theo CTĐT..."
+          nzPlaceHolder="Lọc liên kết CLO-PI theo CTĐT..."
           [ngModel]="selectedProgramVersionId()"
           (ngModelChange)="onProgramVersionFilterChange($event)"
         >
@@ -111,7 +111,7 @@
         <tr>
           <th nzWidth="150px">Mã CLO</th>
           <th nzWidth="340px">Nội dung nguyên văn từ Đề cương</th>
-          <th nzWidth="190px" nzAlign="center">Mức nhận thức Bloom (1–6)</th>
+          <th nzWidth="190px" nzAlign="center">Mức nhận thức Bloom (1-6)</th>
           <th nzWidth="200px">Cấu hình đo lường mặc định</th>
         </tr>
       </thead>
@@ -121,14 +121,14 @@
           <td>
             <div class="flex flex-col gap-0.5">
               <span class="font-bold text-blue-900 text-sm">{{ clo.code }}</span>
-              <span class="text-xs text-slate-500">{{ syllabus()?.courseCode ?? '—' }} · {{ syllabus()?.version }}</span>
+              <span class="text-xs text-slate-500">{{ syllabus()?.courseCode ?? '-' }} · {{ syllabus()?.version }}</span>
             </div>
           </td>
           <td>
             @if (clo.contentOriginal) {
             <div class="text-slate-800 text-sm leading-relaxed">{{ clo.contentOriginal }}</div>
             } @else {
-            <span class="text-slate-400 text-xs italic">— (Chưa nhập nội dung nguyên văn)</span>
+            <span class="text-slate-400 text-xs italic">- (Chưa nhập nội dung nguyên văn)</span>
             }
           </td>
           <td nzAlign="center">
@@ -148,7 +148,7 @@
               @if (getLinksForClo(clo.id); as links) {
               @if (links.length > 0) {
               <div>
-                <span class="text-slate-500">Tỷ trọng CLO–PI:</span>
+                <span class="text-slate-500">Tỷ trọng CLO-PI:</span>
                 <div class="mt-0.5 flex flex-wrap gap-1">
                   @for (link of links; track link.id) {
                   <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 font-medium">
@@ -157,6 +157,29 @@
                   </span>
                   }
                 </div>
+                <ul class="mt-1.5 list-none space-y-1 p-0">
+                  @for (link of links; track link.id) {
+                  <li class="text-slate-700">
+                    <span class="font-semibold text-blue-900">{{ getPiCode(link) }}</span>
+                    @if (getPiContent(link); as piContent) {
+                    <span>: {{ piContent }}</span>
+                    } @else {
+                    <span class="text-slate-400 italic"> (chưa có nội dung PI)</span>
+                    }
+                    @if (getPloCodeForLink(link); as ploCode) {
+                    <div class="text-slate-600">
+                      <span class="text-slate-500">Thuộc</span>
+                      <span class="font-semibold text-slate-800">{{ ploCode }}</span>
+                      @if (getPloForLink(link); as plo) {
+                        @if (plo.contentOriginal) {
+                        <span>: {{ plo.contentOriginal }}</span>
+                        }
+                      }
+                    </div>
+                    }
+                  </li>
+                  }
+                </ul>
               </div>
               } @else {
               <div>

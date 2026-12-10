@@ -4,7 +4,6 @@ import { provideRouter } from '@angular/router';
 import { ISection } from '@models/course/section.model';
 import { EnrollmentService } from '@services/course/enrollment.service';
 import { SectionService } from '@services/course/section.service';
-import { TermService } from '@services/course/term.service';
 import { of, Subject, throwError } from 'rxjs';
 import { RosterImportComponent } from './roster-import.component';
 
@@ -14,8 +13,8 @@ describe('RosterImportComponent (F05a US-20)', () => {
   let component: RosterImportComponent;
 
   const section: ISection = {
-    id: 'sec1', code: 'TEST101-01', courseId: 'c1', syllabusId: 's1', termId: 't1',
-    lecturerIds: ['u1'], enrolledCount: 0, status: 'OPEN',
+    id: 'sec1', code: 'TEST101-01', courseId: 'c1', syllabusId: 's1', termId: 't1', termCode: '2026-HK1',
+    lecturerIds: ['u1'], enrolledCount: 0, status: 'OPEN', termStatus: 'OPEN',
   };
   const sectionSvc = { getSection: vi.fn() };
   const termSvc = { getTermById: vi.fn() };
@@ -23,14 +22,12 @@ describe('RosterImportComponent (F05a US-20)', () => {
 
   async function setup(opts: { section?: ISection; termStatus?: 'OPEN' | 'SCORE_LOCKED' | 'CLOSED'; } = {}): Promise<void> {
     vi.clearAllMocks();
-    sectionSvc.getSection.mockReturnValue(of(opts.section ?? section));
-    termSvc.getTermById.mockReturnValue(of({ id: 't1', code: '2026-HK1', status: opts.termStatus ?? 'OPEN' }));
+    sectionSvc.getSection.mockReturnValue(of(opts.section ?? { ...section, termStatus: opts.termStatus ?? 'OPEN' }));
     await TestBed.configureTestingModule({
       imports: [RosterImportComponent],
       providers: [
         provideRouter([]),
         { provide: SectionService, useValue: sectionSvc },
-        { provide: TermService, useValue: termSvc },
         { provide: EnrollmentService, useValue: enrollmentSvc },
       ],
     }).compileComponents();
@@ -206,8 +203,9 @@ describe('RosterImportComponent (F05a US-20)', () => {
     expect(enrollmentSvc.importEnrollments).not.toHaveBeenCalled();
   });
 
-  it('học kỳ đã khóa sổ điểm: không cho nhập danh sách dù lớp còn OPEN', async () => {
+  it('học kỳ đã khóa sổ điểm (termStatus từ section): không cho nhập danh sách dù lớp còn OPEN, không gọi getTermById', async () => {
     await setup({ termStatus: 'SCORE_LOCKED' });
+    expect(termSvc.getTermById).not.toHaveBeenCalled();
     expect(component.frozenReason()).toContain('2026-HK1');
   });
 });

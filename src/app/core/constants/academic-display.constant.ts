@@ -256,7 +256,7 @@ export const PUBLIC_PLO_CATEGORY_LABELS: Record<'GENERAL' | 'SPECIALIZED', strin
 
 export function getCourseCategoryLabel(category?: string | null): string {
   if (!category) {
-    return '—';
+    return '-';
   }
   return (COURSE_CATEGORY_LABELS as Record<string, string>)[category] ?? category;
 }

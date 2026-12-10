@@ -2,14 +2,13 @@ import { HttpClient, HttpContext, HttpParams, HttpResponse } from '@angular/comm
 import { inject, Injectable } from '@angular/core';
 import { UrlConstant } from '@constants/url.constant';
 import { INLINE_ERRORS } from '@interceptors/http-context.token';
-import { IPagedResults } from '@models/common/response-data.model';
 import {
   IAssessment,
   IAssessmentImportMetadata,
   IAssessmentImportPreview,
   IAssessmentItemsRequest,
   IAssessmentRequest,
-  IAssessmentScoreItem,
+  IAssessmentScorePageResponse,
   IAssessmentUpdateRequest,
   ICoverage,
 } from '@models/assessment/assessment.model';
@@ -194,8 +193,8 @@ export class AssessmentService {
     return formData;
   }
 
-  getScores(id: string, search?: string, page = 0, size = 20): Observable<IPagedResults<IAssessmentScoreItem>> {
-    return this.http.get<IPagedResults<IAssessmentScoreItem>>(UrlConstant.API.ASSESSMENT_SCORES(id), {
+  getScores(id: string, search?: string, page = 0, size = 20): Observable<IAssessmentScorePageResponse> {
+    return this.http.get<IAssessmentScorePageResponse>(UrlConstant.API.ASSESSMENT_SCORES(id), {
       params: this.scorePageParams(search, page, size),
       context: this.inlineErrors(),
     });
@@ -207,8 +206,8 @@ export class AssessmentService {
     search?: string,
     page = 0,
     size = 20,
-  ): Observable<IPagedResults<IAssessmentScoreItem>> {
-    return this.http.get<IPagedResults<IAssessmentScoreItem>>(
+  ): Observable<IAssessmentScorePageResponse> {
+    return this.http.get<IAssessmentScorePageResponse>(
       UrlConstant.API.SECTION_ASSESSMENT_SCORES(sectionId, assessmentId),
       {
         params: this.scorePageParams(search, page, size),

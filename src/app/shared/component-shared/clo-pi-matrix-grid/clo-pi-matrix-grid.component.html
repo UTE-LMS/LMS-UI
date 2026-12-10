@@ -9,7 +9,7 @@
           <th class="p-2.5 text-center min-w-32 border-r border-slate-200">
             <div class="font-bold text-blue-900">{{ pi.code }}</div>
             <div class="text-xs font-normal text-slate-600 line-clamp-1" [title]="pi.contentShort || pi.contentOriginal">
-              {{ pi.contentShort || pi.contentOriginal || '—' }}
+              {{ pi.contentShort || pi.contentOriginal || '-' }}
             </div>
           </th>
         }
@@ -23,7 +23,7 @@
               <span class="font-bold text-slate-900 text-sm">{{ clo.code }}</span>
               <app-bloom-level-label [level]="clo.bloomLevel" />
             </div>
-            <div class="text-slate-700 leading-snug">{{ clo.contentOriginal || '—' }}</div>
+            <div class="text-slate-700 leading-snug">{{ clo.contentOriginal || '-' }}</div>
           </td>
           @for (pi of pis(); track pi.id) {
             <td class="matrix-cell p-2.5 text-center border-r border-slate-200 align-middle">
@@ -31,11 +31,11 @@
                 <div class="matrix-cell-linked inline-flex items-center gap-1.5 p-1.5 rounded-lg bg-blue-50/70 border border-blue-200">
                   <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-blue-700 text-white text-xs font-bold" title="Đã liên kết">✓</span>
                   <span class="text-slate-800 font-medium" title="Trọng số đóng góp">
-                    W: {{ cell.weight !== null && cell.weight !== undefined ? cell.weight : '—' }}
+                    W: {{ cell.weight !== null && cell.weight !== undefined ? cell.weight : '-' }}
                   </span>
                 </div>
               } @else {
-                <span class="matrix-cell-unlinked text-slate-500 font-medium select-none" title="Chưa có liên kết (không quy đổi thành 0)">—</span>
+                <span class="matrix-cell-unlinked text-slate-500 font-medium select-none" title="Chưa có liên kết (không quy đổi thành 0)">-</span>
               }
             </td>
           }
@@ -54,6 +54,6 @@
 @if (showLegendFootnote()) {
   <div class="text-xs text-slate-600 flex items-center gap-1.5 mt-2">
     <i class="fa-solid fa-shield-halved text-[#005a94]" aria-hidden="true"></i>
-    <span>* Lưu ý: Ô chưa có liên kết hoặc trọng số để trống sẽ hiển thị —, tuyệt đối không hiển thị số 0.</span>
+    <span>* Lưu ý: Ô chưa có liên kết hoặc trọng số để trống sẽ hiển thị -, tuyệt đối không hiển thị số 0.</span>
   </div>
 }

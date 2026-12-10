@@ -120,7 +120,7 @@ describe('DetailSectionComponent (F05a US-19, US-20)', () => {
     expect(figures).toEqual(['3', '2']);
   });
 
-  it('lớp chưa có bản ghi ghi danh: hiện "—" và giải thích chưa có mẫu số, không hiện 0', async () => {
+  it('lớp chưa có bản ghi ghi danh: hiện "-" và giải thích chưa có mẫu số, không hiện 0', async () => {
     await setup([SystemConstant.ROLE.ADMIN], {
       roster: { sectionId: 'sec1', enrolled: 0, withdrawn: 0, enrollments: [], page: 0, size: 20, totalElements: 0, totalPages: 0, last: true },
     });
@@ -180,7 +180,7 @@ describe('DetailSectionComponent (F05a US-19, US-20)', () => {
     }
   });
 
-  it('hiển thị cột Họ và tên ngay sau MSSV (fallback "—" khi studentName là null/rỗng) và placeholder tìm theo MSSV hoặc họ tên', async () => {
+  it('hiển thị cột Họ và tên ngay sau MSSV (fallback "-" khi studentName là null/rỗng) và placeholder tìm theo MSSV hoặc họ tên', async () => {
     await setup([SystemConstant.ROLE.ADMIN]);
 
     const headers = Array.from(el().querySelectorAll('thead th')).map(th => (th.textContent ?? '').trim());
@@ -195,10 +195,10 @@ describe('DetailSectionComponent (F05a US-19, US-20)', () => {
     expect(firstCells.slice(0, 2)).toEqual(['SV-0001', 'Nguyễn Văn Thử']);
 
     const nullNameCells = Array.from(rows[1].querySelectorAll('td')).map(td => (td.textContent ?? '').trim());
-    expect(nullNameCells.slice(0, 2)).toEqual(['SV-0002', '—']);
+    expect(nullNameCells.slice(0, 2)).toEqual(['SV-0002', '-']);
 
     const blankNameCells = Array.from(rows[2].querySelectorAll('td')).map(td => (td.textContent ?? '').trim());
-    expect(blankNameCells.slice(0, 2)).toEqual(['SV-0003', '—']);
+    expect(blankNameCells.slice(0, 2)).toEqual(['SV-0003', '-']);
   });
 
   it('giảng viên của lớp rút / ghi danh lại sinh viên: gọi API, hiển thị studentName trong toast và fallback về MSSV khi null', async () => {
@@ -206,7 +206,7 @@ describe('DetailSectionComponent (F05a US-19, US-20)', () => {
     enrollmentSvc.updateStatus.mockReturnValue(of(enrollment('e1', 'SV-0001', 'WITHDRAWN', 'Nguyễn Văn Thử')));
     component.changeEnrollment(roster.enrollments[0], 'WITHDRAWN');
     expect(enrollmentSvc.updateStatus).toHaveBeenCalledWith('e1', 'WITHDRAWN');
-    expect(alertSvc.success).toHaveBeenCalledWith('Đã rút SV-0001 — Nguyễn Văn Thử khỏi lớp');
+    expect(alertSvc.success).toHaveBeenCalledWith('Đã rút SV-0001 - Nguyễn Văn Thử khỏi lớp');
     expect(enrollmentSvc.getEnrollments).toHaveBeenCalledTimes(2);
 
     enrollmentSvc.updateStatus.mockReturnValue(of(enrollment('e5', 'SV-0005', 'ENROLLED', null)));

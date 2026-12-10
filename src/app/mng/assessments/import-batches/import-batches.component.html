@@ -50,17 +50,17 @@
             @if (b.reimportPolicy; as policy) {
               <app-display-chip [display]="policyDisplay[policy]" />
             } @else {
-              <span class="text-slate-500">—</span>
+              <span class="text-slate-500">-</span>
             }
             @if (b.reason) {
               <div class="mt-1 text-xs text-slate-600 break-words">Lý do: {{ b.reason }}</div>
             }
           </td>
-          <td>{{ b.uploadedBy }}</td>
+          <td>{{ b.uploadedByName || b.uploadedBy || '-' }}</td>
           <td class="tabular-nums">{{ b.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
           <td><app-display-chip [display]="statusDisplay[b.status]" /></td>
           <td nzAlign="right" class="tabular-nums">
-            @if (b.stats) { {{ b.stats.validRows }} / {{ b.stats.errorRows }} } @else { <span class="text-slate-600">—</span> }
+            @if (b.stats) { {{ b.stats.validRows }} / {{ b.stats.errorRows }} } @else { <span class="text-slate-600">-</span> }
           </td>
           <td nzAlign="center">
             <button nz-button nzType="link" nzSize="small" type="button" (click)="select(b)"
@@ -87,25 +87,25 @@
     <p class="text-sm text-slate-600 mt-1">{{ statusDisplay[b.status].description }}</p>
 
     <dl class="grid gap-x-6 gap-y-2 text-sm mt-4 sm:grid-cols-[180px_1fr_180px_1fr]">
-      <dt class="text-slate-600">Dòng trong tệp</dt><dd class="tabular-nums">{{ b.stats?.totalRows ?? '—' }}</dd>
+      <dt class="text-slate-600">Dòng trong tệp</dt><dd class="tabular-nums">{{ b.stats?.totalRows ?? '-' }}</dd>
       <dt class="text-slate-600">Dòng hợp lệ / lỗi</dt>
-      <dd class="tabular-nums">{{ b.stats ? b.stats.validRows + ' / ' + b.stats.errorRows : '—' }}</dd>
-      <dt class="text-slate-600">Ô điểm hợp lệ trong tệp</dt><dd class="tabular-nums">{{ b.stats?.scoreCount ?? '—' }}</dd>
-      <dt class="text-slate-600">Nguồn tệp</dt><dd>{{ b.sourceSystem || '—' }}</dd>
+      <dd class="tabular-nums">{{ b.stats ? b.stats.validRows + ' / ' + b.stats.errorRows : '-' }}</dd>
+      <dt class="text-slate-600">Ô điểm hợp lệ trong tệp</dt><dd class="tabular-nums">{{ b.stats?.scoreCount ?? '-' }}</dd>
+      <dt class="text-slate-600">Nguồn tệp</dt><dd>{{ b.sourceSystem || '-' }}</dd>
       <dt class="text-slate-600">Chính sách nhập</dt>
       <dd>
         @if (b.reimportPolicy; as policy) {
           <app-display-chip [display]="policyDisplay[policy]" />
         } @else {
-          —
+          -
         }
       </dd>
       @if (b.reimportPolicy === 'OVERWRITE' || b.reason) {
         <dt class="text-slate-600">Lý do ghi đè</dt>
-        <dd class="whitespace-pre-wrap break-words">{{ b.reason || '—' }}</dd>
+        <dd class="whitespace-pre-wrap break-words">{{ b.reason || '-' }}</dd>
       }
       <dt class="text-slate-600">Người lưu</dt>
-      <dd>{{ b.confirmedBy ? b.confirmedBy + ' · ' + (b.confirmedAt | date: 'dd/MM/yyyy HH:mm') : 'Chưa lưu' }}</dd>
+      <dd>{{ (b.confirmedByName || b.confirmedBy) ? (b.confirmedByName || b.confirmedBy) + ' · ' + (b.confirmedAt | date: 'dd/MM/yyyy HH:mm') : 'Chưa lưu' }}</dd>
     </dl>
 
     <div class="flex flex-wrap items-center gap-3 mt-5">
@@ -142,7 +142,7 @@
           @for (e of visibleErrors(); track e.rowNumber + '-' + e.column + '-' + e.errorType) {
             <tr>
               <td nzAlign="right" class="tabular-nums">{{ e.rowNumber }}</td>
-              <td>{{ e.column || '—' }}</td>
+              <td>{{ e.column || '-' }}</td>
               <td class="font-mono text-xs">{{ e.errorType }}</td>
               <td class="font-mono text-xs break-all">{{ e.rawValue ?? '(trống)' }}</td>
               <td>{{ e.message }}</td>

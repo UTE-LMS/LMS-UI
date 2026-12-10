@@ -19,7 +19,7 @@ const CODE_PATTERN = /^[A-Za-z0-9._ -]{1,40}$/;
 /**
  * Modal thêm/sửa một câu hỏi của bài đánh giá (ADR 0014, Schema v0.7).
  * - Mỗi câu hỏi đo ≥ 1 CLO, điểm tối đa maxScore > 0 cho từng CLO.
- * - Mức Bloom 1–6 (bắt buộc).
+ * - Mức Bloom 1-6 (bắt buộc).
  * - Rubric đã được loại bỏ hoàn toàn theo ADR 0014.
  */
 @Component({
@@ -144,6 +144,16 @@ export class AssessmentItemModalComponent {
     const total = roundWeight(totals.get(clo.id) ?? 0);
     const suffix = total > 1 + CLO_WEIGHT_EPSILON ? ' - vượt 100%' : '';
     return `${base} · Toàn lớp: ${formatWeightPercent(total)}${suffix}`;
+  }
+
+  /**
+   * Toàn văn CLO để trình duyệt hiển thị qua thuộc tính `title` (màu đen tự tạo)
+   * khi lia chuột lên ô option bị cắt chữ của nz-select. Nội dung lấy nguyên từ API,
+   * UI không thêm bớt hay tự tính; CLO chưa có nội dung thì trả null (không hiển thị tooltip).
+   */
+  cloOptionTitle(clo: IClo): string | null {
+    const content = clo.contentOriginal?.trim();
+    return content ? `${clo.code} · ${content}` : null;
   }
 
   cloTotalHint(cloId: string): { text: string; tone: 'over' | 'exact' | 'under'; } | null {

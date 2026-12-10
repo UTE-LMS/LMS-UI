@@ -151,7 +151,7 @@
             @if (isTemplateFormat()) {
               <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700 border border-emerald-200">
                 <i class="fa-solid fa-wand-magic-sparkles"></i>
-                Đã nhận diện tệp mẫu — tự động ánh xạ phía máy chủ
+                Đã nhận diện tệp mẫu - tự động ánh xạ phía máy chủ
               </span>
             }
           </div>
@@ -268,8 +268,8 @@
                 @for (err of errors(); track $index) {
                   <tr class="border-b border-slate-100 hover:bg-slate-50">
                     <td class="p-2 font-mono font-bold">{{ err.rowNumber }}</td>
-                    <td class="p-2 font-mono text-slate-600">{{ err.column || '—' }}</td>
-                    <td class="p-2 font-mono text-red-600">{{ err.rawValue || '—' }}</td>
+                    <td class="p-2 font-mono text-slate-600">{{ err.column || '-' }}</td>
+                    <td class="p-2 font-mono text-red-600">{{ err.rawValue || '-' }}</td>
                     <td class="p-2 text-slate-800">{{ err.message }}</td>
                   </tr>
                 }

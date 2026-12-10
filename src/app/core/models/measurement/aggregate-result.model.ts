@@ -16,10 +16,10 @@ export interface IAggregateCounts {
 export interface IAggregateDenominator {
   /** Có thể thiếu từng khoản khi API chưa trả đủ; UI hiển thị "Chưa có" cho khoản thiếu, không phải 0. */
   counts: Partial<IAggregateCounts> | null;
-  /** Đạt / đủ dữ liệu, tỷ lệ 0–1; null khi mẫu số là 0. */
+  /** Đạt / đủ dữ liệu, tỷ lệ 0-1; null khi mẫu số là 0. */
   passRate: number | null;
-  /** Đạt / ghi danh, tỷ lệ 0–1; luôn đi kèm `passRate` để tỷ lệ cao không che phần thiếu. */
+  /** Đạt / ghi danh, tỷ lệ 0-1; luôn đi kèm `passRate` để tỷ lệ cao không che phần thiếu. */
   passRateOfEnrolled: number | null;
-  /** Đủ dữ liệu / ghi danh, tỷ lệ 0–1. */
+  /** Đủ dữ liệu / ghi danh, tỷ lệ 0-1. */
   dataCompleteness: number | null;
 }

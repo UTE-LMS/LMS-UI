@@ -62,7 +62,7 @@
                 <td class="py-1 pr-2">
                   <nz-select class="w-full" formControlName="cloId" nzShowSearch nzPlaceHolder="Chọn CLO">
                     @for (clo of clos(); track clo.id) {
-                      <nz-option [nzValue]="clo.id" [nzLabel]="cloOptionLabel(clo)" />
+                      <nz-option [nzValue]="clo.id" [nzLabel]="cloOptionLabel(clo)" [nzTitle]="cloOptionTitle(clo)" />
                     }
                   </nz-select>
                   @if (cloTotalHint(row.controls.cloId.value); as hint) {

@@ -39,7 +39,7 @@
   } @else if (alignment(); as data) {
     <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
       <app-stat-card label="Số bài đánh giá" [value]="data.assessmentCount" />
-      <app-stat-card label="Tổng điểm câu hỏi" [value]="(data.totalPoints | number: '1.0-2') ?? '—'" />
+      <app-stat-card label="Tổng điểm câu hỏi" [value]="(data.totalPoints | number: '1.0-2') ?? '-'" />
       <app-stat-card
         label="Số CLO có cảnh báo"
         [value]="data.cloWithWarningCount"
@@ -59,7 +59,7 @@
                   <span>: {{ chapter.title }}</span>
                 }
                 @if (chapter.cloCodes.length > 0) {
-                  <span> — CLO: {{ chapter.cloCodes.join(', ') }}</span>
+                  <span> - CLO: {{ chapter.cloCodes.join(', ') }}</span>
                 }
               </li>
             }
@@ -107,7 +107,7 @@
               @if (clo.cloBloomLevel !== null && clo.cloBloomLevel !== undefined) {
                 <app-bloom-level-label [level]="clo.cloBloomLevel" />
               } @else {
-                <span class="text-slate-500">—</span>
+                <span class="text-slate-500">-</span>
               }
             </td>
             <td nzAlign="right" class="tabular-nums">{{ clo.points | number: '1.0-2' }}</td>
@@ -120,7 +120,7 @@
                   <span class="w-12 text-right text-xs font-medium tabular-nums">{{ clo.percentage | number: '1.1-1' }}%</span>
                 </div>
               } @else {
-                <span class="text-slate-500">—</span>
+                <span class="text-slate-500">-</span>
               }
             </td>
             <td nzAlign="right" class="font-medium tabular-nums">
@@ -130,7 +130,7 @@
               @if (clo.maxItemBloomLevel !== null && clo.maxItemBloomLevel !== undefined) {
                 <app-bloom-level-label [level]="clo.maxItemBloomLevel" />
               } @else {
-                <span class="text-slate-500">—</span>
+                <span class="text-slate-500">-</span>
               }
             </td>
             <td>
@@ -153,7 +153,7 @@
             </td>
             <td>
               @if (clo.linkedPis.length === 0) {
-                <span class="text-xs text-slate-500">—</span>
+                <span class="text-xs text-slate-500">-</span>
               } @else {
                 <div class="flex flex-wrap gap-1">
                   @for (pi of clo.linkedPis; track pi.piId) {

@@ -7,7 +7,7 @@ const MAX_NOTE_LENGTH = 200;
 
 /**
  * Huy hiệu trạng thái xác nhận nghiệp vụ UNVERIFIED / NEEDS_CLARIFICATION / VERIFIED của nội dung PLO/PI/CLO
- * và liên kết CLO–PI. Giá trị thiếu hoặc lạ hiển thị là "Không xác định", không bao giờ tự coi là đã xác nhận.
+ * và liên kết CLO-PI. Giá trị thiếu hoặc lạ hiển thị là "Không xác định", không bao giờ tự coi là đã xác nhận.
  */
 @Component({
   selector: 'app-verification-badge',

@@ -7,7 +7,7 @@ import { ImportTemplateFormat, templateRequestParams } from '@services/common/im
 import { Observable } from 'rxjs';
 
 /**
- * Đọc Chuẩn đầu ra Học phần (CLO), Ma trận và Import Liên kết CLO–PI (ADR 0017).
+ * Đọc Chuẩn đầu ra Học phần (CLO), Ma trận và Import Liên kết CLO-PI (ADR 0017).
  */
 @Injectable({
   providedIn: 'root',

@@ -5,16 +5,16 @@ import {
 
 /** DỮ LIỆU THỬ NGHIỆM: mã sinh viên và ID giả. */
 describe('sections.util (F05a)', () => {
-  describe('displayEnrolledCount (US-19: "—" là chưa có danh sách, không phải 0)', () => {
+  describe('displayEnrolledCount (US-19: "-" là chưa có danh sách, không phải 0)', () => {
     it('hiện số khi lớp có sinh viên', () => {
       expect(displayEnrolledCount(45)).toBe('45');
       expect(displayEnrolledCount(1)).toBe('1');
     });
 
-    it('hiện "—" cho null, undefined và 0 (backend mặc định 0 cho lớp mới)', () => {
-      expect(displayEnrolledCount(null)).toBe('—');
-      expect(displayEnrolledCount(undefined)).toBe('—');
-      expect(displayEnrolledCount(0)).toBe('—');
+    it('hiện "-" cho null, undefined và 0 (backend mặc định 0 cho lớp mới)', () => {
+      expect(displayEnrolledCount(null)).toBe('-');
+      expect(displayEnrolledCount(undefined)).toBe('-');
+      expect(displayEnrolledCount(0)).toBe('-');
     });
   });
 
@@ -139,7 +139,7 @@ describe('sections.util (F05a)', () => {
         status: 'OPEN',
       }, 'me', 'Trần Thị B')).toBe('GV …abcd01, Trần Thị B');
 
-      expect(sectionLecturersText(null, 'me')).toBe('—');
+      expect(sectionLecturersText(null, 'me')).toBe('-');
     });
   });
 });

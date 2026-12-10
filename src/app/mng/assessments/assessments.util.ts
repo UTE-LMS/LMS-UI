@@ -8,9 +8,9 @@ import { ISyllabusChapter } from '@models/course/syllabus.model';
  * Chỉ để gợi ý và hiển thị phía client: backend mới là nơi kiểm tra và quyết định.
  */
 
-export const NOT_AVAILABLE = '—';
+export const NOT_AVAILABLE = '-';
 
-/** Số theo định dạng Việt Nam (dấu phẩy thập phân); thiếu dữ liệu hiện "—". */
+/** Số theo định dạng Việt Nam (dấu phẩy thập phân); thiếu dữ liệu hiện "-". */
 export function formatNumber(value: number | null | undefined): string {
   if (typeof value !== 'number' || Number.isNaN(value)) {
     return NOT_AVAILABLE;
@@ -38,9 +38,9 @@ export function hasDuplicates(values: readonly string[]): boolean {
 export function chapterOptionLabel(ch: ISyllabusChapter, showUnassigned = false): string {
   const clos = ch.clos?.map(c => c.code).join(', ');
   if (clos) {
-    return `${ch.code} — ${ch.title} (${clos})`;
+    return `${ch.code} - ${ch.title} (${clos})`;
   }
-  return showUnassigned ? `${ch.code} — ${ch.title} (Chưa gán CLO)` : `${ch.code} — ${ch.title}`;
+  return showUnassigned ? `${ch.code} - ${ch.title} (Chưa gán CLO)` : `${ch.code} - ${ch.title}`;
 }
 
 /** Chuỗi tùy chọn: bỏ khoảng trắng; rỗng thành undefined để không gửi lên backend. */
@@ -124,15 +124,15 @@ export function lockHints(
   return hints;
 }
 
-/** Chiều rộng thanh tỷ lệ: phần trăm API trả về, kẹp trong 0–100. */
+/** Chiều rộng thanh tỷ lệ: phần trăm API trả về, kẹp trong 0-100. */
 export function meterWidth(percentage: number | null | undefined): string {
   const value = typeof percentage === 'number' && Number.isFinite(percentage) ? Math.min(100, Math.max(0, percentage)) : 0;
   return `${value}%`;
 }
 
-/** Nhãn các CLO của một phần tử: "CLO1 (2.5 đ)". */
+/** Nhãn các CLO của một phần tử: "CLO1 (2.5 đ)". Ưu tiên cloCode backend enrich trên từng mapping. */
 export function describeMappings(item: Pick<IAssessmentItem, 'outcomeMappings'>, cloCodes: ReadonlyMap<string, string>): string[] {
-  return item.outcomeMappings.map(m => `${cloCodes.get(m.cloId) ?? 'CLO ?'} (${formatNumber(m.maxScore)} đ)`);
+  return item.outcomeMappings.map(m => `${m.cloCode?.trim() ?? cloCodes.get(m.cloId) ?? 'CLO ?'} (${formatNumber(m.maxScore)} đ)`);
 }
 
 /** Mã mặc định cho phần tử mới: "C" + số nhỏ nhất chưa dùng. */
@@ -173,7 +173,7 @@ export function roundWeight(value: number): number {
   return Math.round(value * 10000) / 10000;
 }
 
-/** Định dạng trọng số (0..1+) thành chuỗi phần trăm kiểu Việt Nam; thiếu dữ liệu trả về "—". */
+/** Định dạng trọng số (0..1+) thành chuỗi phần trăm kiểu Việt Nam; thiếu dữ liệu trả về "-". */
 export function formatWeightPercent(weight: number | null | undefined): string {
   if (typeof weight !== 'number' || !Number.isFinite(weight)) {
     return NOT_AVAILABLE;
@@ -181,7 +181,7 @@ export function formatWeightPercent(weight: number | null | undefined): string {
   return `${formatNumber(Math.round(weight * 10000) / 100)}%`;
 }
 
-/** Tính bề rộng 2 đoạn thanh chồng (bài khác + bài hiện tại), kẹp trong 0–100%. */
+/** Tính bề rộng 2 đoạn thanh chồng (bài khác + bài hiện tại), kẹp trong 0-100%. */
 export function stackedBarWidths(
   otherWeight: number,
   currentWeight: number,

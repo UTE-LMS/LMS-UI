@@ -47,7 +47,11 @@ export interface IImportBatch {
   status: ImportBatchStatus;
   stats?: IImportBatchStats;
   uploadedBy: string;
+  /** Tên người tải lên do backend enrich; null/thiếu thì UI hiển thị "-" hoặc id thô. */
+  uploadedByName?: string | null;
   confirmedBy?: string;
+  /** Tên người xác nhận do backend enrich; null/thiếu thì UI fallback như uploadedByName. */
+  confirmedByName?: string | null;
   confirmedAt?: string;
   createdAt: string;
 }

@@ -6,6 +6,7 @@ import { ICsvImportResultResponse, IPagedResults } from '@models/common/response
 import { IAssessmentAlignmentResponse } from '@models/assessment/assessment.model';
 import {
   ISection,
+  ISectionAssessmentsWorkspaceResponse,
   ISectionRequest,
   ISectionStatusUpdateRequest,
   ISectionUpdateRequest,
@@ -112,6 +113,14 @@ export class SectionService {
     return this.http.post<ICsvImportResultResponse>(UrlConstant.API.SECTION_IMPORT, formData, {
       context: this.inlineErrors().set(REQUEST_TIMEOUT_MS, 0),
     });
+  }
+
+  /** Workspace bài đánh giá của lớp trong MỘT lần gọi (section + assessments + templates + chapters + clos + course). */
+  getAssessmentsWorkspace(sectionId: string): Observable<ISectionAssessmentsWorkspaceResponse> {
+    return this.http.get<ISectionAssessmentsWorkspaceResponse>(
+      UrlConstant.API.SECTION_ASSESSMENTS_WORKSPACE(sectionId),
+      { context: this.inlineErrors() },
+    );
   }
 
   getAssessmentAlignment(sectionId: string): Observable<IAssessmentAlignmentResponse> {

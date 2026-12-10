@@ -18,7 +18,7 @@ export const sectionsRoutes: Routes = [
     path: ':sectionId/assessment-alignment',
     loadComponent: () => import('./assessment-alignment/assessment-alignment.component')
       .then(m => m.AssessmentAlignmentComponent),
-    title: `Kiểm tra đề thi – CĐR | ${SystemConstant.WEB_NAME}`,
+    title: `Kiểm tra đề thi - CĐR | ${SystemConstant.WEB_NAME}`,
   },
   {
     path: ':sectionId',

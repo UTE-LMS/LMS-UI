@@ -423,7 +423,7 @@ export function createPmConflictError(message?: string): HttpErrorResponse {
  * - 4-step cascading filter: Khoa -> CTĐT -> Phiên bản -> Môn học.
  * - Tab 1: PLO/PI hierarchy tree.
  * - Tab 2: Course catalog table.
- * - Tab 3: CLO × PI matrix strictly adhering to Invariant Q22 (dash '—' and never '0').
+ * - Tab 3: CLO × PI matrix strictly adhering to Invariant Q22 (dash '-' and never '0').
  */
 @Component({
   selector: 'app-public-homepage-harness',
@@ -613,7 +613,7 @@ export function createPmConflictError(message?: string): HttpErrorResponse {
                       <td class="p-2.5 text-center">{{ pc.credits || pc.course?.credits }}</td>
                       <td class="p-2.5 text-center">Kỳ {{ pc.semester || 1 }}</td>
                       <td class="p-2.5 text-center">{{ pc.type || 'COMPULSORY' }}</td>
-                      <td class="p-2.5 text-slate-500">{{ pc.prerequisiteCourseIds?.join(', ') || '—' }}</td>
+                      <td class="p-2.5 text-slate-500">{{ pc.prerequisiteCourseIds?.join(', ') || '-' }}</td>
                     </tr>
                   } @empty {
                     <tr><td colspan="6" class="text-center py-8 text-slate-400">Chưa có học phần nào trong kế hoạch.</td></tr>
@@ -629,7 +629,7 @@ export function createPmConflictError(message?: string): HttpErrorResponse {
               <div class="mb-3">
                 <h3 class="text-base font-bold text-slate-800">Ma trận Chuẩn đầu ra Học phần × Chỉ số Thực hiện (CLO × PI)</h3>
                 <p class="text-xs text-slate-500">
-                  Quy định kiểm định chất lượng: Ô không có liên kết hiển thị <strong>—</strong>, tuyệt đối không quy đổi thành 0 (Invariant Q22).
+                  Quy định kiểm định chất lượng: Ô không có liên kết hiển thị <strong>-</strong>, tuyệt đối không quy đổi thành 0 (Invariant Q22).
                 </p>
               </div>
 
@@ -652,13 +652,13 @@ export function createPmConflictError(message?: string): HttpErrorResponse {
                           </td>
                           @for (pi of m.pis; track pi.id) {
                             <td class="p-2.5 text-center border-r border-slate-200 matrix-cell" [attr.data-clo]="clo.id" [attr.data-pi]="pi.id">
-                              <!-- Invariant Q22: cell.weight == null or unlinked MUST render '—' and NEVER '0' -->
+                              <!-- Invariant Q22: cell.weight == null or unlinked MUST render '-' and NEVER '0' -->
                               @if (getLinkCell(clo.id, pi.id); as cell) {
                                 <span class="linked-weight text-blue-700 font-bold">
-                                  {{ cell.weight !== null && cell.weight !== undefined ? cell.weight : '—' }}
+                                  {{ cell.weight !== null && cell.weight !== undefined ? cell.weight : '-' }}
                                 </span>
                               } @else {
-                                <span class="unlinked-dash text-slate-400">—</span>
+                                <span class="unlinked-dash text-slate-400">-</span>
                               }
                             </td>
                           }

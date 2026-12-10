@@ -18,7 +18,7 @@ interface ILevelKind {
 
 export const RUBRIC_KIND: ILevelKind = {
   name: 'Rubric',
-  description: 'Mức rubric (thang 1–4): mức đạt của sinh viên ở một tiêu chí. Không phải mức Bloom, không phải điểm số.',
+  description: 'Mức rubric (thang 1-4): mức đạt của sinh viên ở một tiêu chí. Không phải mức Bloom, không phải điểm số.',
   icon: 'fa-table-list',
   tone: 'info',
   lineStyle: 'solid',
@@ -26,7 +26,7 @@ export const RUBRIC_KIND: ILevelKind = {
 
 export const BLOOM_KIND: ILevelKind = {
   name: 'Bloom',
-  description: 'Mức Bloom (thang 1–6): phân loại mức tư duy của nhiệm vụ. Không phải điểm số, không quy đổi sang mức rubric hay trình độ năng lực.',
+  description: 'Mức Bloom (thang 1-6): phân loại mức tư duy của nhiệm vụ. Không phải điểm số, không quy đổi sang mức rubric hay trình độ năng lực.',
   icon: 'fa-layer-group',
   tone: 'accent',
   lineStyle: 'dotted',
@@ -49,6 +49,6 @@ export function describeLevel(kind: ILevelKind, scale: ILevelScale, level: unkno
     tone: 'danger',
     lineStyle: 'dashed',
     label: `${kind.name}: ${PLACEHOLDER.INVALID}`,
-    description: `${kind.description} Giá trị nhận được nằm ngoài thang ${scale.min}–${scale.max} nên không được hiển thị như một mức.`,
+    description: `${kind.description} Giá trị nhận được nằm ngoài thang ${scale.min}-${scale.max} nên không được hiển thị như một mức.`,
   };
 }

@@ -142,8 +142,8 @@ describe('ListCoursesComponent (F03 US-09/AC-1 & F05a US-18 ADR 0018)', () => {
     expect(compiled.textContent).toContain('OOPR230279');
     expect(compiled.textContent).toContain('Thêm học phần mới');
     expect(compiled.textContent).toContain('Import Học phần');
-    // Học phần thứ 2 chưa có credits hiển thị dấu gạch — thay vì số 0
-    expect(compiled.textContent).toContain('—');
+    // Học phần thứ 2 chưa có credits hiển thị dấu gạch - thay vì số 0
+    expect(compiled.textContent).toContain('-');
   });
 
   it('DEAN / VICE_DEAN được thêm và sửa học phần thuộc Khoa phụ trách (M4 Decentralization)', () => {
@@ -164,7 +164,49 @@ describe('ListCoursesComponent (F03 US-09/AC-1 & F05a US-18 ADR 0018)', () => {
     courseSvc.getCourses.mockClear();
     component.manager.triggerReload();
     fixture.detectChanges();
-    expect(courseSvc.getCourses).toHaveBeenCalledWith(0, 10, '', 'fac_cntt_01');
+    // Backend không tự giới hạn theo khoa: chưa bật nút thì không gửi facultyId (toàn trường).
+    expect(courseSvc.getCourses).toHaveBeenLastCalledWith(0, 10, '');
+  });
+
+  it('nút "Chỉ học phần khoa của tôi": ADMIN bật thì gọi API với facultyId của mình, tắt thì bỏ lọc', () => {
+    expect(component.hasManagedFaculty()).toBe(true);
+    const btn = (fixture.nativeElement as HTMLElement).querySelector('.only-my-faculty-btn');
+    expect(btn?.textContent).toContain('Chỉ học phần khoa của tôi');
+
+    courseSvc.getCourses.mockClear();
+    component.toggleOnlyMyFaculty(true);
+    fixture.detectChanges();
+    expect(courseSvc.getCourses).toHaveBeenLastCalledWith(0, 10, '', 'fac_cntt_01');
+
+    courseSvc.getCourses.mockClear();
+    component.toggleOnlyMyFaculty(false);
+    fixture.detectChanges();
+    expect(courseSvc.getCourses).toHaveBeenLastCalledWith(0, 10, '');
+  });
+
+  it('DEAN bật nút "Chỉ học phần khoa của tôi" thì chỉ gửi facultyId của mình; tắt thì bỏ lọc toàn trường', () => {
+    component.userRoles.set([SystemConstant.ROLE.DEAN]);
+    fixture.detectChanges();
+    expect(component.hasManagedFaculty()).toBe(true);
+
+    courseSvc.getCourses.mockClear();
+    component.toggleOnlyMyFaculty(true);
+    fixture.detectChanges();
+    expect(courseSvc.getCourses).toHaveBeenLastCalledWith(0, 10, '', 'fac_cntt_01');
+
+    courseSvc.getCourses.mockClear();
+    component.toggleOnlyMyFaculty(false);
+    fixture.detectChanges();
+    expect(courseSvc.getCourses).toHaveBeenLastCalledWith(0, 10, '');
+  });
+
+  it('nút "Chỉ học phần khoa của tôi" bị vô hiệu hóa khi tài khoản không có khoa quản lý', () => {
+    authSvc.getFacultyId.mockReturnValue(undefined);
+    component.userFacultyId.set(undefined);
+    fixture.detectChanges();
+    expect(component.hasManagedFaculty()).toBe(false);
+    const btn = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.only-my-faculty-btn');
+    expect(btn?.disabled).toBe(true);
   });
 
   it('cho phép phân công giảng viên biên soạn đề cương và gọi updateSyllabusLecturers', () => {

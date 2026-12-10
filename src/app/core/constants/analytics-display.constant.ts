@@ -117,7 +117,7 @@ export const AUDIT_ENTITY_LABEL: Record<string, string> = {
   courses: 'Học phần',
   syllabi: 'Đề cương',
   clos: 'Chuẩn đầu ra môn học (CLO)',
-  clo_pi_links: 'Liên kết CLO–PI',
+  clo_pi_links: 'Liên kết CLO-PI',
   terms: 'Học kỳ',
   sections: 'Lớp học phần',
   enrollments: 'Ghi danh',

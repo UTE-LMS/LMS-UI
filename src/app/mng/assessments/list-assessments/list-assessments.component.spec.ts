@@ -46,7 +46,10 @@ describe('ListAssessmentsComponent (F04 US-15, ADR 0014)', () => {
   const template: IAssessment = make('tpl', 'Khung giữa kỳ', 'DRAFT', { scope: 'SYLLABUS_TEMPLATE', sectionId: null });
 
   const assessmentSvc = { getSectionAssessments: vi.fn(), getTemplates: vi.fn() };
-  const sectionSvc = { getSection: vi.fn() };
+  const sectionSvc = {
+    getSection: vi.fn(),
+    getAssessmentsWorkspace: vi.fn(),
+  };
   const courseSvc = { getCourseById: vi.fn(() => of({ id: 'c1', code: 'TEST101', name: 'Học phần thử nghiệm' })) };
   const authSvc = { getRoles: vi.fn<() => string[]>(), getUserId: vi.fn(() => 'u1') };
 
@@ -54,6 +57,14 @@ describe('ListAssessmentsComponent (F04 US-15, ADR 0014)', () => {
     vi.clearAllMocks();
     authSvc.getRoles.mockReturnValue(roles);
     sectionSvc.getSection.mockReturnValue(of(section));
+    sectionSvc.getAssessmentsWorkspace.mockReturnValue(of({
+      section,
+      assessments: list,
+      templates: [template],
+      chapters: [],
+      clos: [],
+      course: null,
+    }));
     assessmentSvc.getSectionAssessments.mockReturnValue(of(list));
     assessmentSvc.getTemplates.mockReturnValue(of([template]));
     await TestBed.configureTestingModule({
@@ -80,15 +91,38 @@ describe('ListAssessmentsComponent (F04 US-15, ADR 0014)', () => {
     fixture.detectChanges();
   }
 
-  it('xem theo lớp: nạp đủ bài đánh giá của lớp, hiển thị học phần từ SectionResponse và không gọi getCourseById', async () => {
+  it('xem theo lớp: đúng 1 request workspace, không gọi getSection/getSectionAssessments/getCourseById', async () => {
     await setup([SystemConstant.ROLE.LECTURER]);
     expect(component.mode()).toBe('SECTION');
-    expect(assessmentSvc.getSectionAssessments).toHaveBeenCalledWith('sec1');
+    expect(sectionSvc.getAssessmentsWorkspace).toHaveBeenCalledWith('sec1');
+    expect(sectionSvc.getSection).not.toHaveBeenCalled();
+    expect(assessmentSvc.getSectionAssessments).not.toHaveBeenCalled();
+    expect(assessmentSvc.getTemplates).not.toHaveBeenCalled();
     expect(courseSvc.getCourseById).not.toHaveBeenCalled();
     expect(component.assessments().length).toBe(3);
+    expect(component.templates().length).toBe(1);
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('TEST101');
     expect(text).toContain('Học phần thử nghiệm');
+  });
+
+  it('nhánh SECTION templates rỗng (thiếu READ đề cương): hiển thị "Không có khung mẫu khả dụng", không phải lỗi tải trang', async () => {
+    await setup([SystemConstant.ROLE.LECTURER]);
+    sectionSvc.getAssessmentsWorkspace.mockReturnValue(of({
+      section, assessments: list, templates: [], chapters: [], clos: [], course: null,
+    }));
+    component.load();
+    fixture.detectChanges();
+    expect(component.loadError()).toBeNull();
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Không có khung mẫu khả dụng');
+  });
+
+  it('nhánh TEMPLATE theo syllabusId giữ nguyên lời gọi cũ, không gọi workspace', async () => {
+    await setup([SystemConstant.ROLE.LECTURER], { syllabusId: 'syl1' });
+    expect(component.mode()).toBe('TEMPLATE');
+    expect(sectionSvc.getAssessmentsWorkspace).not.toHaveBeenCalled();
+    expect(assessmentSvc.getTemplates).toHaveBeenCalledWith('syl1');
   });
 
   it('quyền tạo bài cho lớp: chỉ giảng viên của lớp mới được tạo', async () => {
@@ -126,8 +160,10 @@ describe('ListAssessmentsComponent (F04 US-15, ADR 0014)', () => {
       },
     });
     await setup([SystemConstant.ROLE.LECTURER]);
-    assessmentSvc.getSectionAssessments.mockReturnValue(of([backfilled]));
-    component.ngOnInit();
+    sectionSvc.getAssessmentsWorkspace.mockReturnValue(of({
+      section, assessments: [backfilled], templates: [], chapters: [], clos: [], course: null,
+    }));
+    component.load();
     fixture.detectChanges();
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Bài đánh giá gắn với chương [CH1] nhưng chưa bao phủ các CLO: CLO1.');

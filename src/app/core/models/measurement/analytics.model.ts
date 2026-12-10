@@ -49,7 +49,7 @@ export interface IMatrixHeader {
 }
 
 /**
- * Một ô của ma trận (MatrixMetricCell). Mọi tỷ lệ do backend tính, thang 0–1; null khi chưa có ai đủ dữ liệu.
+ * Một ô của ma trận (MatrixMetricCell). Mọi tỷ lệ do backend tính, thang 0-1; null khi chưa có ai đủ dữ liệu.
  * UI chỉ định dạng để hiển thị, không tự chia lại.
  */
 export interface IMatrixMetricCell {

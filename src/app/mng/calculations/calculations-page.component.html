@@ -314,8 +314,8 @@
                     <td class="font-semibold">{{ sr.subjectCode || sr.subjectId }}</td>
                     <td class="text-xs text-slate-700">{{ formatResultContext(sr) }}</td>
                     <td>{{ sr.studentCode || sr.studentId }}</td>
-                    <td>{{ sr.value !== undefined && sr.value !== null ? ((sr.value * 100) | number: '1.1-1') + '%' : '—' }}</td>
-                    <td>{{ sr.passThreshold !== undefined ? ((sr.passThreshold * 100) | number: '1.0-0') + '%' : '—' }}</td>
+                    <td>{{ sr.value !== undefined && sr.value !== null ? ((sr.value * 100) | number: '1.1-1') + '%' : '-' }}</td>
+                    <td>{{ sr.passThreshold !== undefined ? ((sr.passThreshold * 100) | number: '1.0-0') + '%' : '-' }}</td>
                     <td>
                       @if (sr.status === 'COMPUTED') {
                         <nz-tag [nzColor]="sr.passed ? 'green' : 'red'">
@@ -331,7 +331,7 @@
                           Truy vết ngược
                         </button>
                       } @else {
-                        <span class="text-xs text-slate-400">—</span>
+                        <span class="text-xs text-slate-400">-</span>
                       }
                     </td>
                   </tr>

@@ -29,7 +29,7 @@ export type AssessmentImportMode = 'SECTION' | 'TEMPLATE' | 'ITEMS';
 
 /**
  * Modal import ma trận bài đánh giá từ tệp .xlsx / .csv (2 bước):
- * - Bước 1: Chọn thông tin bài, chọn 1–nhiều chương của đề cương, tải tệp .csv / .xlsx.
+ * - Bước 1: Chọn thông tin bài, chọn 1-nhiều chương của đề cương, tải tệp .csv / .xlsx.
  * - Bước 2: Xem trước câu hỏi + kiểm tra độ bao phủ CLO theo chương (Superset). Nếu thiếu CLO,
  *   hiển thị cảnh báo rõ ràng nhưng VẪN CHO PHÉP LƯU bài kiểm tra kèm cảnh báo.
  */

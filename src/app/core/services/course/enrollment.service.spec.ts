@@ -91,6 +91,25 @@ describe('EnrollmentService (F05a US-20)', () => {
     expect(reEnrolledName).toBeNull();
   });
 
+  it('getEnrollmentsBySections: GET /sections/enrollments với nhiều sectionIds lặp và status, trả studentCode null', () => {
+    let result: { studentId: string; studentCode: string | null; sectionIds: string[]; }[] = [];
+    service.getEnrollmentsBySections(['sec-1', 'sec-2'], 'ENROLLED').subscribe(res => {
+      result = res;
+    });
+    const req = http.expectOne(r => r.url === UrlConstant.API.SECTIONS_ENROLLMENTS_BATCH);
+    expect(req.request.method).toBe('GET');
+    expect(req.request.params.getAll('sectionIds')).toEqual(['sec-1', 'sec-2']);
+    expect(req.request.params.get('status')).toBe('ENROLLED');
+    req.flush([
+      { studentId: 'st-1', studentCode: 'SV-0001', studentName: 'Nguyễn Văn Thử', sectionIds: ['sec-1', 'sec-2'] },
+      { studentId: 'st-2', studentCode: null, studentName: null, sectionIds: ['sec-1'] },
+    ]);
+    expect(result).toEqual([
+      { studentId: 'st-1', studentCode: 'SV-0001', studentName: 'Nguyễn Văn Thử', sectionIds: ['sec-1', 'sec-2'] },
+      { studentId: 'st-2', studentCode: null, studentName: null, sectionIds: ['sec-1'] },
+    ]);
+  });
+
   it('downloadSectionImportTemplate tải CSV mẫu theo lớp', () => {
     service.downloadSectionImportTemplate(sectionId).subscribe();
     const req = http.expectOne(UrlConstant.API.SECTION_ENROLLMENT_IMPORT_TEMPLATE(sectionId));

@@ -1,8 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { CalculationRunResponse } from '@models/measurement/measurement.model';
+import {
+  AggregateResultResponse, CalculationRunResponse, IDashboardSummaryResponse,
+} from '@models/measurement/measurement.model';
 import { AuthService } from '@services/auth/auth.service';
-import { SectionService } from '@services/course/section.service';
 import { CalculationService } from '@services/measurement/calculation.service';
 import { of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -13,12 +14,14 @@ const run = (id: string, status: CalculationRunResponse['status'], finishedAt?: 
   id, scope: 'SECTION', lockKey: id, official: false, stale: false, status, finishedAt,
   studentResultCount: 0, aggregateResultCount: 0,
 });
+const agg = (id: string, level: AggregateResultResponse['level']): AggregateResultResponse => ({
+  id, runId: 'r2', level, subjectId: id, subjectCode: id.toUpperCase(), evaluated: 10, insufficientData: 0,
+});
 
 describe('DashboardComponent (Tổng quan)', () => {
   let fixture: ComponentFixture<DashboardComponent>;
   let component: DashboardComponent;
-  let calcSvc: { getCalculationRuns: ReturnType<typeof vi.fn>; getAggregateResults: ReturnType<typeof vi.fn>; };
-  let sectionSvc: { getSections: ReturnType<typeof vi.fn>; };
+  let calcSvc: { getDashboardSummary: ReturnType<typeof vi.fn>; };
 
   async function setup(roles: string[]): Promise<void> {
     TestBed.resetTestingModule();
@@ -27,7 +30,6 @@ describe('DashboardComponent (Tổng quan)', () => {
       providers: [
         provideRouter([]),
         { provide: CalculationService, useValue: calcSvc },
-        { provide: SectionService, useValue: sectionSvc },
         { provide: AuthService, useValue: {
           getUsername: () => 'gv.test',
           hasAnyRole: (r: readonly string[]) => r.some(x => roles.includes(x)),
@@ -43,42 +45,53 @@ describe('DashboardComponent (Tổng quan)', () => {
     fixture.detectChanges();
   }
 
-  const paged = <T>(content: T[]) => ({
-    content, page: 0, size: 20, totalElements: content.length, totalPages: 1, last: true,
-  });
+  function summaryFor(roles: readonly string[]): IDashboardSummaryResponse {
+    const lecturerOnly = roles.includes('LECTURER') && !roles.includes('ADMIN') && !roles.includes('DEAN') && !roles.includes('VICE_DEAN');
+    return {
+      sectionCount: 42,
+      totalRuns: 3,
+      successfulRuns: 2,
+      failedRuns: 1,
+      runningRuns: 0,
+      latestSuccessfulRun: run('r2', 'SUCCESS', '2026-10-27T10:00:00Z'),
+      aggregatesByAssessmentClo: [],
+      aggregatesByClo: [agg('clo1', 'CLO')],
+      aggregatesByPi: lecturerOnly ? [] : [agg('pi1', 'PI')],
+      aggregatesByPlo: lecturerOnly ? [] : [agg('plo1', 'PLO')],
+    };
+  }
 
   beforeEach(() => {
-    calcSvc = {
-      getCalculationRuns: vi.fn(() => of(paged([
-        run('r1', 'SUCCESS', '2026-10-26T10:00:00Z'),
-        run('r2', 'SUCCESS', '2026-10-27T10:00:00Z'),
-        run('r3', 'FAILED', '2026-10-28T10:00:00Z'),
-      ]))),
-      getAggregateResults: vi.fn(() => of(paged([]))),
-    };
-    sectionSvc = { getSections: vi.fn(() => of(paged([{ id: 's1' }]))) };
+    calcSvc = { getDashboardSummary: vi.fn(() => of(summaryFor(['ADMIN']))) };
   });
 
-  it('chọn lần tính xong gần nhất, bỏ qua lần lỗi', () => {
+  it('hàm cũ latestSuccessfulRun vẫn đúng cho tương thích ngược', () => {
     expect(latestSuccessfulRun([run('a', 'FAILED', '2026-12-01'), run('b', 'SUCCESS', '2026-11-01')])?.id).toBe('b');
     expect(latestSuccessfulRun([])).toBeNull();
   });
 
-  it('nạp kết quả PI và PLO của lần tính gần nhất cho ADMIN/DEAN/VICE_DEAN và chỉ nạp CLO cho LECTURER thuần túy', async () => {
-    sectionSvc.getSections.mockReturnValue(of({ content: [{ id: 's1' }], page: 0, size: 1, totalElements: 42, totalPages: 42, last: false }));
+  it('đúng 1 lần gọi dashboard-summary: đếm số và aggregates lấy nguyên từ backend, ADMIN thấy PI/PLO', async () => {
     await setup(['ADMIN']);
+    expect(calcSvc.getDashboardSummary).toHaveBeenCalledTimes(1);
     expect(component.latestRun()?.id).toBe('r2');
     expect(component.sectionsTotal()).toBe(42);
-    expect(sectionSvc.getSections).toHaveBeenCalledWith(undefined, undefined, undefined, 0, 1);
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('42');
-    expect(calcSvc.getAggregateResults).toHaveBeenCalledWith('r2', 'PI', undefined, 0, 100);
-    expect(calcSvc.getAggregateResults).toHaveBeenCalledWith('r2', 'PLO', undefined, 0, 100);
+    expect(component.totalRuns()).toBe(3);
+    expect(component.failedRuns()).toBe(1);
+    expect(component.cloResults().map(r => r.id)).toEqual(['clo1']);
+    expect(component.piResults().map(r => r.id)).toEqual(['pi1']);
+    expect(component.ploResults().map(r => r.id)).toEqual(['plo1']);
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('42');
+  });
 
-    calcSvc.getAggregateResults.mockClear();
+  it('lecturer-only: PI/PLO rỗng theo thiết kế backend, ẩn khối kèm ghi chú quyền (CLO chỉ hiển thị qua nhánh lecturer riêng)', async () => {
+    // Dashboard template nhánh isLecturerOnly chỉ render khối CLO; PI/PLO rỗng là đúng hợp đồng summary.
+    calcSvc.getDashboardSummary.mockReturnValue(of(summaryFor(['LECTURER'])));
     await setup(['LECTURER']);
-    expect(calcSvc.getAggregateResults).toHaveBeenCalledWith('r2', 'CLO', undefined, 0, 100);
-    expect(calcSvc.getAggregateResults).not.toHaveBeenCalledWith('r2', 'PI', undefined, 0, 100);
-    expect(calcSvc.getAggregateResults).not.toHaveBeenCalledWith('r2', 'PLO', undefined, 0, 100);
+    expect(calcSvc.getDashboardSummary).toHaveBeenCalledTimes(1);
+    expect(component.piResults()).toEqual([]);
+    expect(component.ploResults()).toEqual([]);
+    expect(component.cloResults().map(r => r.id)).toEqual(['clo1']);
   });
 
   it('lối tắt lọc theo vai trò: giảng viên không thấy Nhật ký thao tác', async () => {
@@ -87,15 +100,19 @@ describe('DashboardComponent (Tổng quan)', () => {
     expect(component.quickLinks.some(l => l.title === 'Đo lường')).toBe(true);
   });
 
-  it('chưa có lần tính: hiện hướng dẫn, không hiện số 0 cho kết quả', async () => {
-    calcSvc.getCalculationRuns.mockReturnValue(of(paged([])));
+  it('latestSuccessfulRun null: hiện trạng thái trống đúng, không phải lỗi', async () => {
+    calcSvc.getDashboardSummary.mockReturnValue(of({
+      sectionCount: 0, totalRuns: 0, successfulRuns: 0, failedRuns: 0, runningRuns: 0,
+      latestSuccessfulRun: null, aggregatesByAssessmentClo: [], aggregatesByClo: [], aggregatesByPi: [], aggregatesByPlo: [],
+    }));
     await setup(['ADMIN']);
+    expect(component.loadFailed()).toBe(false);
+    expect(component.latestRun()).toBeNull();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Chưa có lần tính nào hoàn tất');
   });
 
-  it('cả hai nguồn lỗi: hiện thông báo lỗi có thử lại', async () => {
-    calcSvc.getCalculationRuns.mockReturnValue(throwError(() => new Error('x')));
-    sectionSvc.getSections.mockReturnValue(throwError(() => new Error('x')));
+  it('summary lỗi: hiện thông báo lỗi có thử lại', async () => {
+    calcSvc.getDashboardSummary.mockReturnValue(throwError(() => new Error('x')));
     await setup(['ADMIN']);
     expect(component.loadFailed()).toBe(true);
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('thử lại');

@@ -29,6 +29,8 @@ export interface IPi {
   id: string;
   programVersionId: string;
   ploId: string;
+  /** Mã PLO cha do backend enrich (có thể thiếu ở backend cũ). */
+  ploCode?: string | null;
   code: string;
   nameOriginalTerm?: string;
   contentOriginal?: string;

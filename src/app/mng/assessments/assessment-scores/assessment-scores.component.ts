@@ -6,14 +6,14 @@ import { RouterLink } from '@angular/router';
 import { ASSESSMENT_STATUS_DISPLAY } from '@constants/assessment-display.constant';
 import { SystemConstant } from '@constants/system.constant';
 import { UrlConstant } from '@constants/url.constant';
-import { IAssessment, IAssessmentScoreItem } from '@models/assessment/assessment.model';
+import {
+  IAssessment, IAssessmentScoreItem, IAssessmentScorePageResponse, IScoreItemColumn,
+} from '@models/assessment/assessment.model';
 import { IUserError } from '@models/common/user-error.model';
-import { ISection } from '@models/course/section.model';
 import { AssessmentService, ScoreExportFormat } from '@services/assessment/assessment.service';
 import { AuthService } from '@services/auth/auth.service';
 import { toUserError } from '@services/common/api-error.util';
 import { fileNameFromDisposition, saveBlobAs } from '@services/common/import-file.util';
-import { SectionService } from '@services/course/section.service';
 import { AlertBannerComponent } from '@widget/alert-banner/alert-banner.component';
 import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
 import { EmptyStateComponent } from '@widget/empty-state/empty-state.component';
@@ -28,7 +28,7 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { ToastrService } from 'ngx-toastr';
-import { catchError, debounceTime, distinctUntilChanged, finalize, forkJoin, map, of, Subject } from 'rxjs';
+import { catchError, debounceTime, distinctUntilChanged, forkJoin, map, of, Subject } from 'rxjs';
 import { formatNumber } from '../assessments.util';
 
 export interface IScoreColumn {
@@ -64,7 +64,6 @@ type ScoreViewMode = 'MATRIX' | 'DETAIL';
 export class AssessmentScoresComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly assessmentSvc = inject(AssessmentService);
-  private readonly sectionSvc = inject(SectionService, { optional: true });
   private readonly authSvc = inject(AuthService);
   private readonly toastr = inject(ToastrService, { optional: true });
 
@@ -76,22 +75,15 @@ export class AssessmentScoresComponent implements OnInit {
 
   readonly roles = signal<string[]>([]);
   readonly currentUserId = signal('');
-  readonly section = signal<ISection | null>(null);
-  readonly sectionLoading = signal(false);
+  /** Mã lớp từ scores page (backend enrich); null/thiếu thì hiển thị "-". */
+  readonly sectionCode = signal<string | null>(null);
+  readonly itemColumns = signal<IScoreItemColumn[]>([]);
   readonly canImportScores = computed(() => {
     const roles = this.roles();
     if (roles.includes(SystemConstant.ROLE.ADMIN)) {
       return true;
     }
-    if (!roles.includes(SystemConstant.ROLE.LECTURER)) {
-      return false;
-    }
-    if (this.sectionLoading()) {
-      return false;
-    }
-    const sec = this.section();
-    const uid = this.currentUserId();
-    return sec && uid ? sec.lecturerIds.includes(uid) : true;
+    return roles.includes(SystemConstant.ROLE.LECTURER);
   });
   readonly isLecturer = computed(() => this.roles().includes(SystemConstant.ROLE.LECTURER));
   readonly assessment = signal<IAssessment | null>(null);
@@ -120,25 +112,13 @@ export class AssessmentScoresComponent implements OnInit {
 
   private readonly searchSubject$ = new Subject<string>();
 
-  /** Các cột câu hỏi + CLO theo thứ tự xuất hiện ổn định trên trang hiện tại. */
-  readonly matrixColumns = computed<IScoreColumn[]>(() => {
-    const colMap = new Map<string, IScoreColumn>();
-    for (const item of this.scores()) {
-      const key = `${item.itemId}::${item.cloId}`;
-      if (!colMap.has(key)) {
-        colMap.set(key, {
-          key,
-          itemCode: item.itemCode,
-          cloCode: item.cloCode,
-          maxScore: item.maxScore,
-        });
-      }
-    }
-    return Array.from(colMap.values()).sort((a, b) => {
-      const byItem = a.itemCode.localeCompare(b.itemCode, undefined, { numeric: true });
-      return byItem !== 0 ? byItem : a.cloCode.localeCompare(b.cloCode, undefined, { numeric: true });
-    });
-  });
+  /** Cột pivot lấy thẳng từ itemColumns backend trả (đúng thứ tự); rỗng thì không suy cột từ dòng điểm. */
+  readonly matrixColumns = computed<IScoreColumn[]>(() => (this.itemColumns() ?? []).map(col => ({
+    key: `${col.itemId}::${col.cloId}`,
+    itemCode: col.itemCode,
+    cloCode: col.cloCode?.trim() ?? '-',
+    maxScore: col.maxScore,
+  })));
 
   /** Bảng tổng hợp theo từng sinh viên (nhóm từ `content` trang hiện tại do backend đã gom đủ dòng theo sinh viên). */
   readonly studentRows = computed<IStudentScoreRow[]>(() => {
@@ -211,7 +191,7 @@ export class AssessmentScoresComponent implements OnInit {
     this.isLoading.set(true);
     this.loadError.set(null);
     const assessmentId = this.id();
-    this.section.set(null);
+    this.sectionCode.set(null);
     forkJoin({
       assessment: this.assessmentSvc.getAssessment(assessmentId).pipe(catchError(() => of(null))),
       scoresPage: this.assessmentSvc.getScores(
@@ -223,14 +203,6 @@ export class AssessmentScoresComponent implements OnInit {
     }).subscribe({
       next: ({ assessment, scoresPage }) => {
         this.assessment.set(assessment);
-        if (assessment?.sectionId && this.sectionSvc && typeof this.sectionSvc.getSection === 'function') {
-          this.sectionLoading.set(true);
-          this.sectionSvc.getSection(assessment.sectionId).pipe(
-            catchError(() => of(null)),
-            finalize(() => this.sectionLoading.set(false)),
-            takeUntilDestroyed(this.destroyRef),
-          ).subscribe(sec => this.section.set(sec));
-        }
         this.applyScoresPage(scoresPage);
         this.isLoading.set(false);
       },
@@ -315,16 +287,13 @@ export class AssessmentScoresComponent implements OnInit {
     this.exportScores('csv');
   }
 
-  private applyScoresPage(scoresPage: {
-    content: IAssessmentScoreItem[];
-    page: number;
-    size: number;
-    totalElements: number;
-  }): void {
+  private applyScoresPage(scoresPage: IAssessmentScorePageResponse): void {
     const content = scoresPage?.content ?? [];
     this.scores.set(content);
     this.page.set(scoresPage?.page ?? this.page());
     this.size.set(scoresPage?.size ?? this.size());
     this.totalStudents.set(scoresPage?.totalElements ?? new Set(content.map(s => s.studentId)).size);
+    this.sectionCode.set(scoresPage?.sectionCode?.trim() ?? null);
+    this.itemColumns.set(scoresPage?.itemColumns ?? []);
   }
 }

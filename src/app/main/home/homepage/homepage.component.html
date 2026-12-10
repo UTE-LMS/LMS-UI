@@ -157,7 +157,7 @@
         <div>
           <div class="flex flex-wrap items-center gap-2 mb-1">
             <h3 class="text-base font-bold text-slate-900 m-0">
-              {{ selectedProgram()?.name ?? 'Chương trình đào tạo' }} ({{ selectedProgram()?.code ?? '—' }})
+              {{ selectedProgram()?.name ?? 'Chương trình đào tạo' }} ({{ selectedProgram()?.code ?? '-' }})
             </h3>
             <app-display-chip [display]="versionStatusDisplay[ver.status === 'ACTIVE' ? 'ACTIVE' : 'ARCHIVED']" />
           </div>
@@ -166,7 +166,7 @@
             <span>·</span>
             <span>Tổng tín chỉ: <strong class="text-slate-800">{{ ver.totalCredits ?? totalCourseCredits() }}</strong></span>
             <span>·</span>
-            <span>Thời gian: <strong class="text-slate-800">{{ ver.durationYears ?? '—' }} năm</strong></span>
+            <span>Thời gian: <strong class="text-slate-800">{{ ver.durationYears ?? '-' }} năm</strong></span>
             <span>·</span>
             <span>Khóa áp dụng: <strong class="text-slate-800">{{ formatCohorts(ver.applicableCohort) }}</strong></span>
           </div>
@@ -243,7 +243,7 @@
                   </span>
                 </div>
                 <div class="text-sm font-semibold text-slate-900 leading-relaxed">
-                  {{ plo.content || '—' }}
+                  {{ plo.content || '-' }}
                 </div>
                 @if (plo.original) {
                 <div class="text-xs text-slate-600 italic">Bản gốc: {{ plo.original }}</div>
@@ -271,7 +271,7 @@
                     {{ pi.code }}
                   </span>
                   <span class="text-xs sm:text-sm text-slate-700 leading-relaxed">
-                    {{ pi.content || '—' }}
+                    {{ pi.content || '-' }}
                   </span>
                 </div>
 
@@ -480,13 +480,13 @@
                       {{ pc.semester && pc.semester > 0 ? 'HK ' + pc.semester : 'Chưa xếp kỳ' }}
                     </span>
                     <span class="px-2 py-0.5 rounded bg-blue-50 text-blue-900 border border-blue-200 font-bold">
-                      {{ pc.credits ?? pc.course?.credits ?? '—' }} TC
+                      {{ pc.credits ?? pc.course?.credits ?? '-' }} TC
                     </span>
                   </div>
                 </div>
 
                 <h4 class="text-sm font-bold text-slate-900 leading-snug m-0">
-                  {{ pc.course?.name ?? '—' }}
+                  {{ pc.course?.name ?? '-' }}
                 </h4>
 
                 <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
@@ -508,7 +508,7 @@
                       {{ getCourseCodeById(reqId) }}
                     </span>
                     } @empty {
-                    <span class="text-slate-500">—</span>
+                    <span class="text-slate-500">-</span>
                     }
                   </div>
 
@@ -519,7 +519,7 @@
                       {{ getCourseCodeById(prevId) }}
                     </span>
                     } @empty {
-                    <span class="text-slate-500">—</span>
+                    <span class="text-slate-500">-</span>
                     }
                   </div>
                 </div>
@@ -620,7 +620,7 @@
         <div>
           <div class="text-xs text-slate-500 font-medium">Ma trận Ánh xạ Chuẩn đầu ra Học phần × Chỉ số PI</div>
           <div class="text-sm font-bold text-slate-900">
-            {{ selectedCourse()?.course?.code ?? selectedCourseId() }} — {{ selectedCourse()?.course?.name ?? 'Học phần' }}
+            {{ selectedCourse()?.course?.code ?? selectedCourseId() }} - {{ selectedCourse()?.course?.name ?? 'Học phần' }}
           </div>
         </div>
         <div class="flex items-center gap-2 text-xs">

@@ -54,7 +54,7 @@ export const SCORE_STATUS_DISPLAY: Record<ScoreStatus, IStatusDisplay> = {
   },
 };
 
-/** Trạng thái xác nhận nghiệp vụ của nội dung PLO/PI/CLO và liên kết CLO–PI. */
+/** Trạng thái xác nhận nghiệp vụ của nội dung PLO/PI/CLO và liên kết CLO-PI. */
 export const VERIFICATION_DISPLAY: Record<VerificationStatus, IStatusDisplay> = {
   UNVERIFIED: {
     label: 'Chưa xác nhận',
@@ -121,13 +121,13 @@ export const UNOFFICIAL_DEFAULT_DESCRIPTION
 export const UNOFFICIAL_REASON_LABEL: Record<UnofficialReason, string> = {
   RULE_DRAFT: 'Quy tắc đo lường còn ở bản nháp.',
   RULE_NOT_CONFIRMED: 'Quy tắc đo lường chưa được xác nhận.',
-  LINK_NOT_VERIFIED: 'Liên kết CLO–PI chưa được xác minh.',
+  LINK_NOT_VERIFIED: 'Liên kết CLO-PI chưa được xác minh.',
 };
 
 export const STALE_WARNING_TITLE = 'Điểm đã thay đổi sau lần tính';
 export const STALE_WARNING_BODY = 'Kết quả này có thể đã cũ. Cần tính lại để có kết quả theo điểm mới nhất.';
 
-/** Thang của hai loại mức khác nhau: rubric (1–4) khác Bloom (1–6), không quy đổi qua lại. */
+/** Thang của hai loại mức khác nhau: rubric (1-4) khác Bloom (1-6), không quy đổi qua lại. */
 export const RUBRIC_LEVEL_SCALE = { min: 1, max: 4 } as const;
 export const BLOOM_LEVEL_SCALE = { min: 1, max: 6 } as const;
 

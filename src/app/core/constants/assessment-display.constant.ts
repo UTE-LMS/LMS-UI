@@ -52,7 +52,7 @@ export interface ISelectOption<T extends string | number> {
   label: string;
 }
 
-/** Tên mức Bloom (1–6). Phân loại mức tư duy. */
+/** Tên mức Bloom (1-6). Phân loại mức tư duy. */
 export const BLOOM_LEVEL_OPTIONS: readonly ISelectOption<number>[] = [
   { value: 1, label: '1 · Nhớ' },
   { value: 2, label: '2 · Hiểu' },

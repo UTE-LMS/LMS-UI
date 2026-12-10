@@ -16,7 +16,7 @@ function textOrNull(value: unknown, max: number): string | null {
 }
 
 /**
- * Khối "phạm vi – quy tắc – phiên bản – giới hạn" bắt buộc đi kèm mọi báo cáo/kết quả đo lường (rule 02).
+ * Khối "phạm vi - quy tắc - phiên bản - giới hạn" bắt buộc đi kèm mọi báo cáo/kết quả đo lường (rule 02).
  * Hiển thị: phạm vi tính, quy tắc (mã, phiên bản, trạng thái), phiên bản CTĐT, lần tính, thời điểm tính,
  * nhãn "Không chính thức", cảnh báo `isStale` và danh sách `limitations`. Mọi khoản thiếu hiện "Chưa có".
  * Component không suy luận: tính chính thức, lý do và giới hạn đều do API cung cấp.

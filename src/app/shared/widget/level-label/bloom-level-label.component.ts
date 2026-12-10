@@ -3,7 +3,7 @@ import { BLOOM_LEVEL_SCALE } from '@constants/measurement-display.constant';
 import { StatusChipComponent } from '../status-chip/status-chip.component';
 import { BLOOM_KIND, describeLevel } from './level-label.util';
 
-/** Nhãn mức Bloom (1–6) của nhiệm vụ. Chỉ là phân loại, không phải điểm và không quy đổi sang rubric. */
+/** Nhãn mức Bloom (1-6) của nhiệm vụ. Chỉ là phân loại, không phải điểm và không quy đổi sang rubric. */
 @Component({
   selector: 'app-bloom-level-label',
   imports: [StatusChipComponent],

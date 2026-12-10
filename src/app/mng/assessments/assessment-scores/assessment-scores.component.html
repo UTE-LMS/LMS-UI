@@ -11,6 +11,7 @@
         </p>
       }
       <h1 class="m-0 text-2xl font-bold text-slate-900">Bảng điểm sinh viên</h1>
+      <p class="m-0 mt-1 text-xs text-slate-600">Lớp: {{ sectionCode() ?? '-' }}</p>
     </div>
     @if (assessment(); as a) {
       <app-display-chip [display]="statusDisplay[a.status]" />
@@ -68,7 +69,7 @@
       <app-stat-card
         label="Tỷ lệ điểm TB (trang hiện tại)"
         tone="primary"
-        [value]="averagePercentage() !== null ? (averagePercentage() | number: '1.1-1') + '%' : '—'"
+        [value]="averagePercentage() !== null ? (averagePercentage() | number: '1.1-1') + '%' : '-'"
       />
     </div>
 
@@ -105,7 +106,12 @@
       </div>
     </div>
 
-    @if (scores().length === 0 && !searchText().trim() && !isLoading()) {
+    @if (itemColumns().length === 0 && !isLoading()) {
+      <div class="mt-6">
+        <app-empty-state variant="dashed" title="Bài đánh giá chưa có ma trận câu hỏi." description="Chưa có cột câu hỏi/CLO nào để hiển thị bảng điểm.">
+        </app-empty-state>
+      </div>
+    } @else if (scores().length === 0 && !searchText().trim() && !isLoading()) {
       <div class="mt-6">
         <app-empty-state variant="dashed" title="Bài đánh giá này chưa có điểm sinh viên nào được ghi nhận.">
           @if (isLecturer() && (assessment()?.status === 'LOCKED' || assessment()?.status === 'SCORE_ENTERED')) {
@@ -145,13 +151,13 @@
           @for (row of matrixTable.data; track row.studentId) {
             <tr>
               <td class="font-semibold">{{ row.studentCode }}</td>
-              <td>{{ row.studentName || '—' }}</td>
+              <td>{{ row.studentName || '-' }}</td>
               @for (col of matrixColumns(); track col.key) {
                 <td nzAlign="right" class="tabular-nums">
                   @if (row.cells[col.key] !== null && row.cells[col.key] !== undefined) {
                     {{ formatNumber(row.cells[col.key]!) }}
                   } @else {
-                    <span class="text-slate-400">—</span>
+                    <span class="text-slate-400">-</span>
                   }
                 </td>
               }
@@ -164,7 +170,7 @@
                     {{ row.percentage | number: '1.1-1' }}%
                   </nz-tag>
                 } @else {
-                  —
+                  -
                 }
               </td>
             </tr>
@@ -202,22 +208,22 @@
           @for (s of flatTable.data; track s.id) {
             <tr>
               <td class="font-semibold">{{ s.studentCode }}</td>
-              <td>{{ s.studentName || '—' }}</td>
+              <td>{{ s.studentName || '-' }}</td>
               <td class="font-medium">{{ s.itemCode }}</td>
               <td>
                 @if (s.bloomLevel) {
                   <app-bloom-level-label [level]="s.bloomLevel" />
                 } @else {
-                  —
+                  -
                 }
               </td>
               <td><nz-tag nzColor="blue">{{ s.cloCode }}</nz-tag></td>
               <td nzAlign="right" class="font-semibold tabular-nums">
                 {{ formatNumber(s.rawScore) }} / {{ formatNumber(s.maxScore) }}
               </td>
-              <td nzAlign="right" class="tabular-nums">{{ s.sourceRow ?? '—' }}</td>
+              <td nzAlign="right" class="tabular-nums">{{ s.sourceRow ?? '-' }}</td>
               <td class="tabular-nums text-xs text-slate-600">
-                {{ s.updatedAt ? (s.updatedAt | date: 'dd/MM/yyyy HH:mm') : '—' }}
+                {{ s.updatedAt ? (s.updatedAt | date: 'dd/MM/yyyy HH:mm') : '-' }}
               </td>
             </tr>
           }

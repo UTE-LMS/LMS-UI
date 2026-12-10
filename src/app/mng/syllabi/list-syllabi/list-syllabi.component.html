@@ -64,7 +64,7 @@
   <div class="flex items-center justify-between mb-4">
     <div>
       <h2 class="text-base font-bold text-slate-900 m-0">
-        Danh sách Phiên bản Đề cương {{ selectedCourse() ? '— ' + selectedCourse()!.code : '' }}
+        Danh sách Phiên bản Đề cương {{ selectedCourse() ? '- ' + selectedCourse()!.code : '' }}
       </h2>
       <p class="text-xs text-slate-500 m-0 mt-0.5">
         Mỗi phiên bản đề cương định nghĩa một bộ Chuẩn đầu ra học phần (CLO) độc lập theo thời kỳ áp dụng
@@ -104,13 +104,13 @@
           <app-display-chip [display]="syllabusStatusDisplay[isActiveOrConfirmed(s) ? 'CONFIRMED' : 'ARCHIVED']" />
         </td>
         <td nzAlign="center">
-          <span class="font-medium text-slate-700">{{ s.effectiveFromTermCode || '—' }}</span>
+          <span class="font-medium text-slate-700">{{ s.effectiveFromTermCode || '-' }}</span>
         </td>
         <td nzAlign="center">
           @if (s.effectiveToTermCode) {
           <span class="font-medium text-slate-700">{{ s.effectiveToTermCode }}</span>
           } @else {
-          <span class="text-slate-400 text-xs" title="Chưa giới hạn học kỳ kết thúc">— (Còn hiệu lực)</span>
+          <span class="text-slate-400 text-xs" title="Chưa giới hạn học kỳ kết thúc">- (Còn hiệu lực)</span>
           }
         </td>
         <td nzAlign="right">

@@ -55,7 +55,7 @@ export class CloPiMatrixTableComponent {
 
   protected readonly programCourseValueFn = (pc: IProgramCourse): string => pc.courseId;
   protected readonly programCourseLabelFn = (pc: IProgramCourse): string => {
-    return `${pc.course?.code ?? pc.courseId} — ${pc.course?.name ?? ''}`;
+    return `${pc.course?.code ?? pc.courseId} - ${pc.course?.name ?? ''}`;
   };
 
   readonly courseSelect = createPaginatedSelect<IProgramCourse>({
@@ -111,7 +111,7 @@ export class CloPiMatrixTableComponent {
     }
     const pc = this.courseOptions().find(c => c.courseId === this.selectedCourseId());
     const courseCode = pc?.course?.code ?? syl.courseCode ?? '';
-    return courseCode ? `${courseCode} — ${syl.version}` : syl.version;
+    return courseCode ? `${courseCode} - ${syl.version}` : syl.version;
   });
 
   readonly matrixClos = computed(() => this.matrix()?.clos ?? []);

@@ -194,7 +194,7 @@ describe('Tier 3 Opaque-Box: Cross-Feature Combinations & State Machine Interact
     expect(root.textContent).toContain('Công nghệ phần mềm mới');
   });
 
-  it('XF-07: Pairwise Invariant Q22 + Course Switching: chuyển đổi giữa 2 môn học giữ nguyên quy tắc gạch ngang (—) không số 0', () => {
+  it('XF-07: Pairwise Invariant Q22 + Course Switching: chuyển đổi giữa 2 môn học giữ nguyên quy tắc gạch ngang (-) không số 0', () => {
     homeComponent.selectedVersionId.set('ver_se_2024');
     homeComponent.activeTab.set('matrix');
 
@@ -209,7 +209,7 @@ describe('Tier 3 Opaque-Box: Cross-Feature Combinations & State Machine Interact
 
     let root = getRootElement(homeFixture);
     let cell12 = root.querySelector('td.matrix-cell[data-clo="clo_1"][data-pi="pi_2"]') as HTMLElement;
-    expect(cell12.textContent?.trim()).toBe('—');
+    expect(cell12.textContent?.trim()).toBe('-');
     expect(cell12.textContent?.trim()).not.toBe('0');
 
     // Course 2: 0 links (completely sparse)
@@ -223,7 +223,7 @@ describe('Tier 3 Opaque-Box: Cross-Feature Combinations & State Machine Interact
 
     root = getRootElement(homeFixture);
     cell12 = root.querySelector('td.matrix-cell[data-clo="clo_1"][data-pi="pi_2"]') as HTMLElement;
-    expect(cell12.textContent?.trim()).toBe('—');
+    expect(cell12.textContent?.trim()).toBe('-');
     expect(cell12.textContent?.trim()).not.toBe('0');
   });
 
@@ -304,7 +304,7 @@ describe('Tier 3 Opaque-Box: Cross-Feature Combinations & State Machine Interact
 
     const root = getRootElement(homeFixture);
     const rows = root.querySelectorAll('.course-row');
-    expect(rows[0].textContent).toContain('—');
+    expect(rows[0].textContent).toContain('-');
     expect(rows[1].textContent).toContain('PRG101');
     expect(rows[2].textContent).toContain('OOP201');
   });

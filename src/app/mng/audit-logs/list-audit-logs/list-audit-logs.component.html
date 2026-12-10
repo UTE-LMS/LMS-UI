@@ -115,10 +115,10 @@
               @if (log.entity) {
                 <span class="text-xs font-medium">{{ entityLabel[log.entity.collection] || log.entity.collection }}</span>
                 <span class="text-slate-600 font-mono text-xs"> · {{ log.entity.id }}</span>
-              } @else { <span class="text-slate-600">—</span> }
+              } @else { <span class="text-slate-600">-</span> }
             </td>
-            <td>{{ log.reason || '—' }}</td>
-            <td class="font-mono text-xs text-slate-600">{{ log.ip || '—' }}</td>
+            <td>{{ log.reason || '-' }}</td>
+            <td class="font-mono text-xs text-slate-600">{{ log.ip || '-' }}</td>
             <td nzAlign="center">
               <button nz-button nzType="link" nzSize="small" type="button" (click)="toggleDetail(log)"
                 [attr.aria-expanded]="selected()?.id === log.id">
@@ -150,9 +150,9 @@
           @for (row of diffRows(); track row.key) {
             <tr>
               <td class="font-mono text-xs">{{ row.key }}</td>
-              <td class="font-mono text-xs break-all">{{ row.before === undefined ? '—' : (row.before | json) }}</td>
+              <td class="font-mono text-xs break-all">{{ row.before === undefined ? '-' : (row.before | json) }}</td>
               <td class="font-mono text-xs break-all" [class.font-bold]="row.changed">
-                {{ row.after === undefined ? '—' : (row.after | json) }}
+                {{ row.after === undefined ? '-' : (row.after | json) }}
                 @if (row.changed) { <span class="sr-only">(đã thay đổi)</span> }
               </td>
             </tr>

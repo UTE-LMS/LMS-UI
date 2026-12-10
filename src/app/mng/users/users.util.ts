@@ -62,6 +62,6 @@ export function describeRoleScope(
     case SystemConstant.ROLE.LECTURER:
       return 'Theo lớp học phần';
     default:
-      return '—';
+      return '-';
   }
 }
