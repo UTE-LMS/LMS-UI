@@ -12,7 +12,9 @@ import {
   formatFileSize,
   IMPORT_FILE_ACCEPT,
   IMPORT_MAX_BYTES,
+  ImportTemplateFormat,
   validateImportFile,
+  validateImportFileForFormat,
 } from '@services/common/import-file.util';
 
 /**
@@ -38,6 +40,7 @@ export class ImportFilePickerComponent {
   readonly compactEmptyText = input<string>('Chưa chọn tệp nào');
   readonly maxBytes = input<number>(IMPORT_MAX_BYTES);
   readonly validateClient = input<boolean>(true);
+  readonly expectedFormat = input<ImportTemplateFormat | null>(null);
 
   readonly fileSelected = output<File>();
   readonly fileCleared = output<void>();
@@ -100,7 +103,10 @@ export class ImportFilePickerComponent {
 
   private pickFile(picked: File): void {
     if (this.validateClient()) {
-      const err = validateImportFile(picked, this.maxBytes());
+      const expected = this.expectedFormat();
+      const err = expected
+        ? validateImportFileForFormat(picked, expected, this.maxBytes())
+        : validateImportFile(picked, this.maxBytes());
       if (err) {
         this.file.set(null);
         this.validationError.emit(err);

@@ -85,15 +85,6 @@ describe('DetailSyllabusComponent (F03 US-10, US-11, TD-27, ADR 0010)', () => {
         clos: [{ id: 'clo_1', code: 'CLO1', contentOriginal: 'Áp dụng đóng gói và kế thừa', bloomLevel: 3 }],
       },
     ])),
-    downloadChaptersImportTemplate: vi.fn(() => of(new Blob(['code,title,description,cloCodes\n']))),
-    importChapters: vi.fn(() => of({
-      syllabusId,
-      totalRows: 1,
-      importedCount: 1,
-      updatedCount: 0,
-      warnings: [],
-      chapters: [],
-    })),
   };
 
   const courseSvc = {
@@ -234,37 +225,18 @@ describe('DetailSyllabusComponent (F03 US-10, US-11, TD-27, ADR 0010)', () => {
     expect(link?.textContent).toContain('Khung bài đánh giá');
   });
 
-  it('sắp xếp danh sách chương theo code ASC, ẩn cột Thao tác và cho phép ADMIN, DEAN/VICE_DEAN cùng Khoa hoặc LECTURER được phân công import chương', () => {
+  it('sắp xếp danh sách chương theo code ASC, hiển thị CLO được gán, gỡ bỏ nút Import chương rời và hiện hướng dẫn Import lại đề cương', () => {
     expect(component.sortedChapters().map(c => c.code)).toEqual(['CH1', 'CH2']);
-    expect(component.canManageChapters()).toBe(true);
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Import chương (CSV / Excel)');
-    expect(compiled.textContent).not.toContain('Thêm chương');
-    expect(compiled.textContent).not.toContain('Thao tác');
-
-    // Mở modal import chương và tải lại danh sách khi import xong
-    component.openChapterImportModal();
-    expect(component.isChapterImportModalVisible()).toBe(true);
-    syllabusSvc.getChapters.mockClear();
-    component.onChaptersImported();
-    expect(syllabusSvc.getChapters).toHaveBeenCalledWith(syllabusId);
-
-    // ADMIN được quản lý chương khi đề cương chưa ARCHIVED
-    component.userRoles.set([SystemConstant.ROLE.ADMIN]);
-    fixture.detectChanges();
-    expect(component.canManageChapters()).toBe(true);
-
-    // LECTURER được phân công được quản lý chương; LECTURER chưa phân công bị khóa
-    component.course.set({ ...mockCourse, assignedLecturerIds: ['u_lec_1'] });
-    component.userRoles.set([SystemConstant.ROLE.LECTURER]);
-    expect(component.canManageChapters()).toBe(true);
-
-    component.course.set({ ...mockCourse, assignedLecturerIds: [] });
-    expect(component.canManageChapters()).toBe(false);
-
-    component.userRoles.set([SystemConstant.ROLE.DEAN]);
-    component.syllabus.set({ ...mockActiveSyllabus, status: 'ARCHIVED' });
-    fixture.detectChanges();
-    expect(component.canManageChapters()).toBe(false);
+    const text = compiled.textContent ?? '';
+    expect(text).toContain('CH1');
+    expect(text).toContain('CH2');
+    expect(text).toContain('CLO1');
+    expect(text).toContain('CLO2');
+    expect(text).toContain('Import lại đề cương');
+    expect(text).not.toContain('Import chương');
+    expect(text).not.toContain('Tải mẫu chương');
+    expect(text).not.toContain('Thêm chương');
+    expect(text).not.toContain('Thao tác');
   });
 });

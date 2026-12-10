@@ -1,6 +1,6 @@
 import {
-  fileNameFromDisposition, formatFileSize, importFileNameError, isXlsxFileName, saveBlobAs,
-  templateFileNameFor, templateRequestParams, validateImportFile,
+  fileNameFromDisposition, formatFileSize, importFileNameError, isCsvFileName, isXlsxFileName, saveBlobAs,
+  templateFileNameFor, templateRequestParams, validateImportFile, validateImportFileForFormat,
 } from './import-file.util';
 
 describe('import-file.util (nhập tệp .csv và .xlsx)', () => {
@@ -21,10 +21,13 @@ describe('import-file.util (nhập tệp .csv và .xlsx)', () => {
     expect(importFileNameError('a.csv.exe')).not.toBeNull();
   });
 
-  it('isXlsxFileName chỉ đúng với đuôi .xlsx', () => {
+  it('isXlsxFileName và isCsvFileName kiểm tra đúng đuôi tệp', () => {
     expect(isXlsxFileName('a.XLSX')).toBe(true);
     expect(isXlsxFileName('a.csv')).toBe(false);
     expect(isXlsxFileName('xlsx')).toBe(false);
+    expect(isCsvFileName('a.CSV')).toBe(true);
+    expect(isCsvFileName('a.xlsx')).toBe(false);
+    expect(isCsvFileName('csv')).toBe(false);
   });
 
   it('tên tệp mẫu: giữ .csv, đổi sang .xlsx khi tải bản Excel', () => {
@@ -46,6 +49,16 @@ describe('import-file.util (nhập tệp .csv và .xlsx)', () => {
     Object.defineProperty(big, 'size', { value: (10 * 1024 * 1024) + 1 });
     expect(validateImportFile(big)).toContain('10MB');
     expect(validateImportFile(new File(['a'], 'a.xlsx'))).toBeNull();
+  });
+
+  it('validateImportFileForFormat bắt buộc đúng định dạng xlsx hoặc csv', () => {
+    expect(validateImportFileForFormat(new File(['a'], 'a.xls'), 'xlsx')).toContain('.xls');
+    expect(validateImportFileForFormat(new File(['a'], 'a.csv'), 'xlsx')).toContain('Excel (.xlsx)');
+    expect(validateImportFileForFormat(new File(['a'], 'a.xlsx'), 'xlsx')).toBeNull();
+
+    expect(validateImportFileForFormat(new File(['a'], 'a.xlsx'), 'csv')).toContain('CSV (.csv)');
+    expect(validateImportFileForFormat(new File([], 'a.csv'), 'csv')).toContain('rỗng');
+    expect(validateImportFileForFormat(new File(['a'], 'a.csv'), 'csv')).toBeNull();
   });
 
   it('formatFileSize định dạng B, KB, MB đúng chuẩn', () => {

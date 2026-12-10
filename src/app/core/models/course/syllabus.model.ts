@@ -1,6 +1,7 @@
 import { IVerificationResponse } from '@models/program/program-verification.model';
 
 export type SyllabusStatus = 'CONFIRMED' | 'ARCHIVED';
+export type SyllabusTemplatePart = 'clos' | 'chapters';
 
 export interface ISyllabus {
   id: string;
@@ -29,19 +30,6 @@ export interface ISyllabusStatusUpdateRequest {
   status: SyllabusStatus;
 }
 
-export interface ISyllabusCsvImportResponse {
-  syllabusId: string;
-  courseId: string;
-  version: string;
-  status: SyllabusStatus;
-  verificationStatus: string;
-  cloCount: number;
-  linkCount: number;
-  warnings: string[];
-  clos: { id: string; code: string; bloomLevel: number; contentOriginal?: string | null; }[];
-  links: unknown[];
-}
-
 export interface ISyllabusChapterCloBrief {
   id: string;
   code: string;
@@ -61,11 +49,17 @@ export interface ISyllabusChapter {
   updatedAt?: string | null;
 }
 
-export interface ISyllabusChapterImportResponse {
+export interface ISyllabusCsvImportResponse {
   syllabusId: string;
-  totalRows: number;
-  importedCount: number;
-  updatedCount: number;
+  courseId: string;
+  version: string;
+  status: SyllabusStatus;
+  verificationStatus: string;
+  cloCount: number;
+  chapterCount: number;
+  linkCount: number;
   warnings: string[];
+  clos: { id: string; code: string; bloomLevel: number; contentOriginal?: string | null; }[];
   chapters: ISyllabusChapter[];
+  links: unknown[];
 }

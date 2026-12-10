@@ -4,7 +4,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { SystemConstant } from '@constants/system.constant';
 import { IPagedResults } from '@models/common/response-data.model';
 import { ICourse } from '@models/course/course.model';
-import { ISyllabus, ISyllabusChapterImportResponse } from '@models/course/syllabus.model';
+import { ISyllabus } from '@models/course/syllabus.model';
 import { ITerm } from '@models/course/term.model';
 import { AuthService } from '@services/auth/auth.service';
 import { CourseService } from '@services/course/course.service';
@@ -84,10 +84,9 @@ describe('ListSyllabiComponent (Server-side Course Search & ADR 0010)', () => {
   let syllabusSvcMock: {
     getSyllabiByCourse: ReturnType<typeof vi.fn>;
     createSyllabus: ReturnType<typeof vi.fn>;
+    downloadImportTemplate: ReturnType<typeof vi.fn>;
     previewImportSyllabusCsv: ReturnType<typeof vi.fn>;
     importSyllabusCsv: ReturnType<typeof vi.fn>;
-    downloadChaptersImportTemplate: ReturnType<typeof vi.fn>;
-    importChapters: ReturnType<typeof vi.fn>;
     lockSyllabus: ReturnType<typeof vi.fn>;
   };
   let termSvcMock: {
@@ -149,6 +148,7 @@ describe('ListSyllabiComponent (Server-side Course Search & ADR 0010)', () => {
     syllabusSvcMock = {
       getSyllabiByCourse: vi.fn(() => of([mockSyllabus])),
       createSyllabus: vi.fn(() => of(mockSyllabus)),
+      downloadImportTemplate: vi.fn(() => of(new Blob(['template']))),
       previewImportSyllabusCsv: vi.fn(() => of({
         syllabusId: 'syl-preview-1',
         courseId: 'course-1',
@@ -156,9 +156,20 @@ describe('ListSyllabiComponent (Server-side Course Search & ADR 0010)', () => {
         status: 'CONFIRMED',
         verificationStatus: 'VERIFIED',
         cloCount: 2,
+        chapterCount: 1,
         linkCount: 3,
         warnings: [],
         clos: [{ id: 'c1', code: 'CLO1', bloomLevel: 3, contentOriginal: 'Mô tả CLO1' }],
+        chapters: [
+          {
+            id: 'ch-1',
+            syllabusId: 'syl-preview-1',
+            code: 'CH1',
+            title: 'Chương 1',
+            cloIds: ['c1'],
+            clos: [{ id: 'c1', code: 'CLO1' }],
+          },
+        ],
         links: [],
       })),
       importSyllabusCsv: vi.fn(() => of({
@@ -168,13 +179,22 @@ describe('ListSyllabiComponent (Server-side Course Search & ADR 0010)', () => {
         status: 'CONFIRMED',
         verificationStatus: 'VERIFIED',
         cloCount: 2,
+        chapterCount: 1,
         linkCount: 3,
         warnings: [],
         clos: [{ id: 'c1', code: 'CLO1', bloomLevel: 3, contentOriginal: 'Mô tả CLO1' }],
+        chapters: [
+          {
+            id: 'ch-1',
+            syllabusId: 'syl-imported-1',
+            code: 'CH1',
+            title: 'Chương 1',
+            cloIds: ['c1'],
+            clos: [{ id: 'c1', code: 'CLO1' }],
+          },
+        ],
         links: [],
       })),
-      downloadChaptersImportTemplate: vi.fn(() => of(new Blob(['code,title,description,cloCodes\n'], { type: 'text/csv' }))),
-      importChapters: vi.fn(),
       lockSyllabus: vi.fn(() => of({ ...mockSyllabus, status: 'ARCHIVED' as const })),
     };
     termSvcMock = {
@@ -452,7 +472,7 @@ describe('ListSyllabiComponent (Server-side Course Search & ADR 0010)', () => {
     });
   });
 
-  describe('ADR 0017: Quy trình Import Đề cương độc lập (CSV/XLSX) và Khóa Đề cương', () => {
+  describe('ADR 0017 & ADR 0019: Quy trình Import Đề cương hợp nhất (Excel 2 sheet / CSV 2 tệp) và Khóa Đề cương', () => {
     beforeEach(() => {
       authSvcMock.getRoles.mockReturnValue([SystemConstant.ROLE.DEAN]);
       authSvcMock.getFacultyId.mockReturnValue('fac-other');
@@ -477,151 +497,93 @@ describe('ListSyllabiComponent (Server-side Course Search & ADR 0010)', () => {
       expect(component.canImportSyllabus()).toBe(false);
     });
 
-    it('previewImportStep gọi previewImportSyllabusCsv (không kèm programVersionId) và confirmImportStep chuyển sang bước 3', async () => {
+    it('chế độ Excel: previewImportStep chỉ gửi 1 tệp .xlsx và confirmImportStep hiển thị số CLO + Chương rồi làm mới danh sách', async () => {
       await createComponent();
       fixture.detectChanges();
 
       component.onCourseChange('course-1');
       component.openImportModal();
-      const csvFile = new File(['code,bloomLevel,content'], 'syllabus.csv', { type: 'text/csv' });
+      const xlsxFile = new File(['xlsx-bytes'], 'syllabus.xlsx', {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      });
       component.importVersion.set('2026-v1');
-      component.selectedFile.set(csvFile);
+      component.onSyllabusFilePicked(xlsxFile);
+      expect(component.canPreviewImport()).toBe(true);
 
       component.previewImportStep();
       expect(syllabusSvcMock.previewImportSyllabusCsv).toHaveBeenCalledWith(
         'course-1',
         '2026-v1',
-        csvFile,
+        xlsxFile,
+        undefined,
         undefined,
       );
       expect(component.importStep()).toBe(2);
       expect(component.importPreview()?.cloCount).toBe(2);
+      expect(component.importPreview()?.chapterCount).toBe(1);
 
+      syllabusSvcMock.getSyllabiByCourse.mockClear();
       component.confirmImportStep();
       expect(syllabusSvcMock.importSyllabusCsv).toHaveBeenCalledWith(
         'course-1',
         '2026-v1',
-        csvFile,
+        xlsxFile,
         null,
+        undefined,
       );
       expect(component.isImportModalVisible()).toBe(true);
-      expect(component.importStep()).toBe(3);
-      expect(component.createdSyllabusId()).toBe('syl-imported-1');
-      expect(component.createdSyllabusCloCodes()).toEqual(['CLO1']);
-      expect(alertSvcMock.success).toHaveBeenCalled();
+      expect(component.importResult()?.chapterCount).toBe(1);
+      expect(alertSvcMock.success).toHaveBeenCalledWith(
+        'Import đề cương [2026-v1] thành công: 2 CLO và 1 chương.',
+      );
+      expect(syllabusSvcMock.getSyllabiByCourse).toHaveBeenCalledWith('course-1');
     });
 
-    it('bước 3: tải tệp mẫu, chặn tệp không hợp lệ, xem trước CLO lạ và xác nhận import chương thành công', async () => {
+    it('chế độ CSV: bắt buộc đủ 2 tệp .csv, gửi kèm chaptersFile và hiển thị lỗi 422 khi server từ chối', async () => {
       await createComponent();
       fixture.detectChanges();
 
       component.onCourseChange('course-1');
       component.openImportModal();
+      component.setImportMode('csv');
       component.importVersion.set('2026-v1');
-      component.selectedFile.set(new File(['code,bloomLevel'], 'syllabus.csv', { type: 'text/csv' }));
-      component.confirmImportStep();
-      fixture.detectChanges();
 
-      const createObjectUrlSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock');
-      const revokeObjectUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
-      component.downloadChaptersImportTemplate('csv');
-      component.downloadChaptersImportTemplate('xlsx');
-      expect(syllabusSvcMock.downloadChaptersImportTemplate).toHaveBeenCalledWith('syl-imported-1', 'csv');
-      expect(syllabusSvcMock.downloadChaptersImportTemplate).toHaveBeenCalledWith('syl-imported-1', 'xlsx');
-      createObjectUrlSpy.mockRestore();
-      revokeObjectUrlSpy.mockRestore();
+      const closFile = new File(['cloCode,cloDescription,bloomLevel,defaultPassThreshold\nCLO1,Mô tả,3,0.5'], 'clos.csv', { type: 'text/csv' });
+      const chaptersFile = new File(['code,title,description,cloCodes\nCH1,Chương 1,,CLO1'], 'chapters.csv', { type: 'text/csv' });
 
-      // Từ chối .xls và tệp rỗng
-      component.onChaptersFileSelected({
-        target: { files: [new File(['dummy'], 'chapters.xls', { type: 'application/vnd.ms-excel' })] },
-      } as unknown as Event);
-      expect(component.selectedChaptersFile()).toBeNull();
-      expect(component.chaptersImportError()).toContain('.xls');
+      component.onSyllabusFilePicked(closFile);
+      expect(component.canPreviewImport()).toBe(false);
 
-      component.onChaptersFileSelected({
-        target: { files: [new File([], 'empty.csv', { type: 'text/csv' })] },
-      } as unknown as Event);
-      expect(component.selectedChaptersFile()).toBeNull();
-      expect(component.chaptersImportError()).toContain('rỗng');
+      component.onChaptersFilePicked(chaptersFile);
+      expect(component.canPreviewImport()).toBe(true);
 
-      // Chọn tệp hợp lệ và nhận dữ liệu xem trước có CLO99 không có trong đề cương
-      const chaptersCsv = new File(['code,title,description,cloCodes\nCH1,Chương 1,,CLO1;CLO99'], 'chapters.csv', {
-        type: 'text/csv',
-      });
-      component.onChaptersFileSelected({ target: { files: [chaptersCsv] } } as unknown as Event);
-      expect(component.selectedChaptersFile()).toBe(chaptersCsv);
-      component.onChaptersPreviewLoaded({
-        fileName: 'chapters.csv',
-        fileFormat: 'csv',
-        headers: ['code', 'title', 'description', 'cloCodes'],
-        rows: [['CH1', 'Chương 1', '', 'CLO1;CLO99']],
-        totalRows: 1,
-        truncated: false,
-        warnings: [],
-        missingRequiredColumns: [],
-        unreadable: false,
-      });
-      expect(component.unknownPreviewCloCodes()).toEqual(['CLO99']);
+      component.previewImportStep();
+      expect(syllabusSvcMock.previewImportSyllabusCsv).toHaveBeenCalledWith(
+        'course-1',
+        '2026-v1',
+        closFile,
+        undefined,
+        chaptersFile,
+      );
+      expect(component.importStep()).toBe(2);
 
-      // Xác nhận import chương
-      const importRes: ISyllabusChapterImportResponse = {
-        syllabusId: 'syl-imported-1',
-        totalRows: 1,
-        importedCount: 1,
-        updatedCount: 0,
-        warnings: ['Chương [CH2] chưa gán CLO.'],
-        chapters: [
-          {
-            id: 'ch-1',
-            syllabusId: 'syl-imported-1',
-            code: 'CH1',
-            title: 'Chương 1',
-            cloIds: ['c1'],
-            clos: [{ id: 'c1', code: 'CLO1' }],
-          },
-        ],
-      };
-      syllabusSvcMock.importChapters.mockReturnValue(of(importRes));
-      component.submitChaptersImport();
-      fixture.detectChanges();
-
-      expect(syllabusSvcMock.importChapters).toHaveBeenCalledWith('syl-imported-1', chaptersCsv);
-      expect(component.chaptersImportResult()).toEqual(importRes);
-      expect(alertSvcMock.success).toHaveBeenCalled();
-    });
-
-    it('bước 3: hiển thị thông báo lỗi và fieldErrors từ API khi import chương thất bại', async () => {
-      await createComponent();
-      fixture.detectChanges();
-
-      component.onCourseChange('course-1');
-      component.openImportModal();
-      component.importVersion.set('2026-v1');
-      component.selectedFile.set(new File(['code,bloomLevel'], 'syllabus.csv', { type: 'text/csv' }));
-      component.confirmImportStep();
-
-      const chaptersFile = new File(['code,title,description,cloCodes\nCH1,Chương 1,,CLO99'], 'chapters.csv', {
-        type: 'text/csv',
-      });
-      component.onChaptersFileSelected({ target: { files: [chaptersFile] } } as unknown as Event);
-      syllabusSvcMock.importChapters.mockReturnValue(throwError(() => new HttpErrorResponse({
+      syllabusSvcMock.importSyllabusCsv.mockReturnValueOnce(throwError(() => new HttpErrorResponse({
         status: 422,
         error: {
           status: 422,
           code: 'BUSINESS_RULE_VIOLATION',
-          message: 'Tệp chương có mã CLO không hợp lệ.',
-          fieldErrors: [{ field: 'Dòng 2 (cloCodes)', message: 'Không tìm thấy CLO99.' }],
+          message: 'Tệp chapters.csv dòng 2: CLO99 không tồn tại.',
+          fieldErrors: [{ field: 'chapters.csv (dòng 2)', message: 'Không tìm thấy CLO99.' }],
         },
       })));
 
-      component.submitChaptersImport();
-
-      expect(component.chaptersImportResult()).toBeNull();
-      expect(component.chaptersImportError()).toBe('Tệp chương có mã CLO không hợp lệ.');
-      expect(component.chaptersFieldErrors()).toEqual([
-        { field: 'Dòng 2 (cloCodes)', message: 'Không tìm thấy CLO99.' },
+      component.confirmImportStep();
+      expect(component.importResult()).toBeNull();
+      expect(component.importError()).toBe('Tệp chapters.csv dòng 2: CLO99 không tồn tại.');
+      expect(component.importFieldErrors()).toEqual([
+        { field: 'chapters.csv (dòng 2)', message: 'Không tìm thấy CLO99.' },
       ]);
-      expect(alertSvcMock.error).toHaveBeenCalledWith('Tệp chương có mã CLO không hợp lệ.');
+      expect(alertSvcMock.error).toHaveBeenCalledWith('Tệp chapters.csv dòng 2: CLO99 không tồn tại.');
     });
 
     it('confirmLockSyllabus mở modal xác nhận và gọi lockSyllabus', async () => {
