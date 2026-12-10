@@ -292,4 +292,25 @@ describe('DetailAssessmentComponent (F04 US-15, US-16, ADR 0014)', () => {
     expect(component.canLockUnlock()).toBe(false);
     expect(component.canImportScores()).toBe(false);
   });
+
+  it('ADR0020(4): chi tiết hiển thị cảnh báo từ chapterCoverage backend (covered=false) khi không có chương được chọn lại', async () => {
+    const backfilled = make('DRAFT', {
+      chapterIds: ['ch1'],
+      chapterCoverage: {
+        chapters: [{ id: 'ch1', code: 'CH1', title: 'Chương 1', cloIds: ['clo1'], cloCodes: ['CLO1'] }],
+        requiredCloIds: ['clo1'],
+        requiredCloCodes: ['CLO1'],
+        coveredCloIds: [],
+        coveredCloCodes: [],
+        missingCloIds: ['clo1'],
+        missingCloCodes: ['CLO1'],
+        covered: false,
+        warnings: ['Bài đánh giá gắn với chương [CH1] nhưng chưa bao phủ các CLO: CLO1.'],
+      },
+    });
+    await setup([SystemConstant.ROLE.LECTURER], backfilled);
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Cảnh báo bao phủ CLO theo chương');
+    expect(text).toContain('Bài đánh giá gắn với chương [CH1] nhưng chưa bao phủ các CLO: CLO1.');
+  });
 });

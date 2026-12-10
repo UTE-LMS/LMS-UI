@@ -167,7 +167,16 @@ export interface IAssessmentScoreItem {
   updatedAt?: string | null;
 }
 
-export type AlignmentWarning = 'NOT_ASSESSED' | 'WEIGHT_NOT_FULL' | 'BLOOM_BELOW_CLO' | 'BLOOM_UNDECLARED';
+export type AlignmentWarning = 'NOT_ASSESSED' | 'WEIGHT_NOT_FULL' | 'BLOOM_BELOW_CLO' | 'BLOOM_UNDECLARED' | 'CHAPTER_NOT_COVERED';
+
+/** Chương thuộc đề cương chưa được bài kiểm tra nào trong lớp gắn vào (ADR 0020). */
+export interface IChapterBrief {
+  id: string;
+  code: string;
+  title: string | null;
+  /** Mã CLO dạng chuỗi (ví dụ "CLO2"), không phải ObjectId. */
+  cloCodes: string[];
+}
 
 export interface ICloAlignmentAssessment {
   assessmentId: string;
@@ -216,4 +225,7 @@ export interface IAssessmentAlignmentResponse {
   totalPoints: number;
   cloWithWarningCount: number;
   clos: ICloAlignment[];
+  /** Backend cũ có thể thiếu 2 trường này (undefined/null); UI coi như rỗng, không hiển thị cảnh báo. */
+  uncoveredChapters?: IChapterBrief[] | null;
+  uncoveredChapterCount?: number | null;
 }
