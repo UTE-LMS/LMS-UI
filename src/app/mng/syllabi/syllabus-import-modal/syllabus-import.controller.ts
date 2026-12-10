@@ -1,18 +1,15 @@
 import { computed, signal, Signal, WritableSignal } from '@angular/core';
 import { IApiFieldError } from '@models/common/response-data.model';
-import {
-  ISyllabusChapterImportResponse,
-  ISyllabusCsvImportResponse,
-} from '@models/course/syllabus.model';
+import { ISyllabusCsvImportResponse, SyllabusTemplatePart } from '@models/course/syllabus.model';
 import { IAcademicYearGroup } from '@models/course/term.model';
-import { toApiError, toUserError } from '@services/common/api-error.util';
+import { toUserError } from '@services/common/api-error.util';
 import {
   ImportTemplateFormat,
+  isCsvFileName,
+  isXlsxFileName,
   saveBlobAs,
-  templateFileNameFor,
-  validateImportFile,
+  validateImportFileForFormat,
 } from '@services/common/import-file.util';
-import { IImportFilePreview } from '@services/common/import-preview.util';
 import { SyllabusService } from '@services/course/syllabus.service';
 import { TermService } from '@services/course/term.service';
 import { IAcademicYearTermSelection } from '@widget/academic-year-term-select/academic-year-term-select.component';
@@ -33,43 +30,45 @@ export interface ISyllabusImportController {
   readonly termGroups: WritableSignal<IAcademicYearGroup[]>;
   readonly importAcademicYear: WritableSignal<string | null>;
   readonly isImportModalVisible: WritableSignal<boolean>;
-  readonly importStep: WritableSignal<1 | 2 | 3>;
+  readonly importStep: WritableSignal<1 | 2>;
+  readonly importMode: WritableSignal<ImportTemplateFormat>;
   readonly importVersion: WritableSignal<string>;
   readonly importEffectiveFromTermId: WritableSignal<string | null>;
   readonly selectedFile: WritableSignal<File | null>;
+  readonly selectedChaptersFile: WritableSignal<File | null>;
   readonly importPreview: WritableSignal<ISyllabusCsvImportResponse | null>;
+  readonly importResult: WritableSignal<ISyllabusCsvImportResponse | null>;
+  readonly importError: WritableSignal<string | null>;
+  readonly importFieldErrors: WritableSignal<IApiFieldError[]>;
   readonly isImporting: WritableSignal<boolean>;
   readonly isConfirmingImport: WritableSignal<boolean>;
-  readonly createdSyllabusId: WritableSignal<string>;
-  readonly createdSyllabusVersion: WritableSignal<string>;
-  readonly createdSyllabusCloCodes: WritableSignal<string[]>;
-  readonly selectedChaptersFile: WritableSignal<File | null>;
-  readonly chaptersPreview: WritableSignal<IImportFilePreview | null>;
-  readonly isImportingChapters: WritableSignal<boolean>;
-  readonly chaptersImportResult: WritableSignal<ISyllabusChapterImportResponse | null>;
-  readonly chaptersImportError: WritableSignal<string | null>;
-  readonly chaptersFieldErrors: WritableSignal<IApiFieldError[]>;
-  readonly unknownPreviewCloCodes: Signal<string[]>;
+  readonly canPreviewImport: Signal<boolean>;
   openImportModal(): void;
+  setImportMode(mode: ImportTemplateFormat): void;
   onImportTermChange(termId: string | null): void;
   onImportTermSelectionChange(sel: IAcademicYearTermSelection): void;
   closeImportModal(): void;
-  downloadCsvTemplate(format?: ImportTemplateFormat): void;
+  downloadTemplate(format?: ImportTemplateFormat, part?: SyllabusTemplatePart): void;
   onFileSelected(event: Event): void;
   onSyllabusFilePicked(file: File): void;
   onSyllabusFileCleared(): void;
-  previewImportStep(): void;
-  confirmImportStep(): void;
-  downloadChaptersImportTemplate(format?: ImportTemplateFormat): void;
   onChaptersFileSelected(event: Event): void;
   onChaptersFilePicked(file: File): void;
-  onChaptersValidationError(err: string | null): void;
-  resetChaptersFile(): void;
-  onChaptersPreviewLoaded(preview: IImportFilePreview | null): void;
-  submitChaptersImport(): void;
+  onChaptersFileCleared(): void;
+  onFileValidationError(err: string | null): void;
+  backToStep1(): void;
+  previewImportStep(): void;
+  confirmImportStep(): void;
 }
 
-/** Tạo controller giữ toàn bộ state và nghiệp vụ wizard import Đề cương + Chương 3 bước. */
+function templateDownloadFileName(format: ImportTemplateFormat, part?: SyllabusTemplatePart): string {
+  if (format === 'xlsx') {
+    return 'syllabus-template.xlsx';
+  }
+  return part === 'chapters' ? 'syllabus-chapters-template.csv' : 'syllabus-clo-template.csv';
+}
+
+/** Tạo controller giữ toàn bộ state và nghiệp vụ import Đề cương hợp nhất (CLO + Chương) theo ADR 0019. */
 export function createSyllabusImportController(
   deps: ISyllabusImportControllerDeps,
 ): ISyllabusImportController {
@@ -77,60 +76,50 @@ export function createSyllabusImportController(
   const importAcademicYear = signal<string | null>(null);
 
   const isImportModalVisible = signal(false);
-  const importStep = signal<1 | 2 | 3>(1);
+  const importStep = signal<1 | 2>(1);
+  const importMode = signal<ImportTemplateFormat>('xlsx');
   const importVersion = signal('');
   const importEffectiveFromTermId = signal<string | null>(null);
   const selectedFile = signal<File | null>(null);
+  const selectedChaptersFile = signal<File | null>(null);
   const importPreview = signal<ISyllabusCsvImportResponse | null>(null);
+  const importResult = signal<ISyllabusCsvImportResponse | null>(null);
+  const importError = signal<string | null>(null);
+  const importFieldErrors = signal<IApiFieldError[]>([]);
   const isImporting = signal(false);
   const isConfirmingImport = signal(false);
 
-  const createdSyllabusId = signal<string>('');
-  const createdSyllabusVersion = signal<string>('');
-  const createdSyllabusCloCodes = signal<string[]>([]);
-  const selectedChaptersFile = signal<File | null>(null);
-  const chaptersPreview = signal<IImportFilePreview | null>(null);
-  const isImportingChapters = signal(false);
-  const chaptersImportResult = signal<ISyllabusChapterImportResponse | null>(null);
-  const chaptersImportError = signal<string | null>(null);
-  const chaptersFieldErrors = signal<IApiFieldError[]>([]);
-
-  const unknownPreviewCloCodes = computed<string[]>(() => {
-    const preview = chaptersPreview();
-    const known = createdSyllabusCloCodes();
-    if (!preview || preview.unreadable || known.length === 0) {
-      return [];
+  const canPreviewImport = computed<boolean>(() => {
+    if (!deps.getCourseId() || !importVersion().trim() || isImporting()) {
+      return false;
     }
-    const cloColIdx = preview.headers.findIndex(h => h.trim().toLowerCase() === 'clocodes');
-    if (cloColIdx < 0) {
-      return [];
+    const mainFile = selectedFile();
+    if (!mainFile || mainFile.size === 0) {
+      return false;
     }
-    const knownSet = new Set(known.map(c => c.trim().toLowerCase()).filter(Boolean));
-    const unknown: string[] = [];
-    const seen = new Set<string>();
-    for (const row of preview.rows) {
-      const cell = row[cloColIdx] ?? '';
-      for (const part of cell.split(';')) {
-        const code = part.trim();
-        if (!code) {
-          continue;
-        }
-        const key = code.toLowerCase();
-        if (!knownSet.has(key) && !seen.has(key)) {
-          seen.add(key);
-          unknown.push(code);
-        }
-      }
+    if (importMode() === 'xlsx') {
+      return isXlsxFileName(mainFile.name);
     }
-    return unknown;
+    const chaptersFile = selectedChaptersFile();
+    return Boolean(
+      chaptersFile
+      && chaptersFile.size > 0
+      && isCsvFileName(mainFile.name)
+      && isCsvFileName(chaptersFile.name),
+    );
   });
 
-  function resetChaptersFile(): void {
+  function clearErrors(): void {
+    importError.set(null);
+    importFieldErrors.set([]);
+  }
+
+  function resetFilesAndPreview(): void {
+    selectedFile.set(null);
     selectedChaptersFile.set(null);
-    chaptersPreview.set(null);
-    chaptersImportResult.set(null);
-    chaptersImportError.set(null);
-    chaptersFieldErrors.set([]);
+    importPreview.set(null);
+    importResult.set(null);
+    clearErrors();
   }
 
   function loadTermGroups(): void {
@@ -146,41 +135,75 @@ export function createSyllabusImportController(
     });
   }
 
+  function handlePrimaryFile(file: File | null): void {
+    clearErrors();
+    importPreview.set(null);
+    importResult.set(null);
+    if (!file) {
+      selectedFile.set(null);
+      return;
+    }
+    const err = validateImportFileForFormat(file, importMode());
+    if (err) {
+      selectedFile.set(null);
+      importError.set(err);
+      return;
+    }
+    selectedFile.set(file);
+  }
+
+  function handleChaptersFile(file: File | null): void {
+    clearErrors();
+    importPreview.set(null);
+    importResult.set(null);
+    if (!file) {
+      selectedChaptersFile.set(null);
+      return;
+    }
+    const err = validateImportFileForFormat(file, 'csv');
+    if (err) {
+      selectedChaptersFile.set(null);
+      importError.set(err);
+      return;
+    }
+    selectedChaptersFile.set(file);
+  }
+
   return {
     termGroups,
     importAcademicYear,
     isImportModalVisible,
     importStep,
+    importMode,
     importVersion,
     importEffectiveFromTermId,
     selectedFile,
+    selectedChaptersFile,
     importPreview,
+    importResult,
+    importError,
+    importFieldErrors,
     isImporting,
     isConfirmingImport,
-    createdSyllabusId,
-    createdSyllabusVersion,
-    createdSyllabusCloCodes,
-    selectedChaptersFile,
-    chaptersPreview,
-    isImportingChapters,
-    chaptersImportResult,
-    chaptersImportError,
-    chaptersFieldErrors,
-    unknownPreviewCloCodes,
+    canPreviewImport,
 
     openImportModal(): void {
       importStep.set(1);
+      importMode.set('xlsx');
       importVersion.set('');
       importAcademicYear.set(null);
       importEffectiveFromTermId.set(null);
+      resetFilesAndPreview();
       loadTermGroups();
-      selectedFile.set(null);
-      importPreview.set(null);
-      createdSyllabusId.set('');
-      createdSyllabusVersion.set('');
-      createdSyllabusCloCodes.set([]);
-      resetChaptersFile();
       isImportModalVisible.set(true);
+    },
+
+    setImportMode(mode: ImportTemplateFormat): void {
+      if (importMode() === mode) {
+        return;
+      }
+      importMode.set(mode);
+      resetFilesAndPreview();
     },
 
     onImportTermChange(termId: string | null): void {
@@ -193,63 +216,123 @@ export function createSyllabusImportController(
     },
 
     closeImportModal(): void {
-      if (isImporting() || isConfirmingImport() || isImportingChapters()) {
+      if (isImporting() || isConfirmingImport()) {
         return;
       }
       isImportModalVisible.set(false);
     },
 
-    downloadCsvTemplate(format: ImportTemplateFormat = 'csv'): void {
+    downloadTemplate(format: ImportTemplateFormat = 'xlsx', part?: SyllabusTemplatePart): void {
       const courseId = deps.getCourseId();
       if (!courseId) {
         return;
       }
-      deps.syllabusSvc.downloadImportTemplate(courseId, format).subscribe({
-        next: blob => saveBlobAs(
-          blob,
-          templateFileNameFor(`syllabus-template-${deps.getCourseCode() || 'course'}.csv`, format),
-        ),
-        error: () => {
-          deps.alert.error('Không thể tải tệp mẫu đề cương');
+      const resolvedPart = format === 'csv' ? (part ?? 'clos') : undefined;
+      deps.syllabusSvc.downloadImportTemplate(courseId, format, resolvedPart).subscribe({
+        next: blob => saveBlobAs(blob, templateDownloadFileName(format, resolvedPart)),
+        error: err => {
+          const userErr = toUserError(err);
+          deps.alert.error(userErr.message || 'Không thể tải tệp mẫu đề cương');
         },
       });
     },
 
     onFileSelected(event: Event): void {
       const input = event.target as HTMLInputElement | null;
-      const file = input?.files?.[0] ?? null;
-      selectedFile.set(file);
+      handlePrimaryFile(input?.files?.[0] ?? null);
     },
 
     onSyllabusFilePicked(file: File): void {
-      selectedFile.set(file);
+      handlePrimaryFile(file);
     },
 
     onSyllabusFileCleared(): void {
-      selectedFile.set(null);
+      handlePrimaryFile(null);
+    },
+
+    onChaptersFileSelected(event: Event): void {
+      const input = event.target as HTMLInputElement | null;
+      handleChaptersFile(input?.files?.[0] ?? null);
+    },
+
+    onChaptersFilePicked(file: File): void {
+      handleChaptersFile(file);
+    },
+
+    onChaptersFileCleared(): void {
+      handleChaptersFile(null);
+    },
+
+    onFileValidationError(err: string | null): void {
+      importError.set(err);
+      importFieldErrors.set([]);
+    },
+
+    backToStep1(): void {
+      clearErrors();
+      importStep.set(1);
     },
 
     previewImportStep(): void {
       const courseId = deps.getCourseId();
       const version = importVersion().trim();
+      const mode = importMode();
       const file = selectedFile();
+      const chaptersFile = mode === 'csv' ? selectedChaptersFile() : null;
+
       if (!courseId || !version || !file) {
-        deps.alert.warning('Vui lòng nhập mã phiên bản đề cương và chọn tệp (.csv hoặc .xlsx)');
+        const msg = mode === 'xlsx'
+          ? 'Vui lòng nhập mã phiên bản đề cương và chọn tệp Excel (.xlsx).'
+          : 'Vui lòng nhập mã phiên bản đề cương và chọn đủ 2 tệp CSV (CLO và Chương học).';
+        importError.set(msg);
+        deps.alert.warning(msg);
         return;
       }
+      const mainErr = validateImportFileForFormat(file, mode);
+      if (mainErr) {
+        importError.set(mainErr);
+        deps.alert.warning(mainErr);
+        return;
+      }
+      if (mode === 'csv') {
+        if (!chaptersFile) {
+          const msg = 'Chế độ CSV bắt buộc chọn đủ cả tệp CLO (.csv) và tệp Chương học (.csv).';
+          importError.set(msg);
+          deps.alert.warning(msg);
+          return;
+        }
+        const chErr = validateImportFileForFormat(chaptersFile, 'csv');
+        if (chErr) {
+          importError.set(chErr);
+          deps.alert.warning(chErr);
+          return;
+        }
+      }
+
+      clearErrors();
       isImporting.set(true);
       deps.syllabusSvc
-        .previewImportSyllabusCsv(courseId, version, file, importEffectiveFromTermId() ?? undefined)
+        .previewImportSyllabusCsv(
+          courseId,
+          version,
+          file,
+          importEffectiveFromTermId() ?? undefined,
+          chaptersFile ?? undefined,
+        )
         .subscribe({
           next: res => {
             isImporting.set(false);
             importPreview.set(res);
+            importResult.set(null);
             importStep.set(2);
           },
           error: err => {
             isImporting.set(false);
-            const apiErr = toApiError(err);
-            deps.alert.error(apiErr?.message ?? 'Xem trước CSV đề cương thất bại');
+            const userErr = toUserError(err);
+            const msg = userErr.serverMessage ?? userErr.message;
+            importError.set(msg);
+            importFieldErrors.set(userErr.fieldErrors ?? []);
+            deps.alert.error(msg);
           },
         });
     },
@@ -257,117 +340,44 @@ export function createSyllabusImportController(
     confirmImportStep(): void {
       const courseId = deps.getCourseId();
       const version = importVersion().trim();
+      const mode = importMode();
       const file = selectedFile();
-      if (!courseId || !version || !file) {
+      const chaptersFile = mode === 'csv' ? selectedChaptersFile() : null;
+
+      if (!courseId || !version || !file || (mode === 'csv' && !chaptersFile)) {
         deps.alert.warning('Thông tin import không hợp lệ');
         return;
       }
+      clearErrors();
       isConfirmingImport.set(true);
       deps.syllabusSvc
-        .importSyllabusCsv(courseId, version, file, importEffectiveFromTermId())
+        .importSyllabusCsv(
+          courseId,
+          version,
+          file,
+          importEffectiveFromTermId(),
+          chaptersFile ?? undefined,
+        )
         .subscribe({
           next: res => {
             isConfirmingImport.set(false);
-            const cloSource = res.clos?.length ? res.clos : (importPreview()?.clos ?? []);
-            createdSyllabusId.set(res.syllabusId);
-            createdSyllabusVersion.set(res.version || version);
-            createdSyllabusCloCodes.set(cloSource.map(c => c.code));
-            resetChaptersFile();
-            importStep.set(3);
-            deps.alert.success('Import đề cương thành công (Đã kích hoạt & Xác nhận). Bạn có thể tiếp tục import danh sách chương.');
+            importResult.set(res);
+            const cloCount = res.cloCount ?? res.clos?.length ?? 0;
+            const chapterCount = res.chapterCount ?? res.chapters?.length ?? 0;
+            deps.alert.success(
+              `Import đề cương [${res.version || version}] thành công: ${cloCount} CLO và ${chapterCount} chương.`,
+            );
             deps.onImported();
           },
           error: err => {
             isConfirmingImport.set(false);
-            const apiErr = toApiError(err);
-            deps.alert.error(apiErr?.message ?? 'Import đề cương thất bại');
+            const userErr = toUserError(err);
+            const msg = userErr.serverMessage ?? userErr.message;
+            importError.set(msg);
+            importFieldErrors.set(userErr.fieldErrors ?? []);
+            deps.alert.error(msg);
           },
         });
-    },
-
-    downloadChaptersImportTemplate(format: ImportTemplateFormat = 'csv'): void {
-      const sylId = createdSyllabusId();
-      if (!sylId) {
-        return;
-      }
-      deps.syllabusSvc.downloadChaptersImportTemplate(sylId, format).subscribe({
-        next: blob => saveBlobAs(blob, templateFileNameFor('syllabus-chapters-template.csv', format)),
-        error: err => {
-          const userErr = toUserError(err);
-          deps.alert.error(userErr.message || 'Không thể tải tệp mẫu chương đề cương.');
-        },
-      });
-    },
-
-    onChaptersFileSelected(event: Event): void {
-      const input = event.target as HTMLInputElement | null;
-      const file = input?.files?.[0] ?? null;
-      chaptersImportResult.set(null);
-      chaptersImportError.set(null);
-      chaptersFieldErrors.set([]);
-      chaptersPreview.set(null);
-
-      if (!file) {
-        selectedChaptersFile.set(null);
-        return;
-      }
-      const err = validateImportFile(file);
-      if (err) {
-        chaptersImportError.set(err);
-        selectedChaptersFile.set(null);
-        return;
-      }
-      selectedChaptersFile.set(file);
-    },
-
-    onChaptersFilePicked(file: File): void {
-      chaptersImportResult.set(null);
-      chaptersImportError.set(null);
-      chaptersFieldErrors.set([]);
-      chaptersPreview.set(null);
-      selectedChaptersFile.set(file);
-    },
-
-    onChaptersValidationError(err: string | null): void {
-      chaptersImportError.set(err);
-      if (err) {
-        selectedChaptersFile.set(null);
-      }
-    },
-
-    resetChaptersFile,
-
-    onChaptersPreviewLoaded(preview: IImportFilePreview | null): void {
-      chaptersPreview.set(preview);
-    },
-
-    submitChaptersImport(): void {
-      const sylId = createdSyllabusId();
-      const file = selectedChaptersFile();
-      if (!sylId || !file || isImportingChapters()) {
-        return;
-      }
-      isImportingChapters.set(true);
-      chaptersImportError.set(null);
-      chaptersFieldErrors.set([]);
-
-      deps.syllabusSvc.importChapters(sylId, file).subscribe({
-        next: res => {
-          isImportingChapters.set(false);
-          chaptersImportResult.set(res);
-          deps.alert.success(
-            `Import chương thành công: ${res.importedCount} thêm mới, ${res.updatedCount} cập nhật (tổng ${res.totalRows} dòng).`,
-          );
-        },
-        error: err => {
-          isImportingChapters.set(false);
-          const userErr = toUserError(err);
-          const msg = userErr.serverMessage ?? userErr.message;
-          chaptersImportError.set(msg);
-          chaptersFieldErrors.set(userErr.fieldErrors ?? []);
-          deps.alert.error(msg);
-        },
-      });
     },
   };
 }

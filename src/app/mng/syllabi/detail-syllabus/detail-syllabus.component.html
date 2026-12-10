@@ -181,24 +181,22 @@
           Danh mục Chương &amp; Phân bổ CLO theo từng chương
         </h2>
         <p class="text-xs text-slate-500 m-0 mt-0.5">
-          Gán các CLO thuộc từng chương của đề cương để đối chiếu mức độ bao phủ khi nhập hoặc soạn bài kiểm tra theo chương. Import lại cùng mã chương sẽ tự cập nhật nội dung chương đó.
+          Gán các CLO thuộc từng chương của đề cương để đối chiếu mức độ bao phủ khi nhập hoặc soạn bài kiểm tra theo chương.
+          @if (isActiveOrConfirmed()) {
+          Để thêm hoặc cập nhật chương, vui lòng thực hiện
+          <a
+            [routerLink]="['/mng/syllabi']"
+            [queryParams]="{ courseId: syllabus()?.courseId }"
+            class="text-blue-600 hover:underline font-medium"
+          >Import lại đề cương</a>
+          cùng mã phiên bản (Excel 2 sheet hoặc CSV 2 tệp).
+          }
         </p>
       </div>
       <div class="flex items-center gap-3">
         <span class="text-xs font-medium text-slate-600">
           Tổng cộng: <strong>{{ sortedChapters().length }}</strong> chương
         </span>
-        @if (canManageChapters()) {
-        <button
-          nz-button
-          nzType="primary"
-          type="button"
-          class="rounded-lg font-medium"
-          (click)="openChapterImportModal()"
-        >
-          <i class="fa-solid fa-file-import mr-1.5" aria-hidden="true"></i>Import chương (CSV / Excel)
-        </button>
-        }
       </div>
     </div>
 
@@ -257,20 +255,12 @@
   <div class="py-8 text-center text-slate-500 text-sm">
     <p class="mb-0">
       Đề cương chưa có chương nào.
-      @if (canManageChapters()) {
-      Bấm <strong>Import chương (CSV / Excel)</strong> để tải tệp mẫu và nhập danh sách chương kèm CLO tương ứng.
+      @if (isActiveOrConfirmed()) {
+      Muốn thêm hoặc cập nhật chương, hãy thực hiện <strong>Import lại đề cương</strong> cùng mã phiên bản.
       }
     </p>
   </div>
 </ng-template>
-
-<!-- Modal Import chương (CSV / Excel) -->
-<app-chapter-import-modal
-  [isVisible]="isChapterImportModalVisible()"
-  [syllabusId]="syllabusId()"
-  (isVisibleChange)="isChapterImportModalVisible.set($event)"
-  (imported)="onChaptersImported()"
-/>
 
 <ng-template #cloEmptyTpl>
   @if (hasError()) {

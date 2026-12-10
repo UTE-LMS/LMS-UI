@@ -5,17 +5,18 @@ import { INLINE_ERRORS } from '@interceptors/http-context.token';
 import {
   ISyllabus,
   ISyllabusChapter,
-  ISyllabusChapterImportResponse,
   ISyllabusCsvImportResponse,
   ISyllabusStatusUpdateRequest,
   SyllabusStatus,
+  SyllabusTemplatePart,
 } from '@models/course/syllabus.model';
 import { Observable } from 'rxjs';
-import { ImportTemplateFormat, templateRequestParams } from '@services/common/import-file.util';
+import { ImportTemplateFormat, isCsvFileName } from '@services/common/import-file.util';
 
 /**
- * Quản lý Phiên bản Đề cương Học phần (F03 US-10, ADR 0017).
- * Đề cương độc lập với CTĐT: Import CSV/XLSX & Chương cho ADMIN, DEAN/VICE_DEAN cùng Khoa hoặc LECTURER được phân công.
+ * Quản lý Phiên bản Đề cương Học phần (F03 US-10, ADR 0017, ADR 0019).
+ * Gộp import CLO và Chương vào luồng import Đề cương (Excel 2 sheet `CLOs` & `Chapters` hoặc CSV 2 tệp).
+ * Quyền import: ADMIN, DEAN/VICE_DEAN cùng Khoa hoặc LECTURER được phân công.
  * Khóa/đổi trạng thái: chỉ ADMIN và DEAN/VICE_DEAN cùng Khoa.
  */
 @Injectable({
@@ -74,10 +75,18 @@ export class SyllabusService {
     });
   }
 
-  downloadImportTemplate(courseId: string, format: ImportTemplateFormat = 'csv'): Observable<Blob> {
+  downloadImportTemplate(
+    courseId: string,
+    format: ImportTemplateFormat = 'xlsx',
+    part?: SyllabusTemplatePart,
+  ): Observable<Blob> {
+    let params = new HttpParams().set('format', format);
+    if (format === 'csv' && part) {
+      params = params.set('part', part);
+    }
     return this.http.get(UrlConstant.API.COURSE_SYLLABI_IMPORT_TEMPLATE(courseId), {
       responseType: 'blob',
-      params: templateRequestParams(format),
+      params,
       context: this.inlineErrors(),
     });
   }
@@ -87,13 +96,9 @@ export class SyllabusService {
     version: string,
     file: File,
     effectiveFromTermId?: string | null,
+    chaptersFile?: File | null,
   ): Observable<ISyllabusCsvImportResponse> {
-    const formData = new FormData();
-    formData.append('version', version);
-    if (effectiveFromTermId) {
-      formData.append('effectiveFromTermId', effectiveFromTermId);
-    }
-    formData.append('file', file);
+    const formData = this.buildImportFormData(version, file, effectiveFromTermId, chaptersFile);
     return this.http.post<ISyllabusCsvImportResponse>(
       UrlConstant.API.COURSE_SYLLABI_IMPORT(courseId),
       formData,
@@ -106,18 +111,32 @@ export class SyllabusService {
     version: string,
     file: File,
     effectiveFromTermId?: string | null,
+    chaptersFile?: File | null,
   ): Observable<ISyllabusCsvImportResponse> {
+    const formData = this.buildImportFormData(version, file, effectiveFromTermId, chaptersFile);
+    return this.http.post<ISyllabusCsvImportResponse>(
+      UrlConstant.API.COURSE_SYLLABI_IMPORT_PREVIEW(courseId),
+      formData,
+      { context: this.inlineErrors() },
+    );
+  }
+
+  private buildImportFormData(
+    version: string,
+    file: File,
+    effectiveFromTermId?: string | null,
+    chaptersFile?: File | null,
+  ): FormData {
     const formData = new FormData();
     formData.append('version', version);
     if (effectiveFromTermId) {
       formData.append('effectiveFromTermId', effectiveFromTermId);
     }
     formData.append('file', file);
-    return this.http.post<ISyllabusCsvImportResponse>(
-      UrlConstant.API.COURSE_SYLLABI_IMPORT_PREVIEW(courseId),
-      formData,
-      { context: this.inlineErrors() },
-    );
+    if (chaptersFile && isCsvFileName(file.name)) {
+      formData.append('chaptersFile', chaptersFile);
+    }
+    return formData;
   }
 
   confirmImport(id: string): Observable<ISyllabusCsvImportResponse> {
@@ -145,24 +164,6 @@ export class SyllabusService {
     return this.http.get<ISyllabusChapter[]>(UrlConstant.API.SYLLABUS_CHAPTERS(syllabusId), {
       context: this.inlineErrors(),
     });
-  }
-
-  downloadChaptersImportTemplate(syllabusId: string, format: ImportTemplateFormat = 'csv'): Observable<Blob> {
-    return this.http.get(UrlConstant.API.SYLLABUS_CHAPTERS_IMPORT_TEMPLATE(syllabusId), {
-      responseType: 'blob',
-      params: templateRequestParams(format),
-      context: this.inlineErrors(),
-    });
-  }
-
-  importChapters(syllabusId: string, file: File): Observable<ISyllabusChapterImportResponse> {
-    const formData = new FormData();
-    formData.append('file', file);
-    return this.http.post<ISyllabusChapterImportResponse>(
-      UrlConstant.API.SYLLABUS_CHAPTERS_IMPORT(syllabusId),
-      formData,
-      { context: this.inlineErrors() },
-    );
   }
 
   private inlineErrors(): HttpContext {

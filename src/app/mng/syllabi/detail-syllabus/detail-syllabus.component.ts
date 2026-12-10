@@ -21,7 +21,6 @@ import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { ToastrService } from 'ngx-toastr';
 import { catchError, forkJoin, of } from 'rxjs';
-import { ChapterImportModalComponent } from '../chapter-import-modal/chapter-import-modal.component';
 
 @Component({
   selector: 'app-detail-syllabus',
@@ -37,7 +36,6 @@ import { ChapterImportModalComponent } from '../chapter-import-modal/chapter-imp
     NzSelectModule,
     DisplayChipComponent,
     BloomLevelLabelComponent,
-    ChapterImportModalComponent,
   ],
 })
 export class DetailSyllabusComponent implements OnInit {
@@ -60,13 +58,10 @@ export class DetailSyllabusComponent implements OnInit {
   readonly chapters = signal<ISyllabusChapter[]>([]);
   readonly isLoadingChapters = signal(false);
 
-  readonly isChapterImportModalVisible = signal(false);
-
   readonly isLoading = signal(false);
   protected readonly syllabusStatusDisplay = SYLLABUS_STATUS_DISPLAY;
   readonly hasError = signal(false);
   readonly userRoles = signal<string[]>([]);
-  readonly currentUserId = signal<string>('');
 
   readonly isAdmin = computed(() => this.userRoles().includes(SystemConstant.ROLE.ADMIN));
 
@@ -93,15 +88,6 @@ export class DetailSyllabusComponent implements OnInit {
     return Boolean(userFacultyId);
   });
 
-  readonly isAssignedLecturer = computed(() => {
-    if (!this.userRoles().includes(SystemConstant.ROLE.LECTURER)) {
-      return false;
-    }
-    const uid = this.currentUserId();
-    const assigned = this.course()?.assignedLecturerIds ?? [];
-    return Boolean(uid && assigned.includes(uid));
-  });
-
   /**
    * Quyền Khóa đề cương chuyển sang Lưu trữ (ARCHIVED):
    * Chỉ ADMIN hoặc DEAN/VICE_DEAN cùng Khoa khi đề cương đang ACTIVE / CONFIRMED (ẩn với LECTURER).
@@ -111,14 +97,6 @@ export class DetailSyllabusComponent implements OnInit {
       return false;
     }
     return this.isAdmin() || this.isCourseInScope();
-  });
-
-  /** Phân quyền quản lý Chương (tải tệp mẫu & import CSV/XLSX): ADMIN, DEAN/VICE_DEAN cùng Khoa hoặc LECTURER được phân công. */
-  readonly canManageChapters = computed(() => {
-    if (!this.isActiveOrConfirmed()) {
-      return false;
-    }
-    return this.isAdmin() || this.isCourseInScope() || this.isAssignedLecturer();
   });
 
   /** Sắp xếp chương tăng dần theo mã chương (`code ASC`). */
@@ -138,7 +116,6 @@ export class DetailSyllabusComponent implements OnInit {
 
   ngOnInit(): void {
     this.userRoles.set(this.authSvc.getRoles());
-    this.currentUserId.set(this.authSvc.getUserId?.() ?? '');
 
     const id = this.route.snapshot.paramMap.get('syllabusId');
     if (id) {
@@ -245,17 +222,6 @@ export class DetailSyllabusComponent implements OnInit {
         this.isLoadingChapters.set(false);
       },
     });
-  }
-
-  openChapterImportModal(): void {
-    if (!this.canManageChapters()) {
-      return;
-    }
-    this.isChapterImportModalVisible.set(true);
-  }
-
-  onChaptersImported(): void {
-    this.loadChapters();
   }
 
   getLinksForClo(cloId: string): ICloPiLink[] {

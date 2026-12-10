@@ -36,7 +36,7 @@ import {
   switchMap,
 } from 'rxjs';
 import { ImportTemplateFormat } from '@services/common/import-file.util';
-import { IImportFilePreview } from '@services/common/import-preview.util';
+import { SyllabusTemplatePart } from '@models/course/syllabus.model';
 import { EmptyStateComponent } from '@widget/empty-state/empty-state.component';
 import { ErrorStateComponent } from '@widget/error-state/error-state.component';
 import { PageHeaderComponent } from '@widget/page-header/page-header.component';
@@ -100,7 +100,7 @@ export class ListSyllabiComponent implements OnInit {
   readonly hasError = signal(false);
   protected readonly syllabiReadError = buildReadError('Không tải được danh sách đề cương học phần.');
 
-  /** Controller cho Modal Import Đề cương 3 bước (giữ alias signal/method để spec hiện hữu chạy nguyên vẹn) */
+  /** Controller cho Modal Import Đề cương hợp nhất (CLO + Chương) 2 bước */
   readonly importCtrl = createSyllabusImportController({
     syllabusSvc: this.syllabusSvc,
     termSvc: this.termSvc,
@@ -113,22 +113,18 @@ export class ListSyllabiComponent implements OnInit {
   readonly importAcademicYear = this.importCtrl.importAcademicYear;
   readonly isImportModalVisible = this.importCtrl.isImportModalVisible;
   readonly importStep = this.importCtrl.importStep;
+  readonly importMode = this.importCtrl.importMode;
   readonly importVersion = this.importCtrl.importVersion;
   readonly importEffectiveFromTermId = this.importCtrl.importEffectiveFromTermId;
   readonly selectedFile = this.importCtrl.selectedFile;
+  readonly selectedChaptersFile = this.importCtrl.selectedChaptersFile;
   readonly importPreview = this.importCtrl.importPreview;
+  readonly importResult = this.importCtrl.importResult;
+  readonly importError = this.importCtrl.importError;
+  readonly importFieldErrors = this.importCtrl.importFieldErrors;
   readonly isImporting = this.importCtrl.isImporting;
   readonly isConfirmingImport = this.importCtrl.isConfirmingImport;
-  readonly createdSyllabusId = this.importCtrl.createdSyllabusId;
-  readonly createdSyllabusVersion = this.importCtrl.createdSyllabusVersion;
-  readonly createdSyllabusCloCodes = this.importCtrl.createdSyllabusCloCodes;
-  readonly selectedChaptersFile = this.importCtrl.selectedChaptersFile;
-  readonly chaptersPreview = this.importCtrl.chaptersPreview;
-  readonly isImportingChapters = this.importCtrl.isImportingChapters;
-  readonly chaptersImportResult = this.importCtrl.chaptersImportResult;
-  readonly chaptersImportError = this.importCtrl.chaptersImportError;
-  readonly chaptersFieldErrors = this.importCtrl.chaptersFieldErrors;
-  readonly unknownPreviewCloCodes = this.importCtrl.unknownPreviewCloCodes;
+  readonly canPreviewImport = this.importCtrl.canPreviewImport;
 
   readonly isAdmin = computed(() => this.userRoles().includes(SystemConstant.ROLE.ADMIN));
 
@@ -520,6 +516,10 @@ export class ListSyllabiComponent implements OnInit {
     this.importCtrl.openImportModal();
   }
 
+  setImportMode(mode: ImportTemplateFormat): void {
+    this.importCtrl.setImportMode(mode);
+  }
+
   onImportTermChange(termId: string | null): void {
     this.importCtrl.onImportTermChange(termId);
   }
@@ -532,8 +532,8 @@ export class ListSyllabiComponent implements OnInit {
     this.importCtrl.closeImportModal();
   }
 
-  downloadCsvTemplate(format: ImportTemplateFormat = 'csv'): void {
-    this.importCtrl.downloadCsvTemplate(format);
+  downloadTemplate(format: ImportTemplateFormat = 'xlsx', part?: SyllabusTemplatePart): void {
+    this.importCtrl.downloadTemplate(format, part);
   }
 
   onFileSelected(event: Event): void {
@@ -548,22 +548,6 @@ export class ListSyllabiComponent implements OnInit {
     this.importCtrl.onSyllabusFileCleared();
   }
 
-  previewImportStep(): void {
-    this.importCtrl.previewImportStep();
-  }
-
-  runImportStep(): void {
-    this.importCtrl.previewImportStep();
-  }
-
-  confirmImportStep(): void {
-    this.importCtrl.confirmImportStep();
-  }
-
-  downloadChaptersImportTemplate(format: ImportTemplateFormat = 'csv'): void {
-    this.importCtrl.downloadChaptersImportTemplate(format);
-  }
-
   onChaptersFileSelected(event: Event): void {
     this.importCtrl.onChaptersFileSelected(event);
   }
@@ -572,19 +556,23 @@ export class ListSyllabiComponent implements OnInit {
     this.importCtrl.onChaptersFilePicked(file);
   }
 
-  onChaptersValidationError(err: string | null): void {
-    this.importCtrl.onChaptersValidationError(err);
+  onChaptersFileCleared(): void {
+    this.importCtrl.onChaptersFileCleared();
   }
 
-  resetChaptersFile(): void {
-    this.importCtrl.resetChaptersFile();
+  onFileValidationError(err: string | null): void {
+    this.importCtrl.onFileValidationError(err);
   }
 
-  onChaptersPreviewLoaded(preview: IImportFilePreview | null): void {
-    this.importCtrl.onChaptersPreviewLoaded(preview);
+  backToStep1(): void {
+    this.importCtrl.backToStep1();
   }
 
-  submitChaptersImport(): void {
-    this.importCtrl.submitChaptersImport();
+  previewImportStep(): void {
+    this.importCtrl.previewImportStep();
+  }
+
+  confirmImportStep(): void {
+    this.importCtrl.confirmImportStep();
   }
 }

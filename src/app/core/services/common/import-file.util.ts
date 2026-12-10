@@ -7,11 +7,14 @@ export type ImportTemplateFormat = 'csv' | 'xlsx';
 
 /** Giá trị cho thuộc tính `accept` của ô chọn tệp. */
 export const IMPORT_FILE_ACCEPT = '.csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+export const IMPORT_XLSX_ACCEPT = '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+export const IMPORT_CSV_ACCEPT = '.csv,text/csv';
 
 /** Câu mô tả định dạng cho phần hướng dẫn trên giao diện. */
 export const IMPORT_FILE_FORMAT_HINT = '.csv (UTF-8) hoặc .xlsx';
 
 export const isXlsxFileName = (fileName: string): boolean => fileName.toLowerCase().endsWith('.xlsx');
+export const isCsvFileName = (fileName: string): boolean => fileName.toLowerCase().endsWith('.csv');
 
 /** Thông báo lỗi nếu tên tệp không được nhận; `null` khi hợp lệ. */
 export function importFileNameError(fileName: string): string | null {
@@ -42,6 +45,33 @@ export function validateImportFile(file: File, maxBytes = IMPORT_MAX_BYTES): str
   const nameError = importFileNameError(file.name);
   if (nameError) {
     return nameError;
+  }
+  if (file.size === 0) {
+    return 'Tệp đã chọn rỗng, không có dữ liệu.';
+  }
+  if (file.size > maxBytes) {
+    const maxMb = Math.round(maxBytes / (1024 * 1024));
+    return `Kích thước tệp vượt quá giới hạn cho phép (${maxMb}MB).`;
+  }
+  return null;
+}
+
+/** Kiểm tra tệp khớp đúng định dạng kỳ vọng (`xlsx` hoặc `csv`), không rỗng và không vượt quá giới hạn dung lượng. */
+export function validateImportFileForFormat(
+  file: File,
+  expectedFormat: ImportTemplateFormat,
+  maxBytes = IMPORT_MAX_BYTES,
+): string | null {
+  const lower = file.name.toLowerCase();
+  if (expectedFormat === 'xlsx') {
+    if (lower.endsWith('.xls')) {
+      return 'Chưa hỗ trợ tệp .xls (Excel cũ). Hãy mở bằng Excel và lưu thành .xlsx.';
+    }
+    if (!isXlsxFileName(file.name)) {
+      return 'Định dạng tệp không hợp lệ! Vui lòng chọn tệp Excel (.xlsx).';
+    }
+  } else if (!isCsvFileName(file.name)) {
+    return 'Định dạng tệp không hợp lệ! Vui lòng chọn tệp CSV (.csv).';
   }
   if (file.size === 0) {
     return 'Tệp đã chọn rỗng, không có dữ liệu.';
