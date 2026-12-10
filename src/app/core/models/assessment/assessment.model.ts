@@ -1,3 +1,5 @@
+import { IPagedResults } from '@models/common/response-data.model';
+
 /**
  * Bài đánh giá, câu hỏi, trọng số CLO và khóa ma trận (ADR 0014, Schema v0.7).
  * Tên trường khớp DTO backend (AssessmentResponse, AssessmentItemDto, CoverageResponse...).
@@ -11,19 +13,23 @@ export type AssessmentScope = 'SYLLABUS_TEMPLATE' | 'SECTION';
 /** CLO mà một câu hỏi đo và điểm tối đa dành cho CLO đó (v0.7). */
 export interface IOutcomeMapping {
   cloId: string;
+  /** Mã CLO backend enrich (có thể thiếu ở backend cũ). */
+  cloCode?: string | null;
   maxScore: number;
 }
 
 /** Tỷ lệ % đóng góp W_{p,j} của bài kiểm tra cho CLO (trong (0, 1]). */
 export interface IAssessmentCloWeight {
   cloId: string;
+  /** Mã CLO backend enrich (có thể thiếu ở backend cũ). */
+  cloCode?: string | null;
   weight: number;
 }
 
 export interface IAssessmentItem {
   id?: string;
   code: string;
-  /** Mức Bloom 1–6 (bắt buộc theo v0.7). */
+  /** Mức Bloom 1-6 (bắt buộc theo v0.7). */
   bloomLevel: number;
   outcomeMappings: IOutcomeMapping[];
 }
@@ -33,8 +39,19 @@ export interface ICoverageByClo {
   /** Mã CLO (CLO1...); chỉ có ở endpoint /coverage. */
   cloCode?: string | null;
   points: number;
-  /** Phần trăm 0–100 so với tổng điểm các phần tử, do backend tính. */
+  /** Phần trăm 0-100 so với tổng điểm các phần tử, do backend tính. */
   percentage: number;
+}
+
+export type SectionCloWeightTotalsStatus = 'UNDER' | 'EXACT' | 'OVER';
+
+/** Tổng trọng số một CLO trên toàn lớp do backend cộng sẵn trong GET /assessments/{id}/coverage. */
+export interface ISectionCloWeightTotal {
+  cloId: string;
+  cloCode?: string | null;
+  ownWeight: number;
+  totalWeight: number;
+  status: SectionCloWeightTotalsStatus;
 }
 
 export interface ICoverageByBloom {
@@ -70,6 +87,8 @@ export interface ICoverage {
   byClo: ICoverageByClo[];
   byBloom: ICoverageByBloom[];
   chapterCoverage?: IChapterCoverage | null;
+  /** Chỉ có khi bài là bản SECTION; backend cũ/TEMPLATE thì undefined/null → ẩn khối totals. */
+  sectionCloWeightTotals?: ISectionCloWeightTotal[] | null;
 }
 
 export interface IAssessment {
@@ -145,6 +164,21 @@ export interface IAssessmentImportPreview {
 
 export interface IAssessmentItemsRequest {
   items: IAssessmentItem[];
+}
+
+/** Cột câu hỏi + CLO của bảng pivot do backend trả sẵn trong scores page. */
+export interface IScoreItemColumn {
+  itemId: string;
+  itemCode: string;
+  cloId: string;
+  cloCode?: string | null;
+  maxScore: number;
+}
+
+/** Trang điểm theo sinh viên (phân trang theo sinh viên) kèm sectionCode/itemColumns từ backend. */
+export interface IAssessmentScorePageResponse extends IPagedResults<IAssessmentScoreItem> {
+  sectionCode?: string | null;
+  itemColumns?: IScoreItemColumn[];
 }
 
 /** Chi tiết điểm của từng sinh viên theo câu hỏi và CLO (GET /api/v1/assessments/{id}/scores). */

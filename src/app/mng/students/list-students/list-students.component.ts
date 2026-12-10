@@ -155,7 +155,7 @@ export class ListStudentsComponent implements OnInit {
 
   facultyLabel(facultyId?: string | null): string {
     if (!facultyId) {
-      return '—';
+      return '-';
     }
     const matched = this.facultyMap().get(facultyId);
     if (!matched) {

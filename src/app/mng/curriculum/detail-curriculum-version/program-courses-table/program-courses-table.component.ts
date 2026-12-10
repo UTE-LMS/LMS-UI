@@ -295,7 +295,7 @@ export class ProgramCoursesTableComponent implements OnInit {
   }
 
   getCourseName(pc: IProgramCourse): string {
-    return pc.course?.name ?? '—';
+    return pc.course?.name ?? '-';
   }
 
   getPrerequisiteCodes(pc: IProgramCourse): string[] {

@@ -7,6 +7,7 @@ import { SystemConstant } from '@constants/system.constant';
 import { UrlConstant } from '@constants/url.constant';
 import {
   AssessmentPhase, AssessmentType, IAssessment, IAssessmentCloWeight, IAssessmentItem, IChapterCoverage,
+  ISectionCloWeightTotal,
 } from '@models/assessment/assessment.model';
 import { IUserError } from '@models/common/user-error.model';
 import { IClo } from '@models/course/clo.model';
@@ -37,15 +38,15 @@ import { catchError, map, of } from 'rxjs';
 import { AssessmentImportModalComponent } from '../assessment-import-modal/assessment-import-modal.component';
 import { AssessmentItemModalComponent } from '../assessment-item-modal/assessment-item-modal.component';
 import {
-  buildSectionCloWeightMap, chapterOptionLabel, cleanOptional, formatNumber, formatWeightPercent,
-  ISectionCloWeightSummary, isStructureEditable, lockHints, lockReason, stackedBarWidths,
+  chapterOptionLabel, cleanOptional, formatNumber, formatWeightPercent,
+  isStructureEditable, lockHints, lockReason,
   sumCloWeights, sumItemMaxScores,
 } from '../assessments.util';
 
 /**
  * Quản lý chi tiết bài đánh giá (ADR 0014, Schema v0.7):
  * - Thông tin chung
- * - Cấu trúc câu hỏi: Điểm tối đa theo từng CLO, mức Bloom 1–6
+ * - Cấu trúc câu hỏi: Điểm tối đa theo từng CLO, mức Bloom 1-6
  * - Bảng tỷ trọng đóng góp của bài đánh giá cho từng CLO (cloWeights)
  * - Khóa ma trận câu hỏi (lock) / Mở khóa lại (unlock)
  */
@@ -78,7 +79,6 @@ export class DetailAssessmentComponent implements OnInit {
   protected readonly statusDisplay = ASSESSMENT_STATUS_DISPLAY;
   protected readonly formatNumber = formatNumber;
   protected readonly formatWeightPercent = formatWeightPercent;
-  protected readonly stackedBarWidths = stackedBarWidths;
 
   readonly roles = signal<string[]>([]);
   readonly currentUserId = signal('');
@@ -90,9 +90,10 @@ export class DetailAssessmentComponent implements OnInit {
   readonly cloWeights = signal<IAssessmentCloWeight[]>([]);
   readonly clos = signal<IClo[]>([]);
   readonly chapters = signal<ISyllabusChapter[]>([]);
-  readonly sectionAssessments = signal<IAssessment[] | null>(null);
-  readonly isLoadingSectionAssessments = signal(false);
-  readonly sectionAssessmentsError = signal(false);
+  /** Tổng trọng số toàn lớp do backend trả trong GET /assessments/{id}/coverage (chỉ bản SECTION). */
+  readonly sectionCloWeightTotals = signal<ISectionCloWeightTotal[] | null>(null);
+  readonly isLoadingSectionTotals = signal(false);
+  readonly sectionTotalsError = signal(false);
   readonly itemsDirty = signal(false);
   readonly cloWeightsDirty = signal(false);
 
@@ -121,7 +122,12 @@ export class DetailAssessmentComponent implements OnInit {
     { initialValue: [] as string[] },
   );
 
-  readonly chapterCoverageView = computed<IChapterCoverage | null>(() => {
+  /**
+   * Xem trước cục bộ khi đang sửa chương/câu hỏi chưa lưu.
+   * Nguồn chính thức là chapterCoverage do backend trả trong AssessmentResponse/coverage;
+   * view này chỉ phản ánh thay đổi đang gõ, sau khi lưu phải dùng response backend.
+   */
+  readonly chapterCoveragePreview = computed<IChapterCoverage | null>(() => {
     const selectedIds = this.selectedChapterIdsSignal() ?? [];
     const allChapters = this.chapters();
     if (selectedIds.length === 0) {
@@ -285,53 +291,41 @@ export class DetailAssessmentComponent implements OnInit {
 
   readonly isSectionScope = computed(() => this.assessment()?.scope === 'SECTION' && !!this.assessment()?.sectionId);
 
-  readonly sectionCloWeightMap = computed<ReadonlyMap<string, ISectionCloWeightSummary> | null>(() => {
-    const a = this.assessment();
-    const list = this.sectionAssessments();
-    if (!a || !this.isSectionScope() || list === null) {
-      return null;
+  /** Map totals theo cloId để tra nhanh khi render bảng; nguồn là coverage của backend, không tự cộng. */
+  readonly sectionCloWeightTotalsByClo = computed<ReadonlyMap<string, ISectionCloWeightTotal>>(() => {
+    const map = new Map<string, ISectionCloWeightTotal>();
+    for (const total of this.sectionCloWeightTotals() ?? []) {
+      if (total?.cloId) {
+        map.set(total.cloId, total);
+      }
     }
-    return buildSectionCloWeightMap(
-      list,
-      a.id,
-      this.cloWeights(),
-      this.clos().map(c => c.id),
-    );
+    return map;
   });
 
   readonly sectionCloTotalWeights = computed<ReadonlyMap<string, number>>(() => {
-    const map = this.sectionCloWeightMap();
-    if (!map) {
+    const totals = this.sectionCloWeightTotals();
+    if (!totals) {
       return new Map();
     }
-    return new Map(Array.from(map.entries(), ([cloId, summary]) => [cloId, summary.totalWeight]));
+    return new Map(totals.map(t => [t.cloId, t.totalWeight]));
   });
 
-  readonly overflowingClos = computed(() => {
-    const map = this.sectionCloWeightMap();
-    if (!map) {
-      return [];
-    }
-    const codes = this.cloCodes();
-    const result: { cloId: string; cloCode: string; summary: ISectionCloWeightSummary; }[] = [];
-    for (const w of this.cloWeights()) {
-      const summary = map.get(w.cloId);
-      if (summary?.status === 'OVER') {
-        result.push({ cloId: w.cloId, cloCode: codes.get(w.cloId) ?? w.cloId, summary });
-      }
-    }
-    return result;
-  });
+  readonly overflowingClos = computed(() => (this.sectionCloWeightTotals() ?? []).filter(total => total.status === 'OVER').map(total => ({
+    cloId: total.cloId,
+    cloCode: total.cloCode?.trim() ?? this.cloCodes().get(total.cloId) ?? total.cloId,
+    excessWeight: Math.max(0, (total.totalWeight ?? 0) - 1),
+  })));
 
   readonly sectionCloOverview = computed(() => {
-    const map = this.sectionCloWeightMap();
-    if (!this.isSectionScope() || !map) {
+    const totals = this.sectionCloWeightTotals();
+    if (!this.isSectionScope() || !totals) {
       return [];
     }
-    return this.clos().map(c => ({
-      cloId: c.id,
-      cloCode: c.code,
-      summary: map.get(c.id)!,
+    return totals.map(total => ({
+      cloId: total.cloId,
+      cloCode: total.cloCode?.trim() ?? this.cloCodes().get(total.cloId) ?? total.cloId,
+      totalWeight: total.totalWeight,
+      status: total.status,
     }));
   });
 
@@ -400,7 +394,7 @@ export class DetailAssessmentComponent implements OnInit {
         this.syllabusSvc?.getChapters?.(assessment.syllabusId).pipe(catchError(() => of([] as ISyllabusChapter[])))
           .subscribe(list => this.chapters.set(list ?? []));
         if (assessment.scope === 'SECTION' && assessment.sectionId) {
-          this.loadSectionAssessments(assessment.sectionId);
+          this.loadSectionTotals(assessment.id);
           if (this.sectionSvc && typeof this.sectionSvc.getSection === 'function') {
             this.sectionLoading.set(true);
             this.sectionSvc.getSection(assessment.sectionId).pipe(
@@ -418,9 +412,9 @@ export class DetailAssessmentComponent implements OnInit {
           }
         } else {
           this.section.set(null);
-          this.sectionAssessments.set(null);
-          this.isLoadingSectionAssessments.set(false);
-          this.sectionAssessmentsError.set(false);
+          this.sectionCloWeightTotals.set(null);
+          this.isLoadingSectionTotals.set(false);
+          this.sectionTotalsError.set(false);
           if (this.syllabusSvc && typeof this.syllabusSvc.getSyllabusById === 'function') {
             this.syllabusSvc.getSyllabusById(assessment.syllabusId).pipe(catchError(() => of(null))).subscribe(syl => {
               if (syl?.courseId) {
@@ -437,10 +431,10 @@ export class DetailAssessmentComponent implements OnInit {
     });
   }
 
-  retrySectionAssessments(): void {
-    const sectionId = this.assessment()?.sectionId;
-    if (sectionId) {
-      this.loadSectionAssessments(sectionId);
+  retrySectionTotals(): void {
+    const id = this.assessment()?.id;
+    if (id) {
+      this.loadSectionTotals(id);
     }
   }
 
@@ -455,31 +449,24 @@ export class DetailAssessmentComponent implements OnInit {
     });
   }
 
-  private loadSectionAssessments(sectionId: string): void {
-    this.isLoadingSectionAssessments.set(true);
-    this.sectionAssessmentsError.set(false);
-    this.assessmentSvc.getSectionAssessments(sectionId).subscribe({
-      next: list => {
-        this.sectionAssessments.set(list ?? []);
-        this.isLoadingSectionAssessments.set(false);
+  /**
+   * Lấy sectionCloWeightTotals từ GET /assessments/{id}/coverage (backend cộng sẵn).
+   * Panel này mang ý nghĩa "theo dữ liệu đã lưu"; khi đang sửa chưa lưu không tự cộng lại ở frontend.
+   */
+  private loadSectionTotals(assessmentId: string): void {
+    this.isLoadingSectionTotals.set(true);
+    this.sectionTotalsError.set(false);
+    this.assessmentSvc.getCoverage(assessmentId).subscribe({
+      next: cov => {
+        this.sectionCloWeightTotals.set(cov?.sectionCloWeightTotals ?? null);
+        this.isLoadingSectionTotals.set(false);
       },
       error: () => {
-        this.sectionAssessments.set(null);
-        this.isLoadingSectionAssessments.set(false);
-        this.sectionAssessmentsError.set(true);
+        this.sectionCloWeightTotals.set(null);
+        this.isLoadingSectionTotals.set(false);
+        this.sectionTotalsError.set(true);
       },
     });
-  }
-
-  private syncCurrentInSectionAssessments(updated: IAssessment): void {
-    const list = this.sectionAssessments();
-    if (!list) {
-      return;
-    }
-    const exists = list.some(item => item.id === updated.id);
-    this.sectionAssessments.set(
-      exists ? list.map(item => (item.id === updated.id ? updated : item)) : [...list, updated],
-    );
   }
 
   private applyAssessment(assessment: IAssessment, resetItems: boolean): void {
@@ -524,7 +511,6 @@ export class DetailAssessmentComponent implements OnInit {
       next: updated => {
         this.isSavingInfo.set(false);
         this.applyAssessment(updated, false);
-        this.syncCurrentInSectionAssessments(updated);
         this.cloWeightsDirty.set(false);
         if (updated.chapterCoverage && !updated.chapterCoverage.covered) {
           this.alert.warning(
@@ -585,7 +571,6 @@ export class DetailAssessmentComponent implements OnInit {
           next: updated => {
             this.isLocking.set(false);
             this.applyAssessment(updated, true);
-            this.syncCurrentInSectionAssessments(updated);
             this.alert.success('Đã khóa ma trận thành công.');
           },
           error: err => {
@@ -612,7 +597,6 @@ export class DetailAssessmentComponent implements OnInit {
           next: updated => {
             this.isLocking.set(false);
             this.applyAssessment(updated, true);
-            this.syncCurrentInSectionAssessments(updated);
             this.alert.success('Đã mở khóa ma trận về bản nháp.');
           },
           error: err => {
@@ -673,7 +657,6 @@ export class DetailAssessmentComponent implements OnInit {
 
   onItemsImported(updated: IAssessment): void {
     this.applyAssessment(updated, true);
-    this.syncCurrentInSectionAssessments(updated);
   }
 
   openCreateItemModal(): void {

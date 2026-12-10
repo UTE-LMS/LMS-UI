@@ -51,19 +51,14 @@
                   <div class="h-full bg-blue-600 transition-all" [style.width]="meterWidth(row.percentage)"></div>
                 </div>
                 @if (isSectionScope()) {
-                  @if (sectionCloWeightMap()?.get(row.cloId); as summary) {
+                  @if (sectionCloWeightTotalsByClo().get(row.cloId); as total) {
                     <div class="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
                       <span>
-                        Trọng số bài này: <strong class="text-slate-800">{{ formatWeightPercent(summary.currentWeight) }}</strong>
-                        · Các bài khác: <strong class="text-slate-800">{{ formatWeightPercent(summary.otherWeight) }}</strong>
-                        · Tổng toàn lớp: <strong class="text-slate-900">{{ formatWeightPercent(summary.totalWeight) }}</strong>
+                        Trọng số bài này: <strong class="text-slate-800">{{ formatWeightPercent(total.ownWeight) }}</strong>
+                        · Tổng toàn lớp: <strong class="text-slate-900">{{ formatWeightPercent(total.totalWeight) }}</strong>
                       </span>
-                      <app-clo-weight-status-chip [summary]="summary" />
+                      <app-clo-weight-status-chip [status]="total.status" [totalWeight]="total.totalWeight" />
                     </div>
-                  } @else if (sectionAssessmentsError()) {
-                    <p class="m-0 mt-1 text-xs text-slate-500">
-                      Trọng số toàn lớp: — (không tải được dữ liệu các bài khác)
-                    </p>
                   }
                 }
               </div>

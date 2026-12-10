@@ -52,7 +52,7 @@
     <div class="rounded-lg border border-blue-200 bg-blue-50/70 px-3 py-2 text-blue-900 flex items-start gap-2" role="status">
       <i class="fa-solid fa-layer-group text-blue-600 mt-0.5 shrink-0" aria-hidden="true"></i>
       <span>
-        Tệp Excel gồm {{ pv.sheetNames.length }} sheet (<strong>{{ pv.sheetNames.join(', ') }}</strong>) — bảng dưới hiển thị nhanh sheet đầu tiên; toàn bộ cấu trúc nhiều sheet sẽ được máy chủ kiểm tra ở bước Xem trước.
+        Tệp Excel gồm {{ pv.sheetNames.length }} sheet (<strong>{{ pv.sheetNames.join(', ') }}</strong>) - bảng dưới hiển thị nhanh sheet đầu tiên; toàn bộ cấu trúc nhiều sheet sẽ được máy chủ kiểm tra ở bước Xem trước.
       </span>
     </div>
     }
@@ -76,7 +76,7 @@
             <td class="px-2.5 py-1.5 text-center font-medium text-slate-500 border-r border-slate-100">{{ rowIdx + 1 }}</td>
             @for (cell of row; track $index) {
             <td class="px-3 py-1.5 text-slate-800 whitespace-nowrap max-w-60 truncate border-r border-slate-100 last:border-r-0" [title]="cell">
-              {{ cell || '—' }}
+              {{ cell || '-' }}
             </td>
             }
           </tr>

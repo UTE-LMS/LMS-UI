@@ -5,7 +5,7 @@ import { UrlConstant } from '@constants/url.constant';
 import { INLINE_ERRORS } from '@interceptors/http-context.token';
 import { CloService } from './clo.service';
 
-describe('CloService (CLO & Import CLO–PI liên khoa)', () => {
+describe('CloService (CLO & Import CLO-PI liên khoa)', () => {
   let service: CloService;
   let http: HttpTestingController;
   const syllabusId = '671dcba5f123456789abcde2';

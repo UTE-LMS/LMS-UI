@@ -92,6 +92,7 @@ export const UrlConstant = {
     SYLLABUS_CONFIRM_IMPORT: (id: string) => `${environment.serverUrl}api/v1/syllabi/${id}/confirm-import`,
     SYLLABUS_LOCK: (id: string) => `${environment.serverUrl}api/v1/syllabi/${id}/lock`,
     SYLLABUS_DETAIL: (id: string) => `${environment.serverUrl}api/v1/syllabi/${id}`,
+    SYLLABUS_DETAIL_COMPOSITE: (id: string) => `${environment.serverUrl}api/v1/syllabi/${id}/detail`,
     SYLLABUS_STATUS: (id: string) => `${environment.serverUrl}api/v1/syllabi/${id}/status`,
 
     SYLLABUS_CLOS: (syllabusId: string) => `${environment.serverUrl}api/v1/syllabi/${syllabusId}/clos`,
@@ -113,6 +114,7 @@ export const UrlConstant = {
     SECTION_ASSESSMENT_ALIGNMENT: (sectionId: string) => `${environment.serverUrl}api/v1/sections/${sectionId}/assessment-alignment`,
     SECTION_STATUS: (id: string) => `${environment.serverUrl}api/v1/sections/${id}/status`,
     SECTION_ENROLLMENTS: (sectionId: string) => `${environment.serverUrl}api/v1/sections/${sectionId}/enrollments`,
+    SECTIONS_ENROLLMENTS_BATCH: environment.serverUrl + 'api/v1/sections/enrollments',
     SECTION_ENROLLMENT_IMPORT: (sectionId: string) => `${environment.serverUrl}api/v1/sections/${sectionId}/enrollments/import`,
     SECTION_ENROLLMENT_IMPORT_TEMPLATE: (sectionId: string) => `${environment.serverUrl}api/v1/sections/${sectionId}/enrollments/import-template`,
     ENROLLMENT_BULK_IMPORT_TEMPLATE: environment.serverUrl + 'api/v1/enrollments/import-template',
@@ -125,6 +127,7 @@ export const UrlConstant = {
     SYLLABUS_ASSESSMENT_TEMPLATES_IMPORT: (syllabusId: string) => `${environment.serverUrl}api/v1/syllabi/${syllabusId}/assessment-templates/import`,
     SYLLABUS_ASSESSMENT_IMPORT_TEMPLATE: (syllabusId: string) => `${environment.serverUrl}api/v1/syllabi/${syllabusId}/assessments/import-template`,
     SECTION_ASSESSMENTS: (sectionId: string) => `${environment.serverUrl}api/v1/sections/${sectionId}/assessments`,
+    SECTION_ASSESSMENTS_WORKSPACE: (sectionId: string) => `${environment.serverUrl}api/v1/sections/${sectionId}/assessments-workspace`,
     SECTION_ASSESSMENTS_IMPORT_PREVIEW: (sectionId: string) => `${environment.serverUrl}api/v1/sections/${sectionId}/assessments/import/preview`,
     SECTION_ASSESSMENTS_IMPORT: (sectionId: string) => `${environment.serverUrl}api/v1/sections/${sectionId}/assessments/import`,
     ASSESSMENT_DETAIL: (id: string) => `${environment.serverUrl}api/v1/assessments/${id}`,
@@ -152,6 +155,7 @@ export const UrlConstant = {
 
     // F06 - Engine đo lường chuẩn đầu ra 4 cấp độ
     CALCULATION_RUNS: environment.serverUrl + 'api/v1/calculation-runs',
+    CALCULATION_DASHBOARD_SUMMARY: environment.serverUrl + 'api/v1/calculation-runs/dashboard-summary',
     CALCULATION_RUN_DETAIL: (id: string) => `${environment.serverUrl}api/v1/calculation-runs/${id}`,
     CALCULATION_RUN_STUDENT_RESULTS: (id: string) => `${environment.serverUrl}api/v1/calculation-runs/${id}/student-results`,
     CALCULATION_RUN_AGGREGATE_RESULTS: (id: string) => `${environment.serverUrl}api/v1/calculation-runs/${id}/aggregate-results`,

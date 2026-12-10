@@ -179,7 +179,7 @@
             />
             @if ((dimension() === 'COURSE_SECTIONS' || dimension() === 'COURSE_LECTURER') && sectionIds().length > 0) {
               <small class="text-slate-600 block mt-1">
-                Đã chọn lớp cụ thể — hệ thống ưu tiên theo các lớp này và bỏ qua lọc Học kỳ khi phân tích.
+                Đã chọn lớp cụ thể - hệ thống ưu tiên theo các lớp này và bỏ qua lọc Học kỳ khi phân tích.
               </small>
             }
           </div>
@@ -290,9 +290,14 @@
                   (nzOpenChange)="onLecturerStudentDropdownOpen($event)"
                   (ngModelChange)="selectedStudentIds.set($event ?? []); studentPage.set(0)">
                   @for (st of lecturerStudentOptions(); track st.studentId) {
-                    <nz-option [nzLabel]="st.studentName ? st.studentCode + ' — ' + st.studentName : st.studentCode" [nzValue]="st.studentId" />
+                    <nz-option [nzLabel]="st.studentName ? st.studentCode + ' - ' + st.studentName : st.studentCode" [nzValue]="st.studentId" />
                   }
                 </nz-select>
+                @if (lecturerStudentsError(); as studentError) {
+                  <p class="m-0 mt-1 text-xs text-[#8c2f39]" role="alert">
+                    Không tải được danh sách sinh viên: {{ studentError.message }}
+                  </p>
+                }
               } @else {
                 <input id="f-student" nz-input class="ant-input w-full" placeholder="Ví dụ: SV-0001, SV-0002"
                   [ngModel]="studentIdsText()" (ngModelChange)="studentIdsText.set($event); studentPage.set(0)" />
@@ -429,7 +434,7 @@
                         }
                       </div>
                       <span class="w-12 text-right text-xs font-medium tabular-nums text-slate-800" [class.text-slate-600]="b.value === null">
-                        {{ b.value === null ? '—' : ((b.value * 100) | number: '1.0-1') + '%' }}
+                        {{ b.value === null ? '-' : ((b.value * 100) | number: '1.0-1') + '%' }}
                       </span>
                     </div>
                   }

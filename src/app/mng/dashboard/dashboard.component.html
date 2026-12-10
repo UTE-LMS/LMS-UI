@@ -16,8 +16,8 @@
   />
   <app-stat-card
     label="Lần tính đã chạy"
-    [value]="runs().length"
-    [subtext]="(runningRuns() > 0 || failedRuns() > 0) ? (runningRuns() + ' đang chạy · ' + failedRuns() + ' lỗi') : null"
+    [value]="totalRuns() === null ? placeholder.NONE : totalRuns()!"
+    [subtext]="(runningRuns() && runningRuns()! > 0 || failedRuns() && failedRuns()! > 0) ? ((runningRuns() ?? 0) + ' đang chạy · ' + (failedRuns() ?? 0) + ' lỗi') : null"
     [routerLink]="route.CALCULATIONS"
   />
   @if (latestRun(); as run) {
@@ -31,7 +31,7 @@
   }
 </section>
 
-@if (loading() && runs().length === 0) {
+@if (loading()) {
   <p class="text-slate-600 mt-6"><i class="fa-solid fa-spinner fa-spin mr-1.25" aria-hidden="true"></i>Đang tải…</p>
 } @else if (latestRun(); as run) {
   <div class="flex flex-wrap items-center gap-3 mt-6">
@@ -52,6 +52,9 @@
       />
     </div>
   } @else {
+    @if (isLecturerOnly) {
+      <p class="text-xs text-slate-500 mt-3">Phạm vi giảng viên chỉ hiển thị kết quả cấp CLO; khối PI/PLO được ẩn theo quyền truy cập.</p>
+    }
     <div class="grid gap-4 mt-4 lg:grid-cols-2">
       <app-attainment-meter-list
         heading="Mức đạt theo PI"
@@ -81,7 +84,7 @@
                       <span class="text-slate-600">{{ placeholder.INSUFFICIENT }}</span>
                     } @else { {{ (r.mean * 100) | number: '1.0-1' }}% }
                   </td>
-                  <td class="py-1.5 text-right tabular-nums text-slate-600">{{ r.evaluated }}/{{ r.counts?.enrolled ?? '—' }}</td>
+                  <td class="py-1.5 text-right tabular-nums text-slate-600">{{ r.evaluated }}/{{ r.counts?.enrolled ?? '-' }}</td>
                 </tr>
               }
             </tbody>

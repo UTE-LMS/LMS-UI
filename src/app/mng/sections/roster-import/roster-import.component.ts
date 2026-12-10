@@ -3,11 +3,9 @@ import { RouterLink } from '@angular/router';
 import { SECTION_STATUS_DISPLAY, TERM_STATUS_DISPLAY } from '@constants/academic-display.constant';
 import { UrlConstant } from '@constants/url.constant';
 import { IEnrollmentImportResult, ISection } from '@models/course/section.model';
-import { ITerm } from '@models/course/term.model';
 import { toUserError } from '@services/common/api-error.util';
 import { EnrollmentService } from '@services/course/enrollment.service';
 import { SectionService } from '@services/course/section.service';
-import { TermService } from '@services/course/term.service';
 import { ActionDockComponent, DockTone } from '@widget/action-dock/action-dock.component';
 import { AlertBannerComponent } from '@widget/alert-banner/alert-banner.component';
 import { ImportFilePickerComponent } from '@widget/import-file-picker/import-file-picker.component';
@@ -40,7 +38,6 @@ type ImportStep = 'PICK' | 'DONE';
 })
 export class RosterImportComponent implements OnInit {
   private readonly sectionSvc = inject(SectionService);
-  private readonly termSvc = inject(TermService);
   private readonly enrollmentSvc = inject(EnrollmentService);
 
   readonly sectionId = input.required<string>();
@@ -49,7 +46,6 @@ export class RosterImportComponent implements OnInit {
   protected readonly urlConst = UrlConstant.ROUTE.MANAGEMENT;
 
   readonly section = signal<ISection | null>(null);
-  readonly term = signal<ITerm | null>(null);
   readonly step = signal<ImportStep>('PICK');
   readonly file = signal<File | null>(null);
   readonly fileError = signal<string | null>(null);
@@ -62,12 +58,12 @@ export class RosterImportComponent implements OnInit {
   /** Lớp hoặc học kỳ không còn OPEN: backend sẽ trả 422; báo trước để người dùng khỏi chọn tệp vô ích. */
   readonly frozenReason = computed<string | null>(() => {
     const section = this.section();
-    const term = this.term();
     if (section && section.status !== 'OPEN') {
       return `Lớp đang ở trạng thái "${SECTION_STATUS_DISPLAY[section.status].label}": danh sách ghi danh bị đóng băng, không nhập được.`;
     }
-    if (term && term.status !== 'OPEN') {
-      return `Học kỳ ${term.code} đang ở trạng thái "${TERM_STATUS_DISPLAY[term.status].label}": danh sách ghi danh bị đóng băng, không nhập được.`;
+    const termStatus = section?.termStatus;
+    if (termStatus && termStatus !== 'OPEN') {
+      return `Học kỳ ${section?.termCode ?? ''} đang ở trạng thái "${TERM_STATUS_DISPLAY[termStatus].label}": danh sách ghi danh bị đóng băng, không nhập được.`;
     }
     return null;
   });
@@ -96,9 +92,6 @@ export class RosterImportComponent implements OnInit {
   ngOnInit(): void {
     this.sectionSvc.getSection(this.sectionId()).pipe(catchError(() => of(null))).subscribe(section => {
       this.section.set(section);
-      if (section) {
-        this.termSvc.getTermById(section.termId).pipe(catchError(() => of(null))).subscribe(t => this.term.set(t));
-      }
     });
   }
 

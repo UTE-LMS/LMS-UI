@@ -215,6 +215,19 @@ export interface ScoreTraceResponse {
   importedAt?: string;
 }
 
+export interface IDashboardSummaryResponse {
+  sectionCount: number | null;
+  totalRuns: number | null;
+  successfulRuns: number | null;
+  failedRuns: number | null;
+  runningRuns: number | null;
+  latestSuccessfulRun: CalculationRunResponse | null;
+  aggregatesByAssessmentClo: AggregateResultResponse[];
+  aggregatesByClo: AggregateResultResponse[];
+  aggregatesByPi: AggregateResultResponse[];
+  aggregatesByPlo: AggregateResultResponse[];
+}
+
 /** Tham số lọc & phân trang cho GET /api/v1/calculation-runs/{id}/student-results. */
 export interface IStudentResultQuery {
   level?: ResultLevel;

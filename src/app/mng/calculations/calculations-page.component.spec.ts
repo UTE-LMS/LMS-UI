@@ -228,12 +228,12 @@ describe('CalculationsPageComponent', () => {
   it('hiển thị ngữ cảnh bài kiểm tra/lớp/học phần/CTĐT trực tiếp từ DTO trên cả 3 bảng', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Lớp học phần · CS101-01 · CS101 · HK1-2526 · CNTT v2024');
-    expect(text).toContain('Giữa kỳ (Giữa kỳ) · CS101-01 · CS101 — Nhập môn lập trình · HK1-2526');
+    expect(text).toContain('Giữa kỳ (Giữa kỳ) · CS101-01 · CS101 - Nhập môn lập trình · HK1-2526');
     expect(text).toContain('CNTT v2024');
 
     component.onTabChange(1);
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Giữa kỳ (Giữa kỳ) · CS101-01 · CS101 — Nhập môn lập trình');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Giữa kỳ (Giữa kỳ) · CS101-01 · CS101 - Nhập môn lập trình');
   });
 
   it('LECTURER (only): cố định scope=SECTION, ẩn programVersionId, lọc lớp giảng viên dạy và KHÔNG gửi programVersionId trong payload', async () => {

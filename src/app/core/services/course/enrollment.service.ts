@@ -6,6 +6,7 @@ import { ICsvImportResultResponse } from '@models/common/response-data.model';
 import {
   EnrollmentStatus,
   IEnrollment,
+  IEnrollmentBatchItem,
   IEnrollmentImportResult,
   IEnrollmentList,
   IEnrollmentStatusUpdateRequest,
@@ -41,6 +42,29 @@ export class EnrollmentService {
       params = params.set('search', trimmed);
     }
     return this.http.get<IEnrollmentList>(UrlConstant.API.SECTION_ENROLLMENTS(sectionId), {
+      params,
+      context: this.inlineErrors(),
+    });
+  }
+
+  /**
+   * Danh sách sinh viên đã khử trùng trên nhiều lớp trong MỘT lần gọi
+   * (GET /api/v1/sections/enrollments?sectionIds=...&sectionIds=...). Backend fail-closed:
+   * một lớp ngoài phạm vi READ là 403 toàn bộ; tối đa 100 sectionIds/lần.
+   * Endpoint roster theo từng lớp (getEnrollments) giữ nguyên cho màn chi tiết lớp.
+   */
+  getEnrollmentsBySections(
+    sectionIds: readonly string[],
+    status?: EnrollmentStatus,
+  ): Observable<IEnrollmentBatchItem[]> {
+    let params = new HttpParams();
+    for (const id of sectionIds) {
+      params = params.append('sectionIds', id);
+    }
+    if (status) {
+      params = params.set('status', status);
+    }
+    return this.http.get<IEnrollmentBatchItem[]>(UrlConstant.API.SECTIONS_ENROLLMENTS_BATCH, {
       params,
       context: this.inlineErrors(),
     });

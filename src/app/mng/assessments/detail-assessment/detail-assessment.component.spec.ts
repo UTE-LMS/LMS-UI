@@ -1,7 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { SystemConstant } from '@constants/system.constant';
-import { AssessmentStatus, IAssessment, IAssessmentItem } from '@models/assessment/assessment.model';
+import {
+  AssessmentStatus, IAssessment, IAssessmentItem, ICoverage,
+} from '@models/assessment/assessment.model';
 import { AssessmentService } from '@services/assessment/assessment.service';
 import { AuthService } from '@services/auth/auth.service';
 import { CloService } from '@services/course/clo.service';
@@ -35,9 +37,22 @@ describe('DetailAssessmentComponent (F04 US-15, US-16, ADR 0014)', () => {
     items: baseItems, ...extra,
   });
 
+  const defaultCoverage: ICoverage = {
+    totalItemsSum: 10,
+    byClo: [
+      { cloId: 'clo1', cloCode: 'CLO1', points: 5, percentage: 50 },
+      { cloId: 'clo2', cloCode: 'CLO2', points: 5, percentage: 50 },
+    ],
+    byBloom: [],
+    sectionCloWeightTotals: [
+      { cloId: 'clo1', cloCode: 'CLO1', ownWeight: 0.5, totalWeight: 0.9, status: 'UNDER' },
+      { cloId: 'clo2', cloCode: 'CLO2', ownWeight: 0.5, totalWeight: 1, status: 'EXACT' },
+    ],
+  };
+
   const assessmentSvc = {
     getAssessment: vi.fn(),
-    getSectionAssessments: vi.fn(),
+    getCoverage: vi.fn(() => of(defaultCoverage)),
     updateAssessment: vi.fn(),
     replaceItems: vi.fn(),
     lock: vi.fn(),
@@ -69,7 +84,7 @@ describe('DetailAssessmentComponent (F04 US-15, US-16, ADR 0014)', () => {
       lecturerIds: ['gv1'], status: 'OPEN',
     }));
     assessmentSvc.getAssessment.mockReturnValue(of(assessment));
-    assessmentSvc.getSectionAssessments.mockReturnValue(of([assessment]));
+    assessmentSvc.getCoverage.mockReturnValue(of(defaultCoverage));
     await TestBed.configureTestingModule({
       imports: [DetailAssessmentComponent],
       providers: [
@@ -154,43 +169,44 @@ describe('DetailAssessmentComponent (F04 US-15, US-16, ADR 0014)', () => {
     expect(component.itemsDirty()).toBe(true);
   });
 
-  it('hiển thị % CLO các bài khác, tổng toàn lớp và phần còn lại cho bài của lớp', async () => {
-    const current = make('DRAFT');
-    const other: IAssessment = {
-      id: 'a0', syllabusId: 'syl1', sectionId: 'sec1', code: 'GK', name: 'Giữa kỳ', scope: 'SECTION',
-      status: 'LOCKED', locked: true,
-      cloWeights: [{ cloId: 'clo1', weight: 0.4 }],
-      items: [],
-    };
+  it('hiển thị totals từ /coverage (own/total/status) và cloCode trực tiếp từ payload, không tự cộng ở frontend', async () => {
+    const current = make('DRAFT', {
+      cloWeights: [
+        { cloId: 'clo1', cloCode: 'CLO1', weight: 0.5 },
+        { cloId: 'clo2', cloCode: 'CLO2', weight: 0.5 },
+      ],
+      items: [
+        { id: 'id-C1', code: 'C1', bloomLevel: 3, outcomeMappings: [{ cloId: 'clo1', cloCode: 'CLO1', maxScore: 4 }] },
+        { id: 'id-C2', code: 'C2', bloomLevel: 3, outcomeMappings: [{ cloId: 'clo2', cloCode: 'CLO2', maxScore: 6 }] },
+      ] as IAssessmentItem[],
+    });
     await setup([SystemConstant.ROLE.LECTURER], current);
-    assessmentSvc.getSectionAssessments.mockReturnValue(of([other, current]));
-    component.load();
     fixture.detectChanges();
 
-    expect(assessmentSvc.getSectionAssessments).toHaveBeenCalledWith('sec1');
-    const clo1Summary = component.sectionCloWeightMap()?.get('clo1');
-    expect(clo1Summary?.otherWeight).toBe(0.4);
-    expect(clo1Summary?.currentWeight).toBe(0.5);
-    expect(clo1Summary?.totalWeight).toBe(0.9);
-    expect(clo1Summary?.remainingWeight).toBe(0.1);
-    expect(clo1Summary?.status).toBe('UNDER');
+    expect(assessmentSvc.getCoverage).toHaveBeenCalledWith('a1');
+    const total = component.sectionCloWeightTotalsByClo().get('clo1');
+    expect(total?.ownWeight).toBe(0.5);
+    expect(total?.totalWeight).toBe(0.9);
+    expect(total?.status).toBe('UNDER');
+    expect(component.sectionCloTotalWeights().get('clo1')).toBe(0.9);
 
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('GK: 40%');
     expect(text).toContain('90%');
     expect(text).toContain('Còn 10%');
+    expect(text).toContain('CLO1 (4 đ)');
   });
 
-  it('cảnh báo ngay khi nhập trọng số làm tổng CLO toàn lớp vượt quá 100%', async () => {
+  it('totals báo OVER: panel cảnh báo hiển thị theo dữ liệu đã lưu, không tự cộng lại khi đang sửa chưa lưu', async () => {
     const current = make('DRAFT');
-    const other: IAssessment = {
-      id: 'a0', syllabusId: 'syl1', sectionId: 'sec1', code: 'GK', name: 'Giữa kỳ', scope: 'SECTION',
-      status: 'LOCKED', locked: true,
-      cloWeights: [{ cloId: 'clo1', weight: 0.6 }],
-      items: [],
-    };
     await setup([SystemConstant.ROLE.LECTURER], current);
-    assessmentSvc.getSectionAssessments.mockReturnValue(of([other, current]));
+    assessmentSvc.getCoverage.mockReturnValue(of({
+      totalItemsSum: 10,
+      byClo: [],
+      byBloom: [],
+      sectionCloWeightTotals: [
+        { cloId: 'clo1', cloCode: 'CLO1', ownWeight: 0.6, totalWeight: 1.15, status: 'OVER' },
+      ],
+    }));
     component.load();
     component.updateCloWeight('clo1', 0.55);
     fixture.detectChanges();
@@ -198,34 +214,38 @@ describe('DetailAssessmentComponent (F04 US-15, US-16, ADR 0014)', () => {
     expect(component.overflowingClos().map(o => o.cloCode)).toEqual(['CLO1']);
     const alertEl = (fixture.nativeElement as HTMLElement).querySelector('[role="alert"]');
     expect(alertEl?.textContent).toContain('Cảnh báo vượt quá 100%');
-    expect(alertEl?.textContent).toContain('115%');
     expect(alertEl?.textContent).toContain('vượt 15%');
   });
 
-  it('khung theo đề cương (SYLLABUS_TEMPLATE) không gọi getSectionAssessments', async () => {
+  it('khung theo đề cương (SYLLABUS_TEMPLATE) không gọi /coverage để lấy totals và không lỗi khi totals thiếu', async () => {
     const template = make('DRAFT', { scope: 'SYLLABUS_TEMPLATE', sectionId: null });
     await setup([SystemConstant.ROLE.LECTURER], template);
-    expect(assessmentSvc.getSectionAssessments).not.toHaveBeenCalled();
+    expect(assessmentSvc.getCoverage).not.toHaveBeenCalled();
     expect(component.isSectionScope()).toBe(false);
-    expect(component.sectionCloWeightMap()).toBeNull();
+    expect(component.sectionCloWeightTotals()).toBeNull();
   });
 
-  it('lỗi tải danh sách bài cùng lớp: hiện "—" (không hiện 0%) và cho phép thử lại', async () => {
+  it('lỗi tải coverage totals: hiện thông báo rõ ràng và cho phép thử lại, không nuốt thành rỗng im lặng', async () => {
     const current = make('DRAFT');
     await setup([SystemConstant.ROLE.LECTURER], current);
-    assessmentSvc.getSectionAssessments.mockReturnValue(throwError(() => new Error('network')));
+    assessmentSvc.getCoverage.mockReturnValue(throwError(() => new Error('network')));
     component.load();
     fixture.detectChanges();
 
-    expect(component.sectionAssessmentsError()).toBe(true);
-    expect(component.sectionCloWeightMap()).toBeNull();
+    expect(component.sectionTotalsError()).toBe(true);
+    expect(component.sectionCloWeightTotals()).toBeNull();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Không tải được tổng trọng số CLO');
 
-    assessmentSvc.getSectionAssessments.mockReturnValue(of([current]));
-    component.retrySectionAssessments();
+    assessmentSvc.getCoverage.mockReturnValue(of({
+      totalItemsSum: 10,
+      byClo: [],
+      byBloom: [],
+      sectionCloWeightTotals: [{ cloId: 'clo1', cloCode: 'CLO1', ownWeight: 0.5, totalWeight: 0.5, status: 'UNDER' }],
+    }));
+    component.retrySectionTotals();
     fixture.detectChanges();
-    expect(component.sectionAssessmentsError()).toBe(false);
-    expect(component.sectionCloWeightMap()?.get('clo1')?.totalWeight).toBe(0.5);
+    expect(component.sectionTotalsError()).toBe(false);
+    expect(component.sectionCloWeightTotalsByClo().get('clo1')?.totalWeight).toBe(0.5);
   });
 
   it('updateCloWeight chuẩn hóa NaN hoặc số âm về 0', async () => {

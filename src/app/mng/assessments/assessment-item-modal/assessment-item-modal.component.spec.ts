@@ -10,9 +10,9 @@ describe('AssessmentItemModalComponent (F04 US-15, US-16, ADR 0014)', () => {
   let saved: IAssessmentItem[];
 
   const clos: IClo[] = [
-    { id: 'clo1', syllabusId: 's1', courseId: 'c1', code: 'CLO1', bloomLevel: 2 },
+    { id: 'clo1', syllabusId: 's1', courseId: 'c1', code: 'CLO1', bloomLevel: 2, contentOriginal: 'Mô tả và phân tích dữ liệu đầu vào của bài toán thực tế' },
     { id: 'clo2', syllabusId: 's1', courseId: 'c1', code: 'CLO2', bloomLevel: 3 },
-    { id: 'clo3', syllabusId: 's1', courseId: 'c1', code: 'CLO3', bloomLevel: 4 },
+    { id: 'clo3', syllabusId: 's1', courseId: 'c1', code: 'CLO3', bloomLevel: 4, contentOriginal: '   ' },
   ];
 
   beforeEach(async () => {
@@ -123,6 +123,12 @@ describe('AssessmentItemModalComponent (F04 US-15, US-16, ADR 0014)', () => {
     expect(component.mappings.length).toBe(1);
     component.removeMapping(0);
     expect(component.mappings.length).toBe(1);
+  });
+
+  it('tooltip toàn văn CLO (thuộc tính title của trình duyệt): có nội dung thì trả mã + nội dung đầy đủ, không có/thừa khoảng trắng thì null', () => {
+    expect(component.cloOptionTitle(clos[0])).toBe('CLO1 · Mô tả và phân tích dữ liệu đầu vào của bài toán thực tế');
+    expect(component.cloOptionTitle(clos[1])).toBeNull();
+    expect(component.cloOptionTitle(clos[2])).toBeNull();
   });
 
   it('hiển thị nhãn và gợi ý tổng % CLO toàn lớp khi có sectionCloTotals', () => {

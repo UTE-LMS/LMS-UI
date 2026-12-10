@@ -19,7 +19,7 @@ export function formatCount(value: unknown): string {
 }
 
 /**
- * Định dạng tỷ lệ 0–1 của API thành phần trăm. CHỈ định dạng hiển thị, không tính lại số đo:
+ * Định dạng tỷ lệ 0-1 của API thành phần trăm. CHỈ định dạng hiển thị, không tính lại số đo:
  * giá trị thiếu hoặc ngoài [0, 1] trả về null để nơi gọi hiện "Chưa có"/"Không hợp lệ" thay vì "0%".
  * Tỷ lệ 0 thật (có mẫu số dương, không ai đạt) vẫn hiển thị "0%".
  */

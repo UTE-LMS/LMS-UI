@@ -1,7 +1,7 @@
 <div class="mx-auto max-w-7xl p-6">
   <app-page-header
     [title]="mode() === 'SECTION' ? 'Bài đánh giá của lớp' : 'Khung bài đánh giá'"
-    [eyebrow]="mode() === 'SECTION' ? ((section()?.code ?? '—') + ' · ' + (section()?.courseCode ? section()!.courseCode + ' — ' : '') + (section()?.courseName ?? '—') + (section()?.termCode ? ' · ' + section()!.termCode : '') + (section()?.syllabusVersion ? ' · Đề cương ' + section()!.syllabusVersion : '')) : 'Khung theo đề cương'"
+    [eyebrow]="mode() === 'SECTION' ? ((section()?.code ?? '-') + ' · ' + (section()?.courseCode ? section()!.courseCode + ' - ' : '') + (section()?.courseName ?? '-') + (section()?.termCode ? ' · ' + section()!.termCode : '') + (section()?.syllabusVersion ? ' · Đề cương ' + section()!.syllabusVersion : '')) : 'Khung theo đề cương'"
     [subtitle]="mode() === 'TEMPLATE' ? 'Khung là mẫu của đề cương dùng để sao chép nhanh khi tạo bài đánh giá cho lớp học phần.' : null"
     [backLink]="mode() === 'SECTION' ? urlConst.SECTION_DETAIL(sectionId()!) : urlConst.SYLLABI"
     [backLabel]="mode() === 'SECTION' ? 'Về chi tiết lớp học phần' : 'Đề cương & CLO'"
@@ -11,6 +11,9 @@
       @if (canCreate()) {
         @if (mode() === 'SECTION' && templates().length > 0) {
           <button nz-button type="button" (click)="openCreate(templates()[0].id)">Tạo từ khung mẫu</button>
+        }
+        @if (mode() === 'SECTION' && templates().length === 0 && !isLoading()) {
+          <span class="text-xs text-slate-500">Không có khung mẫu khả dụng</span>
         }
         <button nz-button type="button" (click)="openImport()">
           <i class="fa-solid fa-file-import mr-1.5" aria-hidden="true"></i>Import CSV / XLSX
@@ -73,7 +76,7 @@
                   </div>
                 }
               } @else {
-                <span class="text-xs text-slate-400">—</span>
+                <span class="text-xs text-slate-400">-</span>
               }
             </td>
             <td>

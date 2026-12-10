@@ -6,6 +6,7 @@ import {
   AggregateResultResponse,
   CalculationRunRequest,
   CalculationRunResponse,
+  IDashboardSummaryResponse,
   IStudentResultQuery,
   ResultLevel,
   StudentResultResponse,
@@ -57,6 +58,11 @@ export class CalculationService {
       params = params.set('programVersionId', pvId);
     }
     return this.http.get<IPagedResults<CalculationRunResponse>>(UrlConstant.API.CALCULATION_RUNS, { params });
+  }
+
+  /** Tổng quan trong MỘT lần gọi: đếm số liệu + lần chạy thành công mới nhất + aggregates đã tách theo level. */
+  getDashboardSummary(): Observable<IDashboardSummaryResponse> {
+    return this.http.get<IDashboardSummaryResponse>(UrlConstant.API.CALCULATION_DASHBOARD_SUMMARY);
   }
 
   getCalculationRun(id: string): Observable<CalculationRunResponse> {

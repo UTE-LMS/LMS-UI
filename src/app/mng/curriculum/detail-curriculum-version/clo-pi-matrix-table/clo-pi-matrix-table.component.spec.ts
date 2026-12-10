@@ -104,17 +104,17 @@ describe('CloPiMatrixTableComponent (F03 US-12, TD-27, TD-28, Q22)', () => {
     expect(cell2).toBeUndefined();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('W: —');
-    expect(compiled.textContent).not.toContain('— (Nối)');
-    expect(compiled.textContent).not.toContain('Import liên kết CLO–PI');
+    expect(compiled.textContent).toContain('W: -');
+    expect(compiled.textContent).not.toContain('- (Nối)');
+    expect(compiled.textContent).not.toContain('Import liên kết CLO-PI');
   });
 
-  it('hiện nút Import liên kết CLO–PI khi canManageLinks = true và nạp lại ma trận khi import xong', () => {
+  it('hiện nút Import liên kết CLO-PI khi canManageLinks = true và nạp lại ma trận khi import xong', () => {
     fixture.componentRef.setInput('canManageLinks', true);
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Import liên kết CLO–PI');
+    expect(compiled.textContent).toContain('Import liên kết CLO-PI');
     expect(component.canImportLinks()).toBe(true);
 
     component.openImportLinksModal();

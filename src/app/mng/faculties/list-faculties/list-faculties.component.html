@@ -66,7 +66,7 @@
           @if (item.description) {
           <span class="faculty-desc-text">{{ item.description }}</span>
           } @else {
-          <span class="text-slate-400 italic">—</span>
+          <span class="text-slate-400 italic">-</span>
           }
         </td>
         <td>
@@ -92,7 +92,7 @@
         </td>
         <td>
           <span class="faculty-date-text">
-            {{ item.createdAt ? (item.createdAt | date: 'dd/MM/yyyy HH:mm') : '—' }}
+            {{ item.createdAt ? (item.createdAt | date: 'dd/MM/yyyy HH:mm') : '-' }}
           </span>
         </td>
         @if (showActionColumn()) {

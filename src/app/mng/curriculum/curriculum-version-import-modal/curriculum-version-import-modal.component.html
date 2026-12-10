@@ -86,7 +86,7 @@
                 type="button"
                 (click)="ctrl().downloadImportTemplate('xlsx')"
               >
-                <i class="fa-solid fa-file-excel mr-1.5"></i> Tải mẫu Excel (.xlsx — 2 sheet PLOs &amp; PIs)
+                <i class="fa-solid fa-file-excel mr-1.5"></i> Tải mẫu Excel (.xlsx - 2 sheet PLOs &amp; PIs)
               </button>
               <button
                 id="btnDownloadPvCsvTemplate"
@@ -96,17 +96,17 @@
                 type="button"
                 (click)="ctrl().downloadImportTemplate('csv')"
               >
-                <i class="fa-solid fa-download mr-1.5"></i> Tải mẫu CSV (.csv — Phương án A)
+                <i class="fa-solid fa-download mr-1.5"></i> Tải mẫu CSV (.csv - Phương án A)
               </button>
             </span>
           </div>
           <div class="rounded-md bg-white border border-slate-200/80 p-2.5 text-xs text-slate-600 space-y-1.5 leading-relaxed">
             <div>
-              <strong class="text-slate-800">Excel (.xlsx — 2 sheet):</strong>
+              <strong class="text-slate-800">Excel (.xlsx - 2 sheet):</strong>
               Sheet <code>PLOs</code> (<code>ploCode, ploName, ploPassThreshold, ploCapabilityLevel, ploCategory</code>) và Sheet <code>PIs</code> (<code>ploCode, piCode, piName, piWeight, piPassThreshold, piCapabilityLevel, courseCodes</code>). Vẫn tương thích file <code>.xlsx</code> 1 sheet cũ.
             </div>
             <div>
-              <strong class="text-slate-800">CSV (.csv — Phương án A, 11 cột):</strong>
+              <strong class="text-slate-800">CSV (.csv - Phương án A, 11 cột):</strong>
               Các dòng PI sau của cùng <code>ploCode</code> <strong>để trống</strong> các cột chi tiết PLO để tự kế thừa từ dòng đầu; nếu nhập giá trị khác dòng đầu hệ thống sẽ báo lỗi <code>422</code>.
             </div>
           </div>
@@ -152,9 +152,9 @@
           <div class="p-4 rounded-lg bg-blue-50 border border-blue-200 text-sm text-blue-900">
             Kết quả xem trước phiên bản <strong>{{ res.version }}</strong> (sẽ tự động lưu ở trạng thái <strong>Đang áp dụng</strong> và <strong>Đã xác nhận</strong>):
             <ul class="list-disc pl-5 mt-2 space-y-1">
-              <li>Khóa đào tạo: <strong>{{ res.applicableCohort || '—' }}</strong></li>
-              <li>Thời gian đào tạo: <strong>{{ res.durationYears ?? '—' }} năm</strong></li>
-              <li>Tổng tín chỉ: <strong>{{ res.totalCredits ?? '—' }}</strong></li>
+              <li>Khóa đào tạo: <strong>{{ res.applicableCohort || '-' }}</strong></li>
+              <li>Thời gian đào tạo: <strong>{{ res.durationYears ?? '-' }} năm</strong></li>
+              <li>Tổng tín chỉ: <strong>{{ res.totalCredits ?? '-' }}</strong></li>
               <li>Số PLO: <strong>{{ res.ploCount }}</strong></li>
               <li>Số PI: <strong>{{ res.piCount }}</strong></li>
               <li>Số Học phần gắn vào CTĐT: <strong>{{ res.courseCount }}</strong></li>
@@ -189,7 +189,7 @@
                     <tr>
                       <td><span class="font-semibold text-slate-900">{{ row.code }}</span></td>
                       <td><span class="text-xs px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">{{ row.typeLabel }}</span></td>
-                      <td nzAlign="center">{{ row.capabilityLevel ?? '—' }}</td>
+                      <td nzAlign="center">{{ row.capabilityLevel ?? '-' }}</td>
                       <td class="text-slate-700 text-xs">{{ row.content }}</td>
                     </tr>
                   }

@@ -9,7 +9,7 @@
   <ng-template #modalTitleTpl>
     <div>
       <div class="text-base font-bold text-slate-900">
-        {{ isAdmin() ? 'Quản lý nhân sự Khoa' : 'Nhân sự quản lý Khoa' }} — {{ faculty()?.code }} ({{ faculty()?.name }})
+        {{ isAdmin() ? 'Quản lý nhân sự Khoa' : 'Nhân sự quản lý Khoa' }} - {{ faculty()?.code }} ({{ faculty()?.name }})
       </div>
       <p class="text-xs font-normal text-slate-500 mt-0.5 mb-0">
         Ràng buộc phân quyền: mỗi Trưởng khoa / Phó trưởng khoa chỉ phụ trách 1 Khoa tại một thời điểm.

@@ -89,20 +89,33 @@ export class ListCoursesComponent implements OnInit {
   /** Chỉ ADMIN được quản lý học kỳ */
   readonly canManageTerms = computed(() => this.isAdmin());
 
-  /** Quản lý phân trang danh mục Học phần cấp trường / theo Khoa của DEAN / VICE_DEAN */
+  /**
+   * Chỉ hiện học phần thuộc khoa quản lý của người dùng (nút bật/tắt).
+   * Backend GET /api/v1/courses không tự giới hạn theo khoa (chỉ lọc khi có tham số
+   * facultyId), nên nút này điều khiển đúng cả với ADMIN lẫn DEAN/VICE_DEAN:
+   * bật = gửi facultyId của chính người dùng, tắt = không gửi (toàn trường).
+   * Giá trị facultyId thật lấy từ JWT qua AuthService.getFacultyId(), không suy diễn phía UI.
+   */
+  readonly onlyMyFaculty = signal(false);
+
+  /** Có khoa quản lý để lọc hay không (phụ thuộc token người dùng). */
+  readonly hasManagedFaculty = computed(() => Boolean(this.userFacultyId() ?? this.authSvc.getFacultyId?.()));
+
+  /** Quản lý phân trang danh mục Học phần cấp trường / theo Khoa khi bật nút "Chỉ khoa của tôi" */
   readonly manager = createListManagerNoFilter<ICourse>(
     (page, size, search) => {
-      const roles = this.userRoles().length > 0 ? this.userRoles() : this.authSvc.getRoles();
-      const isFacultyManagerOnly = (
-        roles.includes(SystemConstant.ROLE.DEAN)
-        || roles.includes(SystemConstant.ROLE.VICE_DEAN)
-      ) && !roles.includes(SystemConstant.ROLE.ADMIN);
-      const facultyId = isFacultyManagerOnly ? this.authSvc.getFacultyId?.() : undefined;
+      const ownFacultyId = this.authSvc.getFacultyId?.();
+      const facultyId = this.onlyMyFaculty() ? ownFacultyId : undefined;
       return facultyId
         ? this.courseSvc.getCourses(page - 1, size, search, facultyId)
         : this.courseSvc.getCourses(page - 1, size, search);
     },
   );
+
+  toggleOnlyMyFaculty(next: boolean): void {
+    this.onlyMyFaculty.set(next);
+    this.manager.triggerReload();
+  }
 
   /** Trạng thái Modal Học phần */
   readonly isCourseModalVisible = signal(false);

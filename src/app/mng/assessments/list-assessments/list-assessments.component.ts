@@ -127,13 +127,16 @@ export class ListAssessmentsComponent implements OnInit {
     this.loadError.set(null);
     const sectionId = this.sectionId();
     if (sectionId) {
-      this.sectionSvc.getSection(sectionId).subscribe({
-        next: section => {
-          this.section.set(section);
-          this.loadCourseMeta(section.courseId);
-          this.loadAssessments(sectionId);
-          this.loadTemplates(section.syllabusId, false);
-          this.loadSyllabusMeta(section.syllabusId);
+      // Nhánh SECTION: đúng 1 lần gọi workspace (thay chuỗi getSection + 4 lời gọi phụ).
+      this.sectionSvc.getAssessmentsWorkspace(sectionId).subscribe({
+        next: workspace => {
+          this.section.set(workspace?.section ?? null);
+          this.assessments.set(workspace?.assessments ?? []);
+          this.templates.set(workspace?.templates ?? []);
+          this.chapters.set(workspace?.chapters ?? []);
+          this.clos.set(workspace?.clos ?? []);
+          this.course.set(workspace?.course ?? null);
+          this.isLoading.set(false);
         },
         error: err => this.fail(err),
       });
@@ -174,16 +177,6 @@ export class ListAssessmentsComponent implements OnInit {
       .subscribe(list => this.chapters.set(list ?? []));
     this.cloSvc?.getClosBySyllabus?.(syllabusId).pipe(catchError(() => of([] as IClo[])))
       .subscribe(list => this.clos.set(list ?? []));
-  }
-
-  private loadAssessments(sectionId: string): void {
-    this.assessmentSvc.getSectionAssessments(sectionId).subscribe({
-      next: list => {
-        this.assessments.set(list ?? []);
-        this.isLoading.set(false);
-      },
-      error: err => this.fail(err),
-    });
   }
 
   private loadTemplates(syllabusId: string, primary: boolean): void {

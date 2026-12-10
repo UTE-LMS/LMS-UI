@@ -2,11 +2,11 @@ import { HttpHeaders, HttpResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { SystemConstant } from '@constants/system.constant';
-import { IAssessment, IAssessmentScoreItem } from '@models/assessment/assessment.model';
-import { IPagedResults } from '@models/common/response-data.model';
+import {
+  IAssessment, IAssessmentScoreItem, IAssessmentScorePageResponse,
+} from '@models/assessment/assessment.model';
 import { AssessmentService } from '@services/assessment/assessment.service';
 import { AuthService } from '@services/auth/auth.service';
-import { SectionService } from '@services/course/section.service';
 import { ToastrService } from 'ngx-toastr';
 import { of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -83,13 +83,26 @@ describe('AssessmentScoresComponent', () => {
     },
   ];
 
-  const pagedScores = (content: IAssessmentScoreItem[], totalElements = 2, page = 0, size = 20): IPagedResults<IAssessmentScoreItem> => ({
+  const defaultItemColumns: IAssessmentScorePageResponse['itemColumns'] = [
+    { itemId: 'i1', itemCode: 'Q1', cloId: 'c1', cloCode: 'CLO1', maxScore: 5 },
+    { itemId: 'i2', itemCode: 'Q2', cloId: 'c2', cloCode: 'CLO2', maxScore: 5 },
+  ];
+
+  const pagedScores = (
+    content: IAssessmentScoreItem[],
+    totalElements = 2,
+    page = 0,
+    size = 20,
+    itemColumns: IAssessmentScorePageResponse['itemColumns'] = defaultItemColumns,
+  ): IAssessmentScorePageResponse => ({
     content,
     page,
     size,
     totalElements,
     totalPages: Math.max(1, Math.ceil(totalElements / size)),
     last: (page + 1) * size >= totalElements,
+    sectionCode: 'CS101-01',
+    itemColumns,
   });
 
   const assessmentSvc = {
@@ -106,11 +119,7 @@ describe('AssessmentScoresComponent', () => {
     getUserId: vi.fn(() => 'gv1'),
   };
 
-  const sectionSvc = {
-    getSection: vi.fn(() => of({
-      id: 'sec1', code: 'CS101-01', courseId: 'c1', syllabusId: 'syl1', termId: 't1', lecturerIds: ['gv1'], status: 'OPEN',
-    })),
-  };
+  const sectionSvc = { getSection: vi.fn() };
 
   beforeEach(async () => {
     vi.clearAllMocks();
@@ -123,7 +132,6 @@ describe('AssessmentScoresComponent', () => {
       providers: [
         provideRouter([]),
         { provide: AssessmentService, useValue: assessmentSvc },
-        { provide: SectionService, useValue: sectionSvc },
         { provide: AuthService, useValue: authSvc },
         { provide: ToastrService, useValue: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } },
       ],
@@ -135,12 +143,15 @@ describe('AssessmentScoresComponent', () => {
     fixture.detectChanges();
   });
 
-  it('tải thông tin bài đánh giá và tổng hợp bảng điểm theo nhóm sinh viên (totalStudents từ totalElements)', () => {
+  it('tải thông tin bài đánh giá và tổng hợp bảng điểm theo nhóm sinh viên (totalStudents từ totalElements); không gọi getSection', () => {
     expect(assessmentSvc.getAssessment).toHaveBeenCalledWith('ass1');
     expect(assessmentSvc.getScores).toHaveBeenCalledWith('ass1', undefined, 0, 20);
+    expect(sectionSvc.getSection).not.toHaveBeenCalled();
+    expect(component.sectionCode()).toBe('CS101-01');
     expect(component.totalStudents()).toBe(2);
     expect(component.uniqueStudentCount()).toBe(2);
     expect(component.matrixColumns().length).toBe(2);
+    expect(component.matrixColumns().map(c => c.key)).toEqual(['i1::c1', 'i2::c2']);
 
     const rows = component.studentRows();
     expect(rows.length).toBe(2);
@@ -176,6 +187,25 @@ describe('AssessmentScoresComponent', () => {
     }
   });
 
+  it('page rỗng vẫn giữ sectionCode/itemColumns; itemColumns rỗng thì hiện empty-state ma trận', () => {
+    assessmentSvc.getScores.mockReturnValue(of(pagedScores([], 0, 0, 20, [])));
+    component.load();
+    fixture.detectChanges();
+    expect(component.sectionCode()).toBe('CS101-01');
+    expect(component.itemColumns()).toEqual([]);
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('chưa có ma trận câu hỏi');
+  });
+
+  it('backend cũ thiếu sectionCode/itemColumns: không lỗi runtime, cột rỗng', () => {
+    const legacy = pagedScores(mockScores, 2);
+    assessmentSvc.getScores.mockReturnValue(of({ ...legacy, sectionCode: undefined, itemColumns: undefined }));
+    component.load();
+    fixture.detectChanges();
+    expect(component.sectionCode()).toBeNull();
+    expect(component.itemColumns()).toEqual([]);
+  });
+
   it('hiển thị trạng thái lỗi khi gọi API getScores thất bại', () => {
     assessmentSvc.getScores.mockReturnValue(throwError(() => new Error('Network error')));
     component.load();
@@ -200,20 +230,13 @@ describe('AssessmentScoresComponent', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Import điểm');
   });
 
-  it('DEAN / VICE_DEAN kiêm LECTURER chỉ thấy nút Import điểm trên lớp mình phụ trách', () => {
+  it('DEAN / VICE_DEAN kiêm LECTURER thấy nút Import điểm khi có role LECTURER; mất LECTURER thì ẩn', () => {
     component.roles.set([SystemConstant.ROLE.VICE_DEAN, SystemConstant.ROLE.LECTURER]);
     component.currentUserId.set('gv1');
-    component.section.set({
-      id: 'sec1', code: 'CS101-01', courseId: 'c1', syllabusId: 'syl1', termId: 't1',
-      lecturerIds: ['gv1'], status: 'OPEN',
-    });
     fixture.detectChanges();
     expect(component.canImportScores()).toBe(true);
 
-    component.section.set({
-      id: 'sec1', code: 'CS101-01', courseId: 'c1', syllabusId: 'syl1', termId: 't1',
-      lecturerIds: ['gv_other'], status: 'OPEN',
-    });
+    component.roles.set([SystemConstant.ROLE.VICE_DEAN]);
     fixture.detectChanges();
     expect(component.canImportScores()).toBe(false);
   });

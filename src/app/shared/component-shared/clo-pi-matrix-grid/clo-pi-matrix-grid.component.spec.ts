@@ -25,7 +25,7 @@ describe('CloPiMatrixGridComponent', () => {
     fixture.componentRef.setInput('pis', pis);
   });
 
-  it('hiển thị đúng dấu "—" khi chưa liên kết và "W: trọng số" / "W: —" khi đã liên kết', () => {
+  it('hiển thị đúng dấu "-" khi chưa liên kết và "W: trọng số" / "W: -" khi đã liên kết', () => {
     fixture.componentRef.setInput('cellLookup', (cloId: string, piId: string) => {
       if (cloId === 'c1' && piId === 'p1') {
         return { weight: 0.5 };
@@ -39,7 +39,7 @@ describe('CloPiMatrixGridComponent', () => {
     const linked = el.querySelector<HTMLElement>('.matrix-cell-linked');
     const unlinked = el.querySelector<HTMLElement>('.matrix-cell-unlinked');
     expect(linked?.textContent).toContain('W: 0.5');
-    expect(unlinked?.textContent?.trim()).toBe('—');
+    expect(unlinked?.textContent?.trim()).toBe('-');
     expect(el.textContent).toContain('tuyệt đối không hiển thị số 0');
   });
 

@@ -18,7 +18,7 @@
       (ngModelChange)="facultyChange.emit($event)"
     >
       @for (fac of faculties(); track fac.id) {
-        <nz-option [nzValue]="fac.id" [nzLabel]="fac.code + ' — ' + fac.name" />
+        <nz-option [nzValue]="fac.id" [nzLabel]="fac.code + ' - ' + fac.name" />
       }
     </nz-select>
   </div>
@@ -39,7 +39,7 @@
       (ngModelChange)="programChange.emit($event)"
     >
       @for (prog of programs(); track prog.id) {
-        <nz-option [nzValue]="prog.id" [nzLabel]="prog.code + ' — ' + prog.name" />
+        <nz-option [nzValue]="prog.id" [nzLabel]="prog.code + ' - ' + prog.name" />
       }
     </nz-select>
   </div>

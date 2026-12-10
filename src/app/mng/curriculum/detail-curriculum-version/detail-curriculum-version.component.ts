@@ -96,7 +96,7 @@ export class DetailCurriculumVersionComponent implements OnInit {
     if (!ver) {
       return '';
     }
-    return ver.programCode ? `${ver.programCode} — ${ver.version}` : ver.version;
+    return ver.programCode ? `${ver.programCode} - ${ver.version}` : ver.version;
   });
 
   private readonly ploCategoryLabels: Record<string, string> = PLO_CATEGORY_LABELS;
@@ -188,7 +188,7 @@ export class DetailCurriculumVersionComponent implements OnInit {
   formatCohorts(cohort?: string): string {
     const trimmed = cohort?.trim();
     if (!trimmed) {
-      return '—';
+      return '-';
     }
     return trimmed;
   }

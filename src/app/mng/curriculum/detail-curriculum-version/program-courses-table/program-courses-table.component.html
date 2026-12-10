@@ -96,10 +96,10 @@
           <div class="text-xs text-slate-600">{{ getCourseName(pc) }}</div>
         </td>
         <td nzAlign="center">
-          <span>{{ pc.semester !== undefined && pc.semester !== null ? 'HK ' + pc.semester : '—' }}</span>
+          <span>{{ pc.semester !== undefined && pc.semester !== null ? 'HK ' + pc.semester : '-' }}</span>
         </td>
         <td nzAlign="center">
-          <span class="font-semibold">{{ pc.credits ?? pc.course?.credits ?? '—' }}</span>
+          <span class="font-semibold">{{ pc.credits ?? pc.course?.credits ?? '-' }}</span>
         </td>
         <td nzAlign="center">
           <div class="flex flex-col items-center gap-1">
@@ -112,7 +112,7 @@
               Tự chọn
             </span>
             } @else {
-            <span class="text-slate-400 text-xs">—</span>
+            <span class="text-slate-400 text-xs">-</span>
             }
             @if (pc.category) {
             <span class="text-xs text-slate-500">{{ getCategoryLabel(pc.category) }}</span>
@@ -126,7 +126,7 @@
               {{ code }}
             </span>
             } @empty {
-            <span class="text-slate-400 text-xs">—</span>
+            <span class="text-slate-400 text-xs">-</span>
             }
           </div>
         </td>
@@ -137,7 +137,7 @@
               {{ code }}
             </span>
             } @empty {
-            <span class="text-slate-400 text-xs">—</span>
+            <span class="text-slate-400 text-xs">-</span>
             }
           </div>
         </td>
@@ -148,7 +148,7 @@
               class="text-indigo-600 hover:underline text-xs font-medium bg-transparent border-0 cursor-pointer"
               (click)="openCloPiMatrix.emit(pc.courseId)"
             >
-              Liên kết CLO–PI
+              Liên kết CLO-PI
             </button>
           </div>
         </td>

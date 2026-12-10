@@ -43,8 +43,8 @@
                       </nz-tag>
                     </td>
                     <td>{{ inp.label }}</td>
-                    <td>{{ inp.normalizedValue !== undefined ? (inp.normalizedValue * 100 | number: '1.1-1') + '%' : '—' }}</td>
-                    <td>{{ inp.weight ?? '—' }}</td>
+                    <td>{{ inp.normalizedValue !== undefined ? (inp.normalizedValue * 100 | number: '1.1-1') + '%' : '-' }}</td>
+                    <td>{{ inp.weight ?? '-' }}</td>
                     <td>
                       @if (inp.sourceType === 'STUDENT_RESULT') {
                         <button nz-button nzType="link" nzSize="small" (click)="drillDownStudentResult(inp.refId)">
@@ -73,9 +73,9 @@
             <nz-descriptions-item nzTitle="Sinh viên">{{ st.studentCode }}</nz-descriptions-item>
             <nz-descriptions-item nzTitle="Câu / CLO">{{ st.itemCode }} / {{ st.cloCode }}</nz-descriptions-item>
             <nz-descriptions-item nzTitle="Điểm thực / Tối đa">{{ st.rawScore }} / {{ st.maxScore }}</nz-descriptions-item>
-            <nz-descriptions-item nzTitle="Dòng trong tệp">Dòng {{ st.sourceRow ?? '—' }}</nz-descriptions-item>
-            <nz-descriptions-item nzTitle="Tên tệp">{{ st.fileName || '—' }}</nz-descriptions-item>
-            <nz-descriptions-item nzTitle="Hệ thống nguồn">{{ st.sourceSystem || '—' }}</nz-descriptions-item>
+            <nz-descriptions-item nzTitle="Dòng trong tệp">Dòng {{ st.sourceRow ?? '-' }}</nz-descriptions-item>
+            <nz-descriptions-item nzTitle="Tên tệp">{{ st.fileName || '-' }}</nz-descriptions-item>
+            <nz-descriptions-item nzTitle="Hệ thống nguồn">{{ st.sourceSystem || '-' }}</nz-descriptions-item>
           </nz-descriptions>
         </div>
       }

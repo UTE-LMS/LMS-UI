@@ -145,12 +145,12 @@ describe('ListSectionsComponent (F05a US-19)', () => {
     expect(fixture.componentInstance.lecturerListAvailable()).toBe(true);
   });
 
-  it('hiện "—" (không phải 0) cho lớp chưa có danh sách ghi danh và hiện số khi có', async () => {
+  it('hiện "-" (không phải 0) cho lớp chưa có danh sách ghi danh và hiện số khi có', async () => {
     await setup([SystemConstant.ROLE.ADMIN]);
     const rows = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr.ant-table-row'));
     const enrolledCell = (row: Element): string => (row.querySelectorAll('td')[5].textContent ?? '').trim();
     expect(enrolledCell(rows[0])).toBe('45');
-    expect(enrolledCell(rows[1])).toBe('—');
+    expect(enrolledCell(rows[1])).toBe('-');
     expect(rows[1].querySelector('[aria-label="Chưa có danh sách ghi danh"]')).not.toBeNull();
   });
 

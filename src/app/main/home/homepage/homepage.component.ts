@@ -738,7 +738,7 @@ export class HomepageComponent implements OnInit {
   formatCohorts(cohort?: string): string {
     const trimmed = cohort?.trim();
     if (!trimmed) {
-      return '—';
+      return '-';
     }
     return trimmed;
   }

@@ -127,7 +127,7 @@ export class AcademicYearTermSelectComponent {
     });
   }
 
-  /** Nạp nhóm năm học – học kỳ từ API (có thể gọi chủ động khi mở modal hoặc tự nạp lúc mở dropdown). */
+  /** Nạp nhóm năm học - học kỳ từ API (có thể gọi chủ động khi mở modal hoặc tự nạp lúc mở dropdown). */
   loadGroups(force = false): void {
     if (this.hasExternalSource() || !this.termSvc) {
       return;

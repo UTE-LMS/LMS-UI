@@ -84,7 +84,10 @@ describe('AnalyticsPageComponent', () => {
     getSection: ReturnType<typeof vi.fn>;
     getLecturers: ReturnType<typeof vi.fn>;
   };
-  let enrollmentSvc: { getEnrollments: ReturnType<typeof vi.fn>; };
+  let enrollmentSvc: {
+    getEnrollments: ReturnType<typeof vi.fn>;
+    getEnrollmentsBySections: ReturnType<typeof vi.fn>;
+  };
   let termSvc: { getGroupedTerms: ReturnType<typeof vi.fn>; getTerms: ReturnType<typeof vi.fn>; getTermById: ReturnType<typeof vi.fn>; };
   let calcSvc: { getCalculationRuns: ReturnType<typeof vi.fn>; };
   let toastr: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn>; warning: ReturnType<typeof vi.fn>; };
@@ -137,6 +140,12 @@ describe('AnalyticsPageComponent', () => {
         totalPages: 1,
         last: true,
       })),
+      // DỮ LIỆU THỬ NGHIỆM: backend đã khử trùng; st-3 có studentCode null để kiểm tra fallback studentId.
+      getEnrollmentsBySections: vi.fn(() => of([
+        { studentId: 'st-1', studentCode: 'SV001', studentName: 'Nguyễn Văn A', sectionIds: ['sec-1'] },
+        { studentId: 'st-2', studentCode: 'SV002', studentName: null, sectionIds: ['sec-1'] },
+        { studentId: 'st-3', studentCode: null, studentName: 'Trần Thị B', sectionIds: ['sec-1', 'sec-2'] },
+      ])),
     };
     termSvc = {
       getGroupedTerms: vi.fn(() => of([
@@ -357,10 +366,13 @@ describe('AnalyticsPageComponent', () => {
     component.selectDimension('STUDENT');
     component.onSectionIdsChange(['sec-1']);
     component.onLecturerStudentDropdownOpen(true);
-    expect(enrollmentSvc.getEnrollments).toHaveBeenCalledWith('sec-1', 'ENROLLED', undefined, 0, 100);
+    expect(enrollmentSvc.getEnrollmentsBySections).toHaveBeenCalledTimes(1);
+    expect(enrollmentSvc.getEnrollmentsBySections).toHaveBeenCalledWith(['sec-1'], 'ENROLLED');
+    expect(enrollmentSvc.getEnrollments).not.toHaveBeenCalled();
     expect(component.lecturerStudentOptions()).toEqual([
       { studentId: 'st-1', studentCode: 'SV001', studentName: 'Nguyễn Văn A' },
       { studentId: 'st-2', studentCode: 'SV002', studentName: null },
+      { studentId: 'st-3', studentCode: 'st-3', studentName: 'Trần Thị B' },
     ]);
     component.selectedStudentIds.set(['st-1']);
     expect(component.buildQuery().studentIds).toEqual(['st-1']);
@@ -917,10 +929,28 @@ describe('AnalyticsPageComponent', () => {
     component.onLecturerStudentDropdownOpen(true);
 
     expect(sectionSvc.getSections).toHaveBeenCalledWith(undefined, undefined, undefined, 0, 100, undefined, '2025-2026');
-    expect(enrollmentSvc.getEnrollments).toHaveBeenCalledTimes(2);
-    expect(enrollmentSvc.getEnrollments).toHaveBeenCalledWith('sec-1', 'ENROLLED', undefined, 0, 100);
-    expect(enrollmentSvc.getEnrollments).toHaveBeenCalledWith('sec-2', 'ENROLLED', undefined, 0, 100);
-    expect(enrollmentSvc.getEnrollments).not.toHaveBeenCalledWith('sec-3', 'ENROLLED', undefined, 0, 100);
+    expect(enrollmentSvc.getEnrollmentsBySections).toHaveBeenCalledTimes(1);
+    expect(enrollmentSvc.getEnrollmentsBySections).toHaveBeenCalledWith(['sec-1', 'sec-2'], 'ENROLLED');
+    expect(enrollmentSvc.getEnrollments).not.toHaveBeenCalled();
+  });
+
+  it('batch enrollments lỗi 403: hiện thông báo lỗi rõ ràng, dropdown rỗng, màn analytics không vỡ', async () => {
+    await setupWithRoles(['LECTURER'], undefined, 'lec-1');
+    enrollmentSvc.getEnrollmentsBySections.mockReturnValue(throwError(() => new HttpErrorResponse({
+      status: 403,
+      error: { status: 403, code: 'FORBIDDEN', message: 'Forbidden' },
+    })));
+
+    component.selectDimension('STUDENT');
+    component.onSectionIdsChange(['sec-1']);
+    component.onLecturerStudentDropdownOpen(true);
+    fixture.detectChanges();
+
+    expect(enrollmentSvc.getEnrollments).not.toHaveBeenCalled();
+    expect(component.lecturerStudentOptions()).toEqual([]);
+    expect(component.lecturerStudentsError()?.kind).toBe('FORBIDDEN');
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Không tải được danh sách sinh viên');
   });
 
   it('cấp kết quả hợp lý theo từng chiều/phân loại và tự động xóa level không hợp lệ khi chuyển chiều', async () => {

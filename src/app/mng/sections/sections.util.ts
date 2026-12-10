@@ -3,14 +3,14 @@ import { ISection } from '@models/course/section.model';
 import { importFileNameError } from '@services/common/import-file.util';
 
 /** Dấu hiển thị cho dữ liệu chưa có (không bao giờ hiện 0 thay cho thiếu). */
-export const NOT_AVAILABLE = '—';
+export const NOT_AVAILABLE = '-';
 
 /** Dấu BOM để Excel nhận đúng UTF-8 khi mở tệp CSV tiếng Việt. */
 const UTF8_BOM = '\uFEFF';
 
 /**
  * Sĩ số hiển thị ở danh sách lớp. Backend mặc định `enrolledCount = 0` cho lớp mới mở nên 0 và "chưa nhập
- * danh sách" không phân biệt được ở đây: cả null/undefined lẫn 0 đều hiện "—" (ghi chú kèm theo ở giao diện).
+ * danh sách" không phân biệt được ở đây: cả null/undefined lẫn 0 đều hiện "-" (ghi chú kèm theo ở giao diện).
  */
 export function displayEnrolledCount(count: number | null | undefined): string {
   return typeof count === 'number' && count > 0 ? String(count) : NOT_AVAILABLE;

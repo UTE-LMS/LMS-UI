@@ -103,10 +103,10 @@ describe('ReportContextBlockComponent - phạm vi, quy tắc, phiên bản, limi
     expect(norm(host().textContent)).toContain('Không chính thức');
   });
 
-  it('lý do chưa chính thức bổ sung từ API (liên kết CLO–PI chưa VERIFIED) được nêu', () => {
+  it('lý do chưa chính thức bổ sung từ API (liên kết CLO-PI chưa VERIFIED) được nêu', () => {
     render({ ...CONTEXT, rule: { code: 'QT', version: '1.0', status: 'CONFIRMED' }, unofficialReasons: ['LINK_NOT_VERIFIED'] });
     const reasons = norm(host().querySelector('.unofficial-reasons')?.textContent);
-    expect(reasons).toContain('Liên kết CLO–PI chưa được xác minh');
+    expect(reasons).toContain('Liên kết CLO-PI chưa được xác minh');
     expect(reasons).not.toContain('bản nháp');
   });
 

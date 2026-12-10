@@ -82,7 +82,7 @@ export function createCurriculumImportController(
       const item = raw as Record<string, unknown>;
       const rawContent = item['contentSummary'] ?? item['contentOriginal'] ?? item['content'];
       rows.push({
-        code: typeof item['code'] === 'string' ? item['code'] : '—',
+        code: typeof item['code'] === 'string' ? item['code'] : '-',
         typeLabel: 'PLO',
         capabilityLevel:
           typeof item['capabilityLevel'] === 'number'
@@ -90,7 +90,7 @@ export function createCurriculumImportController(
             : typeof item['capabilityLevelRaw'] === 'number'
               ? item['capabilityLevelRaw']
               : undefined,
-        content: typeof rawContent === 'string' ? rawContent : '—',
+        content: typeof rawContent === 'string' ? rawContent : '-',
       });
     });
 
@@ -98,7 +98,7 @@ export function createCurriculumImportController(
       const item = raw as Record<string, unknown>;
       const rawContent = item['contentShort'] ?? item['contentOriginal'] ?? item['content'];
       rows.push({
-        code: typeof item['code'] === 'string' ? item['code'] : '—',
+        code: typeof item['code'] === 'string' ? item['code'] : '-',
         typeLabel: 'PI',
         capabilityLevel:
           typeof item['capabilityLevel'] === 'number'
@@ -106,7 +106,7 @@ export function createCurriculumImportController(
             : typeof item['capabilityLevelRaw'] === 'number'
               ? item['capabilityLevelRaw']
               : undefined,
-        content: typeof rawContent === 'string' ? rawContent : '—',
+        content: typeof rawContent === 'string' ? rawContent : '-',
       });
     });
 

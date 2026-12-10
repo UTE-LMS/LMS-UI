@@ -27,7 +27,7 @@ function setup() {
   return { service: TestBed.inject(FileService), http: TestBed.inject(HttpTestingController) };
 }
 
-describe('NT-UI/AC-7: FileService — gọi API tệp', () => {
+describe('NT-UI/AC-7: FileService - gọi API tệp', () => {
   afterEach(() => {
     vi.useRealTimers();
     TestBed.inject(HttpTestingController).verify();
@@ -96,7 +96,7 @@ describe('NT-UI/AC-7: FileService — gọi API tệp', () => {
   });
 });
 
-describe('NT-UI/AC-7: FileService — chuyển đổi dữ liệu tệp', () => {
+describe('NT-UI/AC-7: FileService - chuyển đổi dữ liệu tệp', () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });

@@ -308,7 +308,7 @@ export class DetailSectionComponent implements OnInit {
         this.busyEnrollmentId.set(null);
         const code = updated?.studentCode?.trim() || enrollment.studentCode;
         const name = (updated?.studentName ?? enrollment.studentName)?.trim();
-        const studentLabel = name ? `${code} — ${name}` : code;
+        const studentLabel = name ? `${code} - ${name}` : code;
         this.alert.success(status === 'WITHDRAWN' ? `Đã rút ${studentLabel} khỏi lớp` : `Đã ghi danh lại ${studentLabel}`);
         this.loadRoster();
         this.refreshSection();

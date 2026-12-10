@@ -6,7 +6,7 @@ import { ToastrService } from 'ngx-toastr';
 import { of, throwError } from 'rxjs';
 import { CloPiLinksImportModalComponent } from './clo-pi-links-import-modal.component';
 
-describe('CloPiLinksImportModalComponent (ADR 0017: Import liên kết CLO–PI liên khoa)', () => {
+describe('CloPiLinksImportModalComponent (ADR 0017: Import liên kết CLO-PI liên khoa)', () => {
   let fixture: ComponentFixture<CloPiLinksImportModalComponent>;
   let component: CloPiLinksImportModalComponent;
 
@@ -67,7 +67,7 @@ describe('CloPiLinksImportModalComponent (ADR 0017: Import liên kết CLO–PI 
     fixture.componentRef.setInput('syllabusId', 'syl_1');
     fixture.componentRef.setInput('programVersionId', 'pv_1');
     fixture.componentRef.setInput('syllabusLabel', 'CS101 - v1');
-    fixture.componentRef.setInput('programVersionLabel', 'CNTT — 2026');
+    fixture.componentRef.setInput('programVersionLabel', 'CNTT - 2026');
     fixture.componentRef.setInput('clos', mockClos);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -113,7 +113,7 @@ describe('CloPiLinksImportModalComponent (ADR 0017: Import liên kết CLO–PI 
 
     component.confirmImport();
     expect(cloSvc.importCloPiLinks).toHaveBeenCalledWith('syl_1', 'pv_1', csvFile);
-    expect(alertSvc.success).toHaveBeenCalledWith(expect.stringContaining('1 liên kết CLO–PI'));
+    expect(alertSvc.success).toHaveBeenCalledWith(expect.stringContaining('1 liên kết CLO-PI'));
     expect(importedSpy).toHaveBeenCalledWith(mockImportRes);
     expect(closedSpy).toHaveBeenCalled();
   });

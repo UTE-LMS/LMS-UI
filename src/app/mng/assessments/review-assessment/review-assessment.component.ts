@@ -29,7 +29,7 @@ import { NzTableModule } from 'ng-zorro-antd/table';
 import { ToastrService } from 'ngx-toastr';
 import { catchError, of } from 'rxjs';
 import {
-  buildSectionCloWeightMap, formatNumber, formatWeightPercent, ISectionCloWeightSummary, meterWidth,
+  formatNumber, formatWeightPercent, meterWidth,
 } from '../assessments.util';
 
 /**
@@ -70,8 +70,6 @@ export class ReviewAssessmentComponent implements OnInit {
   readonly sectionLoading = signal(false);
   readonly coverage = signal<ICoverage | null>(null);
   readonly clos = signal<IClo[]>([]);
-  readonly sectionAssessments = signal<IAssessment[] | null>(null);
-  readonly sectionAssessmentsError = signal(false);
 
   readonly isLoading = signal(true);
   readonly loadError = signal<IUserError | null>(null);
@@ -82,18 +80,15 @@ export class ReviewAssessmentComponent implements OnInit {
   readonly items = computed(() => this.assessment()?.items ?? []);
   readonly isSectionScope = computed(() => this.assessment()?.scope === 'SECTION' && !!this.assessment()?.sectionId);
 
-  readonly sectionCloWeightMap = computed<ReadonlyMap<string, ISectionCloWeightSummary> | null>(() => {
-    const a = this.assessment();
-    const list = this.sectionAssessments();
-    if (!a || !this.isSectionScope() || list === null) {
-      return null;
+  /** Map totals do backend trả trong /coverage (chỉ bản SECTION); không tự cộng từ danh sách bài. */
+  readonly sectionCloWeightTotalsByClo = computed(() => {
+    const map = new Map<string, NonNullable<ICoverage['sectionCloWeightTotals']>[number]>();
+    for (const total of this.coverage()?.sectionCloWeightTotals ?? []) {
+      if (total?.cloId) {
+        map.set(total.cloId, total);
+      }
     }
-    return buildSectionCloWeightMap(
-      list,
-      a.id,
-      a.cloWeights ?? [],
-      this.clos().map(c => c.id),
-    );
+    return map;
   });
 
   readonly canLockUnlock = computed(() => {
@@ -151,7 +146,6 @@ export class ReviewAssessmentComponent implements OnInit {
         this.loadClos(assessment.syllabusId);
         this.loadCoverage(assessment.id);
         if (assessment.scope === 'SECTION' && assessment.sectionId) {
-          this.loadSectionAssessments(assessment.sectionId);
           if (this.sectionSvc && typeof this.sectionSvc.getSection === 'function') {
             this.sectionLoading.set(true);
             this.sectionSvc.getSection(assessment.sectionId).pipe(catchError(() => of(null))).subscribe(sec => {
@@ -161,24 +155,11 @@ export class ReviewAssessmentComponent implements OnInit {
           }
         } else {
           this.section.set(null);
-          this.sectionAssessments.set(null);
-          this.sectionAssessmentsError.set(false);
         }
       },
       error: err => {
         this.isLoading.set(false);
         this.loadError.set(toUserError(err));
-      },
-    });
-  }
-
-  private loadSectionAssessments(sectionId: string): void {
-    this.sectionAssessmentsError.set(false);
-    this.assessmentSvc.getSectionAssessments(sectionId).subscribe({
-      next: list => this.sectionAssessments.set(list ?? []),
-      error: () => {
-        this.sectionAssessments.set(null);
-        this.sectionAssessmentsError.set(true);
       },
     });
   }

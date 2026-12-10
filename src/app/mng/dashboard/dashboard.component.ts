@@ -1,5 +1,5 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { CALCULATION_SCOPE_LABEL } from '@constants/analytics-display.constant';
@@ -9,7 +9,6 @@ import { UrlConstant } from '@constants/url.constant';
 import { AggregateResultResponse, CalculationRunResponse } from '@models/measurement/measurement.model';
 import { AuthService } from '@services/auth/auth.service';
 import { buildReadError } from '@services/common/api-error.util';
-import { SectionService } from '@services/course/section.service';
 import { CalculationService } from '@services/measurement/calculation.service';
 import { clampRatioPercent } from '@services/measurement/calculation-run-display.util';
 import { AttainmentMeterListComponent } from '@component-shared/measurement/attainment-meter-list/attainment-meter-list.component';
@@ -19,7 +18,7 @@ import { PageHeaderComponent } from '@widget/page-header/page-header.component';
 import { StaleWarningComponent } from '@widget/stale-warning/stale-warning.component';
 import { StatCardComponent } from '@widget/stat-card/stat-card.component';
 import { UnofficialLabelComponent } from '@widget/unofficial-label/unofficial-label.component';
-import { catchError, finalize, forkJoin, of } from 'rxjs';
+import { catchError, finalize, of } from 'rxjs';
 
 export interface IQuickLink {
   title: string;
@@ -49,7 +48,10 @@ export const QUICK_LINKS: readonly IQuickLink[] = [
     roles: [ROLE.ADMIN, ROLE.DEAN, ROLE.VICE_DEAN] },
 ];
 
-/** Lần tính xong gần nhất (theo thời điểm kết thúc, rồi bắt đầu). */
+/**
+ * Lần chạy mới nhất nay do backend chọn trong dashboard-summary.
+ * Hàm này chỉ còn được giữ cho test/tương thích ngược, không dùng trong luồng tải chính.
+ */
 export function latestSuccessfulRun(runs: readonly CalculationRunResponse[]): CalculationRunResponse | null {
   const done = runs.filter(r => r.status === 'SUCCESS');
   done.sort((a, b) => (b.finishedAt ?? b.startedAt ?? '').localeCompare(a.finishedAt ?? a.startedAt ?? ''));
@@ -74,7 +76,6 @@ export class DashboardComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly authSvc = inject(AuthService);
   private readonly calcSvc = inject(CalculationService);
-  private readonly sectionSvc = inject(SectionService);
 
   protected readonly route = ROUTE;
   protected readonly placeholder = PLACEHOLDER;
@@ -88,65 +89,43 @@ export class DashboardComponent implements OnInit {
   readonly loadFailed = signal(false);
   protected readonly dashboardError = buildReadError('Không tải được dữ liệu tổng quan. Kiểm tra kết nối rồi thử lại.');
   readonly sectionsTotal = signal<number | null>(null);
-  readonly runs = signal<CalculationRunResponse[]>([]);
+  readonly totalRuns = signal<number | null>(null);
+  readonly failedRuns = signal<number | null>(null);
+  readonly runningRuns = signal<number | null>(null);
+  readonly latestRun = signal<CalculationRunResponse | null>(null);
   readonly cloResults = signal<AggregateResultResponse[]>([]);
   readonly piResults = signal<AggregateResultResponse[]>([]);
   readonly ploResults = signal<AggregateResultResponse[]>([]);
-
-  readonly latestRun = computed(() => latestSuccessfulRun(this.runs()));
-  readonly failedRuns = computed(() => this.runs().filter(r => r.status === 'FAILED').length);
-  readonly runningRuns = computed(() => this.runs().filter(r => r.status === 'PENDING' || r.status === 'PROCESSING').length);
 
   ngOnInit(): void {
     this.load();
   }
 
+  /** Đúng 1 lần gọi dashboard-summary; mọi số liệu lấy nguyên từ backend. */
   load(): void {
     this.loading.set(true);
     this.loadFailed.set(false);
-    forkJoin({
-      sections: this.sectionSvc.getSections(undefined, undefined, undefined, 0, 1).pipe(catchError(() => of(null))),
-      runs: this.calcSvc.getCalculationRuns(undefined, 0, 20).pipe(catchError(() => of(null))),
-    }).pipe(
+    this.calcSvc.getDashboardSummary().pipe(
+      catchError(() => of(null)),
       finalize(() => this.loading.set(false)),
       takeUntilDestroyed(this.destroyRef),
-    ).subscribe(({ sections, runs }) => {
-      this.sectionsTotal.set(sections === null ? null : (sections.totalElements ?? sections.content?.length ?? 0));
-      this.loadFailed.set(sections === null && runs === null);
-      this.runs.set(runs?.content ?? []);
-      this.loadAggregates();
+    ).subscribe(summary => {
+      if (!summary) {
+        this.loadFailed.set(true);
+        return;
+      }
+      this.sectionsTotal.set(summary.sectionCount ?? null);
+      this.totalRuns.set(summary.totalRuns ?? null);
+      this.failedRuns.set(summary.failedRuns ?? null);
+      this.runningRuns.set(summary.runningRuns ?? null);
+      this.latestRun.set(summary.latestSuccessfulRun ?? null);
+      this.cloResults.set(summary.aggregatesByClo ?? []);
+      this.piResults.set(summary.aggregatesByPi ?? []);
+      this.ploResults.set(summary.aggregatesByPlo ?? []);
     });
   }
 
-  private loadAggregates(): void {
-    const run = this.latestRun();
-    if (!run) {
-      this.cloResults.set([]);
-      this.piResults.set([]);
-      this.ploResults.set([]);
-      return;
-    }
-    if (this.isLecturerOnly) {
-      this.piResults.set([]);
-      this.ploResults.set([]);
-      this.calcSvc.getAggregateResults(run.id, 'CLO', undefined, 0, 100)
-        .pipe(catchError(() => of(null)), takeUntilDestroyed(this.destroyRef))
-        .subscribe(clo => {
-          this.cloResults.set(clo?.content ?? []);
-        });
-      return;
-    }
-    this.cloResults.set([]);
-    forkJoin({
-      pi: this.calcSvc.getAggregateResults(run.id, 'PI', undefined, 0, 100).pipe(catchError(() => of(null))),
-      plo: this.calcSvc.getAggregateResults(run.id, 'PLO', undefined, 0, 100).pipe(catchError(() => of(null))),
-    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(({ pi, plo }) => {
-      this.piResults.set(pi?.content ?? []);
-      this.ploResults.set(plo?.content ?? []);
-    });
-  }
-
-  /** Độ rộng thanh: mean là tỷ lệ 0–1 do backend tính; chỉ nhân 100 để vẽ. */
+  /** Độ rộng thanh: mean là tỷ lệ 0-1 do backend tính; chỉ nhân 100 để vẽ. */
   meterWidth(mean: number | null | undefined): number {
     return clampRatioPercent(mean);
   }

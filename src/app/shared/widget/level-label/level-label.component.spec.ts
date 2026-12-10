@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BloomLevelLabelComponent } from './bloom-level-label.component';
 import { RubricLevelLabelComponent } from './rubric-level-label.component';
 
-describe('Nhãn mức rubric (1–4) và Bloom (1–6): hai loại khác nhau, không quy đổi', () => {
+describe('Nhãn mức rubric (1-4) và Bloom (1-6): hai loại khác nhau, không quy đổi', () => {
   const text = (fixture: ComponentFixture<unknown>): string => ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/\s+/g, ' ').trim();
   const chip = (fixture: ComponentFixture<unknown>): HTMLElement | null => (fixture.nativeElement as HTMLElement).querySelector('.status-chip');
   const icon = (fixture: ComponentFixture<unknown>): string => (fixture.nativeElement as HTMLElement).querySelector('i')?.className ?? '';
@@ -48,14 +48,14 @@ describe('Nhãn mức rubric (1–4) và Bloom (1–6): hai loại khác nhau, k
     expect(text(renderBloom(level))).toContain(`Bloom: mức ${level}/6`);
   });
 
-  it.each([0, 5, -1, 2.5, Number.NaN, Number.POSITIVE_INFINITY])('rubric %d ngoài thang 1–4: "Không hợp lệ", không hiện như một mức', level => {
+  it.each([0, 5, -1, 2.5, Number.NaN, Number.POSITIVE_INFINITY])('rubric %d ngoài thang 1-4: "Không hợp lệ", không hiện như một mức', level => {
     const fixture = renderRubric(level);
     expect(text(fixture)).toContain('Rubric: Không hợp lệ');
     expect(text(fixture)).not.toMatch(/mức \d+\/4/);
     expect(chip(fixture)?.getAttribute('data-tone')).toBe('danger');
   });
 
-  it.each([0, 7, -1, 3.2, Number.NaN])('Bloom %d ngoài thang 1–6: "Không hợp lệ"', level => {
+  it.each([0, 7, -1, 3.2, Number.NaN])('Bloom %d ngoài thang 1-6: "Không hợp lệ"', level => {
     const fixture = renderBloom(level);
     expect(text(fixture)).toContain('Bloom: Không hợp lệ');
     expect(text(fixture)).not.toMatch(/mức \d+\/6/);

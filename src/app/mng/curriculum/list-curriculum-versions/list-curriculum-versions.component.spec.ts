@@ -249,8 +249,8 @@ describe('ListCurriculumVersionsComponent (F02 US-05, M4 2-Step CSV Import & Loc
     expect(alertSvc.success).toHaveBeenCalled();
   });
 
-  it('formatCohorts trả về dấu gạch — khi không có dữ liệu khóa', () => {
-    expect(component.formatCohorts('')).toBe('—');
+  it('formatCohorts trả về dấu gạch - khi không có dữ liệu khóa', () => {
+    expect(component.formatCohorts('')).toBe('-');
     expect(component.formatCohorts('2026-HK1')).toBe('2026-HK1');
   });
 

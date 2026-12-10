@@ -29,8 +29,8 @@ import { NzTableModule } from 'ng-zorro-antd/table';
 import { ToastrService } from 'ngx-toastr';
 
 /**
- * Modal 2 bước import liên kết CLO–PI liên khoa theo Phiên bản CTĐT (ADR 0017).
- * Chỉ đặt tại Tab "Ma trận CLO–PI" trong Chi tiết Phiên bản CTĐT.
+ * Modal 2 bước import liên kết CLO-PI liên khoa theo Phiên bản CTĐT (ADR 0017).
+ * Chỉ đặt tại Tab "Ma trận CLO-PI" trong Chi tiết Phiên bản CTĐT.
  */
 @Component({
   selector: 'app-clo-pi-links-import-modal',
@@ -107,7 +107,7 @@ export class CloPiLinksImportModalComponent {
       next: blob => saveBlobAs(blob, templateFileNameFor('clo-pi-links-template.csv', format)),
       error: err => {
         const apiErr = toApiError(err);
-        this.alert?.error(apiErr?.message ?? 'Không thể tải tệp mẫu liên kết CLO–PI');
+        this.alert?.error(apiErr?.message ?? 'Không thể tải tệp mẫu liên kết CLO-PI');
       },
     });
   }
@@ -176,7 +176,7 @@ export class CloPiLinksImportModalComponent {
       error: err => {
         this.isPreviewLoading.set(false);
         const apiErr = toApiError(err);
-        const msg = apiErr?.message ?? 'Xem trước tệp liên kết CLO–PI thất bại';
+        const msg = apiErr?.message ?? 'Xem trước tệp liên kết CLO-PI thất bại';
         this.errorMessage.set(msg);
         this.alert?.error(msg);
       },
@@ -204,7 +204,7 @@ export class CloPiLinksImportModalComponent {
     this.cloSvc.importCloPiLinks(sylId, pvId, file).subscribe({
       next: res => {
         this.isImporting.set(false);
-        this.alert?.success(`Đã cập nhật ${res.linkCount} liên kết CLO–PI cho phiên bản CTĐT hiện tại.`);
+        this.alert?.success(`Đã cập nhật ${res.linkCount} liên kết CLO-PI cho phiên bản CTĐT hiện tại.`);
         this.imported.emit(res);
         this.resetState();
         this.closed.emit();
@@ -212,7 +212,7 @@ export class CloPiLinksImportModalComponent {
       error: err => {
         this.isImporting.set(false);
         const apiErr = toApiError(err);
-        const msg = apiErr?.message ?? 'Import liên kết CLO–PI thất bại';
+        const msg = apiErr?.message ?? 'Import liên kết CLO-PI thất bại';
         this.errorMessage.set(msg);
         this.alert?.error(msg);
       },

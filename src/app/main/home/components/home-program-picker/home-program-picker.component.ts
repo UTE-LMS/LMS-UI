@@ -97,9 +97,9 @@ export class HomeProgramPickerComponent {
       return prog.facultyName;
     }
     if (!prog.facultyId) {
-      return '—';
+      return '-';
     }
     const found = this.faculties().find(f => f.id === prog.facultyId);
-    return found ? `${found.code} — ${found.name}` : prog.facultyId;
+    return found ? `${found.code} - ${found.name}` : prog.facultyId;
   }
 }

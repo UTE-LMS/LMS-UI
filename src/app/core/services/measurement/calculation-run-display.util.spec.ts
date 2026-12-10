@@ -110,7 +110,7 @@ describe('calculation-run-display.util', () => {
       courseCode: 'CS101',
       courseName: 'Nhập môn lập trình',
       termCode: 'HK1-2526',
-    })).toBe('Giữa kỳ (Giữa kỳ) · CS101-01 · CS101 — Nhập môn lập trình · HK1-2526');
+    })).toBe('Giữa kỳ (Giữa kỳ) · CS101-01 · CS101 - Nhập môn lập trình · HK1-2526');
 
     expect(formatMeasurementResultContext({
       level: 'CLO',
@@ -131,7 +131,7 @@ describe('calculation-run-display.util', () => {
       assessmentName: null,
     })).toBe('CNTT v2024 · Khóa K23');
 
-    expect(formatMeasurementResultContext({ level: 'PI' })).toBe('—');
+    expect(formatMeasurementResultContext({ level: 'PI' })).toBe('-');
   });
 
   it('filterCalculationRuns lọc theo CTĐT, học kỳ, lớp, học phần, khóa và loại báo cáo', () => {

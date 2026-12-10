@@ -496,10 +496,10 @@ describe('Tier 1 Opaque-Box: Public Homepage & Cascading Exploration (F1 - F5)',
       expect(tableText).toContain('Chưa có học phần nào trong kế hoạch');
     });
 
-    it('T2-F4-07: môn học không có điều kiện tiên quyết hiển thị dấu gạch ngang (—)', () => {
+    it('T2-F4-07: môn học không có điều kiện tiên quyết hiển thị dấu gạch ngang (-)', () => {
       const root = getRootElement(fixture);
       const rows = root.querySelectorAll('.course-row');
-      expect(rows[2].textContent).toContain('—');
+      expect(rows[2].textContent).toContain('-');
     });
 
     it('T2-F4-08: trường hợp course con không có credits riêng thì lấy fallback credits của course', () => {
@@ -592,18 +592,18 @@ describe('Tier 1 Opaque-Box: Public Homepage & Cascading Exploration (F1 - F5)',
       expect(cell11.textContent?.trim()).toBe('2');
     });
 
-    it('T1-F5-03: BẤT BIẾN Q22: ô có liên kết nhưng weight = null BẮT BUỘC hiển thị dấu gạch ngang (—)', () => {
+    it('T1-F5-03: BẤT BIẾN Q22: ô có liên kết nhưng weight = null BẮT BUỘC hiển thị dấu gạch ngang (-)', () => {
       const root = getRootElement(fixture);
       const cell22 = root.querySelector('td.matrix-cell[data-clo="clo_2"][data-pi="pi_2"]') as HTMLElement;
       expect(cell22).not.toBeNull();
-      expect(cell22.textContent?.trim()).toBe('—');
+      expect(cell22.textContent?.trim()).toBe('-');
     });
 
-    it('T1-F5-04: BẤT BIẾN Q22: ô KHÔNG có liên kết BẮT BUỘC hiển thị dấu gạch ngang (—)', () => {
+    it('T1-F5-04: BẤT BIẾN Q22: ô KHÔNG có liên kết BẮT BUỘC hiển thị dấu gạch ngang (-)', () => {
       const root = getRootElement(fixture);
       const cell12 = root.querySelector('td.matrix-cell[data-clo="clo_1"][data-pi="pi_2"]') as HTMLElement;
       expect(cell12).not.toBeNull();
-      expect(cell12.textContent?.trim()).toBe('—');
+      expect(cell12.textContent?.trim()).toBe('-');
       expect(cell12.querySelector('.unlinked-dash')).not.toBeNull();
     });
 
@@ -613,12 +613,12 @@ describe('Tier 1 Opaque-Box: Public Homepage & Cascading Exploration (F1 - F5)',
 
       const cell33 = root.querySelector('td.matrix-cell[data-clo="clo_3"][data-pi="pi_3"]') as HTMLElement;
       expect(cell33.textContent?.trim()).not.toBe('0');
-      expect(cell33.textContent?.trim()).toBe('—');
+      expect(cell33.textContent?.trim()).toBe('-');
 
       const unlinkedCells = root.querySelectorAll('.unlinked-dash');
       expect(unlinkedCells.length).toBe(7);
       unlinkedCells.forEach((span: Element) => {
-        expect(span.textContent?.trim()).toBe('—');
+        expect(span.textContent?.trim()).toBe('-');
         expect(span.textContent?.trim()).not.toBe('0');
       });
       expect(tableText).not.toMatch(/\b0\b/);
@@ -657,7 +657,7 @@ describe('Tier 1 Opaque-Box: Public Homepage & Cascading Exploration (F1 - F5)',
       expect(linkedWeights.length).toBe(4);
     });
 
-    it('T2-F5-08: ma trận hoàn toàn không có liên kết nào (0 links) hiển thị toàn bộ 9 ô đều là (—)', () => {
+    it('T2-F5-08: ma trận hoàn toàn không có liên kết nào (0 links) hiển thị toàn bộ 9 ô đều là (-)', () => {
       const emptyLinksMatrix = createMockCloPiMatrix({
         cloCount: 3,
         piCount: 3,
@@ -670,7 +670,7 @@ describe('Tier 1 Opaque-Box: Public Homepage & Cascading Exploration (F1 - F5)',
       const unlinkedSpans = root.querySelectorAll('.unlinked-dash');
       expect(unlinkedSpans.length).toBe(9);
       unlinkedSpans.forEach((span: Element) => {
-        expect(span.textContent?.trim()).toBe('—');
+        expect(span.textContent?.trim()).toBe('-');
         expect(span.textContent?.trim()).not.toBe('0');
       });
     });

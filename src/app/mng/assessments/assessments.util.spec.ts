@@ -35,10 +35,10 @@ describe('assessments.util (F04, ADR 0014)', () => {
       expect(formatNumber(0.33333333)).toBe('0,3333');
     });
 
-    it('thiếu dữ liệu hiện "—", không phải 0', () => {
-      expect(formatNumber(null)).toBe('—');
-      expect(formatNumber(undefined)).toBe('—');
-      expect(formatNumber(Number.NaN)).toBe('—');
+    it('thiếu dữ liệu hiện "-", không phải 0', () => {
+      expect(formatNumber(null)).toBe('-');
+      expect(formatNumber(undefined)).toBe('-');
+      expect(formatNumber(Number.NaN)).toBe('-');
       expect(formatNumber(0)).toBe('0');
     });
   });
@@ -95,7 +95,7 @@ describe('assessments.util (F04, ADR 0014)', () => {
       expect(meterWidth(100)).toBe('100%');
     });
 
-    it('kẹp giá trị ngoài 0–100 và xử lý thiếu dữ liệu', () => {
+    it('kẹp giá trị ngoài 0-100 và xử lý thiếu dữ liệu', () => {
       expect(meterWidth(120)).toBe('100%');
       expect(meterWidth(-5)).toBe('0%');
       expect(meterWidth(null)).toBe('0%');
@@ -131,12 +131,12 @@ describe('assessments.util (F04, ADR 0014)', () => {
       expect(formatWeightPercent(0.5)).toBe('50%');
       expect(formatWeightPercent(0.125)).toBe('12,5%');
       expect(formatWeightPercent(1.1)).toBe('110%');
-      expect(formatWeightPercent(null)).toBe('—');
-      expect(formatWeightPercent(undefined)).toBe('—');
-      expect(formatWeightPercent(Number.NaN)).toBe('—');
+      expect(formatWeightPercent(null)).toBe('-');
+      expect(formatWeightPercent(undefined)).toBe('-');
+      expect(formatWeightPercent(Number.NaN)).toBe('-');
     });
 
-    it('stackedBarWidths kẹp tổng bề rộng trong 0–100%', () => {
+    it('stackedBarWidths kẹp tổng bề rộng trong 0-100%', () => {
       expect(stackedBarWidths(0.3, 0.25)).toEqual({ otherPct: 30, currentPct: 25 });
       expect(stackedBarWidths(0.6, 0.4)).toEqual({ otherPct: 60, currentPct: 40 });
       expect(stackedBarWidths(0.7, 0.5)).toEqual({ otherPct: 70, currentPct: 30 });

@@ -13,7 +13,6 @@ import {
   ReimportPolicy,
 } from '@models/assessment/score-import.model';
 import { ISection } from '@models/course/section.model';
-import { ITerm } from '@models/course/term.model';
 import { AssessmentService } from '@services/assessment/assessment.service';
 import { ScoreImportService } from '@services/assessment/score-import.service';
 import { AuthService } from '@services/auth/auth.service';
@@ -22,7 +21,6 @@ import {
   ImportTemplateFormat, importFileNameError, isXlsxFileName, saveBlobAs, templateFileNameFor,
 } from '@services/common/import-file.util';
 import { SectionService } from '@services/course/section.service';
-import { TermService } from '@services/course/term.service';
 import { ActionDockComponent } from '@widget/action-dock/action-dock.component';
 import { AlertBannerComponent } from '@widget/alert-banner/alert-banner.component';
 import { ImportFilePickerComponent } from '@widget/import-file-picker/import-file-picker.component';
@@ -32,7 +30,7 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { ToastrService } from 'ngx-toastr';
-import { catchError, finalize, of, switchMap } from 'rxjs';
+import { catchError, finalize, of } from 'rxjs';
 
 export type ScoreImportStep = 'UPLOAD' | 'PREVIEW';
 
@@ -63,7 +61,6 @@ export class ScoreImportComponent implements OnInit {
   private readonly scoreImportSvc = inject(ScoreImportService);
   private readonly authSvc = inject(AuthService);
   private readonly sectionSvc = inject(SectionService);
-  private readonly termSvc = inject(TermService);
   private readonly router = inject(Router);
   private readonly toastr = inject(ToastrService);
 
@@ -74,7 +71,6 @@ export class ScoreImportComponent implements OnInit {
   readonly currentUserId = signal<string>('');
   readonly assessment = signal<IAssessment | null>(null);
   readonly section = signal<ISection | null>(null);
-  readonly term = signal<ITerm | null>(null);
   readonly currentBatch = signal<IImportBatch | null>(null);
   readonly errors = signal<IImportRowError[]>([]);
   readonly file = signal<File | null>(null);
@@ -128,11 +124,11 @@ export class ScoreImportComponent implements OnInit {
     if (sec?.status === 'LOCKED') {
       return 'Lớp học phần đã khóa điểm (LOCKED), không cho phép nhập hoặc sửa điểm.';
     }
-    const t = this.term();
-    if (t?.status === 'SCORE_LOCKED') {
+    const termStatus = sec?.termStatus;
+    if (termStatus === 'SCORE_LOCKED') {
       return 'Học kỳ đã khóa điểm (SCORE_LOCKED), không cho phép nhập hoặc sửa điểm.';
     }
-    if (t?.status === 'CLOSED') {
+    if (termStatus === 'CLOSED') {
       return 'Học kỳ đã đóng (CLOSED), không cho phép nhập hoặc sửa điểm.';
     }
     if (sec?.syllabusStatus === 'ARCHIVED') {
@@ -156,22 +152,16 @@ export class ScoreImportComponent implements OnInit {
     this.isLoading.set(true);
     this.errorMessage.set(null);
     this.section.set(null);
-    this.term.set(null);
     this.assessmentSvc.getAssessment(this.id()).subscribe({
       next: (a: IAssessment) => {
         this.assessment.set(a);
         this.initItemMappings(a);
         if (a.sectionId) {
+          // Đợt 2: chỉ còn assessment -> section; termStatus đọc thẳng từ section response.
           this.sectionSvc.getSection(a.sectionId).pipe(
             catchError(() => of(null)),
-            switchMap(sec => {
-              this.section.set(sec);
-              return sec?.termId
-                ? this.termSvc.getTermById(sec.termId).pipe(catchError(() => of(null)))
-                : of(null);
-            }),
-          ).subscribe(t => {
-            this.term.set(t);
+          ).subscribe(sec => {
+            this.section.set(sec);
             this.isLoading.set(false);
           });
         } else {
@@ -486,7 +476,7 @@ export class ScoreImportComponent implements OnInit {
         const appliedPolicy = confirmed.reimportPolicy ?? batch.reimportPolicy ?? this.reimportPolicy();
         if (appliedPolicy === 'OVERWRITE') {
           this.toastr.success(
-            'Đã ghi đè điểm và ghi nhật ký kiểm toán. Các lượt đo lường chuẩn đầu ra trước đó của lớp đã được đánh dấu dữ liệu cũ — vui lòng chạy lại đo lường để cập nhật báo cáo.',
+            'Đã ghi đè điểm và ghi nhật ký kiểm toán. Các lượt đo lường chuẩn đầu ra trước đó của lớp đã được đánh dấu dữ liệu cũ - vui lòng chạy lại đo lường để cập nhật báo cáo.',
           );
         } else {
           this.toastr.success('Đã xác nhận và ghi nhận điểm thành công vào bài đánh giá!');

@@ -34,7 +34,7 @@ export interface IReportContext {
   isOfficial: boolean | null;
   isStale: boolean | null;
   staleReason?: string | null;
-  /** Lý do chưa chính thức bổ sung từ API (ví dụ liên kết CLO–PI chưa `VERIFIED`). */
+  /** Lý do chưa chính thức bổ sung từ API (ví dụ liên kết CLO-PI chưa `VERIFIED`). */
   unofficialReasons?: UnofficialReason[] | null;
   limitations: string[] | null;
 }

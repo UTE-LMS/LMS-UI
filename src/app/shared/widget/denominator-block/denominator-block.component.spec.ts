@@ -123,7 +123,7 @@ describe('DenominatorBlockComponent - khối mẫu số (US-29, rule 02: tỷ l�
     expect(host().textContent).not.toContain('90%');
   });
 
-  it('tỷ lệ ngoài 0–1 (ví dụ 72 thay vì 0,72) bị báo không hợp lệ, không hiển thị 7200%', () => {
+  it('tỷ lệ ngoài 0-1 (ví dụ 72 thay vì 0,72) bị báo không hợp lệ, không hiển thị 7200%', () => {
     render({ ...SAMPLE, passRate: 72 });
     expect(rate('passRate')).toBe('Không hợp lệ');
     expect(state('passRate')).toBe('invalid');

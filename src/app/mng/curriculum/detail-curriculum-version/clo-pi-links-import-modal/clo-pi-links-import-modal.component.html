@@ -1,6 +1,6 @@
 <nz-modal
   [nzVisible]="visible()"
-  nzTitle="Import liên kết CLO–PI theo Phiên bản CTĐT"
+  nzTitle="Import liên kết CLO-PI theo Phiên bản CTĐT"
   [nzWidth]="760"
   [nzMaskClosable]="false"
   [nzFooter]="modalFooterTpl"
@@ -64,7 +64,7 @@
       <app-import-file-picker
         variant="compact"
         inputId="cloPiLinksImportFile"
-        label="Chọn tệp ánh xạ CLO–PI (.csv hoặc .xlsx)"
+        label="Chọn tệp ánh xạ CLO-PI (.csv hoặc .xlsx)"
         [required]="true"
         [file]="selectedFile()"
         [disabled]="isImporting()"
@@ -81,7 +81,7 @@
         [file]="file"
         [requiredColumns]="['cloCode', 'piCode', 'linkWeight']"
         [maxRows]="10"
-        title="Xem trước nhanh tệp liên kết CLO–PI"
+        title="Xem trước nhanh tệp liên kết CLO-PI"
       />
       }
     </div>
@@ -90,7 +90,7 @@
       <div class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 flex items-start gap-2" role="note">
         <i class="fa-solid fa-shield-halved text-amber-600 mt-0.5 shrink-0" aria-hidden="true"></i>
         <span>
-          Thao tác chỉ cập nhật liên kết CLO–PI cho riêng Phiên bản CTĐT hiện tại, không làm ảnh hưởng đến CTĐT hoặc Khoa khác.
+          Thao tác chỉ cập nhật liên kết CLO-PI cho riêng Phiên bản CTĐT hiện tại, không làm ảnh hưởng đến CTĐT hoặc Khoa khác.
         </span>
       </div>
 
@@ -125,12 +125,12 @@
               <td nzAlign="center" class="text-slate-500">{{ i + 1 }}</td>
               <td class="font-semibold text-slate-900">{{ resolveCloCode(link.cloId) }}</td>
               <td class="font-semibold text-blue-800">{{ link.piCode || link.piId }}</td>
-              <td nzAlign="right" class="tabular-nums">{{ link.weight ?? '—' }}</td>
+              <td nzAlign="right" class="tabular-nums">{{ link.weight ?? '-' }}</td>
             </tr>
             } @empty {
             <tr>
               <td colspan="4" class="text-center py-6 text-slate-500 text-xs">
-                Không có liên kết CLO–PI nào trong tệp (nếu xác nhận, toàn bộ liên kết thuộc CTĐT hiện tại của đề cương này sẽ được xóa sạch).
+                Không có liên kết CLO-PI nào trong tệp (nếu xác nhận, toàn bộ liên kết thuộc CTĐT hiện tại của đề cương này sẽ được xóa sạch).
               </td>
             </tr>
             }

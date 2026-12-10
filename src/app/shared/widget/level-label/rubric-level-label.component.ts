@@ -3,7 +3,7 @@ import { RUBRIC_LEVEL_SCALE } from '@constants/measurement-display.constant';
 import { StatusChipComponent } from '../status-chip/status-chip.component';
 import { describeLevel, RUBRIC_KIND } from './level-label.util';
 
-/** Nhãn mức rubric (1–4) của sinh viên ở một tiêu chí. Khác Bloom về nhãn, biểu tượng, màu và kiểu viền. */
+/** Nhãn mức rubric (1-4) của sinh viên ở một tiêu chí. Khác Bloom về nhãn, biểu tượng, màu và kiểu viền. */
 @Component({
   selector: 'app-rubric-level-label',
   imports: [StatusChipComponent],

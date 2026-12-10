@@ -482,7 +482,7 @@ describe('Tier 4 Opaque-Box: Workflow, QA Read-Only & Real-World Application Sce
       homeFix.detectChanges();
       root = getRootElement(homeFix);
       const unlinkedCell = root.querySelector('td.matrix-cell[data-clo="clo_1"][data-pi="pi_2"]') as HTMLElement;
-      expect(unlinkedCell.textContent?.trim()).toBe('—');
+      expect(unlinkedCell.textContent?.trim()).toBe('-');
       expect(unlinkedCell.textContent?.trim()).not.toBe('0');
     });
 
@@ -683,7 +683,7 @@ describe('Tier 4 Opaque-Box: Workflow, QA Read-Only & Real-World Application Sce
 
       const root = getRootElement(homeFix);
       const unlinkedCell = root.querySelector('td.matrix-cell[data-clo="clo_1"][data-pi="pi_2"]') as HTMLElement;
-      expect(unlinkedCell.textContent?.trim()).toBe('—');
+      expect(unlinkedCell.textContent?.trim()).toBe('-');
       expect(unlinkedCell.textContent?.trim()).not.toBe('0');
     });
   });

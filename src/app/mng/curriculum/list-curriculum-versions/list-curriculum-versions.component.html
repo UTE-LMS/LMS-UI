@@ -80,7 +80,7 @@
             </div>
             @if (item.totalCredits !== undefined || item.durationYears !== undefined) {
             <div class="text-xs text-slate-400 mt-0.5">
-              {{ item.totalCredits ?? '—' }} tín chỉ · {{ item.durationYears ?? '—' }} năm
+              {{ item.totalCredits ?? '-' }} tín chỉ · {{ item.durationYears ?? '-' }} năm
             </div>
             }
           </td>
@@ -91,10 +91,10 @@
             <span>{{ formatCohorts(item.applicableCohort) }}</span>
           </td>
           <td nzAlign="center">
-            <span>{{ item.ploCount ?? '—' }}</span>
+            <span>{{ item.ploCount ?? '-' }}</span>
           </td>
           <td nzAlign="center">
-            <span>{{ item.piCount ?? '—' }}</span>
+            <span>{{ item.piCount ?? '-' }}</span>
           </td>
           <td nzAlign="right">
             <div class="flex items-center justify-end gap-3">

@@ -5,7 +5,7 @@ import { BloomLevelLabelComponent } from '@widget/level-label/bloom-level-label.
 
 /**
  * Bảng ma trận liên kết CLO × PI dùng chung giữa trang công bố công khai và chi tiết phiên bản CTĐT.
- * Ô chưa liên kết hiển thị `—` (không hiển thị số 0 theo bất biến Q22).
+ * Ô chưa liên kết hiển thị `-` (không hiển thị số 0 theo bất biến Q22).
  */
 @Component({
   selector: 'app-clo-pi-matrix-grid',

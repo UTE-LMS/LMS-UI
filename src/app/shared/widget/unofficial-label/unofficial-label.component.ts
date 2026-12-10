@@ -8,7 +8,7 @@ import { truncateText } from '../status-chip/status-display.util';
 const MAX_UNKNOWN_REASON_LENGTH = 40;
 
 /**
- * Nhãn nổi bật "Không chính thức" cho kết quả từ quy tắc DRAFT/chưa CONFIRMED hoặc liên kết CLO–PI chưa VERIFIED.
+ * Nhãn nổi bật "Không chính thức" cho kết quả từ quy tắc DRAFT/chưa CONFIRMED hoặc liên kết CLO-PI chưa VERIFIED.
  * Chỉ khi `isOfficial === true` nhãn mới ẩn; `false`, `null` hay thiếu đều hiện (chưa biết thì coi là chưa chính thức).
  * Component không tự quyết định tính chính thức: giá trị `isOfficial` và lý do đến từ API.
  */

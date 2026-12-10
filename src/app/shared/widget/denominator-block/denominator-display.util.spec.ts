@@ -71,7 +71,7 @@ describe('displayRate - tỷ lệ luôn xét theo mẫu số', () => {
     expect(displayRate(0, 40, 'Chưa có')).toEqual({ state: 'value', text: '0%' });
   });
 
-  it('tỷ lệ ngoài khoảng 0–1: "Không hợp lệ"', () => {
+  it('tỷ lệ ngoài khoảng 0-1: "Không hợp lệ"', () => {
     expect(displayRate(1.5, 40, 'Chưa có')).toEqual({ state: 'invalid', text: 'Không hợp lệ' });
     expect(displayRate(Number.NaN, 40, 'Chưa có')).toEqual({ state: 'invalid', text: 'Không hợp lệ' });
   });

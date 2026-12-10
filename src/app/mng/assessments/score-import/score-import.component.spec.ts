@@ -5,12 +5,10 @@ import { SystemConstant } from '@constants/system.constant';
 import { IAssessment } from '@models/assessment/assessment.model';
 import { IImportBatch } from '@models/assessment/score-import.model';
 import { ISection } from '@models/course/section.model';
-import { ITerm } from '@models/course/term.model';
 import { AssessmentService } from '@services/assessment/assessment.service';
 import { ScoreImportService } from '@services/assessment/score-import.service';
 import { AuthService } from '@services/auth/auth.service';
 import { SectionService } from '@services/course/section.service';
-import { TermService } from '@services/course/term.service';
 import { ToastrService } from 'ngx-toastr';
 import { of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -25,9 +23,7 @@ describe('ScoreImportComponent', () => {
   let sectionSvc: {
     getSection: ReturnType<typeof vi.fn>;
   };
-  let termSvc: {
-    getTermById: ReturnType<typeof vi.fn>;
-  };
+  const termSvc = { getTermById: vi.fn() };
   let authSvc: {
     getRoles: ReturnType<typeof vi.fn>;
     getUserId: ReturnType<typeof vi.fn>;
@@ -55,16 +51,8 @@ describe('ScoreImportComponent', () => {
     syllabusId: 'syl_1',
     syllabusStatus: 'CONFIRMED',
     termId: 'term_1',
+    termStatus: 'OPEN',
     lecturerIds: ['gv_1'],
-    status: 'OPEN',
-  };
-
-  const mockTerm: ITerm = {
-    id: 'term_1',
-    code: '2025-2026-HK1',
-    academicYear: '2025-2026',
-    semester: 1,
-    sortOrder: 20251,
     status: 'OPEN',
   };
 
@@ -108,9 +96,6 @@ describe('ScoreImportComponent', () => {
     sectionSvc = {
       getSection: vi.fn(() => of(mockSection)),
     };
-    termSvc = {
-      getTermById: vi.fn(() => of(mockTerm)),
-    };
     authSvc = {
       getRoles: vi.fn(() => [SystemConstant.ROLE.LECTURER]),
       getUserId: vi.fn(() => 'gv_1'),
@@ -136,7 +121,6 @@ describe('ScoreImportComponent', () => {
         provideRouter([]),
         { provide: AssessmentService, useValue: assessmentSvc },
         { provide: SectionService, useValue: sectionSvc },
-        { provide: TermService, useValue: termSvc },
         { provide: AuthService, useValue: authSvc },
         { provide: ScoreImportService, useValue: scoreImportSvc },
         { provide: ToastrService, useValue: toastr },
@@ -380,16 +364,13 @@ describe('ScoreImportComponent', () => {
     expect(toastr.success).toHaveBeenCalledWith(expect.stringContaining('dữ liệu cũ'));
   });
 
-  it('cho phép nhập/ghi đè điểm khi Section CLOSED và Term OPEN', () => {
-    sectionSvc.getSection.mockReturnValue(of({ ...mockSection, status: 'CLOSED' }));
-    termSvc.getTermById.mockReturnValue(of({
-      ...mockTerm,
-      status: 'OPEN',
-    }));
+  it('cho phép nhập/ghi đè điểm khi Section CLOSED và termStatus OPEN; depth 2 không gọi getTermById', () => {
+    sectionSvc.getSection.mockReturnValue(of({ ...mockSection, status: 'CLOSED', termStatus: 'OPEN' as const }));
 
     component.loadAssessment();
     fixture.detectChanges();
 
+    expect(termSvc.getTermById).not.toHaveBeenCalled();
     expect(component.importBlockReason()).toBeNull();
     expect(component.canImportScores()).toBe(true);
   });
@@ -416,16 +397,16 @@ describe('ScoreImportComponent', () => {
     component.loadAssessment();
     expect(component.importBlockReason()).toContain('Lớp học phần đã khóa điểm (LOCKED)');
 
-    sectionSvc.getSection.mockReturnValue(of(mockSection));
-    termSvc.getTermById.mockReturnValue(of({ ...mockTerm, status: 'SCORE_LOCKED' }));
+    sectionSvc.getSection.mockReturnValue(of({ ...mockSection, termStatus: 'SCORE_LOCKED' as const }));
     component.loadAssessment();
     expect(component.importBlockReason()).toContain('SCORE_LOCKED');
 
-    termSvc.getTermById.mockReturnValue(of({ ...mockTerm, status: 'CLOSED' }));
+    sectionSvc.getSection.mockReturnValue(of({ ...mockSection, termStatus: 'CLOSED' as const }));
     component.loadAssessment();
     expect(component.importBlockReason()).toContain('CLOSED');
 
-    termSvc.getTermById.mockReturnValue(of(mockTerm));
+    sectionSvc.getSection.mockReturnValue(of({ ...mockSection, termStatus: null }));
+    // termStatus null (backend cũ) KHÔNG chặn oan; chặn tiếp theo là trạng thái bài DRAFT.
     assessmentSvc.getAssessment.mockReturnValue(of({ ...mockAssessment, status: 'DRAFT', locked: false }));
     component.loadAssessment();
     expect(component.importBlockReason()).toContain('khóa cấu trúc');

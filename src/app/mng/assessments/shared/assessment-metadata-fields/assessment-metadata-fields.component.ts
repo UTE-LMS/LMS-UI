@@ -31,7 +31,7 @@ export class AssessmentMetadataFieldsComponent {
   readonly nameLabel = input<string>('Tên bài');
   readonly nameRequired = input<boolean>(true);
   readonly typePhasePlaceholder = input<string>('Chọn');
-  readonly chaptersLabel = input<string>('Chương của đề cương (1 – nhiều chương)');
+  readonly chaptersLabel = input<string>('Chương của đề cương (1 - nhiều chương)');
   readonly chaptersPlaceholder = input<string>('Chọn chương bài kiểm tra bao phủ (tùy chọn)');
   readonly showUnassignedLabel = input<boolean>(false);
   readonly showEmptyChaptersHint = input<boolean>(false);

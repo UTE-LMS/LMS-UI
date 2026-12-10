@@ -106,7 +106,7 @@
     </div>
   </app-home-faculty-program-filter>
 
-  <!-- Tầng 2: Bước 4 — Chọn Học phần dạng thẻ -->
+  <!-- Tầng 2: Bước 4 - Chọn Học phần dạng thẻ -->
   @if (selectedVersionId()) {
   <div class="space-y-3 pt-2 border-t border-slate-100">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -167,12 +167,12 @@
             </span>
             }
             <span class="px-1.5 py-0.5 rounded bg-[#edf4ff] text-[#003b64] font-semibold">
-              {{ pc.credits ?? pc.course?.credits ?? '—' }} TC
+              {{ pc.credits ?? pc.course?.credits ?? '-' }} TC
             </span>
           </div>
         </div>
         <div class="text-xs font-semibold text-slate-800 line-clamp-2" [title]="pc.course?.name ?? ''">
-          {{ pc.course?.name ?? '—' }}
+          {{ pc.course?.name ?? '-' }}
         </div>
       </button>
       } @empty {
@@ -185,7 +185,7 @@
   </div>
   }
 
-  <!-- Tầng 3: Bước 5 — Chọn Đề cương dạng thẻ -->
+  <!-- Tầng 3: Bước 5 - Chọn Đề cương dạng thẻ -->
   @if (selectedCourseId()) {
   <div class="space-y-3 pt-2 border-t border-slate-100">
     <div class="text-xs font-bold text-slate-700 uppercase">

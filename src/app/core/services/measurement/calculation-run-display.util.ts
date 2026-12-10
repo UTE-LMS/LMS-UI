@@ -140,7 +140,7 @@ function formatCourseLabel(courseCode?: string | null, courseName?: string | nul
   const code = nonEmpty(courseCode);
   const name = nonEmpty(courseName);
   if (code && name) {
-    return `${code} — ${name}`;
+    return `${code} - ${name}`;
   }
   return code ?? name;
 }
@@ -235,7 +235,7 @@ export function formatMeasurementResultContext(item: MeasurementResultContextInp
     if (termLabel) parts.push(termLabel);
   }
 
-  return parts.length > 0 ? parts.join(' · ') : '—';
+  return parts.length > 0 ? parts.join(' · ') : '-';
 }
 
 function scopePreferenceRank(scope: CalculationRunResponse['scope'], reportType?: ReportType | null): number {
@@ -332,7 +332,7 @@ export function buildCalculationRunOptions(
   return filterCalculationRuns(runs, criteria).map(run => formatCalculationRunOption(run, lookups));
 }
 
-/** Quy đổi tỷ lệ 0–1 sang phần trăm bị chặn trong khoảng 0–100% để vẽ thanh tiến độ. */
+/** Quy đổi tỷ lệ 0-1 sang phần trăm bị chặn trong khoảng 0-100% để vẽ thanh tiến độ. */
 export function clampRatioPercent(value: number | null | undefined): number {
   if (value === null || value === undefined || Number.isNaN(value)) {
     return 0;
