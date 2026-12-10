@@ -47,6 +47,27 @@
       />
     </div>
 
+    @if (showUncoveredChaptersBanner()) {
+      <div class="mt-4">
+        <app-alert-banner tone="warning" role="alert" icon="fa-triangle-exclamation"
+          [title]="'Còn ' + uncoveredChapters().length + ' chương của đề cương chưa có bài kiểm tra nào bao phủ'">
+          <ul class="m-0 list-disc pl-5">
+            @for (chapter of uncoveredChapters(); track chapter.id) {
+              <li>
+                <strong>{{ chapter.code }}</strong>
+                @if (chapter.title) {
+                  <span>: {{ chapter.title }}</span>
+                }
+                @if (chapter.cloCodes.length > 0) {
+                  <span> — CLO: {{ chapter.cloCodes.join(', ') }}</span>
+                }
+              </li>
+            }
+          </ul>
+        </app-alert-banner>
+      </div>
+    }
+
     <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
       <label nz-checkbox [ngModel]="onlyWarnings()" (ngModelChange)="onlyWarnings.set($event)">
         Chỉ hiện CLO có cảnh báo

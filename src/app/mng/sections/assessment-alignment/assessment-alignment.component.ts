@@ -7,12 +7,13 @@ import { ASSESSMENT_STATUS_DISPLAY, ASSESSMENT_TYPE_LABEL } from '@constants/ass
 import { UrlConstant } from '@constants/url.constant';
 import { IStatusDisplay } from '@models/common/status-display.model';
 import {
-  AlignmentWarning, AssessmentType, IAssessmentAlignmentResponse, ICloAlignment,
+  AlignmentWarning, AssessmentType, IAssessmentAlignmentResponse, IChapterBrief, ICloAlignment,
 } from '@models/assessment/assessment.model';
 import { IUserError } from '@models/common/user-error.model';
 import { ISection } from '@models/course/section.model';
 import { toUserError } from '@services/common/api-error.util';
 import { SectionService } from '@services/course/section.service';
+import { AlertBannerComponent } from '@widget/alert-banner/alert-banner.component';
 import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
 import { EmptyStateComponent } from '@widget/empty-state/empty-state.component';
 import { ErrorStateComponent } from '@widget/error-state/error-state.component';
@@ -53,6 +54,11 @@ export const ALIGNMENT_WARNING_META: Record<AlignmentWarning, IAlignmentWarningM
     description: 'Câu hỏi hoặc CLO chưa khai báo mức Bloom.',
     color: 'default',
   },
+  CHAPTER_NOT_COVERED: {
+    label: 'Chương chưa được bao phủ',
+    description: 'CLO này thuộc chương chưa có bài kiểm tra nào trong lớp gắn vào.',
+    color: 'orange',
+  },
 };
 
 export const ALIGNMENT_WARNING_DISPLAY: Record<AlignmentWarning, IStatusDisplay> = {
@@ -84,6 +90,13 @@ export const ALIGNMENT_WARNING_DISPLAY: Record<AlignmentWarning, IStatusDisplay>
     tone: 'neutral',
     lineStyle: 'dashed',
   },
+  CHAPTER_NOT_COVERED: {
+    label: ALIGNMENT_WARNING_META.CHAPTER_NOT_COVERED.label,
+    description: ALIGNMENT_WARNING_META.CHAPTER_NOT_COVERED.description,
+    icon: 'fa-triangle-exclamation',
+    tone: 'warning',
+    lineStyle: 'dashed',
+  },
 };
 
 const FULL_ALIGNMENT_DISPLAY: IStatusDisplay = {
@@ -101,7 +114,7 @@ const FULL_ALIGNMENT_DISPLAY: IStatusDisplay = {
   imports: [
     DecimalPipe, FormsModule, RouterLink,
     NzButtonModule, NzCheckboxModule, NzSelectModule, NzTableModule, NzTagModule,
-    BloomLevelLabelComponent, DisplayChipComponent, EmptyStateComponent, ErrorStateComponent,
+    AlertBannerComponent, BloomLevelLabelComponent, DisplayChipComponent, EmptyStateComponent, ErrorStateComponent,
     PaginatedSelectComponent, StatCardComponent, TestDataFlagComponent,
   ],
 })
@@ -131,6 +144,18 @@ export class AssessmentAlignmentComponent implements OnInit {
   readonly visibleClos = computed<ICloAlignment[]>(() => {
     const clos = this.alignment()?.clos ?? [];
     return this.onlyWarnings() ? clos.filter(c => c.warnings.length > 0) : clos;
+  });
+
+  /** Danh sách chương chưa bao phủ do backend trả về; backend cũ (undefined/null) coi như rỗng. */
+  readonly uncoveredChapters = computed<IChapterBrief[]>(() => {
+    const chapters = this.alignment()?.uncoveredChapters;
+    return Array.isArray(chapters) ? chapters : [];
+  });
+
+  /** Chỉ hiện khối cảnh báo cấp lớp khi có chương chưa bao phủ thật; count=0/danh sách rỗng thì ẩn. */
+  readonly showUncoveredChaptersBanner = computed<boolean>(() => {
+    const count = this.alignment()?.uncoveredChapterCount ?? 0;
+    return count > 0 && this.uncoveredChapters().length > 0;
   });
 
   constructor() {

@@ -61,6 +61,12 @@
                     <i class="fa-solid fa-triangle-exclamation text-amber-600" aria-hidden="true"></i>
                     Thiếu: {{ row.chapterCoverage.missingCloCodes.join(', ') }}
                   </div>
+                } @else if (!row.chapterCoverage.covered && row.chapterCoverage.warnings.length > 0) {
+                  <ul class="m-0 mt-1 list-disc pl-4 text-[11px] font-medium text-amber-900">
+                    @for (w of row.chapterCoverage.warnings; track w) {
+                      <li>{{ w }}</li>
+                    }
+                  </ul>
                 } @else {
                   <div class="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
                     <i class="fa-solid fa-circle-check" aria-hidden="true"></i>Đủ CLO chương
