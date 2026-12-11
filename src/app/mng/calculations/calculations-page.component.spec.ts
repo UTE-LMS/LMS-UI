@@ -348,6 +348,106 @@ describe('CalculationsPageComponent', () => {
     expect(component.scopedFacultyId).toBe('fac-1');
   });
 
+  it('PI COMPUTED hiển thị đúng X/Y đóng góp và ratio từ payload mẫu', () => {
+    const piComputed: StudentResultResponse = {
+      id: 'sr-pi-1',
+      runId: 'run-1',
+      level: 'PI',
+      subjectId: 'pi-1',
+      subjectCode: 'PI1.1',
+      studentId: 'st-1',
+      studentCode: 'SV001',
+      status: 'COMPUTED',
+      value: 0.74,
+      passThreshold: 0.6,
+      passed: true,
+      completeness: { requiredCount: 5, availableCount: 4, ratio: 0.8 },
+    };
+    calcSvc.getStudentResults.mockReturnValue(of({
+      ...emptyPage,
+      content: [piComputed],
+      totalElements: 1,
+      totalPages: 1,
+      last: true,
+    }));
+    component.onTabChange(1);
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Đã có 4/5 đóng góp (80.0%)');
+    expect(text).toContain('PI tính từ lần học gần nhất của từng môn');
+  });
+
+  it('PI INSUFFICIENT_DATA hiển thị nhãn Thiếu dữ liệu + X/Y và không hiển thị 0%', () => {
+    const piInsufficient: StudentResultResponse = {
+      id: 'sr-pi-2',
+      runId: 'run-1',
+      level: 'PI',
+      subjectId: 'pi-1',
+      subjectCode: 'PI1.1',
+      studentId: 'st-1',
+      studentCode: 'SV001',
+      status: 'INSUFFICIENT_DATA',
+      completeness: { requiredCount: 5, availableCount: 2, ratio: 0.4 },
+    };
+    calcSvc.getStudentResults.mockReturnValue(of({
+      ...emptyPage,
+      content: [piInsufficient],
+      totalElements: 1,
+      totalPages: 1,
+      last: true,
+    }));
+    component.onTabChange(1);
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Đã có 2/5 đóng góp (40.0%)');
+    expect(text).toContain('Thiếu dữ liệu');
+    const piRow = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('tr'))
+      .find(r => (r.textContent ?? '').includes('PI1.1'));
+    expect(piRow).toBeTruthy();
+    expect(piRow?.textContent ?? '').toContain('Đã có 2/5 đóng góp (40.0%)');
+    // Không hiển thị "0%" bịa cho thiếu dữ liệu ("40.0%" hợp lệ chứa substring này nên tách token).
+    const piCellsText = Array.from(piRow?.querySelectorAll('td') ?? []).map(c => (c.textContent ?? '').trim());
+    expect(piCellsText).not.toContain('0%');
+    expect(piCellsText.join(' ')).not.toMatch(/(^|[^0-9.])0%(?![0-9])/);
+  });
+
+  it('payload thiếu completeness vẫn hiển thị placeholder và chú thích lần học gần nhất, không vỡ trang', () => {
+    const piMissing: StudentResultResponse = {
+      id: 'sr-pi-3',
+      runId: 'run-1',
+      level: 'PI',
+      subjectId: 'pi-1',
+      subjectCode: 'PI1.1',
+      studentId: 'st-1',
+      studentCode: 'SV001',
+      status: 'COMPUTED',
+      value: 0.9,
+      passThreshold: 0.6,
+      passed: true,
+    };
+    calcSvc.getStudentResults.mockReturnValue(of({
+      ...emptyPage,
+      content: [piMissing],
+      totalElements: 1,
+      totalPages: 1,
+      last: true,
+    }));
+    component.onTabChange(1);
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    const piRow = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('tr'))
+      .find(r => (r.textContent ?? '').includes('PI1.1'));
+    expect(piRow).toBeTruthy();
+    expect(piRow?.textContent ?? '').not.toContain('Đã có');
+    expect(text).toContain('PI tính từ lần học gần nhất của từng môn');
+    expect(text).toContain('SV001');
+    expect(component.formatCompletenessRatio(undefined)).toBe('-');
+    expect(component.formatCompletenessRatio({ requiredCount: 0, availableCount: 0, ratio: 0 })).toBe('-');
+  });
+
   it('xử lý deep-link /calculation-runs/:id nhận 403 Forbidden thân thiện và tắt spinner', async () => {
     await setup({ roles: ['LECTURER'], routeId: 'run-other' });
     calcSvc.getCalculationRun.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 403 })));

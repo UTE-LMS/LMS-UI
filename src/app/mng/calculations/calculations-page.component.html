@@ -290,6 +290,9 @@
           <p class="mb-3 text-xs text-slate-500">
             Lưu ý: Kết quả thiếu dữ liệu không có trạng thái Đạt/Chưa đạt nên sẽ không xuất hiện khi lọc Đạt hoặc Chưa đạt.
           </p>
+          <p class="mb-3 text-xs text-slate-500" data-testid="pi-latest-enrollment-note">
+            PI tính từ lần học gần nhất của từng môn. Học lại bằng đề cương mới thì dùng CLO của đề cương mới; chưa có liên kết CLO–PI cho đề cương mới thì PI thiếu đóng góp của môn đó.
+          </p>
 
           @if (studentsUserError(); as err) {
             <app-error-state [error]="err" (retry)="loadStudentResults()" />
@@ -303,6 +306,7 @@
                   <th>Mã sinh viên</th>
                   <th>Giá trị</th>
                   <th>Ngưỡng</th>
+                  <th>Đã có đóng góp</th>
                   <th>Trạng thái</th>
                   <th>Truy vết</th>
                 </tr>
@@ -317,12 +321,19 @@
                     <td>{{ sr.value !== undefined && sr.value !== null ? ((sr.value * 100) | number: '1.1-1') + '%' : '-' }}</td>
                     <td>{{ sr.passThreshold !== undefined ? ((sr.passThreshold * 100) | number: '1.0-0') + '%' : '-' }}</td>
                     <td>
+                      @if ((sr.level === 'PI' || sr.level === 'PLO') && sr.completeness) {
+                        <span>Đã có {{ sr.completeness.availableCount }}/{{ sr.completeness.requiredCount }} đóng góp ({{ formatCompletenessRatio(sr.completeness) }})</span>
+                      } @else {
+                        <span>-</span>
+                      }
+                    </td>
+                    <td>
                       @if (sr.status === 'COMPUTED') {
                         <nz-tag [nzColor]="sr.passed ? 'green' : 'red'">
                           {{ sr.passed ? 'Đạt' : 'Chưa đạt' }}
                         </nz-tag>
                       } @else {
-                        <nz-tag nzColor="orange">Thiếu dữ liệu</nz-tag>
+                        <nz-tag nzColor="orange">{{ resultStatusLabel[sr.status] || 'Thiếu dữ liệu' }}</nz-tag>
                       }
                     </td>
                     <td>

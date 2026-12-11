@@ -11,6 +11,7 @@ import {
 import {
   CALCULATION_SCOPE_LABEL,
   RESULT_LEVEL_LABEL,
+  RESULT_STATUS_LABEL,
 } from '@constants/analytics-display.constant';
 import { UrlConstant } from '@constants/url.constant';
 import { IUserError } from '@models/common/user-error.model';
@@ -137,6 +138,7 @@ export class CalculationsPageComponent implements OnInit {
   protected readonly staleBadgeDisplay = STALE_BADGE_DISPLAY;
   protected readonly runStatusChip = (status: unknown) => resolveStatusDisplay(CALCULATION_RUN_STATUS_DISPLAY, status).display;
   protected readonly levelLabel = RESULT_LEVEL_LABEL;
+  protected readonly resultStatusLabel = RESULT_STATUS_LABEL;
   protected readonly formatProgramVersionLabel = formatProgramVersionLabel;
   protected readonly formatPvStatusLabel = (pv: IProgramVersion): string => {
     return `${formatProgramVersionLabel(pv)} (${this.versionStatusLabel(pv.status)})`;
@@ -784,6 +786,15 @@ export class CalculationsPageComponent implements OnInit {
         this.subjectOptions.set([]);
       },
     });
+  }
+
+  /** Định dạng % thuần hiển thị từ completeness API trả về (không phải công thức đo lường). */
+  formatCompletenessRatio(completeness?: StudentResultResponse['completeness']): string {
+    if (!completeness) return '-';
+    if (completeness.requiredCount === 0) return '-';
+    const ratio = completeness.ratio;
+    if (ratio === undefined || ratio === null || Number.isNaN(ratio)) return '-';
+    return `${(ratio * 100).toFixed(1)}%`;
   }
 
   canTraceResult(level: string): boolean {

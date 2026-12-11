@@ -1691,3 +1691,32 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
 - **Commit / PR:** commit trên nhánh `feat/academic-year-terms` (PR về `main`)
+
+
+---
+
+## Phiên #52: Đồng bộ UI theo ADR 0021 (PI theo lần học gần nhất) và mẫu import sinh viên mới
+
+### 1. Thông tin phiên làm việc
+- **Thời gian:** 2026-12-11
+- **Người thực hiện (`git config user.name`):** `minhat5`
+- **Sinh viên yêu cầu:** Đồng bộ LMS-UI theo backend ADR 0021 (đặc tả `dac-ta-tinh-pi-theo-lan-hoc-gan-nhat-va-the-he-clo.md`, §4.4/§4.6) và theo mẫu import sinh viên mới (`StudentImportHelper.generateTemplateCsv()`: `studentCode,fullName,cohort,facultyCode,programCode,programVersion`). Backend chưa commit; UI không đổi API contract, không thêm thư viện.
+- **Công cụ / mô hình:** OpenCode (Muse Spark).
+- **Nhánh:** `feat/adr0021-ui-sync` (chưa commit/push theo yêu cầu)
+
+### 2. Các hạng mục đã thực hiện
+1. **Trang đo lường (Phần 1):** `calculations-page.component.ts/.html` — thêm cột Đã có đóng góp cho PI/PLO từ `completeness.availableCount/requiredCount` + ratio % thuần hiển thị; `INSUFFICIENT_DATA` hiển thị nhãn + X/Y, không hiển thị 0%; thiếu `completeness` giữ placeholder `-`; chú thích ngắn ADR 0021 dưới bộ lọc Student Results. Không tự tính công thức.
+2. **Import sinh viên (Phần 2):** `student.model.ts` thêm `programVersionId?: string | null` (backend hiện chỉ trả ObjectId nội bộ — không hiển thị cột, không hiện ObjectId thô, chờ backend trả `programCode`/`programVersion` dạng mã nghiệp vụ mới bật cột); `list-students.component.html` guideText khớp mẫu mới (cặp `programCode`/`programVersion`, ví dụ `7480201`/`2024.v2`, khai báo cùng nhau hoặc để trống cả hai), không nhắc `programVersionId` thô; lỗi từng dòng giữ nguyên flow `CsvImportModalComponent`.
+3. **Spec + tài liệu:** `calculations-page.component.spec.ts` (+3 ca PI), `list-students.component.spec.ts` (help text + giữ `programVersionId` + lỗi dòng nguyên văn), `student.service.spec.ts` (mẫu có cặp chương trình), `doc/API-CONTRACT.md` §6.4a.
+
+### 3. Lỗi/ảo giác AI đã phát hiện và khắc phục trong phiên
+- Lint báo 3 lỗi `@typescript-eslint/require-await` ở test mới (async không có await) — bỏ `async` thừa, không dùng `eslint-disable`.
+- Assert ban đầu quá rộng trên toàn trang: `40.0%` chứa substring `0%` nên test `not.toContain('0%')` fail giả; thu hẹp assert vào đúng hàng PI + token `0%` riêng biệt (không nới/xóa test).
+
+### 4. Kết quả kiểm chứng
+- **ESLint (`npm run lint`):** `All files pass linting.` (0 lỗi, 0 cảnh báo; chỉ còn MODULE_TYPELESS_PACKAGE_JSON có sẵn).
+- **Unit tests liên quan (`npx ng test --watch=false` 3 spec):** Test Files 3 passed (3), Tests 31 passed (31).
+- **Development Build (`npm run build:dev`):** `Application bundle generation complete.` (Initial total 3.51 MB).
+
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** chưa commit (nhánh `feat/adr0021-ui-sync`)

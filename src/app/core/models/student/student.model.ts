@@ -6,6 +6,7 @@ export interface StudentResponse {
   studentCode: string;
   fullName: string;
   cohort: string;
+  programVersionId?: string | null;
   status: StudentStatus;
   createdAt: string | null;
   updatedAt: string | null;

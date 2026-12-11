@@ -48,13 +48,15 @@ describe('StudentService (ADMIN)', () => {
     req.flush({ content: [], page: 1, size: 50, totalElements: 0, totalPages: 0, last: true });
   });
 
-  it('downloadImportTemplate tải mẫu CSV và Excel với query format', () => {
+  it('downloadImportTemplate tải mẫu CSV/XLSX có cặp programCode/programVersion từ backend', () => {
     service.downloadImportTemplate('csv').subscribe();
     const csvReq = http.expectOne(r => r.url === UrlConstant.API.STUDENT_IMPORT_TEMPLATE);
     expect(csvReq.request.method).toBe('GET');
     expect(csvReq.request.responseType).toBe('blob');
     expect(csvReq.request.params.get('format')).toBe('csv');
-    csvReq.flush(new Blob(['studentCode,fullName,cohort\n'], { type: 'text/csv' }));
+    csvReq.flush(new Blob([
+      'studentCode,fullName,cohort,facultyCode,programCode,programVersion\n23110001,Nguyễn Văn An,K23,FIT,7480201,2024.v2\n',
+    ], { type: 'text/csv' }));
 
     service.downloadImportTemplate('xlsx').subscribe();
     const xlsxReq = http.expectOne(r => r.url === UrlConstant.API.STUDENT_IMPORT_TEMPLATE);
