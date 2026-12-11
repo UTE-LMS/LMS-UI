@@ -825,14 +825,14 @@ Phản hồi `200`:
 | Phương thức | Đường dẫn | Ai gọi được | Ghi chú |
 |---|---|---|---|
 | GET | `/students?page=0&size=20&search=&cohort=&status=&facultyId=` | Đã xác thực (`ADMIN`, `DEAN`/`VICE_DEAN` theo Khoa, `LECTURER` theo lớp) | `PageResponse<StudentResponse>`; `status` tùy chọn thuộc `ACTIVE \| SUSPENDED \| GRADUATED \| DROPPED_OUT` |
-| GET | `/students/import-template?format=csv\|xlsx` | `ADMIN`, `DEAN`, `VICE_DEAN` | Tải tệp mẫu `students-template.csv`/`.xlsx` (3 cột bắt buộc `studentCode,fullName,cohort` + cột tùy chọn `facultyCode`) |
+| GET | `/students/import-template?format=csv\|xlsx` | `ADMIN`, `DEAN`, `VICE_DEAN` | Tải tệp mẫu `students-template.csv`/`.xlsx` (3 cột bắt buộc `studentCode,fullName,cohort` + cột tùy chọn `facultyCode` và cặp tùy chọn `programCode,programVersion` khai báo cùng nhau hoặc để trống cả hai; để trống cả hai thì hệ thống tự suy theo khóa nếu xác định duy nhất) |
 | POST | `/students/import` | `ADMIN`, `DEAN`, `VICE_DEAN` | `multipart/form-data`, trường `file` (`.csv` hoặc `.xlsx`) → `CsvImportResultResponse`; mặc định `status = ACTIVE`. |
 | PUT | `/students/{id}/status` | `ADMIN`, `DEAN`, `VICE_DEAN` (cùng Khoa) | body `{ status: StudentStatus }` → `StudentResponse` |
 | PUT | `/students/status` | `ADMIN`, `DEAN`, `VICE_DEAN` (cùng Khoa) | body `{ studentIds: string[], status: StudentStatus }` (tối đa 500 sinh viên/lần) → `StudentBatchStatusUpdateResponse` |
 | GET | `/students/status-import-template?format=csv\|xlsx` | `ADMIN`, `DEAN`, `VICE_DEAN` | Tải tệp mẫu `students-status-template.csv`/`.xlsx` (2 cột `studentCode,status`) |
 | POST | `/students/status-import` | `ADMIN`, `DEAN`, `VICE_DEAN` | `multipart/form-data`, trường `file` (`.csv` hoặc `.xlsx`) → `CsvImportResultResponse` |
 
-**DTO:** `StudentStatus = 'ACTIVE' | 'SUSPENDED' | 'GRADUATED' | 'DROPPED_OUT'`. `StudentResponse { id, facultyId, studentCode, fullName, cohort, status, createdAt, updatedAt }`. `StudentBatchStatusUpdateResponse { requestedCount, updatedCount, status, students[] }`.
+**DTO:** `StudentStatus = 'ACTIVE' | 'SUSPENDED' | 'GRADUATED' | 'DROPPED_OUT'`. `StudentResponse { id, facultyId, studentCode, fullName, cohort, programVersionId, status, createdAt, updatedAt }` (backend hiện chỉ trả `programVersionId` dạng ObjectId nội bộ, chưa trả `programCode`/`programVersion` dạng mã nghiệp vụ — UI chỉ giữ field trong model, không hiển thị ObjectId thô; cột "Chương trình / Phiên bản CTĐT" chỉ bật khi backend trả mã nghiệp vụ dạng text). `StudentBatchStatusUpdateResponse { requestedCount, updatedCount, status, students[] }`.
 
 ### 6.5. F05b: Xuất Tệp CSV Mẫu & Nhập Điểm Theo Lô 3 Bước (Score Import Batches)
 

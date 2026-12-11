@@ -296,7 +296,7 @@
   (isVisibleChange)="isCreateImportVisible.set($event)"
   nzTitle="Import sinh viên mới"
   guideTitle="Quy cách tệp nhập sinh viên mới (.csv hoặc .xlsx)"
-  guideText="Các cột bắt buộc: studentCode, fullName, cohort (không được bỏ trống). Cột tùy chọn: facultyCode (mã Khoa cho Quản trị viên; với Trưởng khoa / Phó trưởng khoa, hệ thống tự gán theo Khoa hiện tại). Không có cột status - tất cả sinh viên tạo mới mặc định ở trạng thái ACTIVE (Đang học)."
+  guideText="Các cột bắt buộc: studentCode, fullName, cohort (không được bỏ trống). Cột tùy chọn: facultyCode (mã Khoa cho Quản trị viên; với Trưởng khoa / Phó trưởng khoa, hệ thống tự gán theo Khoa hiện tại); programCode và programVersion (mã chương trình và phiên bản CTĐT, ví dụ 7480201 và 2024.v2) khai báo cùng nhau hoặc để trống cả hai — để trống cả hai thì hệ thống tự suy chương trình theo khóa nếu xác định duy nhất. Không có cột status - tất cả sinh viên tạo mới mặc định ở trạng thái ACTIVE (Đang học)."
   templateFileName="students-template.csv"
   keyColumnLabel="MSSV"
   entityLabel="sinh viên"

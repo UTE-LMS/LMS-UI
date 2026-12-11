@@ -254,6 +254,10 @@ describe('ListStudentsComponent (ADMIN)', () => {
     expect(component.isCreateImportVisible()).toBe(true);
     expect(document.body.textContent).toContain('Import sinh viên mới');
     expect(document.body.textContent).toContain('Các cột bắt buộc: studentCode, fullName, cohort');
+    expect(document.body.textContent).toContain('programCode và programVersion');
+    expect(document.body.textContent).toContain('7480201');
+    expect(document.body.textContent).toContain('2024.v2');
+    expect(document.body.textContent).not.toContain('programVersionId');
     expect(document.body.textContent).toContain('ACTIVE');
 
     component.isCreateImportVisible.set(false);
@@ -267,6 +271,56 @@ describe('ListStudentsComponent (ADMIN)', () => {
 
     component.onImportSuccess();
     expect(studentSvc.getStudents).toHaveBeenCalledTimes(2);
+  });
+
+  it('StudentResponse giữ programVersionId từ API nhưng bảng không hiện ObjectId thô khi backend chưa trả mã nghiệp vụ', async () => {
+    await setup({
+      ...pageData(),
+      content: sampleStudents.map((s, idx) => ({ ...s, programVersionId: idx === 0 ? '64f1c2a9e1b2c3d4e5f60708' : null })),
+    });
+    expect(component.students()[0].programVersionId).toBe('64f1c2a9e1b2c3d4e5f60708');
+    expect(component.students()[1].programVersionId).toBeNull();
+    const text = el().textContent ?? '';
+    expect(text).not.toContain('64f1c2a9e1b2c3d4e5f60708');
+    expect(text).not.toContain('Chương trình / Phiên bản CTĐT');
+  });
+
+  it('hiển thị nguyên lỗi từng dòng từ backend khi import sinh viên (số dòng + message cặp chương trình)', async () => {
+    await setup();
+    const importResult = {
+      totalRows: 2,
+      successCount: 0,
+      failureCount: 2,
+      errors: [
+        { row: 2, key: 'SV-0001', message: 'programCode và programVersion phải khai báo cùng nhau' },
+        { row: 3, key: 'SV-0002', message: 'Không tìm thấy phiên bản [2024.v2] của chương trình [7480201]' },
+      ],
+    };
+    studentSvc.importStudents.mockReturnValue(of(importResult));
+
+    (el().querySelector('#btnOpenImportStudents') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const modalInputs = document.body.querySelectorAll('input[type="file"]');
+    const fileInput = modalInputs[modalInputs.length - 1] as HTMLInputElement;
+    const file = new File(['studentCode,fullName,cohort,facultyCode,programCode,programVersion\nSV-0001,An,K23,FIT,7480201,\n'], 'students.csv', { type: 'text/csv' });
+    Object.defineProperty(fileInput, 'files', { value: [file], configurable: true });
+    fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const importBtn = Array.from(document.body.querySelectorAll('button')).find(b => b.textContent?.trim() === 'Import');
+    importBtn?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const bodyText = document.body.textContent ?? '';
+    expect(bodyText).toContain('programCode và programVersion phải khai báo cùng nhau');
+    expect(bodyText).toContain('Không tìm thấy phiên bản [2024.v2] của chương trình [7480201]');
+    expect(bodyText).toContain('2');
+    expect(bodyText).toContain('3');
+    expect(studentSvc.importStudents).toHaveBeenCalledWith(file);
   });
 
   it('403 hoặc lỗi mạng hiển thị app-error-state và ẩn bảng', async () => {
