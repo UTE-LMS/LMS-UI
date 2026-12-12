@@ -34,11 +34,6 @@ describe('DetailCurriculumVersionComponent (F02 US-06, US-07, US-08 UI.pdf Trang
     ploCount: 2,
     piCount: 2,
     status: 'ACTIVE',
-    verification: {
-      status: 'VERIFIED',
-      verifiedBy: 'dean.01',
-      verifiedAt: '2026-10-27T10:00:00Z',
-    },
   };
 
   const mockProgram: IProgram = {

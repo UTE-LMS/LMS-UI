@@ -150,7 +150,7 @@
       @if (ctrl().importResult(); as res) {
         <div class="space-y-4">
           <div class="p-4 rounded-lg bg-blue-50 border border-blue-200 text-sm text-blue-900">
-            Kết quả xem trước phiên bản <strong>{{ res.version }}</strong> (sẽ tự động lưu ở trạng thái <strong>Đang áp dụng</strong> và <strong>Đã xác nhận</strong>):
+            Kết quả xem trước phiên bản <strong>{{ res.version }}</strong> (sẽ tự động lưu ở trạng thái <strong>Đang áp dụng</strong>):
             <ul class="list-disc pl-5 mt-2 space-y-1">
               <li>Khóa đào tạo: <strong>{{ res.applicableCohort || '-' }}</strong></li>
               <li>Thời gian đào tạo: <strong>{{ res.durationYears ?? '-' }} năm</strong></li>
@@ -205,7 +205,7 @@
               nzType="primary"
               type="button"
               [nzLoading]="ctrl().isImporting()"
-              (click)="ctrl().confirmImport()"
+              (click)="ctrl().submitImport()"
             >
               Xác nhận Import
             </button>

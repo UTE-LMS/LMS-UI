@@ -56,18 +56,22 @@ describe('ListCurriculumVersionsComponent (F02 US-05, M4 2-Step CSV Import & Loc
     },
   ];
 
-  const mockImportResponse: IProgramCsvImportResponse = {
-    programVersionId: 'ver_preview_01',
+  const mockPreviewResponse: IProgramCsvImportResponse = {
+    programVersionId: null,
     programId: '671dcba5f123456789abcde1',
     version: '2026.1',
     status: 'ACTIVE',
-    verificationStatus: 'VERIFIED',
     ploCount: 2,
     piCount: 4,
     courseCount: 8,
     warnings: ['Cảnh báo mẫu 1'],
     plos: [{ code: 'PLO1', capabilityLevel: 3, contentSummary: 'Năng lực toán học' }],
     pis: [{ code: 'PI1.1', capabilityLevel: 3, contentShort: 'Giải tích ứng dụng' }],
+  };
+
+  const mockImportResponse: IProgramCsvImportResponse = {
+    ...mockPreviewResponse,
+    programVersionId: 'ver_preview_01',
   };
 
   const programSvc = {
@@ -90,9 +94,8 @@ describe('ListCurriculumVersionsComponent (F02 US-05, M4 2-Step CSV Import & Loc
       totalPages: 1,
       last: true,
     })),
-    previewImportProgramCsv: vi.fn(() => of(mockImportResponse)),
+    previewImportProgramCsv: vi.fn(() => of(mockPreviewResponse)),
     importProgramCsv: vi.fn(() => of(mockImportResponse)),
-    confirmImport: vi.fn(() => of(mockImportResponse)),
     lockProgramVersion: vi.fn(() => of({ ...mockVersions[0], status: 'ARCHIVED' as const })),
     downloadImportTemplate: vi.fn(() => of(new Blob(['template']))),
     updateProgramVersionStatus: vi.fn(() => of(mockVersions[0])),
@@ -216,7 +219,7 @@ describe('ListCurriculumVersionsComponent (F02 US-05, M4 2-Step CSV Import & Loc
     expect(component.previewRows().length).toBe(2);
     expect(component.previewRows()[0].code).toBe('PLO1');
 
-    component.confirmImport();
+    component.submitImport();
     expect(versionSvc.importProgramCsv).toHaveBeenCalledWith(
       '671dcba5f123456789abcde1',
       '2026.1',

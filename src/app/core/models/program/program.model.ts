@@ -22,5 +22,4 @@ export interface IProgramRequest {
 }
 
 export * from './program-version.model';
-export * from './program-verification.model';
 export * from './plo-pi.model';

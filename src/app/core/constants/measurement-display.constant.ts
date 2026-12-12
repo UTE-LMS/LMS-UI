@@ -1,7 +1,6 @@
 import { IStatusDisplay } from '@models/common/status-display.model';
 import { MeasurementRuleStatus, ReportScopeType, UnofficialReason } from '@models/measurement/report-context.model';
 import { ScoreStatus } from '@models/measurement/score-status.model';
-import { VerificationStatus } from '@models/measurement/verification.model';
 
 /**
  * Văn bản và kiểu hiển thị cho dữ liệu đo lường, đặt một chỗ (rule 02: mỗi trạng thái có nhãn, kiểu riêng,
@@ -54,31 +53,6 @@ export const SCORE_STATUS_DISPLAY: Record<ScoreStatus, IStatusDisplay> = {
   },
 };
 
-/** Trạng thái xác nhận nghiệp vụ của nội dung PLO/PI/CLO và liên kết CLO-PI. */
-export const VERIFICATION_DISPLAY: Record<VerificationStatus, IStatusDisplay> = {
-  UNVERIFIED: {
-    label: 'Chưa xác nhận',
-    description: 'Nội dung này chưa được đối chiếu và xác nhận nghiệp vụ.',
-    icon: 'fa-circle-question',
-    tone: 'neutral',
-    lineStyle: 'dashed',
-  },
-  NEEDS_CLARIFICATION: {
-    label: 'Cần làm rõ',
-    description: 'Nội dung cần được làm rõ, đối chiếu với bản gốc trước khi dùng cho kết luận chính thức.',
-    icon: 'fa-circle-exclamation',
-    tone: 'warning',
-    lineStyle: 'dashed',
-  },
-  VERIFIED: {
-    label: 'Đã xác nhận',
-    description: 'Đã được xác nhận nghiệp vụ.',
-    icon: 'fa-circle-check',
-    tone: 'success',
-    lineStyle: 'solid',
-  },
-};
-
 /** Trạng thái quy tắc đo lường. Chỉ quy tắc CONFIRMED mới cho kết luận chính thức. */
 export const RULE_STATUS_DISPLAY: Record<MeasurementRuleStatus, IStatusDisplay> = {
   DRAFT: {
@@ -121,7 +95,6 @@ export const UNOFFICIAL_DEFAULT_DESCRIPTION
 export const UNOFFICIAL_REASON_LABEL: Record<UnofficialReason, string> = {
   RULE_DRAFT: 'Quy tắc đo lường còn ở bản nháp.',
   RULE_NOT_CONFIRMED: 'Quy tắc đo lường chưa được xác nhận.',
-  LINK_NOT_VERIFIED: 'Liên kết CLO-PI chưa được xác minh.',
 };
 
 export const STALE_WARNING_TITLE = 'Điểm đã thay đổi sau lần tính';

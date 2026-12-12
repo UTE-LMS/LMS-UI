@@ -1,5 +1,3 @@
-import { IVerificationResponse } from './program-verification.model';
-
 export type ProgramVersionStatus = 'ACTIVE' | 'ARCHIVED';
 
 export interface IProgramVersion {
@@ -14,7 +12,6 @@ export interface IProgramVersion {
   status: ProgramVersionStatus;
   ploCount?: number;
   piCount?: number;
-  verification?: IVerificationResponse;
   facultyId?: string;
   facultyCode?: string;
   facultyName?: string;
@@ -56,14 +53,13 @@ export interface IProgramVersionStatusUpdateRequest {
 }
 
 export interface IProgramCsvImportResponse {
-  programVersionId: string;
+  programVersionId: string | null;
   programId: string;
   version: string;
   totalCredits?: number | null;
   durationYears?: number | null;
   applicableCohort?: string | null;
   status: ProgramVersionStatus;
-  verificationStatus: string;
   ploCount: number;
   piCount: number;
   courseCount: number;

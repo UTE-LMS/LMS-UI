@@ -235,12 +235,8 @@ export class ListCurriculumVersionsComponent implements OnInit {
     this.importCtrl.submitPreview();
   }
 
-  confirmImport(): void {
-    this.importCtrl.confirmImport();
-  }
-
-  confirmImportSave(): void {
-    this.importCtrl.confirmImport();
+  submitImport(): void {
+    this.importCtrl.submitImport();
   }
 
   downloadCoursesImportTemplate(format: ImportTemplateFormat = 'csv'): void {

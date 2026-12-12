@@ -191,7 +191,7 @@ export class CloPiLinksImportModalComponent {
     this.step.set(1);
   }
 
-  confirmImport(): void {
+  submitImport(): void {
     const sylId = this.syllabusId();
     const pvId = this.programVersionId();
     const file = this.selectedFile();

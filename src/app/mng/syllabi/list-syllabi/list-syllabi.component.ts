@@ -572,7 +572,7 @@ export class ListSyllabiComponent implements OnInit {
     this.importCtrl.previewImportStep();
   }
 
-  confirmImportStep(): void {
-    this.importCtrl.confirmImportStep();
+  submitImportStep(): void {
+    this.importCtrl.submitImportStep();
   }
 }

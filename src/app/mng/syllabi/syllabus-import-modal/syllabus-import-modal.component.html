@@ -361,7 +361,7 @@
                   </tr>
                 </thead>
                 <tbody>
-                  @for (clo of preview.clos; track clo.id) {
+                  @for (clo of preview.clos; track (clo.id || clo.code)) {
                     <tr class="border-b border-slate-100">
                       <td class="p-2 font-bold text-slate-900">{{ clo.code }}</td>
                       <td class="p-2 text-center">{{ clo.bloomLevel }}</td>
@@ -386,7 +386,7 @@
                   </tr>
                 </thead>
                 <tbody>
-                  @for (ch of preview.chapters; track ch.id; let i = $index) {
+                  @for (ch of preview.chapters; track (ch.id || ch.code); let i = $index) {
                     <tr class="border-b border-slate-100">
                       <td class="p-2 text-center text-slate-500">{{ i + 1 }}</td>
                       <td class="p-2 font-bold text-blue-900 whitespace-nowrap">{{ ch.code }}</td>
@@ -398,7 +398,7 @@
                       </td>
                       <td class="p-2 text-slate-700">
                         @if (ch.clos && ch.clos.length > 0) {
-                          @for (c of ch.clos; track c.id; let last = $last) {
+                          @for (c of ch.clos; track (c.id || c.code); let last = $last) {
                             <span>{{ c.code }}{{ last ? '' : ', ' }}</span>
                           }
                         } @else {
@@ -456,20 +456,22 @@
           nzType="primary"
           type="button"
           [nzLoading]="ctrl().isConfirmingImport()"
-          (click)="ctrl().confirmImportStep()"
+          (click)="ctrl().submitImportStep()"
         >
           Xác nhận Import
         </button>
       } @else {
         <button nz-button nzType="default" type="button" (click)="ctrl().closeImportModal()">Hoàn tất</button>
-        <a
-          nz-button
-          nzType="primary"
-          [routerLink]="['/mng/syllabi', ctrl().importResult()!.syllabusId]"
-          (click)="ctrl().closeImportModal()"
-        >
-          Xem chi tiết đề cương
-        </a>
+        @if (ctrl().importResult()?.syllabusId; as sylId) {
+          <a
+            nz-button
+            nzType="primary"
+            [routerLink]="['/mng/syllabi', sylId]"
+            (click)="ctrl().closeImportModal()"
+          >
+            Xem chi tiết đề cương
+          </a>
+        }
       }
     </div>
   </ng-template>

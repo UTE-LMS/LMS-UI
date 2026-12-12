@@ -51,7 +51,6 @@ describe('CloPiMatrixTableComponent (F03 US-12, TD-27, TD-28, Q22)', () => {
         piId: 'pi_1_1',
         linkId: 'link_1',
         weight: null,
-        verification: { status: 'UNVERIFIED' },
       },
     ],
   };

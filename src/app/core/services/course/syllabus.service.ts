@@ -159,14 +159,6 @@ export class SyllabusService {
     return formData;
   }
 
-  confirmImport(id: string): Observable<ISyllabusCsvImportResponse> {
-    return this.http.post<ISyllabusCsvImportResponse>(
-      UrlConstant.API.SYLLABUS_CONFIRM_IMPORT(id),
-      {},
-      { context: this.inlineErrors() },
-    );
-  }
-
   lockSyllabus(id: string): Observable<ISyllabus> {
     return this.http.put<ISyllabus>(UrlConstant.API.SYLLABUS_LOCK(id), {}, {
       context: this.inlineErrors(),

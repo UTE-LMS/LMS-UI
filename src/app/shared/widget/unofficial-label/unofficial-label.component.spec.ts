@@ -42,13 +42,13 @@ describe('UnofficialLabelComponent - nhãn "Không chính thức" (rule 02)', ()
     expect(reasonText).not.toContain('(DRAFT)');
   });
 
-  it('liên kết CLO-PI chưa VERIFIED: nêu lý do bằng chữ', () => {
-    render(false, ['LINK_NOT_VERIFIED']);
-    expect(host().querySelector('.unofficial-reasons')?.textContent).toContain('Liên kết CLO-PI chưa được xác minh');
+  it('quy tắc chưa CONFIRMED: nêu lý do bằng chữ', () => {
+    render(false, ['RULE_NOT_CONFIRMED']);
+    expect(host().querySelector('.unofficial-reasons')?.textContent).toContain('Quy tắc đo lường chưa được xác nhận');
   });
 
   it('nhiều lý do: hiện từng lý do một lần (loại trùng)', () => {
-    render(false, ['RULE_DRAFT', 'LINK_NOT_VERIFIED', 'RULE_DRAFT']);
+    render(false, ['RULE_DRAFT', 'RULE_NOT_CONFIRMED', 'RULE_DRAFT']);
     expect(host().querySelectorAll('.unofficial-reasons li')).toHaveLength(2);
   });
 

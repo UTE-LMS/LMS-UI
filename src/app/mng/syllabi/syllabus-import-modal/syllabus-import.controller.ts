@@ -58,7 +58,7 @@ export interface ISyllabusImportController {
   onFileValidationError(err: string | null): void;
   backToStep1(): void;
   previewImportStep(): void;
-  confirmImportStep(): void;
+  submitImportStep(): void;
 }
 
 function templateDownloadFileName(format: ImportTemplateFormat, part?: SyllabusTemplatePart): string {
@@ -337,7 +337,7 @@ export function createSyllabusImportController(
         });
     },
 
-    confirmImportStep(): void {
+    submitImportStep(): void {
       const courseId = deps.getCourseId();
       const version = importVersion().trim();
       const mode = importMode();
