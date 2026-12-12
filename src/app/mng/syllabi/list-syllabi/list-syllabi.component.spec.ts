@@ -150,11 +150,10 @@ describe('ListSyllabiComponent (Server-side Course Search & ADR 0010)', () => {
       createSyllabus: vi.fn(() => of(mockSyllabus)),
       downloadImportTemplate: vi.fn(() => of(new Blob(['template']))),
       previewImportSyllabusCsv: vi.fn(() => of({
-        syllabusId: 'syl-preview-1',
+        syllabusId: null,
         courseId: 'course-1',
         version: '2026-v1',
         status: 'CONFIRMED',
-        verificationStatus: 'VERIFIED',
         cloCount: 2,
         chapterCount: 1,
         linkCount: 3,
@@ -177,7 +176,6 @@ describe('ListSyllabiComponent (Server-side Course Search & ADR 0010)', () => {
         courseId: 'course-1',
         version: '2026-v1',
         status: 'CONFIRMED',
-        verificationStatus: 'VERIFIED',
         cloCount: 2,
         chapterCount: 1,
         linkCount: 3,
@@ -497,7 +495,7 @@ describe('ListSyllabiComponent (Server-side Course Search & ADR 0010)', () => {
       expect(component.canImportSyllabus()).toBe(false);
     });
 
-    it('chế độ Excel: previewImportStep chỉ gửi 1 tệp .xlsx và confirmImportStep hiển thị số CLO + Chương rồi làm mới danh sách', async () => {
+    it('chế độ Excel: previewImportStep chỉ gửi 1 tệp .xlsx và submitImportStep hiển thị số CLO + Chương rồi làm mới danh sách', async () => {
       await createComponent();
       fixture.detectChanges();
 
@@ -523,7 +521,7 @@ describe('ListSyllabiComponent (Server-side Course Search & ADR 0010)', () => {
       expect(component.importPreview()?.chapterCount).toBe(1);
 
       syllabusSvcMock.getSyllabiByCourse.mockClear();
-      component.confirmImportStep();
+      component.submitImportStep();
       expect(syllabusSvcMock.importSyllabusCsv).toHaveBeenCalledWith(
         'course-1',
         '2026-v1',
@@ -577,7 +575,7 @@ describe('ListSyllabiComponent (Server-side Course Search & ADR 0010)', () => {
         },
       })));
 
-      component.confirmImportStep();
+      component.submitImportStep();
       expect(component.importResult()).toBeNull();
       expect(component.importError()).toBe('Tệp chapters.csv dòng 2: CLO99 không tồn tại.');
       expect(component.importFieldErrors()).toEqual([

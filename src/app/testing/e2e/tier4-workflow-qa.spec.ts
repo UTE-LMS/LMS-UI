@@ -35,7 +35,6 @@ describe('Tier 4 Opaque-Box: Workflow, QA Read-Only & Real-World Application Sce
       title: 'Đề cương Môn học Nháp (Tạo thủ công)',
       version: '2026-v0',
       status: 'DRAFT',
-      verificationStatus: 'UNVERIFIED',
       isImported: false,
     },
     {
@@ -43,7 +42,6 @@ describe('Tier 4 Opaque-Box: Workflow, QA Read-Only & Real-World Application Sce
       title: 'Đề cương Môn học Đã Import CSV',
       version: '2026-v1',
       status: 'ACTIVE',
-      verificationStatus: 'VERIFIED',
       isImported: true,
     },
     {
@@ -51,7 +49,6 @@ describe('Tier 4 Opaque-Box: Workflow, QA Read-Only & Real-World Application Sce
       title: 'Đề cương Môn học Đã Khóa Lưu Trữ',
       version: '2024-v1',
       status: 'ARCHIVED',
-      verificationStatus: 'VERIFIED',
       isImported: true,
     },
   ];
@@ -73,9 +70,9 @@ describe('Tier 4 Opaque-Box: Workflow, QA Read-Only & Real-World Application Sce
   });
 
   // ==========================================================================
-  // Feature F10: CSV Preview & Auto-VERIFIED Import
+  // Feature F10: CSV Preview & Direct Import
   // ==========================================================================
-  describe('F10: CSV Preview & Auto-VERIFIED Import (2 bước)', () => {
+  describe('F10: CSV Preview & Direct Import (2 bước)', () => {
     it('T1-F10-01: PM mở modal import CSV và tải lên tệp đề cương thành công', () => {
       component.currentRole.set('DEAN');
       fixture.detectChanges();
@@ -116,7 +113,7 @@ describe('Tier 4 Opaque-Box: Workflow, QA Read-Only & Real-World Application Sce
       expect(rows[0].textContent).toContain('Level 3');
     });
 
-    it('T1-F10-03: bước 2 hiển thị huy hiệu xác nhận trạng thái sẽ là Auto-VERIFIED', () => {
+    it('T1-F10-03: bước 2 hiển thị nút Xác nhận Import để lưu dữ liệu', () => {
       component.importModalVisible.set(true);
       component.selectedFile.set(new File(['dummy'], 'test.csv'));
       component.previewCsv();
@@ -124,23 +121,22 @@ describe('Tier 4 Opaque-Box: Workflow, QA Read-Only & Real-World Application Sce
 
       const root = getRootElement(fixture);
       const step2 = root.querySelector('#importStep2') as HTMLElement;
-      expect(step2.textContent).toContain('Auto-VERIFIED');
+      expect(step2.querySelector('#btnSubmitImport')).not.toBeNull();
     });
 
-    it('T1-F10-04: PM nhấn Xác nhận Import lưu dữ liệu với trạng thái ACTIVE và VERIFIED ngay lập tức', () => {
+    it('T1-F10-04: PM nhấn Xác nhận Import lưu dữ liệu với trạng thái ACTIVE ngay lập tức', () => {
       component.importModalVisible.set(true);
       component.selectedFile.set(new File(['dummy'], 'test.csv'));
       component.previewCsv();
       fixture.detectChanges();
 
-      component.confirmImport();
+      component.submitImport();
       fixture.detectChanges();
 
       expect(component.importModalVisible()).toBe(false);
       const created = component.entities().find(e => e.id.startsWith('syl_imported_'));
       expect(created).toBeDefined();
       expect(created?.status).toBe('ACTIVE');
-      expect(created?.verificationStatus).toBe('VERIFIED');
       expect(created?.isImported).toBe(true);
     });
 
@@ -196,19 +192,19 @@ describe('Tier 4 Opaque-Box: Workflow, QA Read-Only & Real-World Application Sce
     });
 
     it('T2-F10-09: entity sau khi import có cờ isImported=true', () => {
-      component.confirmImport();
+      component.submitImport();
       const last = component.entities()[component.entities().length - 1];
       expect(last.isImported).toBe(true);
     });
 
-    it('T2-F10-10: callback onConfirmImportAction được kích hoạt với đầy đủ dữ liệu xem trước', () => {
+    it('T2-F10-10: callback onSubmitImportAction được kích hoạt với đầy đủ dữ liệu xem trước', () => {
       let capturedData: unknown;
-      component.onConfirmImportAction = (data: unknown) => {
+      component.onSubmitImportAction = (data: unknown) => {
         capturedData = data;
       };
 
       component.previewCsv();
-      component.confirmImport();
+      component.submitImport();
 
       expect(capturedData).toBeDefined();
     });
@@ -402,9 +398,9 @@ describe('Tier 4 Opaque-Box: Workflow, QA Read-Only & Real-World Application Sce
 
     it('T2-F12-09: tính bất biến sau import áp dụng đồng thời khi có nhiều thực thể', () => {
       const manyEntities = [
-        { id: '1', title: 'Ver 1', version: '1', status: 'ACTIVE', verificationStatus: 'VERIFIED', isImported: true },
-        { id: '2', title: 'Ver 2', version: '2', status: 'ACTIVE', verificationStatus: 'VERIFIED', isImported: true },
-        { id: '3', title: 'Ver 3', version: '3', status: 'ACTIVE', verificationStatus: 'VERIFIED', isImported: true },
+        { id: '1', title: 'Ver 1', version: '1', status: 'ACTIVE', isImported: true },
+        { id: '2', title: 'Ver 2', version: '2', status: 'ACTIVE', isImported: true },
+        { id: '3', title: 'Ver 3', version: '3', status: 'ACTIVE', isImported: true },
       ];
       component.entities.set(manyEntities);
       component.currentRole.set('DEAN');
@@ -565,7 +561,7 @@ describe('Tier 4 Opaque-Box: Workflow, QA Read-Only & Real-World Application Sce
       expect(pm.lockedWarningMessage()).toContain('Học phần đã có phiên bản CTĐT ban hành');
     });
 
-    it('S4: 2-Step Curriculum CSV Import & Direct Publish: PM tải CSV -> Preview -> Xác nhận -> Auto-VERIFIED trực tiếp', () => {
+    it('S4: 2-Step Curriculum CSV Import & Direct Publish: PM tải CSV -> Preview -> Xác nhận -> ACTIVE trực tiếp', () => {
       component.currentRole.set('DEAN');
       fixture.detectChanges();
 
@@ -577,14 +573,13 @@ describe('Tier 4 Opaque-Box: Workflow, QA Read-Only & Real-World Application Sce
       expect(component.importStep()).toBe(2);
       expect(component.previewData().length).toBeGreaterThan(0);
 
-      // Step 2: Confirm import
-      component.confirmImport();
+      // Step 2: Submit import
+      component.submitImport();
       fixture.detectChanges();
 
       const newEnt = component.entities().find(e => e.id.startsWith('syl_imported_'));
       expect(newEnt).toBeDefined();
       expect(newEnt?.status).toBe('ACTIVE');
-      expect(newEnt?.verificationStatus).toBe('VERIFIED');
     });
 
     it('S5: Program Lifecycle Lock to ARCHIVED: PM bấm nút Khóa -> chuyển sang ARCHIVED -> ẩn các nút Sửa/Xóa', () => {
@@ -654,10 +649,9 @@ describe('Tier 4 Opaque-Box: Workflow, QA Read-Only & Real-World Application Sce
       component.currentRole.set('DEAN');
       component.selectedFile.set(new File(['dummy'], 'syllabus.csv'));
       component.previewCsv();
-      component.confirmImport();
+      component.submitImport();
       const imported = component.entities()[component.entities().length - 1];
       expect(imported.status).toBe('ACTIVE');
-      expect(imported.verificationStatus).toBe('VERIFIED');
 
       // 3. Khóa sang ARCHIVED
       component.lockEntity(imported);

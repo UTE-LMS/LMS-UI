@@ -5,7 +5,7 @@ export type ReportScopeType = 'SECTION' | 'COURSE' | 'COHORT' | 'PROGRAM';
 export type MeasurementRuleStatus = 'DRAFT' | 'CONFIRMED' | 'RETIRED';
 
 /** Lý do kết quả chưa chính thức mà UI có thể nêu (F06 §Quy tắc 2). */
-export type UnofficialReason = 'RULE_DRAFT' | 'RULE_NOT_CONFIRMED' | 'LINK_NOT_VERIFIED';
+export type UnofficialReason = 'RULE_DRAFT' | 'RULE_NOT_CONFIRMED';
 
 export interface IReportScope {
   type: ReportScopeType;
@@ -34,7 +34,7 @@ export interface IReportContext {
   isOfficial: boolean | null;
   isStale: boolean | null;
   staleReason?: string | null;
-  /** Lý do chưa chính thức bổ sung từ API (ví dụ liên kết CLO-PI chưa `VERIFIED`). */
+  /** Lý do chưa chính thức bổ sung từ API. */
   unofficialReasons?: UnofficialReason[] | null;
   limitations: string[] | null;
 }

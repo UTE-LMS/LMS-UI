@@ -8,7 +8,7 @@ import { truncateText } from '../status-chip/status-display.util';
 const MAX_UNKNOWN_REASON_LENGTH = 40;
 
 /**
- * Nhãn nổi bật "Không chính thức" cho kết quả từ quy tắc DRAFT/chưa CONFIRMED hoặc liên kết CLO-PI chưa VERIFIED.
+ * Nhãn nổi bật "Không chính thức" cho kết quả từ quy tắc DRAFT/chưa CONFIRMED.
  * Chỉ khi `isOfficial === true` nhãn mới ẩn; `false`, `null` hay thiếu đều hiện (chưa biết thì coi là chưa chính thức).
  * Component không tự quyết định tính chính thức: giá trị `isOfficial` và lý do đến từ API.
  */
@@ -20,7 +20,7 @@ const MAX_UNKNOWN_REASON_LENGTH = 40;
 })
 export class UnofficialLabelComponent {
   readonly isOfficial = input<boolean | null | undefined>();
-  /** Mã lý do (RULE_DRAFT, RULE_NOT_CONFIRMED, LINK_NOT_VERIFIED); mã lạ vẫn được hiển thị an toàn. */
+  /** Mã lý do (RULE_DRAFT, RULE_NOT_CONFIRMED); mã lạ vẫn được hiển thị an toàn. */
   readonly reasons = input<readonly string[] | null | undefined>();
 
   protected readonly label = UNOFFICIAL_LABEL;

@@ -44,7 +44,7 @@ export interface ICurriculumImportController {
   onFileSelected(event: Event): void;
   onProgramFilePicked(file: File): void;
   submitPreview(): void;
-  confirmImport(): void;
+  submitImport(): void;
   downloadCoursesImportTemplate(format?: ImportTemplateFormat): void;
   onCoursesFileSelected(event: Event): void;
   onCoursesFilePicked(file: File): void;
@@ -224,7 +224,7 @@ export function createCurriculumImportController(
       });
     },
 
-    confirmImport(): void {
+    submitImport(): void {
       const ver = importVersion().trim();
       const file = selectedFile();
       if (!ver || !file) {
@@ -236,7 +236,7 @@ export function createCurriculumImportController(
         next: res => {
           isImporting.set(false);
           importResult.set(res);
-          createdProgramVersionId.set(res.programVersionId);
+          createdProgramVersionId.set(res.programVersionId ?? '');
           selectedCoursesFile.set(null);
           coursesImportResult.set(null);
           importStep.set(2);

@@ -276,7 +276,6 @@ export function createMockSyllabus(overrides: Partial<ISyllabus> = {}): ISyllabu
     version: overrides.version ?? '2024-v1',
     status: overrides.status ?? 'CONFIRMED',
     effectiveFromTermId: overrides.effectiveFromTermId ?? 'term_2024_1',
-    verification: overrides.verification ?? { status: 'VERIFIED' },
   };
 }
 
@@ -352,7 +351,6 @@ export function createMockCloPiMatrix(options: {
     piId: pis[pair.piIndex]?.id ?? 'pi_1',
     linkId: `link_${idx + 1}`,
     weight: pair.weight !== undefined ? pair.weight : null,
-    verification: { status: 'VERIFIED' },
   }));
 
   return {
@@ -1235,10 +1233,10 @@ export class PmScopingHarnessComponent implements OnInit {
 /**
  * WorkflowQaHarnessComponent:
  * Models Features F10, F11, F12:
- * - 2-step CSV import: Preview (`POST .../preview`) -> render preview table -> Confirm (`POST .../confirm`, auto-VERIFIED).
+ * - 2-step CSV import: Preview (`POST .../preview`) -> render preview table -> Submit (`POST .../import`, stateless preview then save).
  * - Lock-only button: Calls `PUT .../lock` moving directly to ARCHIVED.
  * - Post-import immutability: Imported entities have NO edit or delete buttons rendered.
- * - QA read-only enforcement: QA role has NO approve/verify/edit/delete buttons, only view and export.
+ * - QA read-only enforcement: QA role has NO approve/edit/delete buttons, only view and export.
  */
 @Component({
   selector: 'app-workflow-qa-harness',
@@ -1282,7 +1280,7 @@ export class PmScopingHarnessComponent implements OnInit {
                 [class.text-amber-800]="item.status === 'DRAFT'"
                 [class.bg-slate-200]="item.status === 'ARCHIVED'"
                 [class.text-slate-800]="item.status === 'ARCHIVED'">
-                {{ item.status }} ({{ item.verificationStatus }})
+                {{ item.status }}
               </span>
             </div>
 
@@ -1338,16 +1336,13 @@ export class PmScopingHarnessComponent implements OnInit {
               </div>
             }
 
-            <!-- Step 2: Review Preview Table & Confirm (auto-VERIFIED) -->
+            <!-- Step 2: Review Preview Table & Submit -->
             @if (importStep() === 2) {
               <div id="importStep2">
                 <div class="flex justify-between items-center mb-2">
                   <p class="text-xs text-slate-600">
-                    Bước 2: Kiểm tra dữ liệu xem trước. Nhấn <strong>Xác nhận Import</strong> để lưu trực tiếp với trạng thái auto-VERIFIED.
+                    Bước 2: Kiểm tra dữ liệu xem trước. Nhấn <strong>Xác nhận Import</strong> để lưu dữ liệu chính thức.
                   </p>
-                  <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                    Auto-VERIFIED
-                  </span>
                 </div>
 
                 <div class="max-h-60 overflow-y-auto border border-slate-200 rounded mb-4">
@@ -1373,8 +1368,8 @@ export class PmScopingHarnessComponent implements OnInit {
 
                 <div class="flex justify-end gap-2">
                   <button class="px-3 py-1.5 text-xs bg-slate-200 rounded" (click)="importStep.set(1)">Quay lại</button>
-                  <button id="btnConfirmImport" class="px-3 py-1.5 text-xs bg-emerald-600 text-white rounded font-medium" (click)="confirmImport()">
-                    Xác nhận Import (auto-VERIFIED)
+                  <button id="btnSubmitImport" class="px-3 py-1.5 text-xs bg-emerald-600 text-white rounded font-medium" (click)="submitImport()">
+                    Xác nhận Import
                   </button>
                 </div>
               </div>
@@ -1397,7 +1392,6 @@ export class WorkflowQaHarnessComponent {
       title: string;
       version: string;
       status: string;
-      verificationStatus: string;
       isImported: boolean;
     }[]
   >([]);
@@ -1408,7 +1402,7 @@ export class WorkflowQaHarnessComponent {
   readonly previewData = signal<{ code: string; content: string; bloomLevel: number; }[]>([]);
 
   onLockAction?: (entityId: string) => void;
-  onConfirmImportAction?: (data: unknown) => void;
+  onSubmitImportAction?: (data: unknown) => void;
 
   onFileSelected(event: Event) {
     const inputEl = event.target as HTMLInputElement;
@@ -1427,16 +1421,15 @@ export class WorkflowQaHarnessComponent {
     this.importStep.set(2);
   }
 
-  confirmImport() {
-    if (this.onConfirmImportAction) {
-      this.onConfirmImportAction(this.previewData());
+  submitImport() {
+    if (this.onSubmitImportAction) {
+      this.onSubmitImportAction(this.previewData());
     } else {
       const newEntity = {
         id: `syl_imported_${Date.now()}`,
         title: 'Đề cương Môn học Mới (Imported)',
         version: '2026-v1',
         status: 'ACTIVE',
-        verificationStatus: 'VERIFIED',
         isImported: true,
       };
       this.entities.update(list => [...list, newEntity]);

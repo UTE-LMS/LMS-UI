@@ -111,7 +111,7 @@ describe('CloPiLinksImportModalComponent (ADR 0017: Import liên kết CLO-PI li
     const importedSpy = vi.spyOn(component.imported, 'emit');
     const closedSpy = vi.spyOn(component.closed, 'emit');
 
-    component.confirmImport();
+    component.submitImport();
     expect(cloSvc.importCloPiLinks).toHaveBeenCalledWith('syl_1', 'pv_1', csvFile);
     expect(alertSvc.success).toHaveBeenCalledWith(expect.stringContaining('1 liên kết CLO-PI'));
     expect(importedSpy).toHaveBeenCalledWith(mockImportRes);

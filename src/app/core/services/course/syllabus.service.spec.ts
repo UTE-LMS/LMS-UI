@@ -101,11 +101,10 @@ describe('SyllabusService (F03 Import CSV, Status & Lock)', () => {
     expect(body.get('file')).toBe(closFile);
     expect(body.get('chaptersFile')).toBe(chaptersFile);
     req.flush({
-      syllabusId,
+      syllabusId: null,
       courseId,
       version: '2026-v1',
       status: 'CONFIRMED',
-      verificationStatus: 'VERIFIED',
       cloCount: 1,
       chapterCount: 1,
       linkCount: 0,
@@ -128,11 +127,10 @@ describe('SyllabusService (F03 Import CSV, Status & Lock)', () => {
     expect(previewBody.get('file')).toBe(xlsxFile);
     expect(previewBody.has('chaptersFile')).toBe(false);
     previewReq.flush({
-      syllabusId,
+      syllabusId: null,
       courseId,
       version: '2026-v1',
       status: 'CONFIRMED',
-      verificationStatus: 'VERIFIED',
       cloCount: 1,
       chapterCount: 1,
       linkCount: 0,
@@ -172,13 +170,6 @@ describe('SyllabusService (F03 Import CSV, Status & Lock)', () => {
     expect(body.has('programVersionId')).toBe(false);
     expect(body.get('file')).toBe(closFile);
     expect(body.get('chaptersFile')).toBe(chaptersFile);
-    req.flush({});
-  });
-
-  it('confirmImport gửi POST tới /syllabi/{id}/confirm-import', () => {
-    service.confirmImport(syllabusId).subscribe();
-    const req = http.expectOne(UrlConstant.API.SYLLABUS_CONFIRM_IMPORT(syllabusId));
-    expect(req.request.method).toBe('POST');
     req.flush({});
   });
 

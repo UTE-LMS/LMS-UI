@@ -1,5 +1,3 @@
-import { IVerificationResponse } from './program-verification.model';
-
 export type PloCategory = 'GENERAL' | 'SPECIALIZED' | 'UNSPECIFIED';
 
 export interface IPlo {
@@ -11,7 +9,6 @@ export interface IPlo {
   contentSummary?: string;
   capabilityLevelRaw?: number;
   passThreshold?: number;
-  verification?: IVerificationResponse;
   reviewNote?: string;
 }
 
@@ -39,7 +36,6 @@ export interface IPi {
   targetPassRate?: number;
   weight?: number;
   passThreshold?: number;
-  verification?: IVerificationResponse;
   reviewNote?: string;
 }
 

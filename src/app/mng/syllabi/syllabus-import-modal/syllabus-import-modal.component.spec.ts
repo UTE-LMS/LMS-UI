@@ -28,11 +28,10 @@ describe('SyllabusImportModalComponent (ADR 0019 Import hợp nhất CLO & Chư�
   let onImportedMock: ReturnType<typeof vi.fn<() => void>>;
 
   const samplePreviewResponse: ISyllabusCsvImportResponse = {
-    syllabusId: 'syl-preview-1',
+    syllabusId: null,
     courseId: 'course-1',
     version: '2026-v1',
     status: 'CONFIRMED',
-    verificationStatus: 'VERIFIED',
     cloCount: 2,
     chapterCount: 2,
     linkCount: 0,
@@ -216,7 +215,7 @@ describe('SyllabusImportModalComponent (ADR 0019 Import hợp nhất CLO & Chư�
     expect(document.body.textContent).toContain('Chương 1: Mở đầu');
     expect(document.body.textContent).toContain('CLO1');
 
-    ctrl.confirmImportStep();
+    ctrl.submitImportStep();
     fixture.detectChanges();
 
     expect(syllabusSvcMock.importSyllabusCsv).toHaveBeenCalledWith(

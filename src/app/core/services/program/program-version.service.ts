@@ -123,14 +123,6 @@ export class ProgramVersionService {
     return formData;
   }
 
-  confirmImport(id: string): Observable<IProgramCsvImportResponse> {
-    return this.http.post<IProgramCsvImportResponse>(
-      UrlConstant.API.PROGRAM_VERSION_CONFIRM_IMPORT(id),
-      {},
-      { context: this.inlineErrors() },
-    );
-  }
-
   lockProgramVersion(id: string): Observable<IProgramVersion> {
     return this.http.put<IProgramVersion>(UrlConstant.API.PROGRAM_VERSION_LOCK(id), {}, {
       context: this.inlineErrors(),

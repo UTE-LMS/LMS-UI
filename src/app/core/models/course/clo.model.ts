@@ -1,5 +1,4 @@
 import { IPi } from '@models/program/plo-pi.model';
-import { IVerificationResponse } from '@models/program/program-verification.model';
 
 export interface ICloMeasurement {
   defaultWeight?: number | null;
@@ -15,7 +14,6 @@ export interface IClo {
   bloomLevel: number;
   bloomNote?: string | null;
   measurement?: ICloMeasurement | null;
-  verification?: IVerificationResponse;
   extra?: Record<string, unknown>;
 }
 
@@ -38,7 +36,6 @@ export interface ICloPiLink {
   piId: string;
   piCode?: string | null;
   weight?: number | null;
-  verification?: IVerificationResponse;
 }
 
 export interface ICloPiLinkRequest {
@@ -53,7 +50,6 @@ export interface ICloPiLinkCell {
   piId: string;
   linkId: string;
   weight?: number | null;
-  verification?: IVerificationResponse;
 }
 
 export interface ICloPiMatrix {

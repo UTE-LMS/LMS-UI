@@ -81,14 +81,13 @@ describe('ProgramVersionService (F02 Import CSV, Status & Lock)', () => {
     expect(body.get('durationYears')).toBe('4');
     expect(body.get('applicableCohort')).toBe('K2024');
     req.flush({
-      programVersionId: 'ver_new',
+      programVersionId: null,
       programId: 'prog_123',
       version: '2026-v1',
       totalCredits: 150,
       durationYears: 4,
       applicableCohort: 'K2024',
       status: 'ACTIVE',
-      verificationStatus: 'VERIFIED',
       ploCount: 1,
       piCount: 2,
       courseCount: 3,
@@ -132,16 +131,6 @@ describe('ProgramVersionService (F02 Import CSV, Status & Lock)', () => {
     expect(body.get('durationYears')).toBe('4.5');
     expect(body.get('applicableCohort')).toBe('K2025');
     req.flush({ programVersionId: 'ver_new', programId: 'prog_123', version: '2026-v1', status: 'ACTIVE' });
-  });
-
-  it('confirmImport gửi POST tới endpoint confirm-import', () => {
-    service.confirmImport('ver_1').subscribe(res => {
-      expect(res.verificationStatus).toBe('VERIFIED');
-    });
-
-    const req = httpMock.expectOne(UrlConstant.API.PROGRAM_VERSION_CONFIRM_IMPORT('ver_1'));
-    expect(req.request.method).toBe('POST');
-    req.flush({ programVersionId: 'ver_1', verificationStatus: 'VERIFIED' });
   });
 
   it('cập nhật trạng thái phiên bản gửi PUT tới endpoint status', () => {
