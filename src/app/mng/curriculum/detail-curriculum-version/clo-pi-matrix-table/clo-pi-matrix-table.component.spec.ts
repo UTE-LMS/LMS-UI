@@ -77,6 +77,7 @@ describe('CloPiMatrixTableComponent (F03 US-12, TD-27, TD-28, Q22)', () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
+    cloSvc.getCloPiMatrix.mockReturnValue(of(mockMatrix));
     await TestBed.configureTestingModule({
       imports: [CloPiMatrixTableComponent],
       providers: [
@@ -108,12 +109,16 @@ describe('CloPiMatrixTableComponent (F03 US-12, TD-27, TD-28, Q22)', () => {
     expect(compiled.textContent).not.toContain('Import liên kết CLO-PI');
   });
 
-  it('hiện nút Import liên kết CLO-PI khi canManageLinks = true và nạp lại ma trận khi import xong', () => {
+  it('hiện nút Import liên kết CLO-PI khi canManageLinks = true và chưa có liên kết nào, nạp lại ma trận khi import xong', () => {
+    cloSvc.getCloPiMatrix.mockReturnValue(of({ ...mockMatrix, links: [] }));
     fixture.componentRef.setInput('canManageLinks', true);
+    component.loadMatrix();
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Import liên kết CLO-PI');
+    const btn = compiled.querySelector<HTMLButtonElement>('#btnOpenImportCloPiLinks');
+    expect(btn).toBeTruthy();
+    expect(btn?.disabled).toBe(false);
     expect(component.canImportLinks()).toBe(true);
 
     component.openImportLinksModal();
@@ -123,5 +128,39 @@ describe('CloPiMatrixTableComponent (F03 US-12, TD-27, TD-28, Q22)', () => {
     component.onLinksImported();
     expect(component.isImportModalVisible()).toBe(false);
     expect(cloSvc.getCloPiMatrix).toHaveBeenCalledWith(syllabusId, pvId);
+  });
+
+  it('disable nút Import liên kết CLO-PI khi đã có ít nhất 1 liên kết kèm tooltip khóa', () => {
+    fixture.componentRef.setInput('canManageLinks', true);
+    fixture.detectChanges();
+
+    expect(component.hasExistingLinks()).toBe(true);
+    expect(component.canImportLinks()).toBe(false);
+
+    const btn = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('#btnOpenImportCloPiLinks');
+    expect(btn).toBeTruthy();
+    expect(btn?.disabled).toBe(true);
+    expect(btn?.getAttribute('title')).toBe('Ánh xạ CLO-PI đã được thiết lập và khóa, không thể import đè lại');
+  });
+
+  it('disable nút Import liên kết CLO-PI khi đề cương hoặc phiên bản CTĐT ở trạng thái ARCHIVED', () => {
+    cloSvc.getCloPiMatrix.mockReturnValue(of({ ...mockMatrix, links: [] }));
+    component.loadMatrix();
+    fixture.componentRef.setInput('canManageRole', true);
+
+    // Đề cương ARCHIVED
+    component.syllabi.set([{ ...mockSyllabi[0], status: 'ARCHIVED' }]);
+    fixture.detectChanges();
+    expect(component.canImportLinks()).toBe(false);
+    let btn = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('#btnOpenImportCloPiLinks');
+    expect(btn?.disabled).toBe(true);
+
+    // Đề cương CONFIRMED nhưng Phiên bản CTĐT ARCHIVED
+    component.syllabi.set([mockSyllabi[0]]);
+    fixture.componentRef.setInput('programVersionStatus', 'ARCHIVED');
+    fixture.detectChanges();
+    expect(component.canImportLinks()).toBe(false);
+    btn = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('#btnOpenImportCloPiLinks');
+    expect(btn?.disabled).toBe(true);
   });
 });

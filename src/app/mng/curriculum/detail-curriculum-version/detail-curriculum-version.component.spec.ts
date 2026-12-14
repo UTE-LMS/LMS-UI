@@ -249,4 +249,19 @@ describe('DetailCurriculumVersionComponent (F02 US-06, US-07, US-08 UI.pdf Trang
     expect(component.version()?.status).toBe('ARCHIVED');
     expect(alertSvc.success).toHaveBeenCalled();
   });
+
+  it('hiển thị thông báo khóa PLO/PI (chỉ xem, cần import phiên bản CTĐT mới) khi phiên bản ở trạng thái ACTIVE hoặc ARCHIVED', () => {
+    component.version.set({ ...mockVersion, status: 'ACTIVE' });
+    fixture.detectChanges();
+    expect(component.isPloPiLocked()).toBe(true);
+    let notice = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="plo-pi-locked-notice"]');
+    expect(notice).toBeTruthy();
+    expect(notice?.textContent).toContain('import phiên bản CTĐT mới');
+
+    component.version.set({ ...mockVersion, status: 'ARCHIVED' });
+    fixture.detectChanges();
+    expect(component.isPloPiLocked()).toBe(true);
+    notice = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="plo-pi-locked-notice"]');
+    expect(notice).toBeTruthy();
+  });
 });

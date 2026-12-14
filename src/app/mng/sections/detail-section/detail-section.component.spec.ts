@@ -330,10 +330,101 @@ describe('DetailSectionComponent (F05a US-19, US-20)', () => {
       expect(sectionSvc.updateStatus).toHaveBeenCalledWith('sec1', { status: 'CLOSED' });
     });
 
-    it('chỉ ADMIN, DEAN hoặc VICE_DEAN cùng Khoa thấy nút đổi trạng thái và đổi giảng viên', async () => {
+    it('chỉ ADMIN, DEAN hoặc VICE_DEAN cùng Khoa thấy nút đổi giảng viên; giảng viên không phụ trách không thấy cả hai nút', async () => {
+      await setup([SystemConstant.ROLE.LECTURER], { section: { ...section, lecturerIds: ['other'] } });
+      expect(component.canManage()).toBe(false);
+      expect(component.canChangeStatus()).toBe(false);
+      expect(buttonByLabel('Đổi giảng viên')).toBeUndefined();
+      expect(buttonByLabel('Đổi trạng thái lớp')).toBeUndefined();
+    });
+
+    it('LECTURER được phân công có thể đổi trạng thái OPEN -> CLOSED -> LOCKED không cần lý do', async () => {
       await setup([SystemConstant.ROLE.LECTURER]);
       expect(component.canManage()).toBe(false);
-      expect(buttonByLabel('Đổi trạng thái lớp')).toBeUndefined();
+      expect(component.canChangeStatus()).toBe(true);
+      expect(buttonByLabel('Đổi giảng viên')).toBeUndefined();
+      expect(buttonByLabel('Đổi trạng thái lớp')?.disabled).toBe(false);
+
+      sectionSvc.updateStatus.mockReturnValueOnce(of({ ...section, status: 'CLOSED' }));
+      component.openStatusModal();
+      expect(component.isStatusModalVisible()).toBe(true);
+      component.targetStatus.set('CLOSED');
+      component.submitStatus();
+      expect(sectionSvc.updateStatus).toHaveBeenCalledWith('sec1', { status: 'CLOSED' });
+      expect(component.section()?.status).toBe('CLOSED');
+
+      sectionSvc.updateStatus.mockReturnValueOnce(of({ ...section, status: 'LOCKED' }));
+      component.openStatusModal();
+      component.targetStatus.set('LOCKED');
+      component.submitStatus();
+      expect(sectionSvc.updateStatus).toHaveBeenCalledWith('sec1', { status: 'LOCKED' });
+      expect(component.section()?.status).toBe('LOCKED');
+    });
+
+    it('LECTURER thuần trên lớp đã LOCKED bị khóa mở lại, nút Đổi trạng thái lớp bị disable kèm tooltip và banner hướng dẫn', async () => {
+      await setup([SystemConstant.ROLE.LECTURER], { section: { ...section, status: 'LOCKED' } });
+      expect(component.canChangeStatus()).toBe(true);
+      expect(component.canReopenFromLocked()).toBe(false);
+      expect(component.statusChangeDisabledReason()).toBe(
+        'Lớp đã khóa sổ điểm (LOCKED). Liên hệ Trưởng/Phó khoa nếu cần mở lại.',
+      );
+
+      const btn = buttonByLabel('Đổi trạng thái lớp');
+      expect(btn).toBeTruthy();
+      expect(btn?.disabled).toBe(true);
+      expect(btn?.getAttribute('title')).toBe(
+        'Lớp đã khóa sổ điểm (LOCKED). Liên hệ Trưởng/Phó khoa nếu cần mở lại.',
+      );
+      expect(el().querySelector('[data-testid="section-locked-lecturer-notice"]')?.textContent).toContain(
+        'Liên hệ Trưởng/Phó khoa nếu cần mở lại',
+      );
+
+      component.openStatusModal();
+      expect(component.isStatusModalVisible()).toBe(false);
+
+      component.targetStatus.set('OPEN');
+      component.submitStatus();
+      expect(sectionSvc.updateStatus).not.toHaveBeenCalled();
+      expect(component.statusError()).toContain('Liên hệ Trưởng/Phó khoa');
+    });
+
+    it('DEAN / VICE_DEAN cùng Khoa mở lại được lớp LOCKED khi nhập lý do giải trình', async () => {
+      await setup([SystemConstant.ROLE.DEAN], { section: { ...section, status: 'LOCKED' } });
+      expect(component.canReopenFromLocked()).toBe(true);
+      expect(buttonByLabel('Đổi trạng thái lớp')?.disabled).toBe(false);
+
+      sectionSvc.updateStatus.mockReturnValueOnce(of({ ...section, status: 'OPEN' }));
+      component.openStatusModal();
+      component.targetStatus.set('OPEN');
+      component.statusReason.set('Mở lại để nhập điểm bổ sung');
+      component.submitStatus();
+
+      expect(sectionSvc.updateStatus).toHaveBeenCalledWith('sec1', {
+        status: 'OPEN',
+        reason: 'Mở lại để nhập điểm bổ sung',
+      });
+      expect(component.section()?.status).toBe('OPEN');
+    });
+
+    it('hiển thị rõ thông báo lỗi 403 và 422 từ backend khi đổi trạng thái lớp thất bại', async () => {
+      await setup([SystemConstant.ROLE.ADMIN]);
+      const msg403 = 'Giảng viên không có quyền mở lại lớp học phần đã khóa sổ điểm (LOCKED); vui lòng liên hệ Trưởng/Phó khoa';
+      sectionSvc.updateStatus.mockReturnValueOnce(throwError(() => new HttpErrorResponse({
+        status: 403,
+        error: { status: 403, code: 'FORBIDDEN', message: msg403 },
+      })));
+      component.openStatusModal();
+      component.targetStatus.set('CLOSED');
+      component.submitStatus();
+      expect(component.statusError()).toBe(msg403);
+
+      const msg422 = 'Trạng thái lớp không hợp lệ';
+      sectionSvc.updateStatus.mockReturnValueOnce(throwError(() => new HttpErrorResponse({
+        status: 422,
+        error: { status: 422, code: 'BUSINESS_RULE_VIOLATION', message: msg422 },
+      })));
+      component.submitStatus();
+      expect(component.statusError()).toBe(msg422);
     });
   });
 
@@ -375,7 +466,7 @@ describe('DetailSectionComponent (F05a US-19, US-20)', () => {
       expect(sectionSvc.getLecturers).not.toHaveBeenCalled();
       expect(el().textContent).toContain('gv.fallback, Lê Văn Giảng');
       expect(buttonByLabel('Đổi giảng viên')).toBeUndefined();
-      expect(buttonByLabel('Đổi trạng thái lớp')).toBeUndefined();
+      expect(buttonByLabel('Đổi trạng thái lớp')?.disabled).toBe(false);
     });
 
     it('LECTURER fallback sang currentUserName khi section.lecturers rỗng và không gọi sectionSvc.getLecturers()', async () => {

@@ -12,10 +12,11 @@ import {
   IAssessmentUpdateRequest,
   ICoverage,
 } from '@models/assessment/assessment.model';
-import { ImportTemplateFormat, templateRequestParams } from '@services/common/import-file.util';
+import { ImportTemplateFormat } from '@services/common/import-file.util';
 import { Observable } from 'rxjs';
 
 export type ScoreExportFormat = 'csv' | 'xlsx';
+export type AssessmentTemplateCsvPart = 'items' | 'cloWeights';
 
 /**
  * Bài đánh giá (F04 US-15, US-16, NEW-01, ADR 0014).
@@ -84,10 +85,25 @@ export class AssessmentService {
     return this.http.delete<void>(UrlConstant.API.ASSESSMENT_DETAIL(id), { context: this.inlineErrors() });
   }
 
-  downloadImportTemplate(syllabusId: string, format: ImportTemplateFormat = 'csv'): Observable<Blob> {
+  downloadImportTemplate(
+    syllabusId: string,
+    format: ImportTemplateFormat = 'xlsx',
+    chapterIds?: string[],
+    part?: AssessmentTemplateCsvPart,
+  ): Observable<Blob> {
+    let params = new HttpParams().set('format', format);
+    if (format === 'csv' && part) {
+      params = params.set('part', part);
+    }
+    for (const chId of chapterIds ?? []) {
+      const trimmed = chId?.trim();
+      if (trimmed) {
+        params = params.append('chapterIds', trimmed);
+      }
+    }
     return this.http.get(UrlConstant.API.SYLLABUS_ASSESSMENT_IMPORT_TEMPLATE(syllabusId), {
       responseType: 'blob',
-      params: templateRequestParams(format),
+      params,
       context: this.inlineErrors(),
     });
   }
@@ -96,10 +112,11 @@ export class AssessmentService {
     sectionId: string,
     meta: IAssessmentImportMetadata,
     file: File,
+    cloWeightsFile?: File | null,
   ): Observable<IAssessmentImportPreview> {
     return this.http.post<IAssessmentImportPreview>(
       UrlConstant.API.SECTION_ASSESSMENTS_IMPORT_PREVIEW(sectionId),
-      this.buildImportFormData(meta, file),
+      this.buildImportFormData(meta, file, cloWeightsFile),
       { context: this.inlineErrors() },
     );
   }
@@ -108,10 +125,11 @@ export class AssessmentService {
     sectionId: string,
     meta: IAssessmentImportMetadata,
     file: File,
+    cloWeightsFile?: File | null,
   ): Observable<IAssessment> {
     return this.http.post<IAssessment>(
       UrlConstant.API.SECTION_ASSESSMENTS_IMPORT(sectionId),
-      this.buildImportFormData(meta, file),
+      this.buildImportFormData(meta, file, cloWeightsFile),
       { context: this.inlineErrors() },
     );
   }
@@ -120,10 +138,11 @@ export class AssessmentService {
     syllabusId: string,
     meta: IAssessmentImportMetadata,
     file: File,
+    cloWeightsFile?: File | null,
   ): Observable<IAssessmentImportPreview> {
     return this.http.post<IAssessmentImportPreview>(
       UrlConstant.API.SYLLABUS_ASSESSMENT_TEMPLATES_IMPORT_PREVIEW(syllabusId),
-      this.buildImportFormData(meta, file),
+      this.buildImportFormData(meta, file, cloWeightsFile),
       { context: this.inlineErrors() },
     );
   }
@@ -132,10 +151,11 @@ export class AssessmentService {
     syllabusId: string,
     meta: IAssessmentImportMetadata,
     file: File,
+    cloWeightsFile?: File | null,
   ): Observable<IAssessment> {
     return this.http.post<IAssessment>(
       UrlConstant.API.SYLLABUS_ASSESSMENT_TEMPLATES_IMPORT(syllabusId),
-      this.buildImportFormData(meta, file),
+      this.buildImportFormData(meta, file, cloWeightsFile),
       { context: this.inlineErrors() },
     );
   }
@@ -144,10 +164,11 @@ export class AssessmentService {
     assessmentId: string,
     file: File,
     chapterIds?: string[],
+    cloWeightsFile?: File | null,
   ): Observable<IAssessmentImportPreview> {
     return this.http.post<IAssessmentImportPreview>(
       UrlConstant.API.ASSESSMENT_ITEMS_IMPORT_PREVIEW(assessmentId),
-      this.buildItemsImportFormData(file, chapterIds),
+      this.buildItemsImportFormData(file, chapterIds, cloWeightsFile),
       { context: this.inlineErrors() },
     );
   }
@@ -156,15 +177,20 @@ export class AssessmentService {
     assessmentId: string,
     file: File,
     chapterIds?: string[],
+    cloWeightsFile?: File | null,
   ): Observable<IAssessment> {
     return this.http.post<IAssessment>(
       UrlConstant.API.ASSESSMENT_ITEMS_IMPORT(assessmentId),
-      this.buildItemsImportFormData(file, chapterIds),
+      this.buildItemsImportFormData(file, chapterIds, cloWeightsFile),
       { context: this.inlineErrors() },
     );
   }
 
-  private buildImportFormData(meta: IAssessmentImportMetadata, file: File): FormData {
+  private buildImportFormData(
+    meta: IAssessmentImportMetadata,
+    file: File,
+    cloWeightsFile?: File | null,
+  ): FormData {
     const formData = new FormData();
     formData.append('code', meta.code);
     formData.append('name', meta.name);
@@ -181,15 +207,25 @@ export class AssessmentService {
       formData.append('chapterIds', chapterId);
     }
     formData.append('file', file);
+    if (cloWeightsFile) {
+      formData.append('cloWeightsFile', cloWeightsFile);
+    }
     return formData;
   }
 
-  private buildItemsImportFormData(file: File, chapterIds?: string[]): FormData {
+  private buildItemsImportFormData(
+    file: File,
+    chapterIds?: string[],
+    cloWeightsFile?: File | null,
+  ): FormData {
     const formData = new FormData();
     for (const chapterId of chapterIds ?? []) {
       formData.append('chapterIds', chapterId);
     }
     formData.append('file', file);
+    if (cloWeightsFile) {
+      formData.append('cloWeightsFile', cloWeightsFile);
+    }
     return formData;
   }
 

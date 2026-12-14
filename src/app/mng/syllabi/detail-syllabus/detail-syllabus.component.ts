@@ -329,7 +329,7 @@ export class DetailSyllabusComponent implements OnInit {
 
     this.modal?.confirm({
       nzTitle: 'Khóa phiên bản đề cương học phần',
-      nzContent: `Bạn có chắc chắn muốn khóa phiên bản đề cương [${syl.version}]? Sau khi khóa, đề cương sẽ chuyển sang trạng thái Lưu trữ, ngăn chặn hoàn toàn việc nhập điểm và không thể chỉnh sửa.`,
+      nzContent: `Bạn có chắc chắn muốn khóa phiên bản đề cương [${syl.version}]? Sau khi khóa, đề cương sẽ chuyển sang trạng thái Lưu trữ và không thể chỉnh sửa nội dung đề cương hoặc liên kết CLO-PI (các lớp học phần vẫn có thể nhập/sửa điểm theo trạng thái lớp và học kỳ).`,
       nzOkText: 'Khóa đề cương',
       nzOkDanger: true,
       nzOnOk: () => {

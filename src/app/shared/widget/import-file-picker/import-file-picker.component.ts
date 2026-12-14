@@ -18,7 +18,7 @@ import {
 } from '@services/common/import-file.util';
 
 /**
- * Ô chọn tệp import dùng chung với hai kiểu hiển thị (`dropzone` kéo-thả hoặc `compact` gọn trong form).
+ * Ô chọn tệp import dùng chung với hai kiểu hiển thị (`dropzone` hoặc `compact` gọn trong form), cả hai đều hỗ trợ kéo-thả tệp.
  * Tự kiểm tra định dạng `.csv` / `.xlsx`, tệp rỗng và giới hạn dung lượng, kèm nút gỡ bỏ tệp.
  */
 @Component({
@@ -37,7 +37,7 @@ export class ImportFilePickerComponent {
   readonly disabled = input<boolean>(false);
   readonly accept = input<string>(IMPORT_FILE_ACCEPT);
   readonly hint = input<string>('Hỗ trợ định dạng .csv (UTF-8) hoặc .xlsx, dung lượng tối đa 10MB');
-  readonly compactEmptyText = input<string>('Chưa chọn tệp nào');
+  readonly compactEmptyText = input<string>('Kéo thả tệp vào đây hoặc chọn tệp');
   readonly maxBytes = input<number>(IMPORT_MAX_BYTES);
   readonly validateClient = input<boolean>(true);
   readonly expectedFormat = input<ImportTemplateFormat | null>(null);
@@ -53,6 +53,9 @@ export class ImportFilePickerComponent {
     event.preventDefault();
     event.stopPropagation();
     if (!this.disabled()) {
+      if (event.dataTransfer) {
+        event.dataTransfer.dropEffect = 'copy';
+      }
       this.isDragging.set(true);
     }
   }
@@ -60,6 +63,11 @@ export class ImportFilePickerComponent {
   onDragLeave(event: DragEvent): void {
     event.preventDefault();
     event.stopPropagation();
+    const currentTarget = event.currentTarget as HTMLElement | null;
+    const relatedTarget = event.relatedTarget as Node | null;
+    if (currentTarget && relatedTarget && currentTarget.contains(relatedTarget)) {
+      return;
+    }
     this.isDragging.set(false);
   }
 

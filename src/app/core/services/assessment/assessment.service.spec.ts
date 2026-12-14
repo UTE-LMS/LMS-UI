@@ -157,4 +157,53 @@ describe('AssessmentService (F04 US-15, US-16, NEW-01, ADR 0014)', () => {
     expect(secExpReq.request.params.has('search')).toBe(false);
     secExpReq.flush(new Blob(['csv']));
   });
+
+  it('downloadImportTemplate truyền format, chapterIds và part (items | cloWeights) đúng quy cách', () => {
+    service.downloadImportTemplate(syllabusId, 'xlsx', ['ch1', 'ch2']).subscribe();
+    const xlsxReq = http.expectOne(r => r.url === UrlConstant.API.SYLLABUS_ASSESSMENT_IMPORT_TEMPLATE(syllabusId));
+    expect(xlsxReq.request.method).toBe('GET');
+    expect(xlsxReq.request.params.get('format')).toBe('xlsx');
+    expect(xlsxReq.request.params.getAll('chapterIds')).toEqual(['ch1', 'ch2']);
+    expect(xlsxReq.request.params.has('part')).toBe(false);
+    xlsxReq.flush(new Blob(['xlsx']));
+
+    service.downloadImportTemplate(syllabusId, 'csv', ['ch1'], 'cloWeights').subscribe();
+    const cwReq = http.expectOne(r => r.url === UrlConstant.API.SYLLABUS_ASSESSMENT_IMPORT_TEMPLATE(syllabusId));
+    expect(cwReq.request.params.get('format')).toBe('csv');
+    expect(cwReq.request.params.get('part')).toBe('cloWeights');
+    expect(cwReq.request.params.getAll('chapterIds')).toEqual(['ch1']);
+    cwReq.flush(new Blob(['csv']));
+
+    service.downloadImportTemplate(syllabusId, 'csv', undefined, 'items').subscribe();
+    const itemsReq = http.expectOne(r => r.url === UrlConstant.API.SYLLABUS_ASSESSMENT_IMPORT_TEMPLATE(syllabusId));
+    expect(itemsReq.request.params.get('format')).toBe('csv');
+    expect(itemsReq.request.params.get('part')).toBe('items');
+    expect(itemsReq.request.params.has('chapterIds')).toBe(false);
+    itemsReq.flush(new Blob(['csv']));
+  });
+
+  it('import/preview gửi kèm cloWeightsFile trong FormData khi có và bỏ qua khi không có', () => {
+    const itemsCsv = new File(['itemCode,bloomLevel,cloCode,maxScore\nQ1,2,CLO1,5'], 'items.csv', { type: 'text/csv' });
+    const cwCsv = new File(['cloCode,cloWeight\nCLO1,0.5'], 'clo-weights.csv', { type: 'text/csv' });
+    const meta = { code: 'GK', name: 'Giữa kỳ', chapterIds: ['ch1'] };
+
+    service.previewSectionImport(sectionId, meta, itemsCsv, cwCsv).subscribe();
+    const secPrev = http.expectOne(UrlConstant.API.SECTION_ASSESSMENTS_IMPORT_PREVIEW(sectionId));
+    expect((secPrev.request.body as FormData).get('file')).toBe(itemsCsv);
+    expect((secPrev.request.body as FormData).get('cloWeightsFile')).toBe(cwCsv);
+    expect((secPrev.request.body as FormData).getAll('chapterIds')).toEqual(['ch1']);
+    secPrev.flush({});
+
+    service.importTemplateAssessment(syllabusId, meta, itemsCsv).subscribe();
+    const tplImp = http.expectOne(UrlConstant.API.SYLLABUS_ASSESSMENT_TEMPLATES_IMPORT(syllabusId));
+    expect((tplImp.request.body as FormData).get('file')).toBe(itemsCsv);
+    expect((tplImp.request.body as FormData).has('cloWeightsFile')).toBe(false);
+    tplImp.flush({});
+
+    service.previewItemsImport(id, itemsCsv, ['ch1'], cwCsv).subscribe();
+    const itemsPrev = http.expectOne(UrlConstant.API.ASSESSMENT_ITEMS_IMPORT_PREVIEW(id));
+    expect((itemsPrev.request.body as FormData).get('file')).toBe(itemsCsv);
+    expect((itemsPrev.request.body as FormData).get('cloWeightsFile')).toBe(cwCsv);
+    itemsPrev.flush({});
+  });
 });

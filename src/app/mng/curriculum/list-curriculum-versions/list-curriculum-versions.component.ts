@@ -271,7 +271,7 @@ export class ListCurriculumVersionsComponent implements OnInit {
 
     this.modal.confirm({
       nzTitle: 'Khóa phiên bản chương trình đào tạo',
-      nzContent: `Bạn có chắc chắn muốn khóa phiên bản CTĐT [${version.version}]? Sau khi khóa, phiên bản sẽ chuyển sang trạng thái Đã lưu trữ, ngăn chặn hoàn toàn việc nhập điểm, sửa đổi đề cương và các cấu hình liên quan.`,
+      nzContent: `Bạn có chắc chắn muốn khóa phiên bản CTĐT [${version.version}]? Sau khi khóa, phiên bản sẽ chuyển sang trạng thái Đã lưu trữ, khóa toàn bộ thay đổi cấu trúc CTĐT và liên kết CLO-PI (việc nhập/sửa điểm của các lớp học phần vẫn tuân theo trạng thái lớp và học kỳ).`,
       nzOkText: 'Khóa phiên bản',
       nzOkType: 'primary',
       nzOkDanger: true,

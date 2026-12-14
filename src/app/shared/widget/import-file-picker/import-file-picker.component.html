@@ -71,7 +71,22 @@
     }
   </div>
 } @else {
-  <div class="flex flex-wrap items-center gap-2.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5">
+  <div
+    data-testid="import-file-picker-compact"
+    class="flex flex-wrap items-center gap-2.5 rounded-lg border border-dashed px-3 py-1.5 transition"
+    [class.opacity-60]="disabled()"
+    [class.cursor-not-allowed]="disabled()"
+    [class.border-blue-500]="isDragging()"
+    [class.bg-blue-50]="isDragging()"
+    [class.border-emerald-400]="!!file() && !isDragging()"
+    [class.bg-emerald-50]="!!file() && !isDragging()"
+    [class.border-slate-300]="!isDragging() && !file()"
+    [class.bg-white]="!isDragging() && !file()"
+    [class.hover:border-blue-400]="!file() && !disabled() && !isDragging()"
+    (dragover)="onDragOver($event)"
+    (dragleave)="onDragLeave($event)"
+    (drop)="onDrop($event)"
+  >
     <input
       #fileInput
       [id]="inputId()"
@@ -112,7 +127,11 @@
         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
       </button>
     } @else {
-      <span class="text-xs text-slate-500">{{ compactEmptyText() }}</span>
+      @if (isDragging()) {
+        <span class="text-xs font-medium text-blue-600">Thả tệp vào đây...</span>
+      } @else {
+        <span class="text-xs text-slate-500">{{ compactEmptyText() }}</span>
+      }
     }
   </div>
 }

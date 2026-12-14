@@ -13,6 +13,7 @@ import { createPaginatedSelect } from '@builder/paginated-select.builder';
 import { ICloPiLinkCell, ICloPiMatrix } from '@models/course/clo.model';
 import { IProgramCourse } from '@models/course/course.model';
 import { ISyllabus } from '@models/course/syllabus.model';
+import { ProgramVersionStatus } from '@models/program/program-version.model';
 import { CloService } from '@services/course/clo.service';
 import { CourseService } from '@services/course/course.service';
 import { SyllabusService } from '@services/course/syllabus.service';
@@ -48,6 +49,8 @@ export class CloPiMatrixTableComponent {
   readonly programVersionLabel = input<string>('');
   readonly programCourses = input<IProgramCourse[]>([]);
   readonly initialCourseId = input<string | null>(null);
+  readonly programVersionStatus = input<ProgramVersionStatus | undefined>(undefined);
+  readonly canManageRole = input<boolean | null>(null);
   readonly canManageLinks = input<boolean>(false);
   protected readonly syllabusStatusDisplay = SYLLABUS_STATUS_DISPLAY;
 
@@ -98,10 +101,36 @@ export class CloPiMatrixTableComponent {
     () => this.syllabi().find(s => s.id === this.selectedSyllabusId()) ?? null,
   );
 
+  readonly hasManagePermission = computed(() => this.canManageRole() ?? this.canManageLinks());
+  readonly hasExistingLinks = computed(() => (this.matrix()?.links?.length ?? 0) > 0);
+
+  readonly importDisabledReason = computed<string | null>(() => {
+    if (this.programVersionStatus() === 'ARCHIVED') {
+      return 'Phiên bản CTĐT đã lưu trữ (ARCHIVED), không thể import liên kết CLO-PI.';
+    }
+    const syl = this.selectedSyllabus();
+    if (!syl) {
+      return null;
+    }
+    if (syl.status === 'ARCHIVED') {
+      return 'Đề cương đã lưu trữ (ARCHIVED), không thể import liên kết CLO-PI.';
+    }
+    if (this.hasExistingLinks()) {
+      return 'Ánh xạ CLO-PI đã được thiết lập và khóa, không thể import đè lại';
+    }
+    if (this.isLoading() || !this.matrix()) {
+      return 'Đang tải ma trận liên kết CLO-PI...';
+    }
+    if (syl.status !== 'CONFIRMED') {
+      return 'Chỉ cho phép import liên kết CLO-PI khi đề cương ở trạng thái Đã duyệt.';
+    }
+    return null;
+  });
+
   readonly canImportLinks = computed(() => (
-    this.canManageLinks()
+    this.hasManagePermission()
     && !!this.selectedSyllabus()
-    && this.selectedSyllabus()!.status !== 'ARCHIVED'
+    && this.importDisabledReason() === null
   ));
 
   readonly selectedSyllabusLabel = computed(() => {

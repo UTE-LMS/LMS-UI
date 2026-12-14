@@ -135,11 +135,12 @@ describe('ScoreImportComponent', () => {
     fixture.detectChanges();
   });
 
-  it('khởi tạo và nạp thông tin bài đánh giá cùng cấu trúc câu hỏi', () => {
+  it('khởi tạo và nạp thông tin bài đánh giá, không hiển thị phần ánh xạ cột thủ công', () => {
     expect(assessmentSvc.getAssessment).toHaveBeenCalledWith('ass_1');
     expect(component.assessment()).toEqual(mockAssessment);
-    expect(component.itemMappings().length).toBe(2);
-    expect(component.itemMappings()[0].itemCode).toBe('Q1');
+    const html = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(html).not.toContain('Ánh xạ cột dữ liệu trong tệp');
+    expect((fixture.nativeElement as HTMLElement).querySelector('#btn-upload-validate')).toBeTruthy();
   });
 
   it('báo lỗi nếu chọn tệp không phải .csv hoặc .xlsx', () => {
@@ -154,31 +155,14 @@ describe('ScoreImportComponent', () => {
     expect(component.file()).toBeNull();
   });
 
-  it('ADR 0015: tệp .xlsx được API đọc tiêu đề để ánh xạ cột, nguồn là EXCEL', () => {
+  it('ADR 0015: tệp .xlsx đặt nguồn là EXCEL và không gọi previewFile ánh xạ cột', () => {
     const xlsx = new File(['PK'], 'diem.xlsx', { type: 'application/octet-stream' });
 
     component.onFileChange({ target: { files: [xlsx] } } as unknown as Event);
 
-    expect(scoreImportSvc.previewFile).toHaveBeenCalledWith('sec_1', 'ass_1', xlsx);
+    expect(scoreImportSvc.previewFile).not.toHaveBeenCalled();
     expect(component.file()).toBe(xlsx);
-    expect(component.csvHeaders()).toEqual(['MSSV', 'Q1', 'Q2']);
     expect(component.sourceSystem()).toBe('EXCEL');
-    expect(component.itemMappings().map(m => m.column)).toEqual(['Q1', 'Q2']);
-    expect(component.isReadingHeaders()).toBe(false);
-  });
-
-  it('ADR 0015: API không đọc được tệp .xlsx thì báo lỗi và bỏ tệp đã chọn', () => {
-    scoreImportSvc.previewFile.mockReturnValue(throwError(() => new HttpErrorResponse({
-      status: 400,
-      error: { timestamp: 't', status: 400, code: 'VALIDATION_ERROR', message: 'Không đọc được tệp .xlsx', path: '/x' },
-    })));
-
-    component.onFileChange({ target: { files: [new File(['PK'], 'hong.xlsx')] } } as unknown as Event);
-
-    expect(component.file()).toBeNull();
-    expect(component.csvHeaders()).toEqual([]);
-    expect(component.errorMessage()).toContain('Không đọc được tệp .xlsx');
-    expect(component.isReadingHeaders()).toBe(false);
   });
 
   it('ADR 0015: chọn lại tệp .csv sau .xlsx thì nguồn trở về CSV', () => {
@@ -212,20 +196,19 @@ describe('ScoreImportComponent', () => {
     revoked.mockRestore();
   });
 
-  it('uploadAndValidate kiểm tra hợp lệ các cột ánh xạ trước khi gửi API', () => {
+  it('uploadAndValidate gửi tệp trực tiếp không kèm columnMapping và chuyển sang PREVIEW', () => {
     component.file.set(new File(['MSSV,Q1,Q2\n20110001,4,4'], 'diem.csv', { type: 'text/csv' }));
-    // Chưa ánh xạ câu hỏi
-    component.uploadAndValidate();
-    expect(component.errorMessage()).toContain('Vui lòng chọn cột');
-
-    // Gán ánh xạ hợp lệ
-    component.itemMappings.set([
-      { column: 'Q1', itemId: 'item_1', itemCode: 'Q1' },
-      { column: 'Q2', itemId: 'item_2', itemCode: 'Q2' },
-    ]);
 
     component.uploadAndValidate();
-    expect(scoreImportSvc.createBatch).toHaveBeenCalled();
+    expect(scoreImportSvc.createBatch).toHaveBeenCalledWith(
+      'sec_1',
+      'ass_1',
+      expect.any(File),
+      undefined,
+      'REJECT_ON_CONFLICT',
+      'CSV',
+      undefined,
+    );
     expect(scoreImportSvc.validateBatch).toHaveBeenCalledWith('batch_1');
     expect(component.step()).toBe('PREVIEW');
     expect(component.currentBatch()).toEqual(mockBatch);
@@ -263,10 +246,6 @@ describe('ScoreImportComponent', () => {
     }));
 
     component.file.set(new File(['MSSV,Q1,Q2\n20110001,12,4'], 'diem.csv', { type: 'text/csv' }));
-    component.itemMappings.set([
-      { column: 'Q1', itemId: 'item_1', itemCode: 'Q1' },
-      { column: 'Q2', itemId: 'item_2', itemCode: 'Q2' },
-    ]);
 
     component.uploadAndValidate();
     expect(scoreImportSvc.getErrors).toHaveBeenCalledWith('batch_1', 0, 100);
@@ -297,17 +276,13 @@ describe('ScoreImportComponent', () => {
     expect(html).not.toContain('UPDATE_BLANK_ONLY');
 
     component.file.set(new File(['MSSV,Q1,Q2\n20110001,4,4'], 'diem.csv', { type: 'text/csv' }));
-    component.itemMappings.set([
-      { column: 'Q1', itemId: 'item_1', itemCode: 'Q1' },
-      { column: 'Q2', itemId: 'item_2', itemCode: 'Q2' },
-    ]);
     component.uploadAndValidate();
 
     expect(scoreImportSvc.createBatch).toHaveBeenCalledWith(
       'sec_1',
       'ass_1',
       expect.any(File),
-      expect.any(Object),
+      undefined,
       'REJECT_ON_CONFLICT',
       'CSV',
       undefined,
@@ -317,10 +292,6 @@ describe('ScoreImportComponent', () => {
   it('chính sách OVERWRITE bắt buộc reason (khác rỗng, <= 500 ký tự) và hiện cảnh báo vàng + toast kiểm toán', () => {
     component.onReimportPolicyChange('OVERWRITE');
     component.file.set(new File(['MSSV,Q1,Q2\n20110001,4,4'], 'diem.csv', { type: 'text/csv' }));
-    component.itemMappings.set([
-      { column: 'Q1', itemId: 'item_1', itemCode: 'Q1' },
-      { column: 'Q2', itemId: 'item_2', itemCode: 'Q2' },
-    ]);
     fixture.detectChanges();
 
     const warningEl = (fixture.nativeElement as HTMLElement).querySelector('#overwrite-policy-warning');
@@ -353,7 +324,7 @@ describe('ScoreImportComponent', () => {
       'sec_1',
       'ass_1',
       expect.any(File),
-      expect.any(Object),
+      undefined,
       'OVERWRITE',
       'CSV',
       'Phúc khảo giữa kỳ',
@@ -392,7 +363,7 @@ describe('ScoreImportComponent', () => {
     expect(component.importBlockReason()).toContain('trực tiếp phụ trách');
   });
 
-  it('chặn nhập điểm theo khóa Section LOCKED, Term SCORE_LOCKED/CLOSED, Assessment DRAFT và Syllabus ARCHIVED', () => {
+  it('chặn nhập điểm theo khóa Section LOCKED, Term SCORE_LOCKED/CLOSED, Assessment DRAFT và vẫn cho phép nhập/ghi đè điểm khi Syllabus ARCHIVED', () => {
     sectionSvc.getSection.mockReturnValue(of({ ...mockSection, status: 'LOCKED' }));
     component.loadAssessment();
     expect(component.importBlockReason()).toContain('Lớp học phần đã khóa điểm (LOCKED)');
@@ -414,15 +385,17 @@ describe('ScoreImportComponent', () => {
     assessmentSvc.getAssessment.mockReturnValue(of(mockAssessment));
     sectionSvc.getSection.mockReturnValue(of({ ...mockSection, syllabusStatus: 'ARCHIVED' }));
     component.loadAssessment();
-    expect(component.importBlockReason()).toContain('ARCHIVED');
+    expect(component.importBlockReason()).toBeNull();
+    expect(component.canImportScores()).toBe(true);
+
+    component.onReimportPolicyChange('OVERWRITE');
+    component.overwriteReason.set('Cập nhật điểm phúc khảo sau lưu trữ đề cương');
+    component.file.set(new File(['MSSV,Q1\n20110001,5'], 'diem.csv', { type: 'text/csv' }));
+    expect(component.canUploadAndValidate()).toBe(true);
   });
 
   it('hiển thị trực tiếp message lỗi từ Backend khi gặp 403 / 409 / 422', () => {
     component.file.set(new File(['MSSV,Q1,Q2\n20110001,4,4'], 'diem.csv', { type: 'text/csv' }));
-    component.itemMappings.set([
-      { column: 'Q1', itemId: 'item_1', itemCode: 'Q1' },
-      { column: 'Q2', itemId: 'item_2', itemCode: 'Q2' },
-    ]);
 
     scoreImportSvc.createBatch.mockReturnValue(throwError(() => new HttpErrorResponse({
       status: 403,
