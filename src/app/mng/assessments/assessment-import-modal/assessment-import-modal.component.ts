@@ -7,16 +7,15 @@ import {
 } from '@models/assessment/assessment.model';
 import { IClo } from '@models/course/clo.model';
 import { ISyllabusChapter } from '@models/course/syllabus.model';
-import { AssessmentService } from '@services/assessment/assessment.service';
+import { AssessmentService, AssessmentTemplateCsvPart } from '@services/assessment/assessment.service';
 import { toUserError } from '@services/common/api-error.util';
 import {
-  IMPORT_FILE_FORMAT_HINT, ImportTemplateFormat, importFileNameError, saveBlobAs,
-  templateFileNameFor,
+  IMPORT_CSV_ACCEPT, IMPORT_FILE_FORMAT_HINT, ImportTemplateFormat, importFileNameError,
+  isCsvFileName, saveBlobAs,
 } from '@services/common/import-file.util';
 import { AlertBannerComponent } from '@widget/alert-banner/alert-banner.component';
 import { ImportFilePickerComponent } from '@widget/import-file-picker/import-file-picker.component';
 import { ImportFilePreviewComponent } from '@widget/import-file-preview/import-file-preview.component';
-import { ImportGuideBannerComponent } from '@widget/import-guide-banner/import-guide-banner.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { ToastrService } from 'ngx-toastr';
@@ -39,7 +38,7 @@ export type AssessmentImportMode = 'SECTION' | 'TEMPLATE' | 'ITEMS';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule, ReactiveFormsModule, NzModalModule, NzButtonModule,
-    AlertBannerComponent, ImportFilePickerComponent, ImportFilePreviewComponent, ImportGuideBannerComponent,
+    AlertBannerComponent, ImportFilePickerComponent, ImportFilePreviewComponent,
     AssessmentItemsTableComponent, AssessmentMetadataFieldsComponent, ChapterCoverageBannerComponent,
   ],
 })
@@ -61,11 +60,17 @@ export class AssessmentImportModalComponent {
   readonly imported = output<IAssessment>();
 
   protected readonly fileFormatHint = IMPORT_FILE_FORMAT_HINT;
+  protected readonly csvAccept = IMPORT_CSV_ACCEPT;
   protected readonly formatNumber = formatNumber;
   protected readonly formatWeightPercent = formatWeightPercent;
 
   readonly step = signal<1 | 2>(1);
   readonly selectedFile = signal<File | null>(null);
+  readonly selectedCloWeightsFile = signal<File | null>(null);
+  readonly isCsvMode = computed(() => {
+    const f = this.selectedFile();
+    return !!f && isCsvFileName(f.name);
+  });
   readonly preview = signal<IAssessmentImportPreview | null>(null);
   readonly isPreviewing = signal(false);
   readonly isSaving = signal(false);
@@ -115,6 +120,7 @@ export class AssessmentImportModalComponent {
         untracked(() => {
           this.step.set(1);
           this.selectedFile.set(null);
+          this.selectedCloWeightsFile.set(null);
           this.preview.set(null);
           this.errorMessage.set(null);
           this.form.reset({
@@ -134,18 +140,28 @@ export class AssessmentImportModalComponent {
     return chapterOptionLabel(ch, true);
   }
 
-  downloadTemplate(format: ImportTemplateFormat): void {
+  downloadTemplate(format: ImportTemplateFormat = 'xlsx', part?: AssessmentTemplateCsvPart): void {
     const sylId = this.syllabusId();
     if (!sylId) {
       this.errorMessage.set('Thiếu thông tin đề cương để tải tệp mẫu.');
       return;
     }
-    this.assessmentSvc.downloadImportTemplate(sylId, format).subscribe({
+    const selectedChapterIds = this.form.controls.chapterIds.value ?? [];
+    this.assessmentSvc.downloadImportTemplate(
+      sylId,
+      format,
+      selectedChapterIds.length > 0 ? selectedChapterIds : undefined,
+      part,
+    ).subscribe({
       next: blob => {
-        saveBlobAs(blob, templateFileNameFor('assessment-matrix-template.csv', format));
+        const fileName = format === 'xlsx'
+          ? 'assessment-matrix-template.xlsx'
+          : (part === 'cloWeights' ? 'assessment-clo-weights-template.csv' : 'assessment-items-template.csv');
+        saveBlobAs(blob, fileName);
       },
       error: err => {
-        this.errorMessage.set(toUserError(err).message);
+        const userErr = toUserError(err);
+        this.errorMessage.set(userErr.serverMessage ?? userErr.message);
       },
     });
   }
@@ -156,14 +172,19 @@ export class AssessmentImportModalComponent {
     this.errorMessage.set(null);
     if (!file) {
       this.selectedFile.set(null);
+      this.selectedCloWeightsFile.set(null);
       return;
     }
     const nameErr = importFileNameError(file.name);
     if (nameErr) {
       this.errorMessage.set(nameErr);
       this.selectedFile.set(null);
+      this.selectedCloWeightsFile.set(null);
       inputEl.value = '';
       return;
+    }
+    if (!isCsvFileName(file.name)) {
+      this.selectedCloWeightsFile.set(null);
     }
     this.selectedFile.set(file);
   }
@@ -174,14 +195,35 @@ export class AssessmentImportModalComponent {
     if (nameErr) {
       this.errorMessage.set(nameErr);
       this.selectedFile.set(null);
+      this.selectedCloWeightsFile.set(null);
       return;
+    }
+    if (!isCsvFileName(file.name)) {
+      this.selectedCloWeightsFile.set(null);
     }
     this.selectedFile.set(file);
   }
 
   onFileCleared(): void {
     this.selectedFile.set(null);
+    this.selectedCloWeightsFile.set(null);
     this.errorMessage.set(null);
+  }
+
+  onCloWeightsFilePicked(file: File): void {
+    this.errorMessage.set(null);
+    this.selectedCloWeightsFile.set(file);
+  }
+
+  onCloWeightsFileCleared(): void {
+    this.selectedCloWeightsFile.set(null);
+  }
+
+  onCloWeightsValidationError(err: string | null): void {
+    this.errorMessage.set(err);
+    if (err) {
+      this.selectedCloWeightsFile.set(null);
+    }
   }
 
   runPreview(): void {
@@ -220,7 +262,8 @@ export class AssessmentImportModalComponent {
       },
       error: err => {
         this.isPreviewing.set(false);
-        this.errorMessage.set(toUserError(err).message);
+        const userErr = toUserError(err);
+        this.errorMessage.set(userErr.serverMessage ?? userErr.message);
       },
     });
   }
@@ -258,7 +301,8 @@ export class AssessmentImportModalComponent {
       },
       error: err => {
         this.isSaving.set(false);
-        this.errorMessage.set(toUserError(err).message);
+        const userErr = toUserError(err);
+        this.errorMessage.set(userErr.serverMessage ?? userErr.message);
       },
     });
   }
@@ -290,35 +334,47 @@ export class AssessmentImportModalComponent {
 
   private buildPreviewObservable(file: File) {
     const mode = this.mode();
+    const cloWeightsFile = this.isCsvMode() ? this.selectedCloWeightsFile() : null;
     if (mode === 'ITEMS') {
       const aid = this.assessmentId();
       if (!aid) return null;
       const chapterIds = this.form.controls.chapterIds.value;
-      return this.assessmentSvc.previewItemsImport(aid, file, chapterIds.length > 0 ? chapterIds : undefined);
+      return this.assessmentSvc.previewItemsImport(
+        aid,
+        file,
+        chapterIds.length > 0 ? chapterIds : undefined,
+        cloWeightsFile,
+      );
     }
     const meta = this.buildMeta();
     if (mode === 'SECTION') {
       const sid = this.sectionId();
-      return sid ? this.assessmentSvc.previewSectionImport(sid, meta, file) : null;
+      return sid ? this.assessmentSvc.previewSectionImport(sid, meta, file, cloWeightsFile) : null;
     }
     const sylId = this.syllabusId();
-    return sylId ? this.assessmentSvc.previewTemplateImport(sylId, meta, file) : null;
+    return sylId ? this.assessmentSvc.previewTemplateImport(sylId, meta, file, cloWeightsFile) : null;
   }
 
   private buildSaveObservable(file: File) {
     const mode = this.mode();
+    const cloWeightsFile = this.isCsvMode() ? this.selectedCloWeightsFile() : null;
     if (mode === 'ITEMS') {
       const aid = this.assessmentId();
       if (!aid) return null;
       const chapterIds = this.form.controls.chapterIds.value;
-      return this.assessmentSvc.importItems(aid, file, chapterIds.length > 0 ? chapterIds : undefined);
+      return this.assessmentSvc.importItems(
+        aid,
+        file,
+        chapterIds.length > 0 ? chapterIds : undefined,
+        cloWeightsFile,
+      );
     }
     const meta = this.buildMeta();
     if (mode === 'SECTION') {
       const sid = this.sectionId();
-      return sid ? this.assessmentSvc.importSectionAssessment(sid, meta, file) : null;
+      return sid ? this.assessmentSvc.importSectionAssessment(sid, meta, file, cloWeightsFile) : null;
     }
     const sylId = this.syllabusId();
-    return sylId ? this.assessmentSvc.importTemplateAssessment(sylId, meta, file) : null;
+    return sylId ? this.assessmentSvc.importTemplateAssessment(sylId, meta, file, cloWeightsFile) : null;
   }
 }

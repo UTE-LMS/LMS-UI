@@ -147,6 +147,28 @@ export class DetailSectionComponent implements OnInit {
       || (this.roles().includes(SystemConstant.ROLE.LECTURER) && section.lecturerIds.includes(this.currentUserId()));
   });
 
+  readonly isAssignedLecturer = computed(() => {
+    const section = this.section();
+    return Boolean(
+      section
+      && this.roles().includes(SystemConstant.ROLE.LECTURER)
+      && section.lecturerIds.includes(this.currentUserId()),
+    );
+  });
+
+  /** ADMIN, DEAN/VICE_DEAN cùng Khoa hoặc giảng viên phụ trách lớp được đổi trạng thái lớp. */
+  readonly canChangeStatus = computed(() => Boolean(this.section()) && (this.canManage() || this.isAssignedLecturer()));
+
+  /** Chỉ ADMIN hoặc DEAN/VICE_DEAN cùng Khoa được mở lại lớp đã khóa sổ điểm (LOCKED). */
+  readonly canReopenFromLocked = computed(() => this.canManage());
+
+  readonly statusChangeDisabledReason = computed<string | null>(() => {
+    if (this.section()?.status === 'LOCKED' && !this.canReopenFromLocked()) {
+      return 'Lớp đã khóa sổ điểm (LOCKED). Liên hệ Trưởng/Phó khoa nếu cần mở lại.';
+    }
+    return null;
+  });
+
   /**
    * Danh sách ghi danh là mẫu số của tỷ lệ đạt nên bị đóng băng khi lớp hoặc học kỳ không còn OPEN (D6).
    * Trả về lý do để giải thích vì sao nút bị vô hiệu hóa; null nghĩa là sửa được (backend vẫn kiểm tra lại).
@@ -324,7 +346,7 @@ export class DetailSectionComponent implements OnInit {
 
   openStatusModal(): void {
     const section = this.section();
-    if (!section) {
+    if (!section || !this.canChangeStatus() || this.statusChangeDisabledReason()) {
       return;
     }
     this.targetStatus.set(section.status);
@@ -336,6 +358,10 @@ export class DetailSectionComponent implements OnInit {
   submitStatus(): void {
     const section = this.section();
     if (!section) {
+      return;
+    }
+    if (section.status === 'LOCKED' && this.targetStatus() !== 'LOCKED' && !this.canReopenFromLocked()) {
+      this.statusError.set('Lớp đã khóa sổ điểm (LOCKED). Liên hệ Trưởng/Phó khoa nếu cần mở lại.');
       return;
     }
     const reason = this.statusReason().trim();
@@ -357,7 +383,8 @@ export class DetailSectionComponent implements OnInit {
       },
       error: err => {
         this.isChangingStatus.set(false);
-        this.statusError.set(toUserError(err).message);
+        const userErr = toUserError(err);
+        this.statusError.set(userErr.serverMessage ?? userErr.message);
       },
     });
   }

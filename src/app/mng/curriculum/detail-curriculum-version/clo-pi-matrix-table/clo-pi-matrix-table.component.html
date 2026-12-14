@@ -54,22 +54,27 @@
       <span>Trạng thái đề cương đang chọn:</span>
       <app-display-chip [display]="syllabusStatusDisplay[syl.status === 'CONFIRMED' ? 'CONFIRMED' : 'ARCHIVED']" />
     </div>
-    <div class="flex items-center gap-2">
-      @if (canImportLinks()) {
-      <button
-        id="btnOpenImportCloPiLinks"
-        nz-button
-        nzType="primary"
-        nzSize="small"
-        type="button"
-        (click)="openImportLinksModal()"
-      >
-        <i class="fa-solid fa-file-import mr-1.5" aria-hidden="true"></i>Import liên kết CLO-PI
-      </button>
-      } @else if (syl.status === 'ARCHIVED') {
-      <span class="text-slate-600">
-        Đề cương đã lưu trữ, không thể cập nhật liên kết CLO-PI.
+    <div class="flex flex-wrap items-center gap-2">
+      @if (hasManagePermission()) {
+      <span class="inline-block" [attr.title]="importDisabledReason()">
+        <button
+          id="btnOpenImportCloPiLinks"
+          nz-button
+          nzType="primary"
+          nzSize="small"
+          type="button"
+          [disabled]="!canImportLinks()"
+          [attr.title]="importDisabledReason()"
+          (click)="openImportLinksModal()"
+        >
+          <i class="fa-solid fa-file-import mr-1.5" aria-hidden="true"></i>Import liên kết CLO-PI
+        </button>
       </span>
+      @if (importDisabledReason(); as reason) {
+      <span data-testid="clo-pi-import-lock-reason" class="text-slate-600">
+        <i class="fa-solid fa-lock mr-1 text-amber-700" aria-hidden="true"></i>{{ reason }}
+      </span>
+      }
       } @else {
       <span class="text-slate-600">
         Ma trận liên kết CLO-PI ở chế độ chỉ xem.

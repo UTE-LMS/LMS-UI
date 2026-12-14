@@ -138,6 +138,20 @@
       </div>
     </div>
 
+    @if (isPloPiLocked()) {
+    <div
+      data-testid="plo-pi-locked-notice"
+      class="mb-4 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+      title="Phiên bản CTĐT ở trạng thái Đang áp dụng hoặc Đã lưu trữ bị khóa thêm/sửa/xóa tay PLO và PI. Vui lòng import phiên bản CTĐT mới nếu cần thay đổi cấu trúc PLO/PI."
+      role="status"
+    >
+      <i class="fa-solid fa-lock text-amber-700 shrink-0" aria-hidden="true"></i>
+      <span>
+        Cấu trúc PLO/PI đã khóa ở trạng thái hiện tại (chỉ xem). Cần <strong>import phiên bản CTĐT mới</strong> nếu muốn thay đổi cấu trúc PLO/PI.
+      </span>
+    </div>
+    }
+
     <nz-table
       #ploTable
       [nzData]="treeRows()"
@@ -248,8 +262,10 @@
   <app-clo-pi-matrix-table
     [versionId]="versionId()"
     [programVersionLabel]="programVersionDisplayLabel()"
+    [programVersionStatus]="version()?.status"
     [programCourses]="courses()"
     [initialCourseId]="selectedMatrixCourseId()"
+    [canManageRole]="canManage()"
     [canManageLinks]="canManageCloPiLinks()"
   />
   }

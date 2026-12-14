@@ -175,8 +175,7 @@ export class CloPiLinksImportModalComponent {
       },
       error: err => {
         this.isPreviewLoading.set(false);
-        const apiErr = toApiError(err);
-        const msg = apiErr?.message ?? 'Xem trước tệp liên kết CLO-PI thất bại';
+        const msg = this.extractApiErrorMessage(err, 'Xem trước tệp liên kết CLO-PI thất bại');
         this.errorMessage.set(msg);
         this.alert?.error(msg);
       },
@@ -211,12 +210,22 @@ export class CloPiLinksImportModalComponent {
       },
       error: err => {
         this.isImporting.set(false);
-        const apiErr = toApiError(err);
-        const msg = apiErr?.message ?? 'Import liên kết CLO-PI thất bại';
+        const msg = this.extractApiErrorMessage(err, 'Import liên kết CLO-PI thất bại');
         this.errorMessage.set(msg);
         this.alert?.error(msg);
       },
     });
+  }
+
+  private extractApiErrorMessage(err: unknown, fallback: string): string {
+    const apiErr = toApiError(err);
+    if (apiErr?.message?.trim()) {
+      return apiErr.message.trim();
+    }
+    if (apiErr?.code === 'CLO_PI_LINK_LOCKED') {
+      return 'Ánh xạ CLO-PI đã được thiết lập và khóa, không thể import đè lại.';
+    }
+    return fallback;
   }
 
   private resetState(): void {

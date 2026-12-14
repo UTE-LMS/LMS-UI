@@ -133,4 +133,38 @@ describe('CloPiLinksImportModalComponent (ADR 0017: Import liên kết CLO-PI li
     expect(component.step()).toBe(1);
     expect(component.errorMessage()).toBe('Tổng trọng số vượt quá 1.0');
   });
+
+  it('hiển thị rõ thông báo lỗi 422 CLO_PI_LINK_LOCKED từ backend khi preview hoặc submit import', () => {
+    const csvFile = new File(['cloCode,piCode,linkWeight\nCLO1,PI1.1,0.5'], 'links.csv', { type: 'text/csv' });
+    component.selectedFile.set(csvFile);
+
+    cloSvc.previewImportCloPiLinks.mockReturnValueOnce(
+      throwError(() => new HttpErrorResponse({
+        status: 422,
+        error: {
+          status: 422,
+          code: 'CLO_PI_LINK_LOCKED',
+          message: 'Liên kết CLO-PI đã bị khóa, không thể import đè.',
+        },
+      })),
+    );
+    component.previewLinks();
+    expect(component.errorMessage()).toBe('Liên kết CLO-PI đã bị khóa, không thể import đè.');
+    expect(alertSvc.error).toHaveBeenCalledWith('Liên kết CLO-PI đã bị khóa, không thể import đè.');
+
+    cloSvc.importCloPiLinks.mockReturnValueOnce(
+      throwError(() => new HttpErrorResponse({
+        status: 422,
+        error: {
+          status: 422,
+          code: 'CLO_PI_LINK_LOCKED',
+          message: 'Liên kết CLO-PI đã được thiết lập trước đó.',
+        },
+      })),
+    );
+    component.submitImport();
+    expect(component.isImporting()).toBe(false);
+    expect(component.errorMessage()).toBe('Liên kết CLO-PI đã được thiết lập trước đó.');
+    expect(alertSvc.error).toHaveBeenCalledWith('Liên kết CLO-PI đã được thiết lập trước đó.');
+  });
 });

@@ -22,7 +22,17 @@
     <a nz-button [routerLink]="urlConst.SECTION_ASSESSMENT_ALIGNMENT(sec.id)">Kiểm tra đề thi - CĐR</a>
     @if (canManage()) {
     <button nz-button type="button" (click)="isLecturersModalVisible.set(true)">Đổi giảng viên</button>
-    <button nz-button type="button" (click)="openStatusModal()">Đổi trạng thái lớp</button>
+    }
+    @if (canChangeStatus()) {
+    <span class="inline-block" [attr.title]="statusChangeDisabledReason()">
+      <button
+        nz-button
+        type="button"
+        [disabled]="!!statusChangeDisabledReason()"
+        [attr.title]="statusChangeDisabledReason()"
+        (click)="openStatusModal()"
+      >Đổi trạng thái lớp</button>
+    </span>
     }
     @if (canEditRoster()) {
     @if (frozenReason()) {
@@ -36,6 +46,11 @@
   @if (frozenReason(); as reason) {
   <div class="mt-4">
     <app-alert-banner tone="warning" icon="fa-lock" role="status" [message]="reason" />
+  </div>
+  }
+  @if (canChangeStatus() && statusChangeDisabledReason(); as lockedHint) {
+  <div class="mt-3" data-testid="section-locked-lecturer-notice">
+    <app-alert-banner tone="info" icon="fa-circle-info" role="status" [message]="lockedHint" />
   </div>
   }
 
