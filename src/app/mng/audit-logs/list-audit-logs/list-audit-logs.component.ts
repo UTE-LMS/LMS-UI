@@ -1,4 +1,4 @@
-import { DatePipe, JsonPipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { createListManagerFilter } from '@builder/list-mng-filter.builder';
@@ -25,39 +25,21 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { EMPTY } from 'rxjs';
+import {
+  buildDiff, IAuditDiffRow, IScoreUpdateDetail, IScoreUpdateRow, parseScoreUpdateDetail,
+} from './audit-diff.util';
 
-/** Một dòng so sánh trước/sau của khung chi tiết. */
-export interface IAuditDiffRow {
-  key: string;
-  before: unknown;
-  after: unknown;
-  changed: boolean;
-}
+export { buildDiff, parseScoreUpdateDetail };
+export type { IAuditDiffRow, IScoreUpdateDetail, IScoreUpdateRow };
 
 /**
  * F01 - Nhật ký thao tác (chỉ ADMIN). Chỉ đọc: backend không có API sửa/xóa nhật ký.
  * Lọc theo hành động, thực thể, người thực hiện và khoảng thời gian (AND).
  */
-/** Ghép khóa của hai ảnh chụp trước/sau để so sánh. Chỉ phục vụ hiển thị. */
-export function buildDiff(log: IAuditLog | null): IAuditDiffRow[] {
-  if (!log) {
-    return [];
-  }
-  const before = log.before ?? {};
-  const after = log.after ?? {};
-  const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])];
-  return keys.map(key => ({
-    key,
-    before: before[key],
-    after: after[key],
-    changed: JSON.stringify(before[key]) !== JSON.stringify(after[key]),
-  }));
-}
-
 @Component({
   selector: 'app-list-audit-logs',
   imports: [
-    FormsModule, DatePipe, JsonPipe, NzButtonModule, NzDatePickerModule, NzInputModule, NzSelectModule,
+    FormsModule, DatePipe, NzButtonModule, NzDatePickerModule, NzInputModule, NzSelectModule,
     NzTableModule, EmptyStateComponent, ErrorStateComponent, PageHeaderComponent, PaginatedSelectComponent, TablePaginateComponent,
   ],
   templateUrl: './list-audit-logs.component.html',
@@ -111,6 +93,7 @@ export class ListAuditLogsComponent {
   readonly rangeError = signal('');
 
   readonly selected = signal<IAuditLog | null>(null);
+  readonly showOnlyChanged = signal(true);
 
   readonly manager = createListManagerFilter<IAuditLog, IAuditLogFilter>(
     (filter, page, size) => this.auditLogSvc.filter(filter, page - 1, size),
@@ -125,6 +108,16 @@ export class ListAuditLogsComponent {
   ));
 
   readonly diffRows = computed<IAuditDiffRow[]>(() => buildDiff(this.selected()));
+  readonly scoreUpdateDetail = computed<IScoreUpdateDetail | null>(() => parseScoreUpdateDetail(this.selected()));
+  readonly hasBothSnapshots = computed(() => Boolean(this.selected()?.before && this.selected()?.after));
+  readonly changedDiffCount = computed(() => this.diffRows().filter(r => r.changed).length);
+  readonly visibleDiffRows = computed<IAuditDiffRow[]>(() => {
+    const rows = this.diffRows();
+    if (this.hasBothSnapshots() && this.showOnlyChanged() && this.changedDiffCount() > 0) {
+      return rows.filter(r => r.changed);
+    }
+    return rows;
+  });
 
   setAction(action: AuditAction | null): void {
     this.manager.filter.action = action ?? undefined;
@@ -179,6 +172,12 @@ export class ListAuditLogsComponent {
   }
 
   toggleDetail(log: IAuditLog): void {
-    this.selected.update(current => (current?.id === log.id ? null : log));
+    this.selected.update(current => {
+      if (current?.id === log.id) {
+        return null;
+      }
+      this.showOnlyChanged.set(true);
+      return log;
+    });
   }
 }

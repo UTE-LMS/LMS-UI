@@ -135,31 +135,141 @@
 
 @if (selected(); as log) {
   <section class="mt-6 rounded-lg border border-slate-200 bg-white p-4" aria-labelledby="detail-heading">
-    <h2 id="detail-heading" class="text-base font-semibold">
-      {{ actionLabel[log.action] || log.action }} · {{ log.at | date: 'dd/MM/yyyy HH:mm:ss' }}
-    </h2>
-    <p class="text-sm text-slate-600">{{ actorLabel(log) }} · {{ log.ip || 'không rõ IP' }}
-      @if (log.reason) { · Lý do: {{ log.reason }} }</p>
-    @if (diffRows().length === 0) {
-      <p class="text-sm text-slate-600 mt-3">Bản ghi này không lưu ảnh chụp trước/sau.</p>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 id="detail-heading" class="text-base font-semibold m-0">
+          {{ actionLabel[log.action] || log.action }} · {{ log.at | date: 'dd/MM/yyyy HH:mm:ss' }}
+        </h2>
+        <p class="text-sm text-slate-600 mt-1 mb-0">{{ actorLabel(log) }} · {{ log.ip || 'không rõ IP' }}
+          @if (log.reason) { · Lý do: {{ log.reason }} }</p>
+      </div>
+      @if (!scoreUpdateDetail() && hasBothSnapshots() && diffRows().length > changedDiffCount() && changedDiffCount() > 0) {
+        <button nz-button nzSize="small" type="button" (click)="showOnlyChanged.set(!showOnlyChanged())">
+          @if (showOnlyChanged()) {
+            Hiện tất cả ({{ diffRows().length }})
+          } @else {
+            Chỉ hiện trường thay đổi ({{ changedDiffCount() }}/{{ diffRows().length }})
+          }
+        </button>
+      }
+    </div>
+    @if (scoreUpdateDetail(); as sd) {
+      <div class="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-sm">
+          <div>
+            <span class="block text-xs text-slate-500">Lớp học phần</span>
+            <b class="text-slate-900">{{ sd.sectionCode || '-' }}</b>
+          </div>
+          <div>
+            <span class="block text-xs text-slate-500">Bài đánh giá</span>
+            <b class="text-slate-900">{{ sd.assessmentLabel || '-' }}</b>
+          </div>
+          <div>
+            <span class="block text-xs text-slate-500">Tệp nhập</span>
+            <b class="text-slate-900 break-words">{{ sd.fileName || '-' }}</b>
+          </div>
+          <div>
+            <span class="block text-xs text-slate-500">Lý do</span>
+            <span class="text-slate-800">{{ sd.reason || '-' }}</span>
+          </div>
+        </div>
+        <div class="mt-3 flex flex-wrap items-center gap-2 text-xs">
+          <span class="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 font-medium text-blue-800">
+            Số ô đổi điểm: {{ sd.changedCount ?? sd.rows.length }}
+          </span>
+          @if (sd.overwrittenCount !== null) {
+            <span class="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 font-medium text-amber-800">
+              Tổng ghi đè: {{ sd.overwrittenCount }}
+            </span>
+          }
+          @if (sd.insertedCount !== null) {
+            <span class="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-medium text-emerald-800">
+              Thêm mới: {{ sd.insertedCount }}
+            </span>
+          }
+        </div>
+      </div>
+
+      @if (sd.rows.length === 0) {
+        <p class="mt-3 mb-0 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-700">
+          Ghi đè lại dữ liệu nhưng không có ô điểm nào thay đổi giá trị.
+        </p>
+      } @else {
+        <nz-table class="table-border table-cell-middle mt-3" nzSize="small" nzShowPagination="false"
+          [nzFrontPagination]="false" [nzData]="sd.rows" [nzScroll]="{ x: '840px' }">
+          <thead>
+            <tr>
+              <th nzWidth="110px">MSSV</th>
+              <th nzWidth="170px">Họ tên</th>
+              <th nzWidth="90px">Câu hỏi</th>
+              <th nzWidth="90px">CLO</th>
+              <th nzWidth="110px" nzAlign="right">Điểm cũ</th>
+              <th nzWidth="120px" nzAlign="right">Điểm mới</th>
+              <th nzWidth="220px">Người sửa trước → mới</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of sd.rows; track row.key) {
+              <tr [attr.title]="row.technicalTooltip">
+                <td class="text-sm tabular-nums text-slate-800">{{ row.studentCode }}</td>
+                <td class="text-sm text-slate-900">{{ row.studentName }}</td>
+                <td class="text-sm text-slate-800">{{ row.itemCode }}</td>
+                <td class="text-sm text-slate-800">{{ row.cloCode }}</td>
+                <td class="text-sm tabular-nums text-slate-700" nzAlign="right">{{ row.beforeScoreText }}</td>
+                <td
+                  class="text-sm tabular-nums font-semibold"
+                  nzAlign="right"
+                  [class.bg-emerald-50]="row.delta === 'up'"
+                  [class.text-emerald-800]="row.delta === 'up'"
+                  [class.bg-rose-50]="row.delta === 'down'"
+                  [class.text-rose-800]="row.delta === 'down'"
+                >
+                  {{ row.afterScoreText }}
+                  @if (row.delta === 'up') {
+                    <span class="ml-1" aria-hidden="true">↑</span><span class="sr-only">(tăng)</span>
+                  } @else if (row.delta === 'down') {
+                    <span class="ml-1" aria-hidden="true">↓</span><span class="sr-only">(giảm)</span>
+                  }
+                </td>
+                <td class="text-sm text-slate-700">
+                  {{ row.beforeUpdatedBy }} → {{ row.afterUpdatedBy }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </nz-table>
+      }
+    } @else if (diffRows().length === 0) {
+      <p class="text-sm text-slate-600 mt-3 mb-0">Bản ghi này không lưu ảnh chụp trước/sau.</p>
     } @else {
       <nz-table class="table-border table-cell-middle mt-3" nzSize="small" nzShowPagination="false"
-        [nzFrontPagination]="false" [nzData]="diffRows()" [nzScroll]="{ x: '600px' }">
-        <thead><tr><th nzWidth="160px">Trường</th><th nzWidth="220px">Trước</th><th nzWidth="220px">Sau</th></tr></thead>
+        [nzFrontPagination]="false" [nzData]="visibleDiffRows()" [nzScroll]="{ x: '600px' }">
+        <thead><tr><th nzWidth="180px">Trường</th><th nzWidth="220px">Trước</th><th nzWidth="220px">Sau</th></tr></thead>
         <tbody>
-          @for (row of diffRows(); track row.key) {
+          @for (row of visibleDiffRows(); track row.key) {
             <tr>
-              <td class="font-mono text-xs">{{ row.key }}</td>
-              <td class="font-mono text-xs break-all">{{ row.before === undefined ? '-' : (row.before | json) }}</td>
-              <td class="font-mono text-xs break-all" [class.font-bold]="row.changed">
-                {{ row.after === undefined ? '-' : (row.after | json) }}
+              <td class="text-sm font-medium text-slate-800">{{ row.label }}</td>
+              <td
+                class="text-sm whitespace-pre-wrap break-words"
+                [class.bg-rose-50]="row.changed && row.before !== undefined && row.before !== null"
+                [class.text-rose-800]="row.changed && row.before !== undefined && row.before !== null"
+              >
+                {{ row.beforeText }}
+              </td>
+              <td
+                class="text-sm whitespace-pre-wrap break-words"
+                [class.bg-emerald-50]="row.changed"
+                [class.text-emerald-900]="row.changed"
+                [class.font-semibold]="row.changed"
+              >
+                {{ row.afterText }}
                 @if (row.changed) { <span class="sr-only">(đã thay đổi)</span> }
               </td>
             </tr>
           }
         </tbody>
       </nz-table>
-      <p class="text-xs text-slate-600 mt-1">Giá trị in đậm là trường đã thay đổi.</p>
+      <p class="text-xs text-slate-600 mt-2 mb-0">Ô được tô màu và in đậm là trường đã thay đổi.</p>
     }
   </section>
 }

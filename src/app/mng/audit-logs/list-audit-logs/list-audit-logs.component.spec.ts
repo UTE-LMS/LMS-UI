@@ -111,4 +111,227 @@ describe('ListAuditLogsComponent (F01 nhật ký thao tác)', () => {
     expect(userSvc.filter).not.toHaveBeenCalled();
     expect(facultySvc.getFaculties).not.toHaveBeenCalled();
   });
+
+  it('định dạng nhãn trường tiếng Việt, enum, boolean, mảng và làm phẳng object lồng nhau (không in JSON)', () => {
+    const termLog: IAuditLog = {
+      ...log,
+      id: 'a2',
+      action: 'STATUS_CHANGE',
+      entity: { collection: 'terms', id: 't1' },
+      before: { status: 'OPEN', active: true, roles: ['ADMIN', 'LECTURER'], scopeRef: { termId: 't1' } },
+      after: { status: 'CLOSED', active: false, roles: ['LECTURER'], scopeRef: { termId: 't2' } },
+    };
+    const rows = buildDiff(termLog);
+
+    expect(rows.find(r => r.key === 'status')).toMatchObject({
+      label: 'Trạng thái',
+      beforeText: 'Đang mở',
+      afterText: 'Đã đóng',
+      changed: true,
+    });
+    expect(rows.find(r => r.key === 'active')).toMatchObject({
+      label: 'Đang hoạt động',
+      beforeText: 'Có',
+      afterText: 'Không',
+      changed: true,
+    });
+    expect(rows.find(r => r.key === 'roles')).toMatchObject({
+      label: 'Vai trò',
+      beforeText: 'Quản trị viên, Giảng viên',
+      afterText: 'Giảng viên',
+      changed: true,
+    });
+    expect(rows.find(r => r.key === 'scopeRef.termId')).toMatchObject({
+      label: 'Tham chiếu phạm vi › Học kỳ',
+      beforeText: 't1',
+      afterText: 't2',
+      changed: true,
+    });
+  });
+
+  it('mặc định chỉ hiện trường thay đổi khi có cả before/after, cho phép bật hiện tất cả; CREATE hiện toàn bộ', () => {
+    component.toggleDetail(log);
+    fixture.detectChanges();
+
+    expect(component.hasBothSnapshots()).toBe(true);
+    expect(component.showOnlyChanged()).toBe(true);
+    expect(component.visibleDiffRows().map(r => r.key)).toEqual(['value']);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Giá trị');
+    expect(el.textContent).toContain('Hiện tất cả (2)');
+    expect(el.textContent).not.toContain('"x"');
+
+    component.showOnlyChanged.set(false);
+    fixture.detectChanges();
+    expect(component.visibleDiffRows().map(r => r.key)).toEqual(['value', 'note']);
+
+    component.toggleDetail({ ...log, id: 'a-create', before: null, after: { code: 'CS101', name: 'Tin học' } });
+    fixture.detectChanges();
+    expect(component.hasBothSnapshots()).toBe(false);
+    expect(component.visibleDiffRows().map(r => r.key)).toEqual(['code', 'name']);
+  });
+
+  it('SCORE_UPDATE mới: hiển thị tóm tắt, bảng ghép cặp theo scoreId (tăng/giảm) và ẩn ObjectId kỹ thuật', () => {
+    const scoreLog: IAuditLog = {
+      id: 'a-score-new',
+      at: '2026-12-15T04:00:00Z',
+      userId: 'u2',
+      username: 'gv.moi',
+      actorFullName: 'Nguyễn Văn Mới',
+      action: 'SCORE_UPDATE',
+      entity: { collection: 'assessments', id: 'ass1' },
+      before: {
+        sectionCode: 'CS101-01',
+        assessmentCode: 'GK',
+        assessmentName: 'Giữa kỳ',
+        fileName: 'phuc-khao-gk.xlsx',
+        batchId: 'batch-obj-123',
+        overwrittenCount: 3,
+        changedCount: 2,
+        insertedCount: 1,
+        changes: [
+          {
+            scoreId: 'sc-2',
+            studentId: 'stu-obj-2',
+            itemId: 'item-obj-2',
+            cloId: 'clo-obj-2',
+            updatedBy: 'user-obj-old-2',
+            studentCode: '22110456',
+            studentName: 'Lê Thị B',
+            itemCode: 'Q2',
+            cloCode: 'CLO2',
+            rawScore: 4.0,
+            maxScore: 5.0,
+            updatedByName: 'Phạm Văn Cũ',
+          },
+          {
+            scoreId: 'sc-1',
+            studentId: 'stu-obj-1',
+            itemId: 'item-obj-1',
+            cloId: 'clo-obj-1',
+            updatedBy: 'user-obj-old-1',
+            studentCode: '22110123',
+            studentName: 'Nguyễn Văn A',
+            itemCode: 'Q1',
+            cloCode: 'CLO1',
+            rawScore: 3.0,
+            maxScore: 5.0,
+            updatedByName: 'Trần Văn Cũ',
+          },
+        ],
+      },
+      after: {
+        sectionCode: 'CS101-01',
+        assessmentCode: 'GK',
+        assessmentName: 'Giữa kỳ',
+        fileName: 'phuc-khao-gk.xlsx',
+        batchId: 'batch-obj-123',
+        overwrittenCount: 3,
+        changedCount: 2,
+        insertedCount: 1,
+        changes: [
+          {
+            scoreId: 'sc-1',
+            studentId: 'stu-obj-1',
+            itemId: 'item-obj-1',
+            cloId: 'clo-obj-1',
+            updatedBy: 'user-obj-new-1',
+            studentCode: '22110123',
+            studentName: 'Nguyễn Văn A',
+            itemCode: 'Q1',
+            cloCode: 'CLO1',
+            rawScore: 4.5,
+            maxScore: 5.0,
+            updatedByName: 'Nguyễn Văn Mới',
+          },
+          {
+            scoreId: 'sc-2',
+            studentId: 'stu-obj-2',
+            itemId: 'item-obj-2',
+            cloId: 'clo-obj-2',
+            updatedBy: 'user-obj-new-2',
+            studentCode: '22110456',
+            studentName: 'Lê Thị B',
+            itemCode: 'Q2',
+            cloCode: 'CLO2',
+            rawScore: 2.5,
+            maxScore: 5.0,
+            updatedByName: 'Nguyễn Văn Mới',
+          },
+        ],
+      },
+      reason: 'Phúc khảo giữa kỳ',
+      ip: '10.0.0.2',
+    };
+
+    component.toggleDetail(scoreLog);
+    fixture.detectChanges();
+
+    const detail = component.scoreUpdateDetail();
+    expect(detail?.rows.map(r => [r.studentCode, r.beforeScoreText, r.afterScoreText, r.delta])).toEqual([
+      ['22110123', '3 / 5', '4.5 / 5', 'up'],
+      ['22110456', '4 / 5', '2.5 / 5', 'down'],
+    ]);
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('CS101-01');
+    expect(text).toContain('GK - Giữa kỳ');
+    expect(text).toContain('phuc-khao-gk.xlsx');
+    expect(text).toContain('Phúc khảo giữa kỳ');
+    expect(text).toContain('Số ô đổi điểm: 2');
+    expect(text).toContain('Tổng ghi đè: 3');
+    expect(text).toContain('Thêm mới: 1');
+    expect(text).toContain('22110123');
+    expect(text).toContain('Nguyễn Văn A');
+    expect(text).toContain('Trần Văn Cũ → Nguyễn Văn Mới');
+    expect(text).not.toContain('batch-obj-123');
+    expect(text).not.toContain('stu-obj-1');
+    expect(text).not.toContain('item-obj-1');
+    expect(text).not.toContain('clo-obj-1');
+    expect(text).not.toContain('user-obj-old-1');
+    expect(text).not.toContain('sc-1');
+  });
+
+  it('SCORE_UPDATE rỗng (changedCount = 0) hiện thông báo không có ô điểm nào thay đổi', () => {
+    component.toggleDetail({
+      ...log,
+      id: 'a-score-empty',
+      action: 'SCORE_UPDATE',
+      before: { sectionCode: 'CS101-01', overwrittenCount: 5, changedCount: 0, changes: [] },
+      after: { sectionCode: 'CS101-01', overwrittenCount: 5, changedCount: 0, changes: [] },
+    });
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Ghi đè lại dữ liệu nhưng không có ô điểm nào thay đổi giá trị.');
+  });
+
+  it('SCORE_UPDATE cũ chỉ có ObjectId vẫn render an toàn không lỗi', () => {
+    component.toggleDetail({
+      ...log,
+      id: 'a-score-legacy',
+      action: 'SCORE_UPDATE',
+      before: {
+        changes: [{ studentId: 'stu-old', itemId: 'item-old', cloId: 'clo-old', rawScore: 2, updatedBy: 'u-old' }],
+      },
+      after: {
+        changes: [{ studentId: 'stu-old', itemId: 'item-old', cloId: 'clo-old', rawScore: 3, updatedBy: 'u-new' }],
+      },
+    });
+    fixture.detectChanges();
+
+    const detail = component.scoreUpdateDetail();
+    expect(detail?.rows).toHaveLength(1);
+    expect(detail?.rows[0]).toMatchObject({
+      studentCode: 'stu-old',
+      studentName: '-',
+      itemCode: 'item-old',
+      cloCode: 'clo-old',
+      beforeScoreText: '2',
+      afterScoreText: '3',
+      delta: 'up',
+      beforeUpdatedBy: 'u-old',
+      afterUpdatedBy: 'u-new',
+    });
+  });
 });
