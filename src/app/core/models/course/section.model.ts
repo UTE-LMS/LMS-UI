@@ -2,6 +2,7 @@ import { IAssessment } from '../assessment/assessment.model';
 import { IClo } from './clo.model';
 import { ICourse } from './course.model';
 import { ISyllabusChapter, SyllabusStatus } from './syllabus.model';
+import { TermStatus } from './term.model';
 
 /**
  * Lớp học phần, ghi danh và nhập danh sách lớp (F05a US-19, US-20).
@@ -28,8 +29,8 @@ export interface ISection {
   syllabusStatus?: SyllabusStatus | null;
   termId: string;
   termCode?: string | null;
-  /** Trạng thái học kỳ do backend enrich; null/thiếu thì không chặn nhập điểm vì thiếu thông tin. */
-  termStatus?: 'OPEN' | 'SCORE_LOCKED' | 'CLOSED' | null;
+  /** Trạng thái học kỳ do backend enrich; dùng để chặn mở lớp/đổi danh sách ghi danh khi học kỳ đóng, không chặn nhập/sửa điểm. */
+  termStatus?: TermStatus | null;
   lecturerIds: string[];
   lecturers?: ISectionLecturerSummary[];
   /**

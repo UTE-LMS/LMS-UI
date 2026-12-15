@@ -39,7 +39,7 @@ describe('ListCoursesComponent (F03 US-09/AC-1 & F05a US-18 ADR 0018)', () => {
       academicYear: '2026-2027',
       semester: 1,
       sortOrder: 20261,
-      status: 'SCORE_LOCKED',
+      status: 'CLOSED',
     },
     {
       id: '671dcba5f123456789abcde9',
@@ -265,24 +265,21 @@ describe('ListCoursesComponent (F03 US-09/AC-1 & F05a US-18 ADR 0018)', () => {
     expect((fixture.nativeElement as HTMLElement).textContent ?? '').not.toContain('2026-2027-HK1');
   });
 
-  it('yêu cầu nhập lý do giải trình khi mở lại học kỳ SCORE_LOCKED -> OPEN (US-18/AC-3)', () => {
+  it('chuyển đổi trạng thái học kỳ OPEN <-> CLOSED trực tiếp không bắt buộc lý do giải trình và ẩn Khóa sổ điểm', () => {
     component.switchTab('TERMS');
     fixture.detectChanges();
 
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).not.toContain('Khóa sổ điểm');
+
     component.changeTermStatus(mockTerms[0], 'OPEN');
-    expect(component.isReopenModalVisible()).toBe(true);
-
-    // Chưa nhập lý do -> báo lỗi, không gọi API
-    component.submitReopenTerm();
-    expect(alertSvc.error).toHaveBeenCalled();
-    expect(termSvc.updateTermStatus).not.toHaveBeenCalled();
-
-    // Có lý do -> gọi API thành công
-    component.reopenReason.set('Mở sổ điểm bổ sung phúc khảo');
-    component.submitReopenTerm();
     expect(termSvc.updateTermStatus).toHaveBeenCalledWith('671dcba5f123456789abcde0', {
       status: 'OPEN',
-      reason: 'Mở sổ điểm bổ sung phúc khảo',
+    });
+
+    component.changeTermStatus(mockTerms[1], 'CLOSED');
+    expect(termSvc.updateTermStatus).toHaveBeenCalledWith('671dcba5f123456789abcde9', {
+      status: 'CLOSED',
     });
   });
 

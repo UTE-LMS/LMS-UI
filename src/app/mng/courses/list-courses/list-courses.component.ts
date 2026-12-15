@@ -13,7 +13,6 @@ import { buildReadError, toUserError } from '@services/common/api-error.util';
 import { CourseService } from '@services/course/course.service';
 import { SectionService } from '@services/course/section.service';
 import { TermService } from '@services/course/term.service';
-import { AuditReasonModalComponent } from '@widget/audit-reason-modal/audit-reason-modal.component';
 import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
 import { EmptyStateComponent } from '@widget/empty-state/empty-state.component';
 import { ErrorStateComponent } from '@widget/error-state/error-state.component';
@@ -47,7 +46,6 @@ import { TermModalComponent } from '../term-modal/term-modal.component';
     NzModalModule,
     NzSelectModule,
     NzSpinModule,
-    AuditReasonModalComponent,
     EmptyStateComponent,
     ErrorStateComponent,
     PageHeaderComponent,
@@ -148,12 +146,6 @@ export class ListCoursesComponent implements OnInit {
   protected readonly termsReadError = buildReadError('Không tải được danh sách học kỳ.');
   readonly isTermModalVisible = signal(false);
   private readonly termSearchSubject$ = new Subject<string>();
-
-  /** Modal nhập lý do mở lại học kỳ SCORE_LOCKED -> OPEN (US-18/AC-3) */
-  readonly isReopenModalVisible = signal(false);
-  readonly reopeningTerm = signal<ITerm | null>(null);
-  readonly reopenReason = signal('');
-  readonly isReopening = signal(false);
 
   ngOnInit(): void {
     // F05a: màn Lớp học phần liên kết thẳng tới tab Học kỳ bằng ?tab=terms
@@ -344,45 +336,12 @@ export class ListCoursesComponent implements OnInit {
   }
 
   changeTermStatus(term: ITerm, nextStatus: TermStatus): void {
-    if (term.status === 'SCORE_LOCKED' && nextStatus === 'OPEN') {
-      this.reopeningTerm.set(term);
-      this.reopenReason.set('');
-      this.isReopenModalVisible.set(true);
-      return;
-    }
-
     this.termSvc.updateTermStatus(term.id, { status: nextStatus }).subscribe({
       next: () => {
         this.alert.success(`Đã cập nhật trạng thái học kỳ ${term.code}`);
         this.loadTerms();
       },
       error: err => {
-        this.alert.error(toUserError(err).message);
-      },
-    });
-  }
-
-  submitReopenTerm(): void {
-    const term = this.reopeningTerm();
-    const reason = this.reopenReason().trim();
-    if (!term) {
-      return;
-    }
-    if (!reason) {
-      this.alert.error('Vui lòng nhập lý do giải trình khi mở lại sổ điểm học kỳ');
-      return;
-    }
-
-    this.isReopening.set(true);
-    this.termSvc.updateTermStatus(term.id, { status: 'OPEN', reason }).subscribe({
-      next: () => {
-        this.isReopening.set(false);
-        this.isReopenModalVisible.set(false);
-        this.alert.success(`Đã mở lại học kỳ ${term.code}`);
-        this.loadTerms();
-      },
-      error: err => {
-        this.isReopening.set(false);
         this.alert.error(toUserError(err).message);
       },
     });

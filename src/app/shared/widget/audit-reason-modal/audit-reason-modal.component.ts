@@ -5,7 +5,7 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 
 /**
- * Modal xác nhận kèm lý do giải trình phục vụ nhật ký kiểm toán (mở lại lớp/học kỳ đã khóa sổ điểm).
+ * Modal xác nhận kèm lý do giải trình phục vụ nhật ký kiểm toán (mở lại lớp học phần đã khóa sổ điểm).
  */
 @Component({
   selector: 'app-audit-reason-modal',

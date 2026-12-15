@@ -190,7 +190,6 @@
       (ngModelChange)="onTermStatusFilterChange($event)"
     >
       <nz-option nzValue="OPEN" nzLabel="Đang mở" />
-      <nz-option nzValue="SCORE_LOCKED" nzLabel="Khóa sổ điểm" />
       <nz-option nzValue="CLOSED" nzLabel="Đã đóng" />
     </nz-select>
     <div class="text-sm text-slate-600">
@@ -295,25 +294,18 @@
               @if (term.status === 'OPEN') {
               <button
                 type="button"
-                class="table-action-link text-amber-700"
-                (click)="changeTermStatus(term, 'SCORE_LOCKED')"
+                class="table-action-link text-slate-600"
+                (click)="changeTermStatus(term, 'CLOSED')"
               >
-                Khóa sổ điểm
+                Đóng học kỳ
               </button>
-              } @else if (term.status === 'SCORE_LOCKED') {
+              } @else if (term.status === 'CLOSED') {
               <button
                 type="button"
                 class="table-action-link text-emerald-700"
                 (click)="changeTermStatus(term, 'OPEN')"
               >
-                Mở lại sổ
-              </button>
-              <button
-                type="button"
-                class="table-action-link text-slate-600"
-                (click)="changeTermStatus(term, 'CLOSED')"
-              >
-                Đóng HK
+                Mở lại
               </button>
               }
               @if (isAdmin()) {
@@ -360,23 +352,6 @@
   (visibleChange)="isTermModalVisible.set($event)"
   (savedSuccess)="loadTerms()"
 />
-
-<!-- Modal Giải trình mở lại Học kỳ đã khóa sổ điểm (US-18/AC-3) -->
-<app-audit-reason-modal
-  [(visible)]="isReopenModalVisible"
-  [(reason)]="reopenReason"
-  title="Mở lại sổ điểm học kỳ"
-  reasonLabel="Lý do giải trình"
-  reasonInputId="reopenReasonInput"
-  reasonPlaceholder="Nhập lý do mở lại sổ điểm (ví dụ: Bổ sung điểm phúc khảo theo quyết định của Khoa)..."
-  [isSubmitting]="isReopening()"
-  okText="Xác nhận mở lại"
-  (submitted)="submitReopenTerm()"
->
-  <p class="text-sm text-slate-700 mb-3">
-    Học kỳ <strong>{{ reopeningTerm()?.code }}</strong> đang ở trạng thái <strong>Khóa sổ điểm</strong>. Để mở lại, bạn bắt buộc phải nhập lý do giải trình để lưu nhật ký kiểm toán:
-  </p>
-</app-audit-reason-modal>
 
 <!-- Modal Phân công giảng viên biên soạn đề cương (ADR 0017) -->
 <nz-modal

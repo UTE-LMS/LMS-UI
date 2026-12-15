@@ -77,7 +77,7 @@ describe('DetailSectionComponent (F05a US-19, US-20)', () => {
 
   async function setup(
     roles: string[],
-    opts: { section?: ISection; roster?: IEnrollmentList; termStatus?: 'OPEN' | 'SCORE_LOCKED' | 'CLOSED'; lecturers?: IUser[]; } = {},
+    opts: { section?: ISection; roster?: IEnrollmentList; termStatus?: 'OPEN' | 'CLOSED'; lecturers?: IUser[]; } = {},
   ): Promise<void> {
     vi.clearAllMocks();
     authSvc.getRoles.mockReturnValue(roles);
@@ -508,5 +508,16 @@ describe('DetailSectionComponent (F05a US-19, US-20)', () => {
         delete (authSvc as { getFacultyId?: () => string | undefined; }).getFacultyId;
       }
     });
+  });
+
+  it('đóng băng danh sách ghi danh khi học kỳ đã đóng (termStatus CLOSED) dù lớp còn OPEN', async () => {
+    await setup([SystemConstant.ROLE.ADMIN], {
+      section: { ...section, status: 'OPEN', termStatus: 'CLOSED', termCode: '2026-HK1' },
+    });
+    expect(component.frozenReason()).toContain('2026-HK1');
+    expect(component.frozenReason()).toContain('Đã đóng');
+    expect(component.frozenReason()).toContain('đóng băng');
+    const importBtn = buttonByLabel('Nhập danh sách lớp');
+    expect(importBtn?.disabled).toBe(true);
   });
 });

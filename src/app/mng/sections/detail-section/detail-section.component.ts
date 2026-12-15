@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
-  ENROLLMENT_STATUS_DISPLAY, SECTION_STATUS_DISPLAY, SYLLABUS_STATUS_DISPLAY,
+  ENROLLMENT_STATUS_DISPLAY, SECTION_STATUS_DISPLAY, SYLLABUS_STATUS_DISPLAY, TERM_STATUS_DISPLAY,
 } from '@constants/academic-display.constant';
 import { SystemConstant } from '@constants/system.constant';
 import { UrlConstant } from '@constants/url.constant';
@@ -180,6 +180,10 @@ export class DetailSectionComponent implements OnInit {
     }
     if (section.status !== 'OPEN') {
       return `Lớp đang ở trạng thái "${SECTION_STATUS_DISPLAY[section.status].label}" nên danh sách ghi danh (mẫu số của tỷ lệ đạt) bị đóng băng.`;
+    }
+    const termStatus = section.termStatus;
+    if (termStatus && termStatus !== 'OPEN') {
+      return `Học kỳ ${section.termCode ?? ''} đang ở trạng thái "${TERM_STATUS_DISPLAY[termStatus].label}" nên danh sách ghi danh (mẫu số của tỷ lệ đạt) bị đóng băng.`;
     }
     return null;
   });

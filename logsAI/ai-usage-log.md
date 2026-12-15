@@ -1725,3 +1725,41 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
 - **Commit / PR:** chưa commit (nhánh `feat/adr0021-ui-sync`)
+
+
+---
+
+## Phiên #53: Bỏ trạng thái học kỳ SCORE_LOCKED và đồng bộ điều kiện khóa nhập điểm
+
+### 1. Thông tin phiên làm việc
+- **Thời gian:** 2026-12-15
+- **Người thực hiện (`git config user.name`):** `minhat5`
+- **Sinh viên yêu cầu:** Đồng bộ LMS-UI với thay đổi backend bỏ trạng thái `SCORE_LOCKED` của học kỳ (`TermStatus`) và không chặn nhập/sửa điểm theo trạng thái học kỳ.
+- **Công cụ / mô hình:** Antigravity
+- **Nhánh:** `feat/remove-term-score-locked`
+
+### 2. Các hạng mục đã thực hiện
+1. **Model & constant:**
+   - `term.model.ts`: `TermStatus` chỉ còn `'OPEN' | 'CLOSED'`; cập nhật chú thích `ITermStatusUpdateRequest.reason` là tùy chọn.
+   - `section.model.ts`: dùng `TermStatus | null` cho `ISection.termStatus`, cập nhật chú thích (chỉ chặn mở lớp/ghi danh, không chặn nhập/sửa điểm).
+   - `academic-display.constant.ts`: bỏ `SCORE_LOCKED` khỏi `TERM_STATUS_DISPLAY`, cập nhật mô tả `OPEN` và `CLOSED`; giữ nguyên `SECTION_STATUS_DISPLAY.LOCKED` (`Đã khóa sổ điểm`).
+2. **Quản lý học kỳ (`list-courses`):**
+   - Bỏ option lọc `SCORE_LOCKED` ("Khóa sổ điểm").
+   - Đơn giản hóa nút thao tác chuyển đổi trực tiếp `OPEN ↔ CLOSED` ("Đóng học kỳ" / "Mở lại").
+   - Gỡ bỏ `AuditReasonModalComponent` và ràng buộc bắt buộc nhập lý do giải trình khi mở lại học kỳ; cập nhật chú thích trong `audit-reason-modal.component.ts`.
+3. **Điều kiện khóa nhập điểm & ghi danh:**
+   - `score-import.component.ts`: bỏ chặn `termStatus === 'SCORE_LOCKED'` và `termStatus === 'CLOSED'`, chỉ chặn theo `section.status === 'LOCKED'`, `assessment.status` (`LOCKED`/`SCORE_ENTERED`) và phân quyền.
+   - `detail-section.component.ts`: bổ sung kiểm tra `termStatus !== 'OPEN'` trong `frozenReason` để đóng băng thao tác danh sách ghi danh khi học kỳ `CLOSED`.
+   - Kiểm tra giữ nguyên `RosterImportComponent` và `SectionModalComponent` (`[disableNonOpen]="true"`).
+4. **Unit test & tài liệu:**
+   - Cập nhật `term.service.spec.ts`, `list-courses.component.spec.ts`, `score-import.component.spec.ts`, `detail-section.component.spec.ts`, `roster-import.component.spec.ts`, `academic-year-term-select.component.spec.ts` và `doc/API-CONTRACT.md`.
+
+### 3. Kết quả kiểm chứng
+- **Grep toàn `src/` & `e2e/`:** 0 tham chiếu sót `SCORE_LOCKED`, `TERM_SCORE_LOCKED`, `TERM_CLOSED`; các thông điệp "khóa sổ điểm" còn lại đều thuộc cấp lớp học phần (`LOCKED`).
+- **Type-check (`tsc --noEmit`):** `tsconfig.app.json` exit `0`, `tsconfig.spec.json` exit `0`.
+- **ESLint (`npm run lint`):** `All files pass linting.`
+- **Development Build (`npm run build:dev`):** `Application bundle generation complete.` (`Initial total: 3.51 MB`).
+- **Unit tests (6 file spec liên quan, `NODE_OPTIONS=--no-experimental-webstorage`):** **6/6 test files passed, 86/86 tests passed**.
+
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** commit trên nhánh `feat/remove-term-score-locked` (PR về `main`)
