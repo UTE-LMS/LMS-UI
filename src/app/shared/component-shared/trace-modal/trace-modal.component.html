@@ -24,7 +24,7 @@
           </div>
 
           @if (node.inputs.length > 0) {
-            <nz-table [nzData]="node.inputs" nzSize="small" [nzShowPagination]="false">
+            <nz-table [nzData]="node.inputs" nzSize="small" [nzShowPagination]="false" [nzScroll]="{ x: '700px' }">
               <thead>
                 <tr>
                   <th>Nguồn</th>

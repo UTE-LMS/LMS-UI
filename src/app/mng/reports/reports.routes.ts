@@ -7,6 +7,7 @@ export const reportsRoutes: Routes = [
   },
   {
     path: ':id',
+    data: { breadcrumb: 'Chi tiết báo cáo' },
     loadComponent: () => import('./reports-page.component').then(m => m.ReportsPageComponent),
   },
 ];

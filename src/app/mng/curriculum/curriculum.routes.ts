@@ -11,6 +11,7 @@ export const curriculumRoutes: Routes = [
   },
   {
     path: 'versions/:versionId',
+    data: { breadcrumb: 'Chi tiết phiên bản CTĐT' },
     loadComponent: () => import('./detail-curriculum-version/detail-curriculum-version.component').then(
       m => m.DetailCurriculumVersionComponent,
     ),

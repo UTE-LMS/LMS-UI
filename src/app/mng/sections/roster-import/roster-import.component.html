@@ -94,7 +94,7 @@
     <p class="mt-1 text-sm text-slate-700">
       Hệ thống ghi tất cả hoặc không ghi gì: chưa có sinh viên nào được ghi danh. Sửa các dòng dưới đây trong tệp rồi chọn lại tệp.
     </p>
-    <nz-table class="mt-3" nzSize="small" [nzData]="rowErrors()" [nzPageSize]="50">
+    <nz-table class="mt-3" nzSize="small" [nzData]="rowErrors()" [nzPageSize]="50" [nzScroll]="{ x: '650px' }">
       <thead>
         <tr>
           <th nzWidth="90px">Dòng</th>

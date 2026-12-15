@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
 import { toObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { SystemConstant } from '@constants/system.constant';
@@ -30,6 +30,7 @@ interface ILoadResult {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DetailUsersComponent {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly userSvc = inject(UserService);
   private readonly router = inject(Router);
 
@@ -57,7 +58,7 @@ export class DetailUsersComponent {
     toObservable(computed(() => ({ id: this.id(), tick: this.reloadTick() }))).pipe(
       tap(() => this.state.set('loading')),
       switchMap(({ id }) => this.load(id)),
-      takeUntilDestroyed(),
+      takeUntilDestroyed(this.destroyRef),
     ).subscribe(result => {
       this.modalData.set(result.modalData);
       this.state.set(result.state);

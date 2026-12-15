@@ -2,9 +2,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import {
-  AggregateResultResponse,
-  CalculationRunResponse,
-  StudentResultResponse,
+  IAggregateResultResponse,
+  ICalculationRunResponse,
+  IStudentResultResponse,
 } from '@models/measurement/measurement.model';
 import { AuthService } from '@services/auth/auth.service';
 import { SectionService } from '@services/course/section.service';
@@ -42,7 +42,7 @@ function createAuthMock(
   };
 }
 
-const sampleRuns: CalculationRunResponse[] = [
+const sampleRuns: ICalculationRunResponse[] = [
   {
     id: 'run-1',
     scope: 'SECTION',
@@ -65,7 +65,7 @@ const sampleRuns: CalculationRunResponse[] = [
   },
 ];
 
-const sampleAggregates: AggregateResultResponse[] = [
+const sampleAggregates: IAggregateResultResponse[] = [
   {
     id: 'agg-1',
     runId: 'run-1',
@@ -105,7 +105,7 @@ const sampleAggregates: AggregateResultResponse[] = [
   },
 ];
 
-const sampleStudents: StudentResultResponse[] = [
+const sampleStudents: IStudentResultResponse[] = [
   {
     id: 'sr-1',
     runId: 'run-1',
@@ -349,7 +349,7 @@ describe('CalculationsPageComponent', () => {
   });
 
   it('PI COMPUTED hiển thị đúng X/Y đóng góp và ratio từ payload mẫu', () => {
-    const piComputed: StudentResultResponse = {
+    const piComputed: IStudentResultResponse = {
       id: 'sr-pi-1',
       runId: 'run-1',
       level: 'PI',
@@ -379,7 +379,7 @@ describe('CalculationsPageComponent', () => {
   });
 
   it('PI INSUFFICIENT_DATA hiển thị nhãn Thiếu dữ liệu + X/Y và không hiển thị 0%', () => {
-    const piInsufficient: StudentResultResponse = {
+    const piInsufficient: IStudentResultResponse = {
       id: 'sr-pi-2',
       runId: 'run-1',
       level: 'PI',
@@ -414,7 +414,7 @@ describe('CalculationsPageComponent', () => {
   });
 
   it('payload thiếu completeness vẫn hiển thị placeholder và chú thích lần học gần nhất, không vỡ trang', () => {
-    const piMissing: StudentResultResponse = {
+    const piMissing: IStudentResultResponse = {
       id: 'sr-pi-3',
       runId: 'run-1',
       level: 'PI',
@@ -463,7 +463,7 @@ describe('CalculationsPageComponent', () => {
 
   it('hiển thị nhãn "Dữ liệu đã cũ" và StaleWarningComponent kèm staleReason khi lượt tính bị stale', async () => {
     await setup({ roles: ['ADMIN'] });
-    const staleRun: CalculationRunResponse = {
+    const staleRun: ICalculationRunResponse = {
       ...sampleRuns[0],
       id: 'run-stale',
       stale: true,

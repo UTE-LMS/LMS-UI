@@ -7,7 +7,7 @@ export type ResultStatus = 'COMPUTED' | 'INSUFFICIENT_DATA' | 'NOT_APPLICABLE';
 export type ReportType = 'SECTION_CLO' | 'COURSE_PI' | 'PROGRAM_PLO';
 export type ReportExportFormat = 'csv' | 'xlsx';
 
-export interface CalculationRunRequest {
+export interface ICalculationRunRequest {
   scope: CalculationScope;
   programVersionId?: string | null;
   sectionIds?: string[];
@@ -17,7 +17,7 @@ export interface CalculationRunRequest {
   official: boolean;
 }
 
-export interface CalculationRunResponse {
+export interface ICalculationRunResponse {
   id: string;
   scope: CalculationScope;
   scopeRef?: {
@@ -48,7 +48,7 @@ export interface CalculationRunResponse {
   aggregateResultCount: number;
 }
 
-export interface StudentResultResponse {
+export interface IStudentResultResponse {
   id: string;
   runId: string;
   level: ResultLevel;
@@ -81,7 +81,7 @@ export interface StudentResultResponse {
   syllabusId?: string;
 }
 
-export interface AggregateResultResponse {
+export interface IAggregateResultResponse {
   id: string;
   runId: string;
   level: ResultLevel;
@@ -119,7 +119,7 @@ export interface AggregateResultResponse {
   programVersion?: string | null;
 }
 
-export interface ReportCreateRequest {
+export interface IReportCreateRequest {
   type: ReportType;
   runId: string;
   title?: string;
@@ -128,13 +128,13 @@ export interface ReportCreateRequest {
   cohort?: string;
 }
 
-export interface ReportExportItem {
+export interface IReportExportItem {
   format: string;
   fileRef: string;
   generatedAt: string;
 }
 
-export interface ReportSummaryRow {
+export interface IReportSummaryRow {
   level: ResultLevel;
   subjectId: string;
   subjectCode: string;
@@ -152,7 +152,7 @@ export interface ReportSummaryRow {
   dataCompleteness?: number;
 }
 
-export interface ReportResponse {
+export interface IReportResponse {
   id: string;
   type: ReportType;
   title: string;
@@ -164,17 +164,17 @@ export interface ReportResponse {
     scope?: string;
     isOfficial?: boolean;
     isStale?: boolean;
-    items?: ReportSummaryRow[];
+    items?: IReportSummaryRow[];
     hasIncompleteData?: boolean;
     dataCompleteness?: number;
   };
   limitations?: string;
-  exports?: ReportExportItem[];
+  exports?: IReportExportItem[];
   generatedBy?: string;
   createdAt?: string;
 }
 
-export interface StudentResultTraceResponse {
+export interface IStudentResultTraceResponse {
   id: string;
   runId: string;
   level: ResultLevel;
@@ -195,7 +195,7 @@ export interface StudentResultTraceResponse {
   }[];
 }
 
-export interface ScoreTraceResponse {
+export interface IScoreTraceResponse {
   scoreId: string;
   sectionId: string;
   assessmentId: string;
@@ -221,11 +221,11 @@ export interface IDashboardSummaryResponse {
   successfulRuns: number | null;
   failedRuns: number | null;
   runningRuns: number | null;
-  latestSuccessfulRun: CalculationRunResponse | null;
-  aggregatesByAssessmentClo: AggregateResultResponse[];
-  aggregatesByClo: AggregateResultResponse[];
-  aggregatesByPi: AggregateResultResponse[];
-  aggregatesByPlo: AggregateResultResponse[];
+  latestSuccessfulRun: ICalculationRunResponse | null;
+  aggregatesByAssessmentClo: IAggregateResultResponse[];
+  aggregatesByClo: IAggregateResultResponse[];
+  aggregatesByPi: IAggregateResultResponse[];
+  aggregatesByPlo: IAggregateResultResponse[];
 }
 
 /** Tham số lọc & phân trang cho GET /api/v1/calculation-runs/{id}/student-results. */

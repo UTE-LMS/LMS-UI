@@ -18,12 +18,12 @@ import { IUserError } from '@models/common/user-error.model';
 import { ISection } from '@models/course/section.model';
 import { IAcademicYearGroup } from '@models/course/term.model';
 import {
-  AggregateResultResponse,
-  CalculationRunRequest,
-  CalculationRunResponse,
+  IAggregateResultResponse,
+  ICalculationRunRequest,
+  ICalculationRunResponse,
   CalculationScope,
   ResultLevel,
-  StudentResultResponse,
+  IStudentResultResponse,
 } from '@models/measurement/measurement.model';
 import { IProgramVersion, formatProgramVersionLabel } from '@models/program/program-version.model';
 import {
@@ -84,7 +84,6 @@ const SCOPE_OPTION_LABEL: Record<CalculationScope, string> = {
 
 @Component({
   selector: 'app-calculations-page',
-  standalone: true,
   imports: [
     CommonModule,
     FormsModule,
@@ -144,7 +143,7 @@ export class CalculationsPageComponent implements OnInit {
     return `${formatProgramVersionLabel(pv)} (${this.versionStatusLabel(pv.status)})`;
   };
   protected readonly formatSectionCodeLabel = (s: ISection): string => s.code;
-  protected readonly formatRunContext = (run: CalculationRunResponse): string => formatCalculationRunOption(run).primaryLabel;
+  protected readonly formatRunContext = (run: ICalculationRunResponse): string => formatCalculationRunOption(run).primaryLabel;
   protected readonly formatResultContext = formatMeasurementResultContext;
 
   readonly availableScopes: readonly CalculationScope[] = this.isLecturerOnly
@@ -164,7 +163,7 @@ export class CalculationsPageComponent implements OnInit {
       { value: 'PLO', label: 'Cấp 4: PLO' },
     ];
 
-  readonly runs = signal<CalculationRunResponse[]>([]);
+  readonly runs = signal<ICalculationRunResponse[]>([]);
   readonly loadingRuns = signal<boolean>(false);
   readonly runsError = signal<string | null>(null);
   readonly runsUserError = computed(() => (this.runsError() ? buildReadError(this.runsError()!) : null));
@@ -173,7 +172,7 @@ export class CalculationsPageComponent implements OnInit {
   readonly runsTotalElements = signal<number>(0);
   readonly runsTotalPages = signal<number>(1);
   readonly filterProgramVersionId = signal<string | null>(null);
-  readonly runsPageConfig = computed(() => new Paginate<CalculationRunResponse>(
+  readonly runsPageConfig = computed(() => new Paginate<ICalculationRunResponse>(
     this.runsPage() + 1,
     this.runsTotalPages() || 1,
     this.runsTotalElements(),
@@ -264,7 +263,7 @@ export class CalculationsPageComponent implements OnInit {
     fetchById: id => this.sectionSvc.getSection(id),
   });
 
-  readonly selectedRun = signal<CalculationRunResponse | null>(null);
+  readonly selectedRun = signal<ICalculationRunResponse | null>(null);
   readonly deepLinkRunId = signal<string | null>(null);
   readonly loadingDeepLinkRun = signal<boolean>(false);
   readonly deepLinkRunError = signal<IUserError | null>(null);
@@ -282,7 +281,7 @@ export class CalculationsPageComponent implements OnInit {
   readonly subjectOptions = signal<{ id: string; label: string; }[]>([]);
 
   // Aggregate results pagination
-  readonly aggregateResults = signal<AggregateResultResponse[]>([]);
+  readonly aggregateResults = signal<IAggregateResultResponse[]>([]);
   readonly aggregateRows = computed(() => this.aggregateResults().map(
     agg => fromAggregateResultResponse(agg, this.formatResultContext(agg)),
   ));
@@ -295,7 +294,7 @@ export class CalculationsPageComponent implements OnInit {
   readonly aggSize = signal<number>(20);
   readonly aggTotalElements = signal<number>(0);
   readonly aggTotalPages = signal<number>(1);
-  readonly aggPageConfig = computed(() => new Paginate<AggregateResultResponse>(
+  readonly aggPageConfig = computed(() => new Paginate<IAggregateResultResponse>(
     this.aggPage() + 1,
     this.aggTotalPages() || 1,
     this.aggTotalElements(),
@@ -304,7 +303,7 @@ export class CalculationsPageComponent implements OnInit {
   ));
 
   // Student results pagination
-  readonly studentResults = signal<StudentResultResponse[]>([]);
+  readonly studentResults = signal<IStudentResultResponse[]>([]);
   readonly loadingStudents = signal<boolean>(false);
   readonly studentsError = signal<string | null>(null);
   readonly studentsUserError = computed(() => (
@@ -314,7 +313,7 @@ export class CalculationsPageComponent implements OnInit {
   readonly stuSize = signal<number>(20);
   readonly stuTotalElements = signal<number>(0);
   readonly stuTotalPages = signal<number>(1);
-  readonly stuPageConfig = computed(() => new Paginate<StudentResultResponse>(
+  readonly stuPageConfig = computed(() => new Paginate<IStudentResultResponse>(
     this.stuPage() + 1,
     this.stuTotalPages() || 1,
     this.stuTotalElements(),
@@ -493,13 +492,13 @@ export class CalculationsPageComponent implements OnInit {
     });
   }
 
-  onRunsPageChange(cfg: Paginate<CalculationRunResponse>): void {
+  onRunsPageChange(cfg: Paginate<ICalculationRunResponse>): void {
     this.runsPage.set(Math.max(0, cfg.currentPage - 1));
     this.syncRunsQueryParams();
     this.loadRuns();
   }
 
-  onRunsSizeChange(cfg: Paginate<CalculationRunResponse>): void {
+  onRunsSizeChange(cfg: Paginate<ICalculationRunResponse>): void {
     this.runsSize.set(cfg.limit);
     this.runsPage.set(0);
     this.syncRunsQueryParams();
@@ -532,7 +531,7 @@ export class CalculationsPageComponent implements OnInit {
     }
 
     const termId = this.selectedTermId()?.trim() ?? '';
-    let request: CalculationRunRequest;
+    let request: ICalculationRunRequest;
     if (this.isLecturerOnly) {
       request = {
         scope: 'SECTION',
@@ -572,7 +571,7 @@ export class CalculationsPageComponent implements OnInit {
     });
   }
 
-  selectRun(run: CalculationRunResponse): void {
+  selectRun(run: ICalculationRunResponse): void {
     this.selectedRun.set(run);
     this.deepLinkRunError.set(null);
     this.aggPage.set(0);
@@ -737,23 +736,23 @@ export class CalculationsPageComponent implements OnInit {
     });
   }
 
-  onAggPageChange(cfg: Paginate<AggregateResultResponse>): void {
+  onAggPageChange(cfg: Paginate<IAggregateResultResponse>): void {
     this.aggPage.set(Math.max(0, cfg.currentPage - 1));
     this.loadAggregateResults();
   }
 
-  onAggSizeChange(cfg: Paginate<AggregateResultResponse>): void {
+  onAggSizeChange(cfg: Paginate<IAggregateResultResponse>): void {
     this.aggSize.set(cfg.limit);
     this.aggPage.set(0);
     this.loadAggregateResults();
   }
 
-  onStuPageChange(cfg: Paginate<StudentResultResponse>): void {
+  onStuPageChange(cfg: Paginate<IStudentResultResponse>): void {
     this.stuPage.set(Math.max(0, cfg.currentPage - 1));
     this.loadStudentResults();
   }
 
-  onStuSizeChange(cfg: Paginate<StudentResultResponse>): void {
+  onStuSizeChange(cfg: Paginate<IStudentResultResponse>): void {
     this.stuSize.set(cfg.limit);
     this.stuPage.set(0);
     this.loadStudentResults();
@@ -788,7 +787,7 @@ export class CalculationsPageComponent implements OnInit {
   }
 
   /** Định dạng % thuần hiển thị từ completeness API trả về (không phải công thức đo lường). */
-  formatCompletenessRatio(completeness?: StudentResultResponse['completeness']): string {
+  formatCompletenessRatio(completeness?: IStudentResultResponse['completeness']): string {
     if (!completeness) return '-';
     if (completeness.requiredCount === 0) return '-';
     const ratio = completeness.ratio;

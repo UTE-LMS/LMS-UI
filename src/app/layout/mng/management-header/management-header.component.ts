@@ -44,15 +44,15 @@ const dashboardMenu: ISiderMenu[] = [
   ],
 })
 export class ManagementHeaderComponent implements OnInit {
-  private authSvc = inject(AuthService);
-  private router = inject(Router);
+  private readonly authSvc = inject(AuthService);
+  private readonly router = inject(Router);
 
   readonly urlConst = UrlConstant;
 
-  username = signal('');
-  fullName = signal('');
-  roles = signal<string[]>([]);
-  mobileMenuOpen = signal(false);
+  readonly username = signal('');
+  readonly fullName = signal('');
+  readonly roles = signal<string[]>([]);
+  readonly mobileMenuOpen = signal(false);
 
   /**
    * Danh sách mục điều hướng trên sidebar được tổng hợp từ menu của từng chức năng.

@@ -8,8 +8,8 @@ import {
 } from '@constants/analytics-display.constant';
 import { IStatusDisplay } from '@models/common/status-display.model';
 import {
-  ScoreTraceResponse,
-  StudentResultTraceResponse,
+  IScoreTraceResponse,
+  IStudentResultTraceResponse,
 } from '@models/measurement/measurement.model';
 import { buildReadError, isSafeMessage, toApiError } from '@services/common/api-error.util';
 import { ReportService } from '@services/measurement/report.service';
@@ -24,7 +24,6 @@ import { NzTagModule } from 'ng-zorro-antd/tag';
 
 @Component({
   selector: 'app-trace-modal',
-  standalone: true,
   imports: [
     CommonModule,
     NzModalModule,
@@ -40,13 +39,13 @@ import { NzTagModule } from 'ng-zorro-antd/tag';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TraceModalComponent {
-  private reportSvc = inject(ReportService);
+  private readonly reportSvc = inject(ReportService);
 
   protected readonly levelLabel = RESULT_LEVEL_LABEL;
   protected readonly resultStatusLabel = RESULT_STATUS_LABEL;
   protected readonly sourceLabel = TRACE_SOURCE_LABEL;
 
-  protected nodeStatusChip(node: StudentResultTraceResponse): IStatusDisplay {
+  protected nodeStatusChip(node: IStudentResultTraceResponse): IStatusDisplay {
     if (node.status === 'COMPUTED') {
       const pct = ((node.value ?? 0) * 100).toFixed(1);
       return node.passed
@@ -74,8 +73,8 @@ export class TraceModalComponent {
     };
   }
 
-  visible = model<boolean>(false);
-  studentResultId = input<string | null>(null);
+  readonly visible = model<boolean>(false);
+  readonly studentResultId = input<string | null>(null);
 
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
@@ -91,8 +90,8 @@ export class TraceModalComponent {
       retryable: false,
     });
   });
-  readonly traceChain = signal<StudentResultTraceResponse[]>([]);
-  readonly scoreTrace = signal<ScoreTraceResponse | null>(null);
+  readonly traceChain = signal<IStudentResultTraceResponse[]>([]);
+  readonly scoreTrace = signal<IScoreTraceResponse | null>(null);
 
   constructor() {
     effect(() => {

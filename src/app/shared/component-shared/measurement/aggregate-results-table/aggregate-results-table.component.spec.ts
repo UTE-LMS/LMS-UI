@@ -47,7 +47,7 @@ describe('AggregateResultsTableComponent', () => {
     expect(text).toContain('75.0%');
   });
 
-  it('map ReportSummaryRow sang IAggregateResultRow và hiển thị cột Độ đầy đủ', () => {
+  it('map IReportSummaryRow sang IAggregateResultRow và hiển thị cột Độ đầy đủ', () => {
     const row: IAggregateResultRow = fromReportSummaryRow({
       level: 'PI',
       subjectId: 'pi1',

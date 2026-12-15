@@ -10,6 +10,7 @@ export const syllabiRoutes: Routes = [
   },
   {
     path: ':syllabusId',
+    data: { breadcrumb: 'Chi tiết đề cương' },
     loadComponent: () => import('./detail-syllabus/detail-syllabus.component')
       .then(m => m.DetailSyllabusComponent),
     title: `Chi tiết Đề cương & CLO | ${SystemConstant.WEB_NAME}`,

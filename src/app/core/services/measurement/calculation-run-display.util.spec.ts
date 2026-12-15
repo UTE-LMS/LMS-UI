@@ -1,4 +1,4 @@
-import { CalculationRunResponse } from '@models/measurement/measurement.model';
+import { ICalculationRunResponse } from '@models/measurement/measurement.model';
 import { describe, expect, it } from 'vitest';
 import {
   buildCalculationRunOptions,
@@ -9,7 +9,7 @@ import {
   formatRunTimestamp,
 } from './calculation-run-display.util';
 
-function makeRun(overrides: Partial<CalculationRunResponse> = {}): CalculationRunResponse {
+function makeRun(overrides: Partial<ICalculationRunResponse> = {}): ICalculationRunResponse {
   return {
     id: 'run-1',
     scope: 'SECTION',
@@ -135,7 +135,7 @@ describe('calculation-run-display.util', () => {
   });
 
   it('filterCalculationRuns lọc theo CTĐT, học kỳ, lớp, học phần, khóa và loại báo cáo', () => {
-    const runs: CalculationRunResponse[] = [
+    const runs: ICalculationRunResponse[] = [
       makeRun({ id: 'r-sec-1', scope: 'SECTION', programVersionId: 'pv-1', scopeRef: { sectionIds: ['sec-1'], termId: 'term-1', courseIds: ['course-1'] } }),
       makeRun({ id: 'r-sec-2', scope: 'SECTION', scopeRef: { sectionIds: ['sec-2'], termId: 'term-2' } }),
       makeRun({ id: 'r-cohort', scope: 'COHORT', programVersionId: 'pv-1', scopeRef: { cohorts: ['K22', 'K23'] } }),
@@ -176,7 +176,7 @@ describe('calculation-run-display.util', () => {
   });
 
   it('buildCalculationRunOptions sắp xếp ưu tiên theo loại báo cáo, chính thức, không cũ, mới nhất', () => {
-    const runs: CalculationRunResponse[] = [
+    const runs: ICalculationRunResponse[] = [
       makeRun({ id: 'trial-old', scope: 'SECTION', official: false, stale: false, startedAt: '2026-11-25T10:00:00' }),
       makeRun({ id: 'official-stale', scope: 'SECTION', official: true, stale: true, startedAt: '2026-11-26T05:00:00' }),
       makeRun({ id: 'official-fresh-old', scope: 'SECTION', official: true, stale: false, startedAt: '2026-11-25T10:00:00' }),

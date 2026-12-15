@@ -12,20 +12,14 @@ export interface ITerm {
   status: TermStatus;
 }
 
-export type TermResponse = ITerm;
-
 export interface IAcademicYearCreateRequest {
   academicYear: string;
 }
-
-export type AcademicYearCreateRequest = IAcademicYearCreateRequest;
 
 export interface IAcademicYearGroup {
   academicYear: string;
   terms: ITerm[];
 }
-
-export type AcademicYearGroupResponse = IAcademicYearGroup;
 
 export interface ITermStatusUpdateRequest {
   status: TermStatus;

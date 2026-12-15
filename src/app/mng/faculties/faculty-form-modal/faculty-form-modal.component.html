@@ -7,7 +7,7 @@
   (nzOnCancel)="closed.emit()"
 >
   <ng-container *nzModalContent>
-    <form [formGroup]="form()" (ngSubmit)="submitted.emit()" id="facultyFormModal">
+    <form [formGroup]="form()" (ngSubmit)="submitted.emit()" (keydown.enter)="$event.preventDefault()" id="facultyFormModal">
       @if (errorMessage(); as err) {
         <div class="mb-4">
           <app-alert-banner tone="error" [message]="err" />

@@ -30,7 +30,7 @@
         "./src/app/core/validators/*"
       ],
       "@layouts/*": [
-        "./src/app/layouts/*"
+        "./src/app/layout/*"
       ],
       "@component-shared/*": [
         "./src/app/shared/component-shared/*"

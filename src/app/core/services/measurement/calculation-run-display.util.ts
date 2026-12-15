@@ -1,6 +1,6 @@
 import { CALCULATION_SCOPE_LABEL } from '@constants/analytics-display.constant';
 import { ASSESSMENT_TYPE_LABEL } from '@constants/assessment-display.constant';
-import { AggregateResultResponse, CalculationRunResponse, ReportType } from '@models/measurement/measurement.model';
+import { IAggregateResultResponse, ICalculationRunResponse, ReportType } from '@models/measurement/measurement.model';
 
 export interface CalculationRunLookupMaps {
   readonly programVersions?: ReadonlyMap<string, string>;
@@ -20,7 +20,7 @@ export interface CalculationRunFilterCriteria {
 
 export interface CalculationRunOptionView {
   readonly id: string;
-  readonly run: CalculationRunResponse;
+  readonly run: ICalculationRunResponse;
   readonly primaryLabel: string;
   readonly metaText: string;
   readonly timeLabel: string;
@@ -30,7 +30,7 @@ export interface CalculationRunOptionView {
 }
 
 export type MeasurementResultContextInput = Pick<
-  AggregateResultResponse,
+  IAggregateResultResponse,
   | 'level'
   | 'sectionCode'
   | 'courseCode'
@@ -146,7 +146,7 @@ function formatCourseLabel(courseCode?: string | null, courseName?: string | nul
 }
 
 export function formatCalculationRunOption(
-  run: CalculationRunResponse,
+  run: ICalculationRunResponse,
   lookups: CalculationRunLookupMaps = {},
 ): CalculationRunOptionView {
   const scopeLabel = CALCULATION_SCOPE_LABEL[run.scope] ?? run.scope;
@@ -238,7 +238,7 @@ export function formatMeasurementResultContext(item: MeasurementResultContextInp
   return parts.length > 0 ? parts.join(' · ') : '-';
 }
 
-function scopePreferenceRank(scope: CalculationRunResponse['scope'], reportType?: ReportType | null): number {
+function scopePreferenceRank(scope: ICalculationRunResponse['scope'], reportType?: ReportType | null): number {
   if (reportType === 'SECTION_CLO') {
     if (scope === 'SECTION') return 0;
     if (scope === 'COHORT') return 1;
@@ -255,7 +255,7 @@ function scopePreferenceRank(scope: CalculationRunResponse['scope'], reportType?
   return 0;
 }
 
-function runTimestampMs(run: CalculationRunResponse): number {
+function runTimestampMs(run: ICalculationRunResponse): number {
   const raw = run.startedAt ?? run.finishedAt;
   if (!raw) {
     return 0;
@@ -265,9 +265,9 @@ function runTimestampMs(run: CalculationRunResponse): number {
 }
 
 export function filterCalculationRuns(
-  runs: readonly CalculationRunResponse[],
+  runs: readonly ICalculationRunResponse[],
   criteria: CalculationRunFilterCriteria = {},
-): CalculationRunResponse[] {
+): ICalculationRunResponse[] {
   const normalizedCohorts = new Set(
     (criteria.cohorts ?? []).map(c => c.trim().toLowerCase()).filter(c => c.length > 0),
   );
@@ -325,7 +325,7 @@ export function filterCalculationRuns(
 }
 
 export function buildCalculationRunOptions(
-  runs: readonly CalculationRunResponse[],
+  runs: readonly ICalculationRunResponse[],
   criteria: CalculationRunFilterCriteria = {},
   lookups: CalculationRunLookupMaps = {},
 ): CalculationRunOptionView[] {

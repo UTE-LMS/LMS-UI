@@ -1,0 +1,12 @@
+<nav aria-label="Breadcrumb" class="mb-3">
+  <nz-breadcrumb>
+    @for (item of breadcrumb().listBreadcrumb; track item.link) {
+      <nz-breadcrumb-item>
+        <a [routerLink]="item.link">{{ item.title }}</a>
+      </nz-breadcrumb-item>
+    }
+    <nz-breadcrumb-item>
+      <span class="font-medium text-slate-800">{{ breadcrumb().heading }}</span>
+    </nz-breadcrumb-item>
+  </nz-breadcrumb>
+</nav>

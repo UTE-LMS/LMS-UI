@@ -6,7 +6,7 @@ import { CALCULATION_SCOPE_LABEL } from '@constants/analytics-display.constant';
 import { PLACEHOLDER } from '@constants/measurement-display.constant';
 import { SystemConstant } from '@constants/system.constant';
 import { UrlConstant } from '@constants/url.constant';
-import { AggregateResultResponse, CalculationRunResponse } from '@models/measurement/measurement.model';
+import { IAggregateResultResponse, ICalculationRunResponse } from '@models/measurement/measurement.model';
 import { AuthService } from '@services/auth/auth.service';
 import { buildReadError } from '@services/common/api-error.util';
 import { CalculationService } from '@services/measurement/calculation.service';
@@ -52,7 +52,7 @@ export const QUICK_LINKS: readonly IQuickLink[] = [
  * Lần chạy mới nhất nay do backend chọn trong dashboard-summary.
  * Hàm này chỉ còn được giữ cho test/tương thích ngược, không dùng trong luồng tải chính.
  */
-export function latestSuccessfulRun(runs: readonly CalculationRunResponse[]): CalculationRunResponse | null {
+export function latestSuccessfulRun(runs: readonly ICalculationRunResponse[]): ICalculationRunResponse | null {
   const done = runs.filter(r => r.status === 'SUCCESS');
   done.sort((a, b) => (b.finishedAt ?? b.startedAt ?? '').localeCompare(a.finishedAt ?? a.startedAt ?? ''));
   return done[0] ?? null;
@@ -92,10 +92,10 @@ export class DashboardComponent implements OnInit {
   readonly totalRuns = signal<number | null>(null);
   readonly failedRuns = signal<number | null>(null);
   readonly runningRuns = signal<number | null>(null);
-  readonly latestRun = signal<CalculationRunResponse | null>(null);
-  readonly cloResults = signal<AggregateResultResponse[]>([]);
-  readonly piResults = signal<AggregateResultResponse[]>([]);
-  readonly ploResults = signal<AggregateResultResponse[]>([]);
+  readonly latestRun = signal<ICalculationRunResponse | null>(null);
+  readonly cloResults = signal<IAggregateResultResponse[]>([]);
+  readonly piResults = signal<IAggregateResultResponse[]>([]);
+  readonly ploResults = signal<IAggregateResultResponse[]>([]);
 
   ngOnInit(): void {
     this.load();

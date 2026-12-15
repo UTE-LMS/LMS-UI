@@ -16,10 +16,10 @@ import { ICourse } from '@models/course/course.model';
 import { ISection } from '@models/course/section.model';
 import { IAcademicYearGroup } from '@models/course/term.model';
 import {
-  CalculationRunResponse,
-  ReportCreateRequest,
+  ICalculationRunResponse,
+  IReportCreateRequest,
   ReportExportFormat,
-  ReportResponse,
+  IReportResponse,
   ReportType,
 } from '@models/measurement/measurement.model';
 import { IReportContext, ReportScopeType } from '@models/measurement/report-context.model';
@@ -71,7 +71,6 @@ import { catchError, finalize, map, of, Subject, switchMap } from 'rxjs';
 
 @Component({
   selector: 'app-reports-page',
-  standalone: true,
   imports: [
     CommonModule,
     FormsModule,
@@ -129,12 +128,12 @@ export class ReportsPageComponent implements OnInit {
     ? ['SECTION_CLO']
     : ['SECTION_CLO', 'COURSE_PI', 'PROGRAM_PLO'];
 
-  readonly reports = signal<ReportResponse[]>([]);
+  readonly reports = signal<IReportResponse[]>([]);
   readonly loadingReports = signal<boolean>(false);
   readonly reportsError = signal<string | null>(null);
   readonly reportsUserError = computed(() => (this.reportsError() ? buildReadError(this.reportsError()!) : null));
 
-  protected reportContextOf(rep: ReportResponse): IReportContext {
+  protected reportContextOf(rep: IReportResponse): IReportContext {
     return {
       scope: rep.summary.scope ? { type: rep.summary.scope as ReportScopeType } : null,
       rule: null,
@@ -153,7 +152,7 @@ export class ReportsPageComponent implements OnInit {
   readonly listFilterType = signal<ReportType | null>(null);
   readonly listFilterProgramVersionId = signal<string | null>(null);
 
-  readonly reportPageConfig = computed(() => new Paginate<ReportResponse>(
+  readonly reportPageConfig = computed(() => new Paginate<IReportResponse>(
     this.page() + 1,
     this.totalPages() || 1,
     this.totalElements(),
@@ -161,7 +160,7 @@ export class ReportsPageComponent implements OnInit {
     this.reports(),
   ));
 
-  readonly successRuns = signal<CalculationRunResponse[]>([]);
+  readonly successRuns = signal<ICalculationRunResponse[]>([]);
   readonly loadingRuns = signal<boolean>(false);
   readonly pvSelect = createPaginatedSelect<IProgramVersion>({
     fetchPage: ({ page, size, search }) => {
@@ -291,7 +290,7 @@ export class ReportsPageComponent implements OnInit {
   readonly generating = signal<boolean>(false);
   readonly exportingKey = signal<string | null>(null);
 
-  readonly selectedRun = computed<CalculationRunResponse | null>(() => {
+  readonly selectedRun = computed<ICalculationRunResponse | null>(() => {
     const id = this.selectedRunId();
     return id ? (this.successRuns().find(r => r.id === id) ?? null) : null;
   });
@@ -327,7 +326,7 @@ export class ReportsPageComponent implements OnInit {
     );
   });
 
-  readonly activeReport = signal<ReportResponse | null>(null);
+  readonly activeReport = signal<IReportResponse | null>(null);
   readonly activeReportRows = computed(() => (this.activeReport()?.summary.items ?? []).map(fromReportSummaryRow));
   readonly deepLinkReportId = signal<string | null>(null);
   readonly loadingReportDetail = signal<boolean>(false);
@@ -526,13 +525,13 @@ export class ReportsPageComponent implements OnInit {
     });
   }
 
-  onReportPageChange(cfg: Paginate<ReportResponse>): void {
+  onReportPageChange(cfg: Paginate<IReportResponse>): void {
     this.page.set(Math.max(0, cfg.currentPage - 1));
     this.syncQueryParams();
     this.loadReports();
   }
 
-  onReportSizeChange(cfg: Paginate<ReportResponse>): void {
+  onReportSizeChange(cfg: Paginate<IReportResponse>): void {
     this.size.set(cfg.limit);
     this.page.set(0);
     this.syncQueryParams();
@@ -563,7 +562,7 @@ export class ReportsPageComponent implements OnInit {
       return;
     }
 
-    const request: ReportCreateRequest = {
+    const request: IReportCreateRequest = {
       type,
       runId,
       title: this.reportTitle().trim() || undefined,
@@ -588,12 +587,12 @@ export class ReportsPageComponent implements OnInit {
     });
   }
 
-  selectReport(rep: ReportResponse): void {
+  selectReport(rep: IReportResponse): void {
     this.reportDetailError.set(null);
     this.activeReport.set(rep);
   }
 
-  private exportReport(rep: ReportResponse, format: ReportExportFormat): void {
+  private exportReport(rep: IReportResponse, format: ReportExportFormat): void {
     const key = `${rep.id}:${format}`;
     if (this.exportingKey() === key) {
       return;
@@ -618,11 +617,11 @@ export class ReportsPageComponent implements OnInit {
     });
   }
 
-  exportCsv(rep: ReportResponse): void {
+  exportCsv(rep: IReportResponse): void {
     this.exportReport(rep, 'csv');
   }
 
-  exportExcel(rep: ReportResponse): void {
+  exportExcel(rep: IReportResponse): void {
     this.exportReport(rep, 'xlsx');
   }
 }

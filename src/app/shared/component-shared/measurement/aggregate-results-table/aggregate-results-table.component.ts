@@ -3,8 +3,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RESULT_LEVEL_LABEL } from '@constants/analytics-display.constant';
 import { PLACEHOLDER } from '@constants/measurement-display.constant';
 import {
-  AggregateResultResponse,
-  ReportSummaryRow,
+  IAggregateResultResponse,
+  IReportSummaryRow,
   ResultLevel,
 } from '@models/measurement/measurement.model';
 import { EmptyStateComponent } from '@widget/empty-state/empty-state.component';
@@ -30,7 +30,7 @@ export interface IAggregateResultRow {
 
 /** Chuyển kết quả tổng hợp từ API đo lường sang dòng chuẩn hóa cho bảng dùng chung. */
 export function fromAggregateResultResponse(
-  agg: AggregateResultResponse,
+  agg: IAggregateResultResponse,
   contextText: string | null = null,
 ): IAggregateResultRow {
   return {
@@ -52,7 +52,7 @@ export function fromAggregateResultResponse(
 }
 
 /** Chuyển dòng tóm tắt báo cáo sang dòng chuẩn hóa cho bảng dùng chung. */
-export function fromReportSummaryRow(row: ReportSummaryRow): IAggregateResultRow {
+export function fromReportSummaryRow(row: IReportSummaryRow): IAggregateResultRow {
   return {
     key: `${row.subjectId}-${row.assessmentId ?? ''}`,
     level: row.level,

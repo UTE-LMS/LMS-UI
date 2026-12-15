@@ -2,7 +2,7 @@ import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PLACEHOLDER } from '@constants/measurement-display.constant';
-import { AggregateResultResponse } from '@models/measurement/measurement.model';
+import { IAggregateResultResponse } from '@models/measurement/measurement.model';
 import { clampRatioPercent } from '@services/measurement/calculation-run-display.util';
 
 /**
@@ -18,7 +18,7 @@ export class AttainmentMeterListComponent {
   readonly heading = input.required<string>();
   readonly headingId = input.required<string>();
   readonly subtitle = input<string>('');
-  readonly items = input.required<readonly AggregateResultResponse[]>();
+  readonly items = input.required<readonly IAggregateResultResponse[]>();
   readonly emptyText = input.required<string>();
   readonly codeWidthClass = input<string>('w-24');
   readonly detailLink = input<string | null>(null);

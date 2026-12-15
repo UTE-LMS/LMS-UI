@@ -16,7 +16,7 @@ import { IAcademicYearGroup } from '@models/course/term.model';
 import {
   AnalyticsDimension, IAnalyticsMatrix, IAnalyticsQuery, IMatrixHeader, IMatrixMetricCell,
 } from '@models/measurement/analytics.model';
-import { CalculationRunResponse, ReportExportFormat, ResultLevel } from '@models/measurement/measurement.model';
+import { ICalculationRunResponse, ReportExportFormat, ResultLevel } from '@models/measurement/measurement.model';
 import { IProgramVersion, formatProgramVersionLabel } from '@models/program/program-version.model';
 import { IUser } from '@models/user/user.model';
 import { AuthService } from '@services/auth/auth.service';
@@ -247,7 +247,7 @@ export class AnalyticsPageComponent implements OnInit {
   protected readonly formatSectionOptionLabel = formatSectionOptionLabel;
 
   // Danh mục cho bộ lọc (paginated select infinite scroll + runs)
-  readonly runs = signal<CalculationRunResponse[]>([]);
+  readonly runs = signal<ICalculationRunResponse[]>([]);
   readonly loadingRuns = signal(false);
   readonly lecturers = signal<IUser[]>([]);
   readonly loadingLecturers = signal(false);
@@ -456,7 +456,7 @@ export class AnalyticsPageComponent implements OnInit {
   readonly isCourseRequired = computed(() => this.scopeRequirements().course);
   readonly isSectionRequired = computed(() => this.scopeRequirements().section);
 
-  readonly selectedRun = computed<CalculationRunResponse | null>(() => {
+  readonly selectedRun = computed<ICalculationRunResponse | null>(() => {
     const id = this.runId();
     return id ? (this.runs().find(r => r.id === id) ?? null) : null;
   });

@@ -6,7 +6,7 @@ import { SystemConstant } from '@constants/system.constant';
 import { IPagedResults } from '@models/common/response-data.model';
 import { IUserError } from '@models/common/user-error.model';
 import { IFaculty } from '@models/faculty/faculty.model';
-import { StudentResponse, StudentStatus } from '@models/student/student.model';
+import { IStudent, StudentStatus } from '@models/student/student.model';
 import { AuthService } from '@services/auth/auth.service';
 import { toUserError } from '@services/common/api-error.util';
 import { ImportTemplateFormat } from '@services/common/import-file.util';
@@ -88,7 +88,7 @@ export class ListStudentsComponent implements OnInit {
   readonly statusFilter = signal<StudentStatus | null>(null);
   readonly facultyFilter = signal<string | null>(null);
 
-  readonly pageResult = signal<IPagedResults<StudentResponse> | null>(null);
+  readonly pageResult = signal<IPagedResults<IStudent> | null>(null);
   readonly isLoading = signal(false);
   readonly loadError = signal<IUserError | null>(null);
 
@@ -107,12 +107,12 @@ export class ListStudentsComponent implements OnInit {
 
   readonly students = computed(() => this.pageResult()?.content ?? []);
 
-  readonly pageConfig = computed<Paginate<StudentResponse>>(() => {
+  readonly pageConfig = computed<Paginate<IStudent>>(() => {
     const res = this.pageResult();
     if (!res) {
-      return new Paginate<StudentResponse>(this.page() + 1, 1, 0, this.size(), []);
+      return new Paginate<IStudent>(this.page() + 1, 1, 0, this.size(), []);
     }
-    return new Paginate<StudentResponse>(
+    return new Paginate<IStudent>(
       res.page + 1,
       Math.max(res.totalPages, 1),
       res.totalElements,
@@ -200,7 +200,7 @@ export class ListStudentsComponent implements OnInit {
     this.loadStudents();
   }
 
-  onPageChange(event: Paginate<StudentResponse>): void {
+  onPageChange(event: Paginate<IStudent>): void {
     this.page.set(Math.max(event.currentPage - 1, 0));
     this.size.set(event.limit);
     this.clearSelection();
@@ -242,7 +242,7 @@ export class ListStudentsComponent implements OnInit {
     this.selectedIds.set(new Set());
   }
 
-  changeSingleStatus(student: StudentResponse, targetStatus: StudentStatus): void {
+  changeSingleStatus(student: IStudent, targetStatus: StudentStatus): void {
     if (targetStatus === student.status || this.busyStudentId()) {
       return;
     }

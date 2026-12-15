@@ -141,7 +141,7 @@
     @if (reportsUserError(); as err) {
       <app-error-state [error]="err" (retry)="loadReports()" />
     } @else {
-      <nz-table [nzData]="reports()" [nzLoading]="loadingReports()" [nzShowPagination]="false" [nzFrontPagination]="false" [nzNoResult]="emptyReportsTpl" nzSize="small">
+      <nz-table [nzData]="reports()" [nzLoading]="loadingReports()" [nzShowPagination]="false" [nzFrontPagination]="false" [nzScroll]="{ x: '750px' }" [nzNoResult]="emptyReportsTpl" nzSize="small">
         <thead>
           <tr>
             <th>Loại</th>
