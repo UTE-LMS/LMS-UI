@@ -26,18 +26,18 @@ import { concat, filter, first, takeWhile, timer } from 'rxjs';
   ],
 })
 export class MainHeaderComponent implements OnInit {
-  private authSvc = inject(AuthService);
-  private appRef = inject(ApplicationRef);
-  private router = inject(Router);
-  private destroyRef = inject(DestroyRef);
+  private readonly authSvc = inject(AuthService);
+  private readonly appRef = inject(ApplicationRef);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
-  urlConst = UrlConstant;
+  readonly urlConst = UrlConstant;
 
-  isLogin = signal(false);
-  isAdmin = signal(false);
+  readonly isLogin = signal(false);
+  readonly isAdmin = signal(false);
 
-  userName = signal('Menu');
-  userAvatarLink = signal('');
+  readonly userName = signal('Menu');
+  readonly userAvatarLink = signal('');
 
   // Language ///////////////////
   langCode: 'en' | 'vi' = localStorage.getItem('language') as 'en' | 'vi' ?? 'vi';

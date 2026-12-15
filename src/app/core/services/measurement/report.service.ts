@@ -3,21 +3,21 @@ import { Injectable, inject } from '@angular/core';
 import { UrlConstant } from '@constants/url.constant';
 import { IPagedResults } from '@models/common/response-data.model';
 import {
-  ReportCreateRequest,
+  IReportCreateRequest,
   ReportExportFormat,
-  ReportResponse,
+  IReportResponse,
   ReportType,
-  ScoreTraceResponse,
-  StudentResultTraceResponse,
+  IScoreTraceResponse,
+  IStudentResultTraceResponse,
 } from '@models/measurement/measurement.model';
 import { Observable } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
 export class ReportService {
-  private http = inject(HttpClient);
+  private readonly http = inject(HttpClient);
 
-  generateReport(request: ReportCreateRequest): Observable<ReportResponse> {
-    const cleanBody: ReportCreateRequest = {
+  generateReport(request: IReportCreateRequest): Observable<IReportResponse> {
+    const cleanBody: IReportCreateRequest = {
       type: request.type,
       runId: request.runId.trim(),
     };
@@ -29,7 +29,7 @@ export class ReportService {
     if (courseId) cleanBody.courseId = courseId;
     const cohort = request.cohort?.trim();
     if (cohort) cleanBody.cohort = cohort;
-    return this.http.post<ReportResponse>(UrlConstant.API.REPORTS, cleanBody);
+    return this.http.post<IReportResponse>(UrlConstant.API.REPORTS, cleanBody);
   }
 
   listReports(
@@ -38,7 +38,7 @@ export class ReportService {
     runId?: string,
     page = 0,
     size = 20,
-  ): Observable<IPagedResults<ReportResponse>> {
+  ): Observable<IPagedResults<IReportResponse>> {
     let params = new HttpParams()
       .set('page', String(page))
       .set('size', String(size));
@@ -47,11 +47,11 @@ export class ReportService {
     if (pvId) params = params.set('programVersionId', pvId);
     const trimmedRunId = runId?.trim();
     if (trimmedRunId) params = params.set('runId', trimmedRunId);
-    return this.http.get<IPagedResults<ReportResponse>>(UrlConstant.API.REPORTS, { params });
+    return this.http.get<IPagedResults<IReportResponse>>(UrlConstant.API.REPORTS, { params });
   }
 
-  getReport(id: string): Observable<ReportResponse> {
-    return this.http.get<ReportResponse>(UrlConstant.API.REPORT_DETAIL(id));
+  getReport(id: string): Observable<IReportResponse> {
+    return this.http.get<IReportResponse>(UrlConstant.API.REPORT_DETAIL(id));
   }
 
   exportReport(id: string, format: ReportExportFormat = 'csv'): Observable<Blob> {
@@ -70,13 +70,13 @@ export class ReportService {
     return this.exportReport(id, 'xlsx');
   }
 
-  traceStudentResult(studentResultId: string): Observable<StudentResultTraceResponse> {
-    return this.http.get<StudentResultTraceResponse>(
+  traceStudentResult(studentResultId: string): Observable<IStudentResultTraceResponse> {
+    return this.http.get<IStudentResultTraceResponse>(
       UrlConstant.API.TRACE_STUDENT_RESULT(studentResultId),
     );
   }
 
-  traceScore(scoreId: string): Observable<ScoreTraceResponse> {
-    return this.http.get<ScoreTraceResponse>(UrlConstant.API.TRACE_SCORE(scoreId));
+  traceScore(scoreId: string): Observable<IScoreTraceResponse> {
+    return this.http.get<IScoreTraceResponse>(UrlConstant.API.TRACE_SCORE(scoreId));
   }
 }

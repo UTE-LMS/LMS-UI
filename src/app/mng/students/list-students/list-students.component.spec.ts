@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { IPagedResults } from '@models/common/response-data.model';
-import { StudentResponse } from '@models/student/student.model';
+import { IStudent } from '@models/student/student.model';
 import { AuthService } from '@services/auth/auth.service';
 import { FacultyService } from '@services/faculty/faculty.service';
 import { StudentService } from '@services/student/student.service';
@@ -17,7 +17,7 @@ describe('ListStudentsComponent (ADMIN)', () => {
   let fixture: ComponentFixture<ListStudentsComponent>;
   let component: ListStudentsComponent;
 
-  const sampleStudents: StudentResponse[] = [
+  const sampleStudents: IStudent[] = [
     {
       id: 'stu1',
       studentCode: 'SV-0001',
@@ -56,7 +56,7 @@ describe('ListStudentsComponent (ADMIN)', () => {
     },
   ];
 
-  const pageData = (content = sampleStudents): IPagedResults<StudentResponse> => ({
+  const pageData = (content = sampleStudents): IPagedResults<IStudent> => ({
     content,
     page: 0,
     size: 20,
@@ -170,7 +170,7 @@ describe('ListStudentsComponent (ADMIN)', () => {
     component.toggleRowSelection('stu1', true);
     expect(component.selectedCount()).toBe(1);
 
-    component.onPageChange(new Paginate<StudentResponse>(2, 3, 60, 20, []));
+    component.onPageChange(new Paginate<IStudent>(2, 3, 60, 20, []));
     expect(component.selectedCount()).toBe(0);
     expect(studentSvc.getStudents).toHaveBeenLastCalledWith(1, 20, { search: '', cohort: '', status: null, facultyId: null });
   });
@@ -200,7 +200,7 @@ describe('ListStudentsComponent (ADMIN)', () => {
 
   it('đổi trạng thái 1 sinh viên thành công cập nhật dòng và hiện toast', async () => {
     await setup();
-    const updated: StudentResponse = { ...sampleStudents[0], status: 'GRADUATED' };
+    const updated: IStudent = { ...sampleStudents[0], status: 'GRADUATED' };
     studentSvc.updateStatus.mockReturnValue(of(updated));
 
     component.changeSingleStatus(sampleStudents[0], 'GRADUATED');
@@ -273,7 +273,7 @@ describe('ListStudentsComponent (ADMIN)', () => {
     expect(studentSvc.getStudents).toHaveBeenCalledTimes(2);
   });
 
-  it('StudentResponse giữ programVersionId từ API nhưng bảng không hiện ObjectId thô khi backend chưa trả mã nghiệp vụ', async () => {
+  it('IStudent giữ programVersionId từ API nhưng bảng không hiện ObjectId thô khi backend chưa trả mã nghiệp vụ', async () => {
     await setup({
       ...pageData(),
       content: sampleStudents.map((s, idx) => ({ ...s, programVersionId: idx === 0 ? '64f1c2a9e1b2c3d4e5f60708' : null })),

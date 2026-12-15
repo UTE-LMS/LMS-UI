@@ -2,6 +2,9 @@
   <app-management-header />
   <main class="loms-main">
     <div class="loms-container">
+      @if (breadcrumb(); as bc) {
+        <app-breadcrumb [breadcrumb]="bc" />
+      }
       <router-outlet></router-outlet>
     </div>
   </main>

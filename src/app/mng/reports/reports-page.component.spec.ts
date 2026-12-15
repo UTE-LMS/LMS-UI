@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
-import { CalculationRunResponse, ReportResponse } from '@models/measurement/measurement.model';
+import { ICalculationRunResponse, IReportResponse } from '@models/measurement/measurement.model';
 import { AuthService } from '@services/auth/auth.service';
 import { CourseService } from '@services/course/course.service';
 import { SectionService } from '@services/course/section.service';
@@ -39,7 +39,7 @@ function createAuthMock(
   };
 }
 
-const sampleRuns: CalculationRunResponse[] = [
+const sampleRuns: ICalculationRunResponse[] = [
   {
     id: 'run-sec-1',
     scope: 'SECTION',
@@ -245,7 +245,7 @@ describe('ReportsPageComponent', () => {
   it('ADMIN/QA/PM: chỉ hiển thị 3 loại SECTION_CLO, COURSE_PI, PROGRAM_PLO (không có DATA_COMPLETENESS) và bảng chi tiết hiển thị đầy đủ chỉ số + độ đầy đủ + limitations', async () => {
     expect(component.availableReportTypes).toEqual(['SECTION_CLO', 'COURSE_PI', 'PROGRAM_PLO']);
 
-    const rep: ReportResponse = {
+    const rep: IReportResponse = {
       id: 'rep-clo',
       type: 'SECTION_CLO',
       title: 'Báo cáo CLO lớp CS101-01',
@@ -505,7 +505,7 @@ describe('ReportsPageComponent', () => {
   });
 
   it('hiển thị badge "Dữ liệu đã cũ" và StaleWarningComponent khi báo cáo có summary.isStale = true', () => {
-    const staleRep: ReportResponse = {
+    const staleRep: IReportResponse = {
       id: 'rep-stale',
       type: 'SECTION_CLO',
       title: 'Báo cáo CLO lớp CS101-01',

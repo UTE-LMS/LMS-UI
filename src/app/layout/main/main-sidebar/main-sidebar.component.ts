@@ -17,7 +17,7 @@ import { NzTooltipModule } from 'ng-zorro-antd/tooltip';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MainSidebarComponent implements OnInit {
-  private authSvc = inject(AuthService);
+  private readonly authSvc = inject(AuthService);
 
   readonly subMenuItem = viewChildren<NzSubMenuComponent>('subMenuItem');
 
@@ -26,8 +26,8 @@ export class MainSidebarComponent implements OnInit {
   // langData: Record<string, string> = (localStorage.getItem('language') === 'en' ? langDataEn : langDataVi).LAYOUT.MAIN.SIDEBAR;
   ///////////////////////////////
 
-  nameOfUser = signal('');
-  avatarOfUser = signal('');
+  readonly nameOfUser = signal('');
+  readonly avatarOfUser = signal('');
 
   readonly listMenu: ISiderMenu[] = [
     // ...featuresUserMenu,

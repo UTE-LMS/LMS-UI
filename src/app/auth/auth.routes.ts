@@ -3,7 +3,7 @@ import { Routes } from '@angular/router';
 export const authRoutes: Routes = [
   {
     path: '',
-    loadComponent: () => import('../layout/main/main-layout/main-layout.component').then(m => m.MainLayoutComponent),
+    loadComponent: () => import('@layouts/main/main-layout/main-layout.component').then(m => m.MainLayoutComponent),
     children: [
       {
         path: '',

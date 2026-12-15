@@ -1,4 +1,4 @@
-import { IAssessment } from '../assessment/assessment.model';
+import { IAssessment } from '@models/assessment/assessment.model';
 import { IClo } from './clo.model';
 import { ICourse } from './course.model';
 import { ISyllabusChapter, SyllabusStatus } from './syllabus.model';

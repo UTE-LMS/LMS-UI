@@ -166,7 +166,6 @@ export class ListFacultiesComponent implements OnInit {
     this.userFacultyId.set(this.authSvc.getFacultyId?.());
 
     this.initForm();
-    this.manager.triggerReload();
   }
 
   canViewManagers(faculty: IFaculty): boolean {

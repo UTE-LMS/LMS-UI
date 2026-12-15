@@ -46,10 +46,12 @@
   <div class="ui-pdf-table-wrapper">
     <nz-table
       #versionTable
+      nzSize="middle"
       [nzData]="versions()"
       [nzLoading]="isLoading()"
       [nzShowPagination]="false"
       [nzFrontPagination]="false"
+      [nzScroll]="{ x: '800px' }"
     >
       <thead>
         <tr>

@@ -3,22 +3,22 @@ import { Injectable, inject } from '@angular/core';
 import { UrlConstant } from '@constants/url.constant';
 import { IPagedResults } from '@models/common/response-data.model';
 import {
-  AggregateResultResponse,
-  CalculationRunRequest,
-  CalculationRunResponse,
+  IAggregateResultResponse,
+  ICalculationRunRequest,
+  ICalculationRunResponse,
   IDashboardSummaryResponse,
   IStudentResultQuery,
   ResultLevel,
-  StudentResultResponse,
+  IStudentResultResponse,
 } from '@models/measurement/measurement.model';
 import { Observable } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
 export class CalculationService {
-  private http = inject(HttpClient);
+  private readonly http = inject(HttpClient);
 
-  triggerCalculation(request: CalculationRunRequest): Observable<CalculationRunResponse> {
-    const cleanBody: CalculationRunRequest = {
+  triggerCalculation(request: ICalculationRunRequest): Observable<ICalculationRunResponse> {
+    const cleanBody: ICalculationRunRequest = {
       scope: request.scope,
       official: request.official,
     };
@@ -42,14 +42,14 @@ export class CalculationService {
     if (cohorts.length > 0) {
       cleanBody.cohorts = cohorts;
     }
-    return this.http.post<CalculationRunResponse>(UrlConstant.API.CALCULATION_RUNS, cleanBody);
+    return this.http.post<ICalculationRunResponse>(UrlConstant.API.CALCULATION_RUNS, cleanBody);
   }
 
   getCalculationRuns(
     programVersionId?: string,
     page = 0,
     size = 20,
-  ): Observable<IPagedResults<CalculationRunResponse>> {
+  ): Observable<IPagedResults<ICalculationRunResponse>> {
     let params = new HttpParams()
       .set('page', String(page))
       .set('size', String(size));
@@ -57,7 +57,7 @@ export class CalculationService {
     if (pvId) {
       params = params.set('programVersionId', pvId);
     }
-    return this.http.get<IPagedResults<CalculationRunResponse>>(UrlConstant.API.CALCULATION_RUNS, { params });
+    return this.http.get<IPagedResults<ICalculationRunResponse>>(UrlConstant.API.CALCULATION_RUNS, { params });
   }
 
   /** Tổng quan trong MỘT lần gọi: đếm số liệu + lần chạy thành công mới nhất + aggregates đã tách theo level. */
@@ -65,14 +65,14 @@ export class CalculationService {
     return this.http.get<IDashboardSummaryResponse>(UrlConstant.API.CALCULATION_DASHBOARD_SUMMARY);
   }
 
-  getCalculationRun(id: string): Observable<CalculationRunResponse> {
-    return this.http.get<CalculationRunResponse>(UrlConstant.API.CALCULATION_RUN_DETAIL(id));
+  getCalculationRun(id: string): Observable<ICalculationRunResponse> {
+    return this.http.get<ICalculationRunResponse>(UrlConstant.API.CALCULATION_RUN_DETAIL(id));
   }
 
   getStudentResults(
     runId: string,
     query: IStudentResultQuery = {},
-  ): Observable<IPagedResults<StudentResultResponse>> {
+  ): Observable<IPagedResults<IStudentResultResponse>> {
     let params = new HttpParams()
       .set('page', String(query.page ?? 0))
       .set('size', String(query.size ?? 20));
@@ -86,7 +86,7 @@ export class CalculationService {
     const subjectId = query.subjectId?.trim();
     if (subjectId) params = params.set('subjectId', subjectId);
     if (query.passed !== undefined) params = params.set('passed', String(query.passed));
-    return this.http.get<IPagedResults<StudentResultResponse>>(
+    return this.http.get<IPagedResults<IStudentResultResponse>>(
       UrlConstant.API.CALCULATION_RUN_STUDENT_RESULTS(runId),
       { params },
     );
@@ -98,14 +98,14 @@ export class CalculationService {
     sectionId?: string,
     page = 0,
     size = 20,
-  ): Observable<IPagedResults<AggregateResultResponse>> {
+  ): Observable<IPagedResults<IAggregateResultResponse>> {
     let params = new HttpParams()
       .set('page', String(page))
       .set('size', String(size));
     if (level) params = params.set('level', level);
     const trimmedSectionId = sectionId?.trim();
     if (trimmedSectionId) params = params.set('sectionId', trimmedSectionId);
-    return this.http.get<IPagedResults<AggregateResultResponse>>(
+    return this.http.get<IPagedResults<IAggregateResultResponse>>(
       UrlConstant.API.CALCULATION_RUN_AGGREGATE_RESULTS(runId),
       { params },
     );

@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import {
-  AggregateResultResponse, CalculationRunResponse, IDashboardSummaryResponse,
+  IAggregateResultResponse, ICalculationRunResponse, IDashboardSummaryResponse,
 } from '@models/measurement/measurement.model';
 import { AuthService } from '@services/auth/auth.service';
 import { CalculationService } from '@services/measurement/calculation.service';
@@ -10,11 +10,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DashboardComponent, latestSuccessfulRun } from './dashboard.component';
 
 // DỮ LIỆU THỬ NGHIỆM
-const run = (id: string, status: CalculationRunResponse['status'], finishedAt?: string): CalculationRunResponse => ({
+const run = (id: string, status: ICalculationRunResponse['status'], finishedAt?: string): ICalculationRunResponse => ({
   id, scope: 'SECTION', lockKey: id, official: false, stale: false, status, finishedAt,
   studentResultCount: 0, aggregateResultCount: 0,
 });
-const agg = (id: string, level: AggregateResultResponse['level']): AggregateResultResponse => ({
+const agg = (id: string, level: IAggregateResultResponse['level']): IAggregateResultResponse => ({
   id, runId: 'r2', level, subjectId: id, subjectCode: id.toUpperCase(), evaluated: 10, insufficientData: 0,
 });
 

@@ -2,7 +2,7 @@ import { HttpErrorResponse, HttpHeaders, HttpResponse } from '@angular/common/ht
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ANALYTICS_DIMENSION_DISPLAY } from '@constants/analytics-display.constant';
 import { IAnalyticsMatrix } from '@models/measurement/analytics.model';
-import { CalculationRunResponse } from '@models/measurement/measurement.model';
+import { ICalculationRunResponse } from '@models/measurement/measurement.model';
 import { AuthService } from '@services/auth/auth.service';
 import { CourseService } from '@services/course/course.service';
 import { EnrollmentService } from '@services/course/enrollment.service';
@@ -492,7 +492,7 @@ describe('AnalyticsPageComponent', () => {
   });
 
   it('runOptions hiển thị ngữ cảnh trực tiếp từ DTO và lọc liên hoàn theo bộ lọc đang chọn', () => {
-    const sampleRuns: CalculationRunResponse[] = [
+    const sampleRuns: ICalculationRunResponse[] = [
       {
         id: 'run-sec-1',
         scope: 'SECTION',

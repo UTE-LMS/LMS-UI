@@ -43,13 +43,13 @@ import { timer } from 'rxjs';
   ],
 })
 export class RegisterComponent implements OnInit, OnDestroy {
-  private fb = inject(FormBuilder);
-  private authSvc = inject(AuthService);
-  private socialLoginSvc = inject(SocialAuthService);
-  private router = inject(Router);
-  private spinner = inject(NgxSpinnerService);
-  private alert = inject(ToastrService);
-  protected formValidSvc = inject(FormValidatorService);
+  private readonly fb = inject(FormBuilder);
+  private readonly authSvc = inject(AuthService);
+  private readonly socialLoginSvc = inject(SocialAuthService);
+  private readonly router = inject(Router);
+  private readonly spinner = inject(NgxSpinnerService);
+  private readonly alert = inject(ToastrService);
+  protected readonly formValidSvc = inject(FormValidatorService);
 
 
   // Ngon ngu hien thi //////////
@@ -59,7 +59,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
   urlConst = UrlConstant;
 
   form!: FormGroup<MakeForm<IRegisterDTO>>;
-  isLoadingGoogle = signal(true);
+  readonly isLoadingGoogle = signal(true);
 
 
   ngOnInit(): void {

@@ -23,13 +23,13 @@ import { MainSidebarComponent } from '../main-sidebar/main-sidebar.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MainLayoutComponent implements OnInit {
-  private router = inject(Router);
-  private destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
-  sliderWidth = signal(270);
-  isShowSider = signal(true);
-  isShowDrawer = signal(false);
-  isPubPage = signal(this.checkIsPublicPage(this.router.url));
+  readonly sliderWidth = signal(270);
+  readonly isShowSider = signal(true);
+  readonly isShowDrawer = signal(false);
+  readonly isPubPage = signal(this.checkIsPublicPage(this.router.url));
 
   @HostListener('window:resize', [])
   onResize(): void {

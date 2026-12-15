@@ -1,6 +1,6 @@
 export type StudentStatus = 'ACTIVE' | 'SUSPENDED' | 'GRADUATED' | 'DROPPED_OUT';
 
-export interface StudentResponse {
+export interface IStudent {
   id: string;
   facultyId?: string | null;
   studentCode: string;
@@ -12,25 +12,25 @@ export interface StudentResponse {
   updatedAt: string | null;
 }
 
-export interface StudentFilter {
+export interface IStudentFilter {
   search?: string;
   cohort?: string;
   status?: StudentStatus | null;
   facultyId?: string | null;
 }
 
-export interface StudentStatusUpdateRequest {
+export interface IStudentStatusUpdateRequest {
   status: StudentStatus;
 }
 
-export interface StudentBatchStatusUpdateRequest {
+export interface IStudentBatchStatusUpdateRequest {
   studentIds: string[];
   status: StudentStatus;
 }
 
-export interface StudentBatchStatusUpdateResponse {
+export interface IStudentBatchStatusUpdateResponse {
   requestedCount: number;
   updatedCount: number;
   status: StudentStatus;
-  students: StudentResponse[];
+  students: IStudent[];
 }

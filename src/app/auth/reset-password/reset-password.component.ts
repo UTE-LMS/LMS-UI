@@ -31,13 +31,13 @@ import { ToastrService } from 'ngx-toastr';
   ],
 })
 export class ResetPasswordComponent implements OnInit, OnDestroy {
-  private fb = inject(FormBuilder);
-  private authSvc = inject(AuthService);
-  private router = inject(Router);
-  private spinner = inject(NgxSpinnerService);
-  private alert = inject(ToastrService);
-  private activatedRouter = inject(ActivatedRoute);
-  protected formValidSvc = inject(FormValidatorService);
+  private readonly fb = inject(FormBuilder);
+  private readonly authSvc = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly spinner = inject(NgxSpinnerService);
+  private readonly alert = inject(ToastrService);
+  private readonly activatedRouter = inject(ActivatedRoute);
+  protected readonly formValidSvc = inject(FormValidatorService);
 
 
   // Ngon ngu hien thi //////////

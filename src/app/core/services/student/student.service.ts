@@ -4,12 +4,12 @@ import { UrlConstant } from '@constants/url.constant';
 import { INLINE_ERRORS, REQUEST_TIMEOUT_MS } from '@interceptors/http-context.token';
 import { ICsvImportResultResponse, IPagedResults } from '@models/common/response-data.model';
 import {
-  StudentBatchStatusUpdateRequest,
-  StudentBatchStatusUpdateResponse,
-  StudentFilter,
-  StudentResponse,
+  IStudentBatchStatusUpdateRequest,
+  IStudentBatchStatusUpdateResponse,
+  IStudentFilter,
+  IStudent,
   StudentStatus,
-  StudentStatusUpdateRequest,
+  IStudentStatusUpdateRequest,
 } from '@models/student/student.model';
 import { ImportTemplateFormat } from '@services/common/import-file.util';
 import { Observable } from 'rxjs';
@@ -23,7 +23,7 @@ import { Observable } from 'rxjs';
 export class StudentService {
   private readonly http = inject(HttpClient);
 
-  getStudents(page = 0, size = 20, filter?: StudentFilter): Observable<IPagedResults<StudentResponse>> {
+  getStudents(page = 0, size = 20, filter?: IStudentFilter): Observable<IPagedResults<IStudent>> {
     let params = new HttpParams()
       .set('page', page.toString())
       .set('size', size.toString());
@@ -44,7 +44,7 @@ export class StudentService {
       params = params.set('facultyId', facultyId);
     }
 
-    return this.http.get<IPagedResults<StudentResponse>>(UrlConstant.API.STUDENTS, {
+    return this.http.get<IPagedResults<IStudent>>(UrlConstant.API.STUDENTS, {
       params,
       context: this.inlineErrors(),
     });
@@ -66,16 +66,16 @@ export class StudentService {
     });
   }
 
-  updateStatus(id: string, status: StudentStatus): Observable<StudentResponse> {
-    const body: StudentStatusUpdateRequest = { status };
-    return this.http.put<StudentResponse>(UrlConstant.API.STUDENT_STATUS(id), body, {
+  updateStatus(id: string, status: StudentStatus): Observable<IStudent> {
+    const body: IStudentStatusUpdateRequest = { status };
+    return this.http.put<IStudent>(UrlConstant.API.STUDENT_STATUS(id), body, {
       context: this.inlineErrors(),
     });
   }
 
-  batchUpdateStatus(studentIds: string[], status: StudentStatus): Observable<StudentBatchStatusUpdateResponse> {
-    const body: StudentBatchStatusUpdateRequest = { studentIds, status };
-    return this.http.put<StudentBatchStatusUpdateResponse>(UrlConstant.API.STUDENT_BATCH_STATUS, body, {
+  batchUpdateStatus(studentIds: string[], status: StudentStatus): Observable<IStudentBatchStatusUpdateResponse> {
+    const body: IStudentBatchStatusUpdateRequest = { studentIds, status };
+    return this.http.put<IStudentBatchStatusUpdateResponse>(UrlConstant.API.STUDENT_BATCH_STATUS, body, {
       context: this.inlineErrors(),
     });
   }
