@@ -363,21 +363,21 @@ describe('ScoreImportComponent', () => {
     expect(component.importBlockReason()).toContain('trực tiếp phụ trách');
   });
 
-  it('chặn nhập điểm theo khóa Section LOCKED, Term SCORE_LOCKED/CLOSED, Assessment DRAFT và vẫn cho phép nhập/ghi đè điểm khi Syllabus ARCHIVED', () => {
+  it('chặn nhập điểm theo khóa Section LOCKED và Assessment DRAFT; không chặn theo Term CLOSED và vẫn cho phép nhập/ghi đè điểm khi Syllabus ARCHIVED', () => {
     sectionSvc.getSection.mockReturnValue(of({ ...mockSection, status: 'LOCKED' }));
     component.loadAssessment();
     expect(component.importBlockReason()).toContain('Lớp học phần đã khóa sổ điểm');
 
-    sectionSvc.getSection.mockReturnValue(of({ ...mockSection, termStatus: 'SCORE_LOCKED' as const }));
+    sectionSvc.getSection.mockReturnValue(of({ ...mockSection, status: 'OPEN', termStatus: 'CLOSED' as const }));
     component.loadAssessment();
-    expect(component.importBlockReason()).toContain('Học kỳ đã khóa sổ điểm');
-
-    sectionSvc.getSection.mockReturnValue(of({ ...mockSection, termStatus: 'CLOSED' as const }));
-    component.loadAssessment();
-    expect(component.importBlockReason()).toContain('Học kỳ đã đóng');
+    expect(component.importBlockReason()).toBeNull();
+    expect(component.canImportScores()).toBe(true);
+    component.onReimportPolicyChange('OVERWRITE');
+    component.overwriteReason.set('Cập nhật điểm phúc khảo sau khi đóng học kỳ');
+    component.file.set(new File(['MSSV,Q1\n20110001,5'], 'diem.csv', { type: 'text/csv' }));
+    expect(component.canUploadAndValidate()).toBe(true);
 
     sectionSvc.getSection.mockReturnValue(of({ ...mockSection, termStatus: null }));
-    // termStatus null (backend cũ) KHÔNG chặn oan; chặn tiếp theo là trạng thái bài DRAFT.
     assessmentSvc.getAssessment.mockReturnValue(of({ ...mockAssessment, status: 'DRAFT', locked: false }));
     component.loadAssessment();
     expect(component.importBlockReason()).toContain('khóa cấu trúc');

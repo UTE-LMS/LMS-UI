@@ -76,10 +76,10 @@ describe('TermService (F05a US-18, ADR 0018)', () => {
     req.flush({ academicYear: '2025-2026', terms: [] });
   });
 
-  it('updateTermStatus gửi trạng thái và lý do qua PUT /api/v1/terms/{id}/status', () => {
+  it('updateTermStatus gửi trạng thái và lý do tùy chọn qua PUT /api/v1/terms/{id}/status', () => {
     const body: ITermStatusUpdateRequest = {
       status: 'OPEN',
-      reason: 'Mở lại sổ điểm để bổ sung điểm phúc khảo',
+      reason: 'Mở lại học kỳ theo quyết định điều chỉnh',
     };
     service.updateTermStatus(termId, body).subscribe();
     const req = http.expectOne(UrlConstant.API.TERM_STATUS(termId));

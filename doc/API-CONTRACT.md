@@ -796,7 +796,7 @@ Phản hồi `200`:
 | GET | `/terms?search=&academicYear=&status=&page=&size=`, `/terms/{id}` | đã xác thực | `PageResponse<TermResponse>`/`TermResponse`; lọc tùy chọn `academicYear` |
 | GET | `/terms/grouped?search=&status=` | đã xác thực | `AcademicYearGroupResponse[]` (năm học giảm dần, trong năm xếp `HK1 -> HK2 -> HK3`) |
 | POST | `/terms/academic-years` | `ADMIN` | body `{ academicYear }` (`YYYY-YYYY`, năm kết thúc = năm bắt đầu + 1); tự sinh 3 kỳ `HK1`, `HK2`, `HK3` (`OPEN`) → 201 `AcademicYearGroupResponse`; sai format → 400, không liên tiếp → 422, trùng → 409 |
-| PUT | `/terms/{id}/status` | `ADMIN` | body `{ status: OPEN \| SCORE_LOCKED \| CLOSED, reason? }`; **mở lại `SCORE_LOCKED → OPEN` bắt buộc `reason`** (thiếu → 422) |
+| PUT | `/terms/{id}/status` | `ADMIN` | body `{ status: OPEN \| CLOSED, reason? }`; chuyển đổi `OPEN ↔ CLOSED`, `reason` tùy chọn (đã bỏ `SCORE_LOCKED`) |
 | DELETE | `/terms/{id}` | `ADMIN` | 204 (422 nếu còn đề cương hoặc lớp học phần tham chiếu) |
 | DELETE | `/terms/academic-years/{academicYear}` | `ADMIN` | 204; xóa cả năm học (422 nếu có kỳ còn đề cương hoặc lớp học phần tham chiếu) |
 | GET | `/sections?termId=&academicYear=&courseId=&programVersionId=&search=&lecturerIds=&page=&size=` | đã xác thực | `PageResponse<SectionResponse>`; lọc `lecturerIds` (`List<String>`): `ADMIN` toàn hệ thống; `DEAN`/`VICE_DEAN` trong Khoa + lớp mình dạy (kể cả liên Khoa/lớp cũ); `LECTURER` thuần luôn khóa theo `principal.userId` (`403` nếu truyền ID khác) |

@@ -13,7 +13,7 @@ describe('AcademicYearTermSelectComponent (ADR 0018)', () => {
       academicYear: '2025-2026',
       terms: [
         { id: 't1', code: '2025-2026-HK1', academicYear: '2025-2026', semester: 1, sortOrder: 20251, status: 'OPEN' },
-        { id: 't2', code: '2025-2026-HK2', academicYear: '2025-2026', semester: 2, sortOrder: 20252, status: 'SCORE_LOCKED' },
+        { id: 't2', code: '2025-2026-HK2', academicYear: '2025-2026', semester: 2, sortOrder: 20252, status: 'CLOSED' },
       ],
     },
     {
@@ -90,7 +90,7 @@ describe('AcademicYearTermSelectComponent (ADR 0018)', () => {
 
     const terms = component.effectiveGroups()[0].terms;
     expect(terms[0].status).toBe('OPEN');
-    expect(terms[1].status).toBe('SCORE_LOCKED');
+    expect(terms[1].status).toBe('CLOSED');
     expect(component.yearOptions()).toEqual(['2025-2026', '2024-2025']);
   });
 });

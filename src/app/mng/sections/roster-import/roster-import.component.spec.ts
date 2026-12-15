@@ -20,7 +20,7 @@ describe('RosterImportComponent (F05a US-20)', () => {
   const termSvc = { getTermById: vi.fn() };
   const enrollmentSvc = { importEnrollments: vi.fn() };
 
-  async function setup(opts: { section?: ISection; termStatus?: 'OPEN' | 'SCORE_LOCKED' | 'CLOSED'; } = {}): Promise<void> {
+  async function setup(opts: { section?: ISection; termStatus?: 'OPEN' | 'CLOSED'; } = {}): Promise<void> {
     vi.clearAllMocks();
     sectionSvc.getSection.mockReturnValue(of(opts.section ?? { ...section, termStatus: opts.termStatus ?? 'OPEN' }));
     await TestBed.configureTestingModule({
@@ -203,9 +203,10 @@ describe('RosterImportComponent (F05a US-20)', () => {
     expect(enrollmentSvc.importEnrollments).not.toHaveBeenCalled();
   });
 
-  it('học kỳ đã khóa sổ điểm (termStatus từ section): không cho nhập danh sách dù lớp còn OPEN, không gọi getTermById', async () => {
-    await setup({ termStatus: 'SCORE_LOCKED' });
+  it('học kỳ đã đóng (termStatus từ section): không cho nhập danh sách dù lớp còn OPEN, không gọi getTermById', async () => {
+    await setup({ termStatus: 'CLOSED' });
     expect(termSvc.getTermById).not.toHaveBeenCalled();
     expect(component.frozenReason()).toContain('2026-HK1');
+    expect(component.frozenReason()).toContain('Đã đóng');
   });
 });

@@ -1,7 +1,7 @@
 /**
  * Trạng thái học kỳ (F05a US-18, ADR 0018).
  */
-export type TermStatus = 'OPEN' | 'SCORE_LOCKED' | 'CLOSED';
+export type TermStatus = 'OPEN' | 'CLOSED';
 
 export interface ITerm {
   id: string;
@@ -29,6 +29,6 @@ export type AcademicYearGroupResponse = IAcademicYearGroup;
 
 export interface ITermStatusUpdateRequest {
   status: TermStatus;
-  /** Lý do giải trình bắt buộc khi mở lại học kỳ đã khóa sổ điểm (SCORE_LOCKED -> OPEN) */
+  /** Lý do giải trình tùy chọn khi đổi trạng thái học kỳ (không còn bắt buộc khi mở lại). */
   reason?: string;
 }

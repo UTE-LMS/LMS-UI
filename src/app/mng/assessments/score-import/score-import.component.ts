@@ -111,13 +111,6 @@ export class ScoreImportComponent implements OnInit {
     if (sec?.status === 'LOCKED') {
       return 'Lớp học phần đã khóa sổ điểm, không cho phép nhập hoặc sửa điểm.';
     }
-    const termStatus = sec?.termStatus;
-    if (termStatus === 'SCORE_LOCKED') {
-      return 'Học kỳ đã khóa sổ điểm, không cho phép nhập hoặc sửa điểm.';
-    }
-    if (termStatus === 'CLOSED') {
-      return 'Học kỳ đã đóng, không cho phép nhập hoặc sửa điểm.';
-    }
     return null;
   });
 
@@ -140,7 +133,7 @@ export class ScoreImportComponent implements OnInit {
       next: (a: IAssessment) => {
         this.assessment.set(a);
         if (a.sectionId) {
-          // Đợt 2: chỉ còn assessment -> section; termStatus đọc thẳng từ section response.
+          // Đợt 2: chỉ còn assessment -> section; trạng thái học kỳ không chặn nhập/sửa điểm.
           this.sectionSvc.getSection(a.sectionId).pipe(
             catchError(() => of(null)),
           ).subscribe(sec => {

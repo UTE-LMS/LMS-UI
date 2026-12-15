@@ -15,21 +15,14 @@ import { UserStatus } from '@models/user/user.model';
 export const TERM_STATUS_DISPLAY: Record<TermStatus, IStatusDisplay> = {
   OPEN: {
     label: 'Đang mở',
-    description: 'Học kỳ đang mở: được mở lớp, đổi danh sách ghi danh và nhập điểm.',
+    description: 'Học kỳ đang mở: được mở lớp và cập nhật danh sách ghi danh.',
     icon: 'fa-lock-open',
     tone: 'success',
     lineStyle: 'solid',
   },
-  SCORE_LOCKED: {
-    label: 'Đã khóa sổ điểm',
-    description: 'Không nhập mới và không sửa điểm của các lớp trong học kỳ; danh sách ghi danh cũng bị đóng băng.',
-    icon: 'fa-lock',
-    tone: 'warning',
-    lineStyle: 'dashed',
-  },
   CLOSED: {
     label: 'Đã đóng',
-    description: 'Học kỳ đã đóng hẳn, chỉ để tra cứu.',
+    description: 'Học kỳ đã đóng: không mở lớp mới và không đổi danh sách ghi danh; việc nhập/sửa điểm theo trạng thái lớp học phần.',
     icon: 'fa-box-archive',
     tone: 'neutral',
     lineStyle: 'solid',
