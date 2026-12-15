@@ -532,7 +532,7 @@ describe('ListSyllabiComponent (Server-side Course Search & ADR 0010)', () => {
       expect(component.isImportModalVisible()).toBe(true);
       expect(component.importResult()?.chapterCount).toBe(1);
       expect(alertSvcMock.success).toHaveBeenCalledWith(
-        'Import đề cương [2026-v1] thành công: 2 CLO và 1 chương.',
+        'Đã nhập đề cương 2026-v1 thành công: 2 CLO và 1 chương.',
       );
       expect(syllabusSvcMock.getSyllabiByCourse).toHaveBeenCalledWith('course-1');
     });

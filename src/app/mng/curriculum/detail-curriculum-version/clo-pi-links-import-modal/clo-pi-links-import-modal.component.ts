@@ -10,7 +10,7 @@ import {
   untracked,
 } from '@angular/core';
 import { IClo, ICloPiLinkImportResponse } from '@models/course/clo.model';
-import { toApiError } from '@services/common/api-error.util';
+import { toUserError } from '@services/common/api-error.util';
 import {
   ImportTemplateFormat,
   saveBlobAs,
@@ -106,8 +106,7 @@ export class CloPiLinksImportModalComponent {
     this.cloSvc.downloadCloPiLinksImportTemplate(sylId, format).subscribe({
       next: blob => saveBlobAs(blob, templateFileNameFor('clo-pi-links-template.csv', format)),
       error: err => {
-        const apiErr = toApiError(err);
-        this.alert?.error(apiErr?.message ?? 'Không thể tải tệp mẫu liên kết CLO-PI');
+        this.alert?.error(toUserError(err).message);
       },
     });
   }
@@ -210,7 +209,7 @@ export class CloPiLinksImportModalComponent {
       },
       error: err => {
         this.isImporting.set(false);
-        const msg = this.extractApiErrorMessage(err, 'Import liên kết CLO-PI thất bại');
+        const msg = this.extractApiErrorMessage(err, 'Không thể nhập liên kết CLO-PI.');
         this.errorMessage.set(msg);
         this.alert?.error(msg);
       },
@@ -218,14 +217,14 @@ export class CloPiLinksImportModalComponent {
   }
 
   private extractApiErrorMessage(err: unknown, fallback: string): string {
-    const apiErr = toApiError(err);
-    if (apiErr?.message?.trim()) {
-      return apiErr.message.trim();
+    const userErr = toUserError(err);
+    if (userErr.serverMessage) {
+      return userErr.serverMessage;
     }
-    if (apiErr?.code === 'CLO_PI_LINK_LOCKED') {
-      return 'Ánh xạ CLO-PI đã được thiết lập và khóa, không thể import đè lại.';
+    if (userErr.code === 'CLO_PI_LINK_LOCKED') {
+      return 'Ánh xạ CLO-PI đã được thiết lập và khóa, không thể nhập đè lại.';
     }
-    return fallback;
+    return userErr.message || fallback;
   }
 
   private resetState(): void {

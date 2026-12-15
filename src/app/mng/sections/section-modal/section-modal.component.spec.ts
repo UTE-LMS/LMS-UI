@@ -98,7 +98,7 @@ describe('SectionModalComponent (F05a US-19)', () => {
     component.form.controls.lecturerIds.setValue(['khong-phai-objectid']);
     component.submit();
     expect(sectionSvc.createSection).not.toHaveBeenCalled();
-    expect(component.submitError()).toContain('24 ký tự hex');
+    expect(component.submitError()).toContain('không hợp lệ');
   });
 
   it('biên: ID giảng viên trùng và có khoảng trắng được làm sạch trước khi gửi', () => {

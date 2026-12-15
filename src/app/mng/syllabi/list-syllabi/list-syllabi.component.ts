@@ -17,7 +17,7 @@ import { IPagedResults } from '@models/common/response-data.model';
 import { ICourse } from '@models/course/course.model';
 import { ISyllabus } from '@models/course/syllabus.model';
 import { AuthService } from '@services/auth/auth.service';
-import { buildReadError, toApiError } from '@services/common/api-error.util';
+import { buildReadError, toUserError } from '@services/common/api-error.util';
 import { CourseService } from '@services/course/course.service';
 import { SyllabusService } from '@services/course/syllabus.service';
 import { TermService } from '@services/course/term.service';
@@ -241,12 +241,11 @@ export class ListSyllabiComponent implements OnInit {
       nzOnOk: () => {
         this.syllabusSvc.lockSyllabus(s.id).subscribe({
           next: () => {
-            this.alert.success(`Phiên bản đề cương [${s.version}] đã được khóa.`);
+            this.alert.success(`Đã khóa phiên bản đề cương ${s.version}.`);
             this.loadSyllabi(this.selectedCourseId());
           },
           error: err => {
-            const apiErr = toApiError(err);
-            this.alert.error(apiErr?.message ?? 'Không thể khóa phiên bản đề cương');
+            this.alert.error(toUserError(err).message);
           },
         });
       },

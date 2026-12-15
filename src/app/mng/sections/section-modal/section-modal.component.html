@@ -83,7 +83,7 @@
         <nz-form-control>
           <nz-select nzId="sectionLecturers" formControlName="lecturerIds" class="w-full" nzShowSearch
             [nzMode]="lecturerListAvailable() ? 'multiple' : 'tags'"
-            [nzPlaceHolder]="lecturerListAvailable() ? 'Chọn giảng viên' : 'Dán ID giảng viên (24 ký tự hex) rồi nhấn Enter'">
+            [nzPlaceHolder]="lecturerListAvailable() ? 'Chọn giảng viên' : 'Nhập mã giảng viên rồi nhấn Enter'">
             @for (user of lecturerOptions(); track user.id) {
             <nz-option [nzValue]="user.id" [nzLabel]="lecturerOptionLabel(user)" />
             }
@@ -93,7 +93,7 @@
         <div class="mt-1 text-xs text-slate-600">Chỉ người dùng đang hoạt động có vai trò Giảng viên.</div>
         } @else {
         <div class="mt-1 text-xs text-slate-600">
-          Không tải được danh sách giảng viên (API chỉ cho Quản trị viên và Trưởng chương trình đào tạo), nên cần nhập ID.
+          Không thể tải danh sách giảng viên tự động do giới hạn quyền, vui lòng nhập trực tiếp mã giảng viên.
         </div>
         }
       </nz-form-item>

@@ -106,14 +106,14 @@ export class CloPiMatrixTableComponent {
 
   readonly importDisabledReason = computed<string | null>(() => {
     if (this.programVersionStatus() === 'ARCHIVED') {
-      return 'Phiên bản CTĐT đã lưu trữ (ARCHIVED), không thể import liên kết CLO-PI.';
+      return 'Phiên bản CTĐT đã lưu trữ, không thể nhập liên kết CLO-PI.';
     }
     const syl = this.selectedSyllabus();
     if (!syl) {
       return null;
     }
     if (syl.status === 'ARCHIVED') {
-      return 'Đề cương đã lưu trữ (ARCHIVED), không thể import liên kết CLO-PI.';
+      return 'Đề cương đã lưu trữ, không thể nhập liên kết CLO-PI.';
     }
     if (this.hasExistingLinks()) {
       return 'Ánh xạ CLO-PI đã được thiết lập và khóa, không thể import đè lại';

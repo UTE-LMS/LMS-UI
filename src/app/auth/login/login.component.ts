@@ -8,7 +8,7 @@ import { UrlConstant } from '@constants/url.constant';
 import { ILoginRequest } from '@models/auth/auth.model';
 import { MakeForm } from '@models/common/make-form.model';
 import { AuthService } from '@services/auth/auth.service';
-import { toApiError } from '@services/common/api-error.util';
+import { toUserError } from '@services/common/api-error.util';
 import { FormValidatorService } from '@services/common/form-validator.service';
 import { trimmedMinLength } from '@validators/trimmed.validator';
 import { FieldErrorDisplayComponent } from '@widget/field-error-display/field-error-display.component';
@@ -148,13 +148,13 @@ export class LoginComponent implements OnInit {
   }
 
   private showLoginError(err: unknown): void {
-    const api = toApiError(err);
-    if (api?.status === 400 && api.fieldErrors?.length) {
-      this.loginErrorMsg.set(api.fieldErrors.map(item => item.message).join(' '));
-    } else if (api?.status === 401) {
-      this.loginErrorMsg.set(api.message || GENERIC_LOGIN_FAILED);
-    } else if (api && api.status < 500) {
-      this.loginErrorMsg.set(api.message);
+    const userErr = toUserError(err);
+    if (userErr.status === 400 && userErr.fieldErrors.length) {
+      this.loginErrorMsg.set(userErr.fieldErrors.map(item => item.message).join(' '));
+    } else if (userErr.status === 401) {
+      this.loginErrorMsg.set(userErr.serverMessage ?? GENERIC_LOGIN_FAILED);
+    } else if (userErr.status >= 400 && userErr.status < 500 && userErr.status !== 403) {
+      this.loginErrorMsg.set(userErr.serverMessage ?? userErr.message);
     }
     // Lỗi 5xx và mất mạng đã được HandlerErrorService báo bằng toast.
   }

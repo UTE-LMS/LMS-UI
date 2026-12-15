@@ -32,7 +32,7 @@ import {
 } from '@component-shared/measurement/aggregate-results-table/aggregate-results-table.component';
 import { TraceModalComponent } from '@component-shared/trace-modal/trace-modal.component';
 import { AuthService } from '@services/auth/auth.service';
-import { buildReadError, toApiError, toUserError } from '@services/common/api-error.util';
+import { buildReadError, toUserError } from '@services/common/api-error.util';
 import { invalidatePaginatedSelect } from '@services/course/program-course-select.util';
 import { SectionService } from '@services/course/section.service';
 import {
@@ -488,7 +488,7 @@ export class CalculationsPageComponent implements OnInit {
       },
       error: err => {
         this.loadingRuns.set(false);
-        this.runsError.set(toApiError(err)?.message ?? 'Không thể tải danh sách lượt tính toán');
+        this.runsError.set(toUserError(err).message);
       },
     });
   }
@@ -559,15 +559,14 @@ export class CalculationsPageComponent implements OnInit {
     this.running.set(true);
     this.calcSvc.triggerCalculation(request).subscribe({
       next: run => {
-        this.toastr.success('Chạy đo lường 4 cấp độ thành công');
+        this.toastr.success('Đã tính toán đo lường thành công.');
         this.running.set(false);
         this.triggerSubmitted.set(false);
         this.runs.update(prev => [run, ...prev]);
         this.selectRun(run);
       },
-      error: (err: HttpErrorResponse) => {
-        const msg = (err.error as { message?: string; } | null)?.message;
-        this.toastr.error(msg ?? 'Lỗi khi chạy tính toán đo lường');
+      error: (err: unknown) => {
+        this.toastr.error(toUserError(err).message);
         this.running.set(false);
       },
     });
@@ -690,7 +689,7 @@ export class CalculationsPageComponent implements OnInit {
         if (err instanceof HttpErrorResponse && err.status === 403) {
           this.aggregatesError.set('Bạn không có quyền xem kết quả tổng hợp ở phạm vi hoặc cấp độ này.');
         } else {
-          this.aggregatesError.set(toApiError(err)?.message ?? 'Không thể tải kết quả tổng hợp');
+          this.aggregatesError.set(toUserError(err).message);
         }
       },
     });
@@ -732,7 +731,7 @@ export class CalculationsPageComponent implements OnInit {
         if (err instanceof HttpErrorResponse && err.status === 403) {
           this.studentsError.set('Bạn không có quyền xem kết quả sinh viên ở phạm vi hoặc cấp độ này.');
         } else {
-          this.studentsError.set(toApiError(err)?.message ?? 'Không thể tải kết quả sinh viên');
+          this.studentsError.set(toUserError(err).message);
         }
       },
     });

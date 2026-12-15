@@ -74,7 +74,7 @@
       @if (!canAnalyzeProgramScope) {
         <div class="mt-3 flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs text-slate-700">
           <i class="fa-solid fa-circle-info text-[#005a94]" aria-hidden="true"></i>
-          <span>Chiều theo khóa tuyển sinh và các chỉ số cấp CTĐT (PI/PLO) được ẩn tự động theo phạm vi Giảng viên.</span>
+          <span>Các chỉ số cấp CTĐT (PI/PLO) được ẩn tự động theo phạm vi Giảng viên.</span>
         </div>
       }
     </section>
@@ -203,38 +203,14 @@
             <small id="f-cohort-hint" class="text-slate-600 block mt-1">
               @if (selectedRun()?.scopeRef?.cohorts?.length) {
                 Khóa trong lần tính: {{ selectedRun()!.scopeRef!.cohorts!.join(', ') }}.
-              } @else if (dimension() === 'STUDENT') {
-                Lọc tập sinh viên thuộc các khóa này (tùy chọn).
               } @else {
-                Để trống thì tự lấy các khóa áp dụng trong lượt tính.
+                Lọc tập sinh viên thuộc các khóa này (tùy chọn).
               }
             </small>
           </div>
         }
 
         @switch (dimension()) {
-          @case ('ASSESSMENT_COMPONENT') {
-            <div>
-              <label class="font-medium text-sm text-slate-800 block mb-1" for="f-atype">Loại bài đánh giá</label>
-              <nz-select id="f-atype" class="w-full" nzMode="multiple" nzAllowClear nzPlaceHolder="Tất cả loại"
-                [ngModel]="assessmentTypes()" (ngModelChange)="assessmentTypes.set($event)">
-                @for (o of assessmentTypeOptions; track o.value) {
-                  <nz-option [nzLabel]="o.label" [nzValue]="o.value" />
-                }
-              </nz-select>
-            </div>
-          }
-          @case ('CURRICULUM_CLASSIFICATION') {
-            <div>
-              <label class="font-medium text-sm text-slate-800 block mb-1" for="f-class">Phân loại theo</label>
-              <nz-select id="f-class" class="w-full" [ngModel]="classificationType()"
-                (ngModelChange)="onClassificationTypeChange($event)">
-                @for (o of availableClassificationOptions; track o.value) {
-                  <nz-option [nzLabel]="o.label" [nzValue]="o.value" />
-                }
-              </nz-select>
-            </div>
-          }
           @case ('COURSE_LECTURER') {
             <div>
               <label class="font-medium text-sm text-slate-800 block mb-1" for="f-lecturer">Giảng viên</label>

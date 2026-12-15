@@ -8,7 +8,7 @@ import { UrlConstant } from '@constants/url.constant';
 import { IFaculty } from '@models/faculty/faculty.model';
 import { IProgram, IProgramRequest } from '@models/program/program.model';
 import { AuthService } from '@services/auth/auth.service';
-import { buildReadError, toApiError } from '@services/common/api-error.util';
+import { buildReadError, isSafeMessage, toUserError } from '@services/common/api-error.util';
 import { FacultyService } from '@services/faculty/faculty.service';
 import { ProgramService } from '@services/program/program.service';
 import { EmptyStateComponent } from '@widget/empty-state/empty-state.component';
@@ -237,17 +237,17 @@ export class ListProgramsComponent implements OnInit {
       },
       error: (err: unknown) => {
         this.isSubmitting.set(false);
-        const apiErr = toApiError(err);
+        const userErr = toUserError(err);
         const httpErr = err as HttpErrorResponse | undefined;
         const errBody = httpErr?.error as { code?: string; message?: string; } | undefined;
-        const code = apiErr?.code ?? errBody?.code;
-        const status = apiErr?.status ?? httpErr?.status;
+        const code = userErr.code ?? errBody?.code;
+        const status = userErr.status || httpErr?.status;
         if (status === 422 || code === 'PROGRAM_LOCKED_BY_VERSION') {
-          const rawMsg = (apiErr?.message ?? errBody?.message ?? '').trim();
+          const safeBodyMsg = isSafeMessage(errBody?.message) ? errBody.message.trim() : null;
           const msg =
-            rawMsg.length > 0
-              ? rawMsg
-              : 'Chương trình đào tạo đã có phiên bản ban hành. Không được chỉnh sửa.';
+            userErr.serverMessage
+            ?? safeBodyMsg
+            ?? 'Chương trình đào tạo đã có phiên bản ban hành. Không được chỉnh sửa.';
           this.nzModalSvc?.warning({
             nzTitle: 'Không thể chỉnh sửa chương trình đào tạo',
             nzContent: msg,
@@ -256,7 +256,7 @@ export class ListProgramsComponent implements OnInit {
           });
           return;
         }
-        this.alert.error(apiErr?.message ?? 'Thao tác không thành công');
+        this.alert.error(userErr.message);
       },
     });
   }

@@ -106,17 +106,17 @@ export class ScoreImportComponent implements OnInit {
     }
     const a = this.assessment();
     if (a && a.status !== 'LOCKED' && a.status !== 'SCORE_ENTERED') {
-      return 'Chỉ cho phép nhập/sửa điểm khi bài đánh giá đã khóa cấu trúc (LOCKED hoặc SCORE_ENTERED).';
+      return 'Chỉ cho phép nhập/sửa điểm khi bài đánh giá đã khóa cấu trúc.';
     }
     if (sec?.status === 'LOCKED') {
-      return 'Lớp học phần đã khóa điểm (LOCKED), không cho phép nhập hoặc sửa điểm.';
+      return 'Lớp học phần đã khóa sổ điểm, không cho phép nhập hoặc sửa điểm.';
     }
     const termStatus = sec?.termStatus;
     if (termStatus === 'SCORE_LOCKED') {
-      return 'Học kỳ đã khóa điểm (SCORE_LOCKED), không cho phép nhập hoặc sửa điểm.';
+      return 'Học kỳ đã khóa sổ điểm, không cho phép nhập hoặc sửa điểm.';
     }
     if (termStatus === 'CLOSED') {
-      return 'Học kỳ đã đóng (CLOSED), không cho phép nhập hoặc sửa điểm.';
+      return 'Học kỳ đã đóng, không cho phép nhập hoặc sửa điểm.';
     }
     return null;
   });
@@ -310,7 +310,7 @@ export class ScoreImportComponent implements OnInit {
         const appliedPolicy = confirmed.reimportPolicy ?? batch.reimportPolicy ?? this.reimportPolicy();
         if (appliedPolicy === 'OVERWRITE') {
           this.toastr.success(
-            'Đã ghi đè điểm và ghi nhật ký kiểm toán. Các lượt đo lường chuẩn đầu ra trước đó của lớp đã được đánh dấu dữ liệu cũ - vui lòng chạy lại đo lường để cập nhật báo cáo.',
+            'Đã cập nhật điểm thành công. Vui lòng tính toán lại đo lường chuẩn đầu ra để cập nhật các báo cáo liên quan.',
           );
         } else {
           this.toastr.success('Đã xác nhận và ghi nhận điểm thành công vào bài đánh giá!');

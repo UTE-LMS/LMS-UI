@@ -1,18 +1,11 @@
-import { AssessmentType } from '@models/assessment/assessment.model';
 import { ResultLevel } from '@models/measurement/measurement.model';
 
 /** Chiều phân tích của GET /api/v1/reports/analytics (enum AnalyticsDimension, F07/US-36). */
 export type AnalyticsDimension =
   | 'TIME_TERM'
   | 'COURSE_SECTIONS'
-  | 'COHORT'
-  | 'ASSESSMENT_COMPONENT'
-  | 'CURRICULUM_CLASSIFICATION'
   | 'COURSE_LECTURER'
   | 'STUDENT';
-
-/** Cách phân nhóm của chiều CURRICULUM_CLASSIFICATION (enum CurriculumClassificationType). */
-export type CurriculumClassificationType = 'PLO_CATEGORY' | 'COURSE_TYPE' | 'BLOOM_LEVEL';
 
 /**
  * Tham số truy vấn (AnalyticsQueryRequest, gửi dạng query string). Chỉ `dimension` bắt buộc;
@@ -25,9 +18,7 @@ export interface IAnalyticsQuery {
   termIds?: string[];
   sectionIds?: string[];
   cohorts?: string[];
-  assessmentTypes?: AssessmentType[];
   level?: ResultLevel;
-  classificationType?: CurriculumClassificationType;
   runId?: string;
   lecturerIds?: string[];
   studentIds?: string[];

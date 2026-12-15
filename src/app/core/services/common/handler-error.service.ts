@@ -96,10 +96,10 @@ export class HandlerErrorService {
   }
 
   private notifyServerError(error: HttpErrorResponse, userError: IUserError): void {
-    this.alert.error(
-      userError.correlationId ? `${CORRELATION_ID_LABEL}: ${userError.correlationId}` : '',
-      userError.message,
-    );
+    const body = userError.correlationId
+      ? `${userError.message} (${CORRELATION_ID_LABEL}: ${userError.correlationId})`
+      : userError.message;
+    this.alert.error(body, userError.title);
     if (!isDevMode()) {
       this.submitBugsReport(`[${error.status}] ${userError.correlationId ?? ''} ${toApiError(error)?.path ?? ''}`);
     }

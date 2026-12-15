@@ -164,7 +164,7 @@ export class DetailSectionComponent implements OnInit {
 
   readonly statusChangeDisabledReason = computed<string | null>(() => {
     if (this.section()?.status === 'LOCKED' && !this.canReopenFromLocked()) {
-      return 'Lớp đã khóa sổ điểm (LOCKED). Liên hệ Trưởng/Phó khoa nếu cần mở lại.';
+      return 'Lớp đã khóa sổ điểm. Liên hệ Trưởng/Phó khoa nếu cần mở lại.';
     }
     return null;
   });
@@ -361,7 +361,7 @@ export class DetailSectionComponent implements OnInit {
       return;
     }
     if (section.status === 'LOCKED' && this.targetStatus() !== 'LOCKED' && !this.canReopenFromLocked()) {
-      this.statusError.set('Lớp đã khóa sổ điểm (LOCKED). Liên hệ Trưởng/Phó khoa nếu cần mở lại.');
+      this.statusError.set('Lớp đã khóa sổ điểm. Liên hệ Trưởng/Phó khoa nếu cần mở lại.');
       return;
     }
     const reason = this.statusReason().trim();

@@ -147,8 +147,8 @@ describe('Xử lý lỗi HTTP toàn ứng dụng (US-40 phía UI): auth + thử 
         headers: { 'X-Correlation-Id': 'abc-123' },
       });
       expect(alert.error).toHaveBeenCalledWith(
-        'Mã truy vết: abc-123',
-        'Đã xảy ra lỗi nội bộ hệ thống. Vui lòng thử lại sau hoặc liên hệ quản trị viên.',
+        'Đã xảy ra lỗi nội bộ hệ thống. Vui lòng thử lại sau hoặc liên hệ quản trị viên. (Mã truy vết: abc-123)',
+        'Lỗi hệ thống',
       );
       expect(JSON.stringify(alert.error.mock.calls)).not.toContain('UserService');
     });
@@ -156,7 +156,7 @@ describe('Xử lý lỗi HTTP toàn ứng dụng (US-40 phía UI): auth + thử 
     it('500 không có header truy vết: vẫn thông báo, không in "undefined"', () => {
       call('POST', API, { body: {} });
       ctrl.expectOne(API).flush(body(500, 'INTERNAL_ERROR', 'x'), { status: 500, statusText: 'Server Error' });
-      expect(alert.error).toHaveBeenCalledWith('', expect.stringContaining('lỗi nội bộ'));
+      expect(alert.error).toHaveBeenCalledWith(expect.stringContaining('lỗi nội bộ'), 'Lỗi hệ thống');
     });
 
     it('lỗi không có body (cổng trả 502 rỗng) vẫn có thông báo chung, không ném lỗi', () => {

@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MakeForm } from '@models/common/make-form.model';
 import { AuthService } from '@services/auth/auth.service';
-import { toApiError } from '@services/common/api-error.util';
+import { toUserError } from '@services/common/api-error.util';
 import { FormValidatorService } from '@services/common/form-validator.service';
 import { mustMatch } from '@validators/must-match.validator';
 import { FieldErrorDisplayComponent } from '@widget/field-error-display/field-error-display.component';
@@ -92,10 +92,10 @@ export class ChangePasswordFormComponent {
             this.changed.emit();
           }),
           catchError((err: unknown) => {
-            const api = toApiError(err);
-            if (api && api.status < 500) {
-              const fieldMessages = api.fieldErrors?.map(item => item.message).join(' ') ?? '';
-              this.errorMsg.set(fieldMessages === '' ? api.message : fieldMessages);
+            const userErr = toUserError(err);
+            if (userErr.status >= 400 && userErr.status < 500 && userErr.status !== 403) {
+              const fieldMessages = userErr.fieldErrors.map(item => item.message).join(' ');
+              this.errorMsg.set(fieldMessages || (userErr.serverMessage ?? userErr.message));
             }
             // Lỗi 5xx và mất mạng đã được HandlerErrorService báo bằng toast.
             return EMPTY;

@@ -130,8 +130,8 @@ describe('HandlerErrorService - bảng ánh xạ lỗi API-CONTRACT.md §3', () 
   it('500: toast lỗi nội bộ kèm mã truy vết X-Correlation-Id, kể cả khi inline', () => {
     handle(apiError(500, 'Lỗi', new HttpHeaders({ 'X-Correlation-Id': 'abc-123' })), true);
     expect(alert.error).toHaveBeenCalledWith(
-      'Mã truy vết: abc-123',
-      'Đã xảy ra lỗi nội bộ hệ thống. Vui lòng thử lại sau hoặc liên hệ quản trị viên.',
+      'Đã xảy ra lỗi nội bộ hệ thống. Vui lòng thử lại sau hoặc liên hệ quản trị viên. (Mã truy vết: abc-123)',
+      'Lỗi hệ thống',
     );
   });
 

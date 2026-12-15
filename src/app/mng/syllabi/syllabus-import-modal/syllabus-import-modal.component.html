@@ -190,8 +190,8 @@
               <ul class="m-0 pl-5 list-disc space-y-0.5 text-red-700">
                 @for (fe of ctrl().importFieldErrors(); track $index) {
                   <li>
-                    @if (fe.field) {
-                      <span class="font-semibold">{{ fe.field }}: </span>
+                    @if (fieldErrorLabel(fe.field); as label) {
+                      <span class="font-semibold">{{ label }}: </span>
                     }
                     <span>{{ fe.message }}</span>
                   </li>
@@ -286,7 +286,7 @@
       @if (ctrl().importResult(); as res) {
         <div class="space-y-4">
           <app-alert-banner tone="success">
-            Đã import thành công đề cương phiên bản <strong>{{ res.version }}</strong> gồm
+            Đã nhập thành công đề cương phiên bản <strong>{{ res.version }}</strong> gồm
             <strong>{{ res.cloCount }}</strong> CLO và <strong>{{ res.chapterCount }}</strong> chương.
           </app-alert-banner>
 
@@ -306,7 +306,7 @@
           </div>
 
           <app-import-warnings-box
-            title="Cảnh báo sau import"
+            title="Cảnh báo sau khi nhập"
             [warnings]="res.warnings"
           />
         </div>

@@ -345,7 +345,7 @@ export function createSyllabusImportController(
       const chaptersFile = mode === 'csv' ? selectedChaptersFile() : null;
 
       if (!courseId || !version || !file || (mode === 'csv' && !chaptersFile)) {
-        deps.alert.warning('Thông tin import không hợp lệ');
+        deps.alert.warning('Thông tin nhập đề cương chưa đầy đủ hoặc không hợp lệ.');
         return;
       }
       clearErrors();
@@ -365,7 +365,7 @@ export function createSyllabusImportController(
             const cloCount = res.cloCount ?? res.clos?.length ?? 0;
             const chapterCount = res.chapterCount ?? res.chapters?.length ?? 0;
             deps.alert.success(
-              `Import đề cương [${res.version || version}] thành công: ${cloCount} CLO và ${chapterCount} chương.`,
+              `Đã nhập đề cương ${res.version || version} thành công: ${cloCount} CLO và ${chapterCount} chương.`,
             );
             deps.onImported();
           },

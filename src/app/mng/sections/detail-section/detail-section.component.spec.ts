@@ -366,14 +366,14 @@ describe('DetailSectionComponent (F05a US-19, US-20)', () => {
       expect(component.canChangeStatus()).toBe(true);
       expect(component.canReopenFromLocked()).toBe(false);
       expect(component.statusChangeDisabledReason()).toBe(
-        'Lớp đã khóa sổ điểm (LOCKED). Liên hệ Trưởng/Phó khoa nếu cần mở lại.',
+        'Lớp đã khóa sổ điểm. Liên hệ Trưởng/Phó khoa nếu cần mở lại.',
       );
 
       const btn = buttonByLabel('Đổi trạng thái lớp');
       expect(btn).toBeTruthy();
       expect(btn?.disabled).toBe(true);
       expect(btn?.getAttribute('title')).toBe(
-        'Lớp đã khóa sổ điểm (LOCKED). Liên hệ Trưởng/Phó khoa nếu cần mở lại.',
+        'Lớp đã khóa sổ điểm. Liên hệ Trưởng/Phó khoa nếu cần mở lại.',
       );
       expect(el().querySelector('[data-testid="section-locked-lecturer-notice"]')?.textContent).toContain(
         'Liên hệ Trưởng/Phó khoa nếu cần mở lại',
