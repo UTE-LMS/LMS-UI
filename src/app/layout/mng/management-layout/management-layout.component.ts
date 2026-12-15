@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { UrlConstant } from '@constants/url.constant';
 import { BreadcrumbComponent } from '@widget/breadcrumb/breadcrumb.component';
 import { BreadCrumb, IBreadCrumbItem } from '@widget/breadcrumb/breadcrumb.model';
@@ -25,7 +25,6 @@ interface IBreadcrumbEntry {
 })
 export class ManagementLayoutComponent {
   private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly breadcrumb = signal<BreadCrumb | null>(null);
@@ -43,16 +42,16 @@ export class ManagementLayoutComponent {
   private updateBreadcrumb(): void {
     const entries: IBreadcrumbEntry[] = [];
     let currentUrl = '';
-    let current: ActivatedRoute | null = this.route.root;
+    let current: ActivatedRouteSnapshot | null = this.router.routerState.snapshot.root;
     let leafParents: IBreadCrumbItem[] = [];
 
     while (current) {
-      const segment = current.snapshot.url.map(u => u.path).filter(Boolean).join('/');
+      const segment = current.url.map(u => u.path).filter(Boolean).join('/');
       if (segment) {
         currentUrl = `${currentUrl}/${segment}`;
       }
-      const label = current.snapshot.data['breadcrumb'];
-      const parents = current.snapshot.data['breadcrumbParents'] as IBreadCrumbItem[] | undefined;
+      const label = current.data['breadcrumb'];
+      const parents = current.data['breadcrumbParents'] as IBreadCrumbItem[] | undefined;
       if (Array.isArray(parents) && parents.length > 0) {
         leafParents = parents;
       }

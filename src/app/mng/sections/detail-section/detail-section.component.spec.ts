@@ -189,7 +189,7 @@ describe('DetailSectionComponent (F05a US-19, US-20)', () => {
     const searchInput = el().querySelector<HTMLInputElement>('input[type="search"]');
     expect(searchInput?.placeholder).toContain('MSSV hoặc họ tên');
 
-    const rows = Array.from(el().querySelectorAll('tbody tr'));
+    const rows = Array.from(el().querySelectorAll('tbody tr:not([nz-table-measure-row])'));
     expect(rows.length).toBe(5);
     const firstCells = Array.from(rows[0].querySelectorAll('td')).map(td => (td.textContent ?? '').trim());
     expect(firstCells.slice(0, 2)).toEqual(['SV-0001', 'Nguyễn Văn Thử']);
