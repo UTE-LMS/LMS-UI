@@ -1763,3 +1763,39 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
 - **Commit / PR:** commit trên nhánh `feat/remove-term-score-locked` (PR về `main`)
+
+
+---
+
+## Phiên #54: Cải thiện hiển thị chi tiết Nhật ký thao tác (tiếng Việt & bảng `SCORE_UPDATE`)
+
+### 1. Thông tin phiên làm việc
+- **Thời gian:** 2026-12-15
+- **Người thực hiện (`git config user.name`):** `minhat5`
+- **Sinh viên yêu cầu:** Bỏ hiển thị JSON thô ở màn hình Nhật ký thao tác (`audit-logs`), dịch tên trường/enum sang tiếng Việt, và xây dựng giao diện chuyên biệt cho bản ghi `SCORE_UPDATE` theo cấu trúc `before`/`after` mới từ backend (ẩn ObjectId kỹ thuật, tương thích ngược log cũ/rỗng).
+- **Công cụ / mô hình:** Antigravity
+- **Nhánh:** `feat/audit-log-score-update-view`
+
+### 2. Các hạng mục đã thực hiện
+1. **`src/app/mng/audit-logs/list-audit-logs/audit-diff.util.ts`:**
+   - Thêm `formatAuditFieldLabel`, `formatAuditValue`, `buildDiff`: dịch tên trường sang tiếng Việt (hỗ trợ key lồng nhau), làm phẳng object tối đa 4 cấp, bỏ ngoặc kép JSON, định dạng boolean/ISO datetime/mảng/Bloom/enum trạng thái theo `entity.collection`.
+   - Thêm `parseScoreUpdateDetail` (`IScoreUpdateDetail`, `IScoreUpdateRow`): ghép cặp `before.changes` và `after.changes` ưu tiên theo `scoreId` (fallback theo vị trí), tính `delta` (`up`/`down`/`same`), format `rawScore / maxScore`, ẩn ObjectId kỹ thuật (chỉ đưa `scoreId` vào tooltip), tương thích ngược với log cũ thiếu mã/tên và log rất cũ kiểu `{ value, note }`.
+2. **`list-audit-logs.component.ts` & `.html`:**
+   - Gỡ bỏ `JsonPipe` và không còn chế độ xem JSON thô.
+   - Bản ghi thường: mặc định **Chỉ hiện trường thay đổi** khi có cả `before`/`after` kèm nút chuyển đổi **Hiện tất cả**.
+   - Bản ghi `SCORE_UPDATE`: hiển thị khối tóm tắt (Lớp, Bài đánh giá, Tệp nhập, Lý do, các badge thống kê `changedCount` / `overwrittenCount` / `insertedCount`), thông báo rõ khi `changes` rỗng, và bảng so sánh MSSV / Họ tên / Câu hỏi / CLO / Điểm cũ / Điểm mới (tô màu tăng `↑` / giảm `↓`) / Người sửa trước → mới.
+3. **`list-audit-logs.component.spec.ts`:**
+   - Thêm unit test cho định dạng tiếng Việt/enum/làm phẳng, toggle `showOnlyChanged`, `SCORE_UPDATE` mới (ghép cặp `scoreId`, tăng/giảm, ẩn ObjectId), `SCORE_UPDATE` rỗng (`changedCount = 0`), và `SCORE_UPDATE` cũ chỉ có ObjectId.
+
+### 3. Lỗi đã khắc phục
+- `TS1205`: đổi re-export sang `export type { IAuditDiffRow }` do bật `isolatedModules`.
+- `@typescript-eslint/prefer-optional-chain`: rút gọn `if (!log || log.action !== 'SCORE_UPDATE')` thành `if (log?.action !== 'SCORE_UPDATE')`.
+
+### 4. Kết quả kiểm chứng
+- **Type-check (`tsc --noEmit`):** `tsconfig.app.json` = `0`, `tsconfig.spec.json` = `0`.
+- **ESLint:** Pass (`npx eslint` trên 4 file `audit-logs` sau sửa lỗi cuối, exit `0`; lần chạy `npm run lint` trước đó chỉ báo 1 lỗi duy nhất đã sửa).
+- **Development Build (`npm run build:dev`):** `Application bundle generation complete.` (`Initial total: 3.51 MB`).
+- **Unit test (`list-audit-logs.component.spec.ts`, `NODE_OPTIONS=--no-experimental-webstorage`):** **11/11 passed**.
+
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** commit trên nhánh `feat/audit-log-score-update-view` (PR về `main`)
