@@ -187,10 +187,10 @@ describe('AnalyticsPageComponent', () => {
     await setupWithRoles(['ADMIN']);
   });
 
-  it('AC-1: chỉ gửi tham số của chiều đang chọn (khóa chỉ gửi ở chiều COHORT)', () => {
+  it('AC-1: chỉ gửi tham số của chiều đang chọn (khóa chỉ gửi ở chiều dùng bộ lọc khóa)', () => {
     component.cohortsText.set('K22, K23');
     expect(component.buildQuery().cohorts).toBeUndefined();
-    component.selectDimension('COHORT');
+    component.selectDimension('STUDENT');
     expect(component.buildQuery().cohorts).toEqual(['K22', 'K23']);
   });
 
@@ -268,13 +268,10 @@ describe('AnalyticsPageComponent', () => {
     clickSpy.mockRestore();
   });
 
-  it('B2: gửi subjectIds, passed và ẩn subjectIds khi chọn CURRICULUM_CLASSIFICATION; hiện passThreshold cạnh tên chuẩn', () => {
+  it('B2: gửi subjectIds, passed và lecturerIds; hiện passThreshold cạnh tên chuẩn', () => {
     component.subjectIdsText.set('PLO1, PI1.2');
     component.passedFilter.set('false');
     expect(component.buildQuery()).toMatchObject({ subjectIds: ['PLO1', 'PI1.2'], passed: false });
-
-    component.selectDimension('CURRICULUM_CLASSIFICATION');
-    expect(component.buildQuery().subjectIds).toBeUndefined();
 
     component.selectDimension('COURSE_LECTURER');
     component.onCourseChange('c1');
@@ -300,7 +297,7 @@ describe('AnalyticsPageComponent', () => {
     expect(text).toContain('ngưỡng 60%');
   });
 
-  it('LECTURER (only): hiển thị 6 chiều (chỉ ẩn COHORT), ẩn PI/PLO, khóa COURSE_LECTURER vào chính tài khoản và kiểm tra điều kiện chọn lớp/môn', async () => {
+  it('LECTURER (only): hiển thị 4 chiều, ẩn PI/PLO, khóa COURSE_LECTURER vào chính tài khoản và kiểm tra điều kiện chọn lớp/môn', async () => {
     await setupWithRoles(['LECTURER'], undefined, 'lec-1');
     const el = fixture.nativeElement as HTMLElement;
     const text = el.textContent ?? '';
@@ -315,11 +312,7 @@ describe('AnalyticsPageComponent', () => {
     for (const dim of LECTURER_DIMENSIONS) {
       expect(text).toContain(ANALYTICS_DIMENSION_DISPLAY[dim].label);
     }
-    expect(text).not.toContain(ANALYTICS_DIMENSION_DISPLAY.COHORT.label);
     expect(component.availableLevelOptions().map(o => o.value)).toEqual(['CLO']);
-
-    component.selectDimension('COHORT');
-    expect(component.dimension()).toBe('COURSE_SECTIONS');
 
     // Chặn gọi API rỗng khi chưa chọn courseId hoặc sectionIds
     component.analyze();
@@ -337,23 +330,6 @@ describe('AnalyticsPageComponent', () => {
     expect(query.level).toBeUndefined();
     component.analyze();
     expect(analyticsSvc.getMatrix).toHaveBeenCalledTimes(1);
-
-    // Chiều CURRICULUM_CLASSIFICATION chỉ có BLOOM_LEVEL và bắt buộc courseId
-    component.selectDimension('CURRICULUM_CLASSIFICATION');
-    expect(component.classificationType()).toBe('BLOOM_LEVEL');
-    expect(component.availableClassificationOptions.map(o => o.value)).toEqual(['BLOOM_LEVEL']);
-    component.courseId.set(null);
-    analyticsSvc.getMatrix.mockClear();
-    component.analyze();
-    expect(analyticsSvc.getMatrix).not.toHaveBeenCalled();
-
-    component.onCourseChange('c1');
-    component.analyze();
-    expect(analyticsSvc.getMatrix).toHaveBeenCalledWith(expect.objectContaining({
-      dimension: 'CURRICULUM_CLASSIFICATION',
-      courseId: 'c1',
-      classificationType: 'BLOOM_LEVEL',
-    }));
 
     // Chiều COURSE_LECTURER khóa vào currentUser.id
     component.selectDimension('COURSE_LECTURER');
@@ -393,7 +369,7 @@ describe('AnalyticsPageComponent', () => {
     expect(component.sectionSelect.options().map(s => s.id)).toEqual(['sec-1']);
   });
 
-  it('DEAN / VICE_DEAN: đủ 7 chiều, lọc dropdown theo Khoa và chặn gọi API khi chưa chọn CTĐT hoặc Học phần', async () => {
+  it('DEAN / VICE_DEAN: đủ 4 chiều, lọc dropdown theo Khoa và chặn gọi API khi chưa chọn CTĐT hoặc Học phần', async () => {
     await setupWithRoles(['DEAN'], 'fac-cntt');
     component.selectDimension('TIME_TERM');
     fixture.detectChanges();
@@ -403,8 +379,8 @@ describe('AnalyticsPageComponent', () => {
     expect(programVersionSvc.getProgramVersions).not.toHaveBeenCalled();
     expect(el.querySelector('#f-pv')).not.toBeNull();
     expect(el.textContent).toContain('Phạm vi: Khoa phụ trách');
-    expect(component.availableDimensions.length).toBe(7);
-    expect(el.textContent).toContain(ANALYTICS_DIMENSION_DISPLAY.COHORT.label);
+    expect(component.availableDimensions.length).toBe(4);
+    expect(el.textContent).not.toContain('Theo khóa');
     expect(el.textContent).toContain(ANALYTICS_DIMENSION_DISPLAY.COURSE_LECTURER.label);
 
     // Chưa chọn programVersionId hoặc courseId thì không gọi analytics API
@@ -438,12 +414,12 @@ describe('AnalyticsPageComponent', () => {
     expect(analyticsSvc.getMatrix).toHaveBeenCalledTimes(1);
   });
 
-  it('ADMIN và ADMIN+LECTURER giữ toàn quyền 7 chiều và nhãn phạm vi Toàn hệ thống', async () => {
+  it('ADMIN và ADMIN+LECTURER giữ toàn quyền 4 chiều và nhãn phạm vi Toàn hệ thống', async () => {
     await setupWithRoles(['ADMIN']);
     const el = fixture.nativeElement as HTMLElement;
     expect(component.canAnalyzeProgramScope).toBe(true);
     expect(el.textContent).toContain('Phạm vi: Toàn hệ thống');
-    expect(el.textContent).toContain(ANALYTICS_DIMENSION_DISPLAY.CURRICULUM_CLASSIFICATION.label);
+    expect(el.textContent).toContain(ANALYTICS_DIMENSION_DISPLAY.TIME_TERM.label);
     component.onCourseChange('c1');
     component.analyze();
     expect(analyticsSvc.getMatrix).toHaveBeenCalledTimes(1);
@@ -980,29 +956,6 @@ describe('AnalyticsPageComponent', () => {
     expect(component.showLevelFilter()).toBe(false);
     expect(component.fixedLevelLabel()).toBe('CLO');
 
-    component.selectDimension('COHORT');
-    expect(component.availableLevelOptions().map(o => o.value)).toEqual(['PLO', 'PI']);
-    expect(component.showLevelFilter()).toBe(true);
-
-    component.selectDimension('ASSESSMENT_COMPONENT');
-    expect(component.availableLevelOptions().map(o => o.value)).toEqual(['ASSESSMENT_CLO']);
-    expect(component.showLevelFilter()).toBe(false);
-    expect(component.fixedLevelLabel()).toBe('CLO theo bài');
-
-    component.selectDimension('CURRICULUM_CLASSIFICATION');
-    component.onClassificationTypeChange('PLO_CATEGORY');
-    expect(component.availableLevelOptions().map(o => o.value)).toEqual(['PLO']);
-    expect(component.showLevelFilter()).toBe(false);
-    expect(component.fixedLevelLabel()).toBe('PLO');
-
-    component.onClassificationTypeChange('COURSE_TYPE');
-    expect(component.availableLevelOptions().map(o => o.value)).toEqual(['CLO']);
-    expect(component.showLevelFilter()).toBe(false);
-
-    component.onClassificationTypeChange('BLOOM_LEVEL');
-    expect(component.availableLevelOptions().map(o => o.value)).toEqual(['CLO']);
-    expect(component.showLevelFilter()).toBe(false);
-
     component.selectDimension('COURSE_LECTURER');
     expect(component.availableLevelOptions().map(o => o.value)).toEqual(['CLO']);
     expect(component.showLevelFilter()).toBe(false);
@@ -1025,7 +978,7 @@ describe('AnalyticsPageComponent', () => {
     expect(component.level()).toBeNull();
     expect(component.buildQuery().level).toBeUndefined();
 
-    // LECTURER thuần túy: luôn cố định CLO hoặc CLO theo bài, ẩn dropdown Cấp kết quả
+    // LECTURER thuần túy: luôn cố định CLO, ẩn dropdown Cấp kết quả
     await setupWithRoles(['LECTURER'], undefined, 'lec-1');
     component.selectDimension('TIME_TERM');
     expect(component.availableLevelOptions().map(o => o.value)).toEqual(['CLO']);
@@ -1033,18 +986,12 @@ describe('AnalyticsPageComponent', () => {
     component.selectDimension('COURSE_SECTIONS');
     expect(component.availableLevelOptions().map(o => o.value)).toEqual(['CLO']);
     expect(component.showLevelFilter()).toBe(false);
-    component.selectDimension('ASSESSMENT_COMPONENT');
-    expect(component.availableLevelOptions().map(o => o.value)).toEqual(['ASSESSMENT_CLO']);
-    expect(component.showLevelFilter()).toBe(false);
-    component.selectDimension('CURRICULUM_CLASSIFICATION');
-    expect(component.availableLevelOptions().map(o => o.value)).toEqual(['CLO']);
-    expect(component.showLevelFilter()).toBe(false);
     component.selectDimension('STUDENT');
     expect(component.availableLevelOptions().map(o => o.value)).toEqual(['CLO']);
     expect(component.showLevelFilter()).toBe(false);
   });
 
-  it('ẩn bộ lọc dư, hiện đúng bộ lọc/dấu * bắt buộc theo từng chiều và không gửi tham số của bộ lọc bị ẩn', async () => {
+  it('ẩn bộ lọc dư, hiện đúng bộ lọc/dấu * bắt buộc theo từng chiều và không gửi tham số của bộ lọc bị ẩn', () => {
     const el = fixture.nativeElement as HTMLElement;
 
     // 1. COURSE_SECTIONS: ẩn Phiên bản CTĐT, Khóa, Cấp kết quả; ADMIN bắt buộc Học phần hoặc Lớp
@@ -1064,75 +1011,7 @@ describe('AnalyticsPageComponent', () => {
     expect(component.buildQuery().programVersionId).toBeUndefined();
     expect(component.buildQuery().cohorts).toBeUndefined();
 
-    // 2. COHORT: chỉ giữ Phiên bản CTĐT (*), Lần tính, Cấp kết quả, Khóa, Chuẩn, Trạng thái đạt
-    component.courseId.set('c1');
-    component.termIds.set(['term-1']);
-    component.sectionIds.set(['sec-1']);
-    component.selectDimension('COHORT');
-    fixture.detectChanges();
-    expect(el.querySelector('#f-pv')).not.toBeNull();
-    expect(el.querySelector('#f-course')).toBeNull();
-    expect(el.querySelector('#f-term')).toBeNull();
-    expect(el.querySelector('#f-section')).toBeNull();
-    expect(el.querySelector('#f-level')).not.toBeNull();
-    expect(el.querySelector('#f-cohort')).not.toBeNull();
-    expect(component.isProgramVersionRequired()).toBe(true);
-    const cohortQuery = component.buildQuery();
-    expect(cohortQuery.programVersionId).toBe('pv-1');
-    expect(cohortQuery.courseId).toBeUndefined();
-    expect(cohortQuery.termIds).toBeUndefined();
-    expect(cohortQuery.sectionIds).toBeUndefined();
-    expect(cohortQuery.cohorts).toEqual(['K22']);
-    component.programVersionId.set(null);
-    expect(component.scopeValidationMessage()).toContain('Phiên bản CTĐT');
-
-    // 3. ASSESSMENT_COMPONENT: ẩn Học kỳ, Cấp kết quả, Khóa; bắt buộc Phiên bản CTĐT hoặc Học phần
-    component.programVersionId.set(null);
-    component.courseId.set(null);
-    component.selectDimension('ASSESSMENT_COMPONENT');
-    fixture.detectChanges();
-    expect(el.querySelector('#f-pv')).not.toBeNull();
-    expect(el.querySelector('#f-course')).not.toBeNull();
-    expect(el.querySelector('#f-term')).toBeNull();
-    expect(el.querySelector('#f-section')).not.toBeNull();
-    expect(el.querySelector('#f-level')).toBeNull();
-    expect(el.querySelector('#f-cohort')).toBeNull();
-    expect(component.isProgramVersionRequired()).toBe(true);
-    expect(component.isCourseRequired()).toBe(true);
-    expect(component.buildQuery().termIds).toBeUndefined();
-
-    // 4. CURRICULUM_CLASSIFICATION theo từng classificationType
-    component.selectDimension('CURRICULUM_CLASSIFICATION');
-    component.onClassificationTypeChange('PLO_CATEGORY');
-    fixture.detectChanges();
-    expect(el.querySelector('#f-pv')).not.toBeNull();
-    expect(el.querySelector('#f-cohort')).not.toBeNull();
-    expect(el.querySelector('#f-course')).toBeNull();
-    expect(el.querySelector('#f-term')).toBeNull();
-    expect(el.querySelector('#f-section')).toBeNull();
-    expect(el.querySelector('#f-subject')).toBeNull();
-    expect(component.isProgramVersionRequired()).toBe(true);
-
-    component.onClassificationTypeChange('COURSE_TYPE');
-    fixture.detectChanges();
-    expect(el.querySelector('#f-pv')).not.toBeNull();
-    expect(el.querySelector('#f-term')).not.toBeNull();
-    expect(el.querySelector('#f-cohort')).toBeNull();
-    expect(el.querySelector('#f-course')).toBeNull();
-    expect(el.querySelector('#f-section')).toBeNull();
-    expect(component.isProgramVersionRequired()).toBe(true);
-
-    component.onClassificationTypeChange('BLOOM_LEVEL');
-    fixture.detectChanges();
-    expect(el.querySelector('#f-pv')).not.toBeNull();
-    expect(el.querySelector('#f-course')).not.toBeNull();
-    expect(el.querySelector('#f-section')).not.toBeNull();
-    expect(el.querySelector('#f-term')).toBeNull();
-    expect(el.querySelector('#f-cohort')).toBeNull();
-    expect(component.isProgramVersionRequired()).toBe(false);
-    expect(component.isCourseRequired()).toBe(false);
-
-    // 5. STUDENT: hiện thêm bộ lọc Khóa (#f-cohort) và bắt buộc 1 trong 3 phạm vi
+    // 2. STUDENT: hiện thêm bộ lọc Khóa (#f-cohort) và bắt buộc 1 trong 3 phạm vi
     component.programVersionId.set(null);
     component.courseId.set(null);
     component.sectionIds.set([]);
@@ -1143,13 +1022,5 @@ describe('AnalyticsPageComponent', () => {
     expect(component.isCourseRequired()).toBe(true);
     expect(component.isSectionRequired()).toBe(true);
     expect(component.buildQuery().cohorts).toEqual(['K22']);
-
-    // 6. DEAN ở BLOOM_LEVEL phải bắt buộc Phiên bản CTĐT hoặc Học phần
-    await setupWithRoles(['DEAN'], 'fac-cntt');
-    component.selectDimension('CURRICULUM_CLASSIFICATION');
-    component.onClassificationTypeChange('BLOOM_LEVEL');
-    expect(component.isProgramVersionRequired()).toBe(true);
-    expect(component.isCourseRequired()).toBe(true);
-    expect(component.scopeValidationMessage()).toContain('Phiên bản CTĐT hoặc Học phần');
   });
 });

@@ -12,6 +12,16 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { ISyllabusImportController } from './syllabus-import.controller';
 
+const SYLLABUS_IMPORT_FIELD_LABELS: Readonly<Record<string, string>> = {
+  version: 'Phiên bản',
+  courseId: 'Học phần',
+  effectiveFromTermId: 'Học kỳ áp dụng',
+  file: 'Tệp dữ liệu',
+  chaptersFile: 'Tệp chương học',
+  cloCode: 'Mã CLO',
+  chapterCode: 'Mã chương',
+};
+
 /**
  * Modal wizard 2 bước import Đề cương học phần hợp nhất (CLO + Chương) theo ADR 0019.
  */
@@ -36,4 +46,19 @@ export class SyllabusImportModalComponent {
   readonly ctrl = input.required<ISyllabusImportController>();
   protected readonly xlsxAccept = IMPORT_XLSX_ACCEPT;
   protected readonly csvAccept = IMPORT_CSV_ACCEPT;
+
+  protected fieldErrorLabel(field?: string | null): string | null {
+    const trimmed = field?.trim();
+    if (!trimmed) {
+      return null;
+    }
+    if (SYLLABUS_IMPORT_FIELD_LABELS[trimmed]) {
+      return SYLLABUS_IMPORT_FIELD_LABELS[trimmed];
+    }
+    // Ẩn tên biến kỹ thuật (camelCase / path không khoảng trắng), giữ lại nhãn đã định dạng sẵn như "Sheet Chapters (dòng 3)"
+    if (/^[A-Za-z0-9_.[\]]+$/.test(trimmed)) {
+      return null;
+    }
+    return trimmed;
+  }
 }

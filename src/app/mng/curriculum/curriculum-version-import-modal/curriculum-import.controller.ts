@@ -1,7 +1,7 @@
 import { computed, signal, Signal, WritableSignal } from '@angular/core';
 import { IProgramCourseCsvImportResponse } from '@models/course/course.model';
 import { IProgramCsvImportResponse } from '@models/program/program-version.model';
-import { toApiError } from '@services/common/api-error.util';
+import { toUserError } from '@services/common/api-error.util';
 import { ImportTemplateFormat, saveBlobAs, templateFileNameFor } from '@services/common/import-file.util';
 import { CourseService } from '@services/course/course.service';
 import { ProgramVersionService } from '@services/program/program-version.service';
@@ -218,8 +218,7 @@ export function createCurriculumImportController(
         },
         error: err => {
           isImporting.set(false);
-          const apiErr = toApiError(err);
-          deps.alert.error(apiErr?.message ?? 'Xem trước tệp CSV thất bại');
+          deps.alert.error(toUserError(err).message);
         },
       });
     },
@@ -241,14 +240,13 @@ export function createCurriculumImportController(
           coursesImportResult.set(null);
           importStep.set(2);
           deps.alert.success(
-            `Đã import PLO/PI phiên bản CTĐT [${res.version}] (Đang áp dụng). Vui lòng tiếp tục import Khung học phần để hoàn tất.`,
+            `Đã nhập PLO/PI cho phiên bản CTĐT ${res.version} (Đang áp dụng). Vui lòng tiếp tục nhập Khung học phần để hoàn tất.`,
           );
           deps.onImported();
         },
         error: err => {
           isImporting.set(false);
-          const apiErr = toApiError(err);
-          deps.alert.error(apiErr?.message ?? 'Import phiên bản CTĐT thất bại');
+          deps.alert.error(toUserError(err).message);
         },
       });
     },
@@ -261,8 +259,7 @@ export function createCurriculumImportController(
       deps.courseSvc.downloadProgramCoursesImportTemplate(pvId, format).subscribe({
         next: blob => saveBlobAs(blob, templateFileNameFor('program-courses-template.csv', format)),
         error: err => {
-          const apiErr = toApiError(err);
-          deps.alert.error(apiErr?.message ?? 'Tải file mẫu khung học phần thất bại');
+          deps.alert.error(toUserError(err).message);
         },
       });
     },
@@ -297,13 +294,12 @@ export function createCurriculumImportController(
           isImportingCourses.set(false);
           coursesImportResult.set(res);
           deps.alert.success(
-            `Đã import khung học phần: ${res.importedCount} thêm mới, ${res.updatedCount} cập nhật`,
+            `Đã nhập khung học phần: ${res.importedCount} thêm mới, ${res.updatedCount} cập nhật.`,
           );
         },
         error: err => {
           isImportingCourses.set(false);
-          const apiErr = toApiError(err);
-          deps.alert.error(apiErr?.message ?? 'Import khung học phần thất bại');
+          deps.alert.error(toUserError(err).message);
         },
       });
     },

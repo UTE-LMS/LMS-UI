@@ -7,7 +7,7 @@ import { UrlConstant } from '@constants/url.constant';
 import { IProgram } from '@models/program/program.model';
 import { IProgramVersion } from '@models/program/program-version.model';
 import { AuthService } from '@services/auth/auth.service';
-import { toApiError } from '@services/common/api-error.util';
+import { toUserError } from '@services/common/api-error.util';
 import { CourseService } from '@services/course/course.service';
 import { ProgramVersionService } from '@services/program/program-version.service';
 import { ProgramService } from '@services/program/program.service';
@@ -187,8 +187,7 @@ export class ListCurriculumVersionsComponent implements OnInit {
         },
         error: err => {
           this.isLoading.set(false);
-          const apiErr = toApiError(err);
-          this.alert.error(apiErr?.message ?? 'Không thể tải danh sách phiên bản');
+          this.alert.error(toUserError(err).message);
         },
       });
   }
@@ -278,12 +277,11 @@ export class ListCurriculumVersionsComponent implements OnInit {
       nzOnOk: () => {
         this.versionSvc.lockProgramVersion(version.id).subscribe({
           next: () => {
-            this.alert.success(`Phiên bản [${version.version}] đã được khóa thành công`);
+            this.alert.success(`Đã khóa phiên bản ${version.version} thành công.`);
             this.loadVersions();
           },
           error: err => {
-            const apiErr = toApiError(err);
-            this.alert.error(apiErr?.message ?? 'Không thể khóa phiên bản CTĐT');
+            this.alert.error(toUserError(err).message);
           },
         });
       },
@@ -304,12 +302,11 @@ export class ListCurriculumVersionsComponent implements OnInit {
       nzOnOk: () => {
         this.versionSvc.updateProgramVersionStatus(version.id, { status: 'ACTIVE' }).subscribe({
           next: () => {
-            this.alert.success(`Phiên bản [${version.version}] đã chuyển sang Đang áp dụng chính thức`);
+            this.alert.success(`Phiên bản ${version.version} đã chuyển sang trạng thái Đang áp dụng chính thức.`);
             this.loadVersions();
           },
           error: err => {
-            const apiErr = toApiError(err);
-            this.alert.error(apiErr?.message ?? 'Không thể áp dụng phiên bản');
+            this.alert.error(toUserError(err).message);
           },
         });
       },

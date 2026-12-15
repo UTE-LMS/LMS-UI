@@ -5,7 +5,7 @@ import { SystemConstant } from '@constants/system.constant';
 import { IPi, IPlo, IProgramCourse } from '@models/program/plo-pi.model';
 import { IProgramVersion } from '@models/program/program-version.model';
 import { AuthService } from '@services/auth/auth.service';
-import { toApiError } from '@services/common/api-error.util';
+import { toUserError } from '@services/common/api-error.util';
 import { PloPiService } from '@services/program/plo-pi.service';
 import { ProgramVersionService } from '@services/program/program-version.service';
 import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
@@ -179,11 +179,10 @@ export class DetailCurriculumVersionComponent implements OnInit {
         this.versionSvc.lockProgramVersion(ver.id).subscribe({
           next: updated => {
             this.version.set(updated);
-            this.alert.success(`Phiên bản [${ver.version}] đã được khóa thành công`);
+            this.alert.success(`Đã khóa phiên bản ${ver.version} thành công.`);
           },
           error: err => {
-            const apiErr = toApiError(err);
-            this.alert.error(apiErr?.message ?? 'Không thể khóa phiên bản CTĐT');
+            this.alert.error(toUserError(err).message);
           },
         });
       },
@@ -225,15 +224,13 @@ export class DetailCurriculumVersionComponent implements OnInit {
           },
           error: err => {
             this.isLoading.set(false);
-            const apiErr = toApiError(err);
-            this.alert.error(apiErr?.message ?? 'Không thể tải dữ liệu PLO/PI');
+            this.alert.error(toUserError(err).message);
           },
         });
       },
       error: err => {
         this.isLoading.set(false);
-        const apiErr = toApiError(err);
-        this.alert.error(apiErr?.message ?? 'Không tìm thấy phiên bản CTĐT');
+        this.alert.error(toUserError(err).message);
       },
     });
   }

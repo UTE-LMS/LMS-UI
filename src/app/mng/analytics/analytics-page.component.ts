@@ -4,18 +4,17 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { createPaginatedSelect } from '@builder/paginated-select.builder';
 import {
-  allowedLevelsForAnalytics, ANALYTICS_DIMENSION_DISPLAY, CLASSIFICATION_TYPE_LABEL, RESULT_LEVEL_LABEL,
+  allowedLevelsForAnalytics, ANALYTICS_DIMENSION_DISPLAY, RESULT_LEVEL_LABEL,
 } from '@constants/analytics-display.constant';
-import { ASSESSMENT_TYPE_LABEL, toOptions } from '@constants/assessment-display.constant';
+import { toOptions } from '@constants/assessment-display.constant';
 import { PLACEHOLDER } from '@constants/measurement-display.constant';
 import { SystemConstant } from '@constants/system.constant';
-import { AssessmentType } from '@models/assessment/assessment.model';
 import { IUserError } from '@models/common/user-error.model';
 import { ICourse } from '@models/course/course.model';
 import { ISection } from '@models/course/section.model';
 import { IAcademicYearGroup } from '@models/course/term.model';
 import {
-  AnalyticsDimension, CurriculumClassificationType, IAnalyticsMatrix, IAnalyticsQuery, IMatrixHeader, IMatrixMetricCell,
+  AnalyticsDimension, IAnalyticsMatrix, IAnalyticsQuery, IMatrixHeader, IMatrixMetricCell,
 } from '@models/measurement/analytics.model';
 import { CalculationRunResponse, ReportExportFormat, ResultLevel } from '@models/measurement/measurement.model';
 import { IProgramVersion, formatProgramVersionLabel } from '@models/program/program-version.model';
@@ -74,21 +73,16 @@ export const SERIES_COLORS = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87b
 /** Biểu đồ chỉ vẽ tối đa 8 chuỗi (hàng); nhiều hơn thì đọc ở bảng để không rối mắt và không lặp màu. */
 export const MAX_CHART_SERIES = 8;
 
-/** Các chiều phân tích khả dụng cho tài khoản Giảng viên thuần túy (ẩn COHORT). */
+/** Các chiều phân tích khả dụng cho tài khoản Giảng viên thuần túy. */
 export const LECTURER_DIMENSIONS: readonly AnalyticsDimension[] = [
   'COURSE_SECTIONS',
   'TIME_TERM',
-  'ASSESSMENT_COMPONENT',
-  'CURRICULUM_CLASSIFICATION',
   'COURSE_LECTURER',
   'STUDENT',
 ];
 
 const PROGRAM_VERSION_DIMENSIONS: readonly AnalyticsDimension[] = [
   'TIME_TERM',
-  'COHORT',
-  'ASSESSMENT_COMPONENT',
-  'CURRICULUM_CLASSIFICATION',
   'STUDENT',
 ];
 
@@ -102,7 +96,6 @@ const TERM_FILTER_DIMENSIONS: readonly AnalyticsDimension[] = [
 const SECTION_FILTER_DIMENSIONS: readonly AnalyticsDimension[] = [
   'TIME_TERM',
   'COURSE_SECTIONS',
-  'ASSESSMENT_COMPONENT',
   'COURSE_LECTURER',
   'STUDENT',
 ];
@@ -110,9 +103,6 @@ const SECTION_FILTER_DIMENSIONS: readonly AnalyticsDimension[] = [
 export const ANALYTICS_DIMENSION_ICON: Record<AnalyticsDimension, string> = {
   TIME_TERM: 'fa-calendar-days',
   COURSE_SECTIONS: 'fa-users-rectangle',
-  COHORT: 'fa-graduation-cap',
-  ASSESSMENT_COMPONENT: 'fa-clipboard-check',
-  CURRICULUM_CLASSIFICATION: 'fa-layer-group',
   COURSE_LECTURER: 'fa-chalkboard-user',
   STUDENT: 'fa-user-graduate',
 };
@@ -247,11 +237,6 @@ export class AnalyticsPageComponent implements OnInit {
         : this.isLecturerOnly
           ? { label: 'Phạm vi: Lớp học phần phụ trách', icon: 'fa-chalkboard-user', tone: 'emerald' }
           : { label: 'Chưa được cấp quyền phân tích', icon: 'fa-lock', tone: 'slate' };
-  readonly availableClassificationOptions = this.canAnalyzeProgramScope
-    ? toOptions(CLASSIFICATION_TYPE_LABEL)
-    : toOptions(CLASSIFICATION_TYPE_LABEL).filter(o => o.value === 'BLOOM_LEVEL');
-  protected readonly classificationOptions = this.availableClassificationOptions;
-  protected readonly assessmentTypeOptions = toOptions(ASSESSMENT_TYPE_LABEL);
   protected readonly metricOptions = toOptions(METRIC_LABEL);
   protected readonly placeholder = PLACEHOLDER;
   protected readonly maxSeries = MAX_CHART_SERIES;
@@ -289,14 +274,9 @@ export class AnalyticsPageComponent implements OnInit {
   readonly level = signal<ResultLevel | null>(null);
   readonly runId = signal<string | null>(null);
   readonly cohortsText = signal('');
-  readonly assessmentTypes = signal<AssessmentType[]>([]);
-  readonly classificationType = signal<CurriculumClassificationType>(
-    this.isLecturerOnly ? 'BLOOM_LEVEL' : 'PLO_CATEGORY',
-  );
   readonly availableLevelOptions = computed(() => {
     const dim = this.dimension();
-    const cls = this.effectiveClassificationType();
-    return allowedLevelsForAnalytics(dim, cls, this.canAnalyzeProgramScope, {
+    return allowedLevelsForAnalytics(dim, this.canAnalyzeProgramScope, {
       hasProgramVersion: this.showProgramVersionFilter() && Boolean(this.programVersionId()),
       hasCourseOrSection: (this.showCourseFilter() && Boolean(this.courseId()))
         || (this.showSectionFilter() && this.sectionIds().length > 0),
@@ -307,39 +287,14 @@ export class AnalyticsPageComponent implements OnInit {
     const opts = this.availableLevelOptions();
     return opts.length === 1 ? opts[0].label : null;
   });
-  readonly effectiveClassificationType = computed<CurriculumClassificationType>(
-    () => (this.isLecturerOnly ? 'BLOOM_LEVEL' : this.classificationType()),
-  );
   readonly showProgramVersionFilter = computed(
     () => this.canAnalyzeProgramScope && PROGRAM_VERSION_DIMENSIONS.includes(this.dimension()),
   );
-  readonly showCourseFilter = computed(() => {
-    const dim = this.dimension();
-    if (dim === 'COHORT') {
-      return false;
-    }
-    return dim !== 'CURRICULUM_CLASSIFICATION' || this.effectiveClassificationType() === 'BLOOM_LEVEL';
-  });
-  readonly showTermFilter = computed(() => {
-    const dim = this.dimension();
-    return TERM_FILTER_DIMENSIONS.includes(dim)
-      || (dim === 'CURRICULUM_CLASSIFICATION' && this.effectiveClassificationType() === 'COURSE_TYPE');
-  });
-  readonly showSectionFilter = computed(() => {
-    const dim = this.dimension();
-    return SECTION_FILTER_DIMENSIONS.includes(dim)
-      || (dim === 'CURRICULUM_CLASSIFICATION' && this.effectiveClassificationType() === 'BLOOM_LEVEL');
-  });
-  readonly showCohortsFilter = computed(() => {
-    if (!this.canAnalyzeProgramScope) {
-      return false;
-    }
-    const dim = this.dimension();
-    return dim === 'COHORT'
-      || dim === 'STUDENT'
-      || (dim === 'CURRICULUM_CLASSIFICATION' && this.effectiveClassificationType() === 'PLO_CATEGORY');
-  });
-  readonly showSubjectFilter = computed(() => this.dimension() !== 'CURRICULUM_CLASSIFICATION');
+  readonly showCourseFilter = computed(() => true);
+  readonly showTermFilter = computed(() => TERM_FILTER_DIMENSIONS.includes(this.dimension()));
+  readonly showSectionFilter = computed(() => SECTION_FILTER_DIMENSIONS.includes(this.dimension()));
+  readonly showCohortsFilter = computed(() => this.canAnalyzeProgramScope && this.dimension() === 'STUDENT');
+  readonly showSubjectFilter = computed(() => true);
   readonly levelPlaceholder = computed(() => {
     const opts = this.availableLevelOptions();
     return opts.length === 1 ? `${opts[0].label} (mặc định của chiều)` : 'Mặc định của chiều';
@@ -393,7 +348,6 @@ export class AnalyticsPageComponent implements OnInit {
     message: string | null;
   }>(() => {
     const dim = this.dimension();
-    const cls = this.effectiveClassificationType();
     const hasPv = this.showProgramVersionFilter() && Boolean(this.programVersionId());
     const hasCourse = this.showCourseFilter() && Boolean(this.courseId());
     const hasSection = this.showSectionFilter() && this.sectionIds().length > 0;
@@ -409,14 +363,6 @@ export class AnalyticsPageComponent implements OnInit {
           message: 'Không xác định được tài khoản giảng viên hiện tại để phân tích.',
         };
       }
-      if (dim === 'CURRICULUM_CLASSIFICATION') {
-        return {
-          pv: false,
-          course: true,
-          section: false,
-          message: hasCourse ? null : 'Vui lòng chọn Học phần bạn phụ trách trước khi phân tích theo mức Bloom.',
-        };
-      }
       return {
         pv: false,
         course: !hasSection,
@@ -425,37 +371,6 @@ export class AnalyticsPageComponent implements OnInit {
           ? null
           : 'Vui lòng chọn ít nhất một Học phần hoặc Lớp học phần bạn phụ trách trước khi phân tích.',
       };
-    }
-
-    if (dim === 'COHORT') {
-      return {
-        pv: true,
-        course: false,
-        section: false,
-        message: hasPv ? null : 'Vui lòng chọn Phiên bản CTĐT trước khi phân tích theo khóa.',
-      };
-    }
-
-    if (dim === 'CURRICULUM_CLASSIFICATION') {
-      if (cls === 'PLO_CATEGORY' || cls === 'COURSE_TYPE') {
-        return {
-          pv: true,
-          course: false,
-          section: false,
-          message: hasPv ? null : 'Vui lòng chọn Phiên bản CTĐT trước khi phân tích theo phân loại này.',
-        };
-      }
-      if (this.isFacultyScoped) {
-        return {
-          pv: !hasCourse,
-          course: !hasPv,
-          section: false,
-          message: (hasPv || hasCourse)
-            ? null
-            : 'Vui lòng chọn Phiên bản CTĐT hoặc Học phần thuộc Khoa bạn quản lý trước khi phân tích.',
-        };
-      }
-      return { pv: false, course: false, section: false, message: null };
     }
 
     if (dim === 'COURSE_SECTIONS' || dim === 'COURSE_LECTURER') {
@@ -472,17 +387,6 @@ export class AnalyticsPageComponent implements OnInit {
         course: !hasSection,
         section: !hasCourse,
         message: hasCourseOrSection ? null : 'Vui lòng chọn Học phần hoặc Lớp học phần trước khi phân tích.',
-      };
-    }
-
-    if (dim === 'ASSESSMENT_COMPONENT') {
-      return {
-        pv: !hasCourse,
-        course: !hasPv,
-        section: false,
-        message: (hasPv || hasCourse)
-          ? null
-          : 'Vui lòng chọn Phiên bản CTĐT hoặc Học phần trước khi phân tích theo thành phần đánh giá.',
       };
     }
 
@@ -1015,16 +919,6 @@ export class AnalyticsPageComponent implements OnInit {
     }
   }
 
-  onClassificationTypeChange(type: CurriculumClassificationType): void {
-    const prevShowPv = this.showProgramVersionFilter();
-    const prevShowCourse = this.showCourseFilter();
-    const prevShowTerm = this.showTermFilter();
-    this.classificationType.set(type);
-    this.syncFilterSelectsOnContextChange(prevShowPv, prevShowCourse, prevShowTerm);
-    this.reconcileLevel();
-    this.reconcileSelectedRun();
-  }
-
   selectDimension(dimension: AnalyticsDimension): void {
     if (!this.availableDimensions.includes(dimension)) {
       return;
@@ -1033,9 +927,6 @@ export class AnalyticsPageComponent implements OnInit {
     const prevShowCourse = this.showCourseFilter();
     const prevShowTerm = this.showTermFilter();
     this.dimension.set(dimension);
-    if (this.isLecturerOnly && dimension === 'CURRICULUM_CLASSIFICATION') {
-      this.classificationType.set('BLOOM_LEVEL');
-    }
     this.syncFilterSelectsOnContextChange(prevShowPv, prevShowCourse, prevShowTerm);
     this.reconcileLevel();
     this.reconcileSelectedRun();
@@ -1061,8 +952,6 @@ export class AnalyticsPageComponent implements OnInit {
     this.level.set(null);
     this.runId.set(null);
     this.cohortsText.set('');
-    this.assessmentTypes.set([]);
-    this.classificationType.set(this.isLecturerOnly ? 'BLOOM_LEVEL' : 'PLO_CATEGORY');
     this.selectedLecturerIds.set([]);
     this.lecturerIdsText.set('');
     this.studentIdsText.set('');
@@ -1103,16 +992,9 @@ export class AnalyticsPageComponent implements OnInit {
     if (this.showCohortsFilter()) {
       query.cohorts = splitList(this.cohortsText());
     }
-    if (dimension === 'ASSESSMENT_COMPONENT') {
-      query.assessmentTypes = this.assessmentTypes();
-    }
-    if (dimension === 'CURRICULUM_CLASSIFICATION') {
-      query.classificationType = this.effectiveClassificationType();
-    } else {
-      const subjectIds = splitList(this.subjectIdsText());
-      if (subjectIds.length > 0) {
-        query.subjectIds = subjectIds;
-      }
+    const subjectIds = splitList(this.subjectIdsText());
+    if (subjectIds.length > 0) {
+      query.subjectIds = subjectIds;
     }
     if (dimension === 'COURSE_LECTURER') {
       if (this.isLecturerOnly) {

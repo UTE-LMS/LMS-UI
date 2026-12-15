@@ -15,7 +15,7 @@ import { ICsvImportRowError } from '@models/common/response-data.model';
 import { ICourseImportResultResponse } from '@models/course/course.model';
 import { IFaculty } from '@models/faculty/faculty.model';
 import { AuthService } from '@services/auth/auth.service';
-import { toApiError } from '@services/common/api-error.util';
+import { toUserError } from '@services/common/api-error.util';
 import {
   formatFileSize,
   ImportTemplateFormat,
@@ -166,8 +166,7 @@ export class CourseImportModalComponent {
     this.courseSvc.downloadCoursesImportTemplate(format).subscribe({
       next: blob => saveBlobAs(blob, templateFileNameFor('courses-template.csv', format)),
       error: err => {
-        const apiErr = toApiError(err);
-        this.alert.error(apiErr?.message ?? 'Không thể tải tệp mẫu');
+        this.alert.error(toUserError(err).message);
       },
     });
   }
@@ -201,8 +200,7 @@ export class CourseImportModalComponent {
       },
       error: err => {
         this.isLoading.set(false);
-        const apiErr = toApiError(err);
-        this.errorMessage.set(apiErr?.message ?? 'Đã xảy ra lỗi trong quá trình nạp tệp.');
+        this.errorMessage.set(toUserError(err).message);
         this.alert.error(this.errorMessage()!);
       },
     });

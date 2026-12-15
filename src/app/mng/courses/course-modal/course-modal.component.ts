@@ -15,7 +15,7 @@ import { SystemConstant } from '@constants/system.constant';
 import { ICourse, ICourseRequest, ICourseUpdateRequest } from '@models/course/course.model';
 import { IFaculty } from '@models/faculty/faculty.model';
 import { AuthService } from '@services/auth/auth.service';
-import { toApiError } from '@services/common/api-error.util';
+import { isSafeMessage, toUserError } from '@services/common/api-error.util';
 import { CourseService } from '@services/course/course.service';
 import { FacultyService } from '@services/faculty/faculty.service';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -164,8 +164,7 @@ export class CourseModalComponent implements OnInit {
           if (this.handleLockedCourseError(err)) {
             return;
           }
-          const apiErr = toApiError(err);
-          this.alert.error(apiErr?.message ?? 'Không thể cập nhật học phần');
+          this.alert.error(toUserError(err).message);
         },
       });
     } else {
@@ -187,25 +186,24 @@ export class CourseModalComponent implements OnInit {
           if (this.handleLockedCourseError(err)) {
             return;
           }
-          const apiErr = toApiError(err);
-          this.alert.error(apiErr?.message ?? 'Không thể thêm học phần');
+          this.alert.error(toUserError(err).message);
         },
       });
     }
   }
 
   private handleLockedCourseError(err: unknown): boolean {
-    const apiErr = toApiError(err);
+    const userErr = toUserError(err);
     const httpErr = err as HttpErrorResponse | undefined;
     const errBody = httpErr?.error as { code?: string; message?: string; } | undefined;
-    const code = apiErr?.code ?? errBody?.code;
-    const status = apiErr?.status ?? httpErr?.status;
+    const code = userErr.code ?? errBody?.code;
+    const status = userErr.status || httpErr?.status;
     if (status === 422 || code === 'COURSE_LOCKED_BY_PROGRAM_VERSION') {
-      const rawMsg = (apiErr?.message ?? errBody?.message ?? '').trim();
+      const safeBodyMsg = isSafeMessage(errBody?.message) ? errBody.message.trim() : null;
       const msg =
-        rawMsg.length > 0
-          ? rawMsg
-          : 'Học phần đã thuộc về phiên bản CTĐT đang áp dụng hoặc lưu trữ. Không được chỉnh sửa.';
+        userErr.serverMessage
+        ?? safeBodyMsg
+        ?? 'Học phần đã thuộc về phiên bản CTĐT đang áp dụng hoặc lưu trữ. Không được chỉnh sửa.';
       this.nzModalSvc?.warning({
         nzTitle: 'Không thể chỉnh sửa học phần',
         nzContent: msg,

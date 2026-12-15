@@ -227,7 +227,7 @@ describe('SyllabusImportModalComponent (ADR 0019 Import hợp nhất CLO & Chư�
     );
     expect(ctrl.importResult()?.chapterCount).toBe(2);
     expect(alertMock.success).toHaveBeenCalledWith(
-      'Import đề cương [2026-v1] thành công: 2 CLO và 2 chương.',
+      'Đã nhập đề cương 2026-v1 thành công: 2 CLO và 2 chương.',
     );
     expect(onImportedMock).toHaveBeenCalledTimes(1);
     expect(document.body.textContent).toContain('2 CLO và 2 chương');

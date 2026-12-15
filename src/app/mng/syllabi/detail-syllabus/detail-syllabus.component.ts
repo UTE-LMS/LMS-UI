@@ -11,7 +11,7 @@ import {
 import { IPi, IPlo } from '@models/program/plo-pi.model';
 import { formatProgramVersionLabel } from '@models/program/program-version.model';
 import { AuthService } from '@services/auth/auth.service';
-import { toApiError } from '@services/common/api-error.util';
+import { toUserError } from '@services/common/api-error.util';
 import { CourseService } from '@services/course/course.service';
 import { SyllabusService } from '@services/course/syllabus.service';
 import { BloomLevelLabelComponent } from '@widget/level-label/bloom-level-label.component';
@@ -336,11 +336,10 @@ export class DetailSyllabusComponent implements OnInit {
         this.syllabusSvc.lockSyllabus(syl.id).subscribe({
           next: updated => {
             this.syllabus.set(updated);
-            this.alert.success(`Phiên bản đề cương [${syl.version}] đã được khóa.`);
+            this.alert.success(`Đã khóa phiên bản đề cương ${syl.version}.`);
           },
           error: err => {
-            const apiErr = toApiError(err);
-            this.alert.error(apiErr?.message ?? 'Không thể khóa phiên bản đề cương');
+            this.alert.error(toUserError(err).message);
           },
         });
       },

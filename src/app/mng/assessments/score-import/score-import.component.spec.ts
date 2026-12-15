@@ -331,8 +331,8 @@ describe('ScoreImportComponent', () => {
     );
 
     component.confirmImport();
-    expect(toastr.success).toHaveBeenCalledWith(expect.stringContaining('nhật ký kiểm toán'));
-    expect(toastr.success).toHaveBeenCalledWith(expect.stringContaining('dữ liệu cũ'));
+    expect(toastr.success).toHaveBeenCalledWith(expect.stringContaining('Đã cập nhật điểm thành công'));
+    expect(toastr.success).toHaveBeenCalledWith(expect.stringContaining('tính toán lại đo lường'));
   });
 
   it('cho phép nhập/ghi đè điểm khi Section CLOSED và termStatus OPEN; depth 2 không gọi getTermById', () => {
@@ -366,15 +366,15 @@ describe('ScoreImportComponent', () => {
   it('chặn nhập điểm theo khóa Section LOCKED, Term SCORE_LOCKED/CLOSED, Assessment DRAFT và vẫn cho phép nhập/ghi đè điểm khi Syllabus ARCHIVED', () => {
     sectionSvc.getSection.mockReturnValue(of({ ...mockSection, status: 'LOCKED' }));
     component.loadAssessment();
-    expect(component.importBlockReason()).toContain('Lớp học phần đã khóa điểm (LOCKED)');
+    expect(component.importBlockReason()).toContain('Lớp học phần đã khóa sổ điểm');
 
     sectionSvc.getSection.mockReturnValue(of({ ...mockSection, termStatus: 'SCORE_LOCKED' as const }));
     component.loadAssessment();
-    expect(component.importBlockReason()).toContain('SCORE_LOCKED');
+    expect(component.importBlockReason()).toContain('Học kỳ đã khóa sổ điểm');
 
     sectionSvc.getSection.mockReturnValue(of({ ...mockSection, termStatus: 'CLOSED' as const }));
     component.loadAssessment();
-    expect(component.importBlockReason()).toContain('CLOSED');
+    expect(component.importBlockReason()).toContain('Học kỳ đã đóng');
 
     sectionSvc.getSection.mockReturnValue(of({ ...mockSection, termStatus: null }));
     // termStatus null (backend cũ) KHÔNG chặn oan; chặn tiếp theo là trạng thái bài DRAFT.

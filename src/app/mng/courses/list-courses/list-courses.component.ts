@@ -9,7 +9,7 @@ import { ICourse } from '@models/course/course.model';
 import { IAcademicYearGroup, ITerm, TermStatus } from '@models/course/term.model';
 import { IUser } from '@models/user/user.model';
 import { AuthService } from '@services/auth/auth.service';
-import { buildReadError, toApiError } from '@services/common/api-error.util';
+import { buildReadError, toUserError } from '@services/common/api-error.util';
 import { CourseService } from '@services/course/course.service';
 import { SectionService } from '@services/course/section.service';
 import { TermService } from '@services/course/term.service';
@@ -263,8 +263,7 @@ export class ListCoursesComponent implements OnInit {
       },
       error: err => {
         this.isSavingLecturers.set(false);
-        const apiErr = toApiError(err);
-        this.alert.error(apiErr?.message ?? 'Không thể cập nhật phân công giảng viên soạn đề cương');
+        this.alert.error(toUserError(err).message);
       },
     });
   }
@@ -287,8 +286,7 @@ export class ListCoursesComponent implements OnInit {
             this.manager.triggerReload();
           },
           error: err => {
-            const apiErr = toApiError(err);
-            this.alert.error(apiErr?.message ?? 'Không thể xóa học phần đã có dữ liệu tham chiếu');
+            this.alert.error(toUserError(err).message);
           },
         });
       },
@@ -359,8 +357,7 @@ export class ListCoursesComponent implements OnInit {
         this.loadTerms();
       },
       error: err => {
-        const apiErr = toApiError(err);
-        this.alert.error(apiErr?.message ?? 'Không thể đổi trạng thái học kỳ');
+        this.alert.error(toUserError(err).message);
       },
     });
   }
@@ -386,8 +383,7 @@ export class ListCoursesComponent implements OnInit {
       },
       error: err => {
         this.isReopening.set(false);
-        const apiErr = toApiError(err);
-        this.alert.error(apiErr?.message ?? 'Không thể mở lại học kỳ');
+        this.alert.error(toUserError(err).message);
       },
     });
   }
@@ -406,8 +402,7 @@ export class ListCoursesComponent implements OnInit {
             this.loadTerms();
           },
           error: err => {
-            const apiErr = toApiError(err);
-            this.alert.error(apiErr?.message ?? 'Không thể xóa học kỳ');
+            this.alert.error(toUserError(err).message);
           },
         });
       },
@@ -429,8 +424,7 @@ export class ListCoursesComponent implements OnInit {
             this.loadTerms();
           },
           error: err => {
-            const apiErr = toApiError(err);
-            this.alert.error(apiErr?.message ?? 'Không thể xóa năm học');
+            this.alert.error(toUserError(err).message);
           },
         });
       },

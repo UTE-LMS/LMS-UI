@@ -12,7 +12,7 @@ import {
   IProgramCourseCsvImportResponse,
 } from '@models/course/course.model';
 import { ProgramVersionStatus } from '@models/program/program-version.model';
-import { toApiError } from '@services/common/api-error.util';
+import { toUserError } from '@services/common/api-error.util';
 import { CourseService } from '@services/course/course.service';
 import { TablePaginateComponent } from '@widget/paginate/paginate.component';
 import { Paginate } from '@widget/paginate/paginate.model';
@@ -253,8 +253,7 @@ export class ProgramCoursesTableComponent implements OnInit {
     this.courseSvc.downloadProgramCoursesImportTemplate(this.versionId(), format).subscribe({
       next: blob => saveBlobAs(blob, templateFileNameFor('program-courses-template.csv', format)),
       error: err => {
-        const apiErr = toApiError(err);
-        this.alert?.error(apiErr?.message ?? 'Không thể tải tệp mẫu');
+        this.alert?.error(toUserError(err).message);
       },
     });
   }
@@ -272,14 +271,13 @@ export class ProgramCoursesTableComponent implements OnInit {
       next: res => {
         this.isImporting.set(false);
         this.importResult.set(res);
-        this.alert?.success(`Import thành công: ${res.importedCount} thêm mới, ${res.updatedCount} cập nhật`);
+        this.alert?.success(`Đã nhập khung học phần thành công: ${res.importedCount} thêm mới, ${res.updatedCount} cập nhật.`);
         this.loadProgramCourses();
         this.changed.emit();
       },
       error: err => {
         this.isImporting.set(false);
-        const apiErr = toApiError(err);
-        const msg = apiErr?.message ?? 'Import khung học phần thất bại';
+        const msg = toUserError(err).message;
         this.importErrorMsg.set(msg);
         this.alert?.error(msg);
       },

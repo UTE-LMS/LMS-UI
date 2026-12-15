@@ -25,7 +25,7 @@ import {
 import { IReportContext, ReportScopeType } from '@models/measurement/report-context.model';
 import { IProgramVersion, formatProgramVersionLabel } from '@models/program/program-version.model';
 import { AuthService } from '@services/auth/auth.service';
-import { buildReadError, toApiError, toUserError } from '@services/common/api-error.util';
+import { buildReadError, toUserError } from '@services/common/api-error.util';
 import { saveBlobAs } from '@services/common/import-file.util';
 import { CourseService } from '@services/course/course.service';
 import {
@@ -521,8 +521,7 @@ export class ReportsPageComponent implements OnInit {
       },
       error: err => {
         this.loadingReports.set(false);
-        const msg = toApiError(err)?.message ?? 'Không thể tải danh sách báo cáo';
-        this.reportsError.set(msg);
+        this.reportsError.set(toUserError(err).message);
       },
     });
   }
@@ -552,7 +551,7 @@ export class ReportsPageComponent implements OnInit {
     const runId = this.selectedRunId();
     const type = this.selectedType();
     if (!this.availableReportTypes.includes(type)) {
-      this.toastr.warning('Bạn không có quyền sinh loại báo cáo này');
+      this.toastr.warning('Bạn không có quyền tạo loại báo cáo này.');
       return;
     }
     if (!runId) {
@@ -575,16 +574,15 @@ export class ReportsPageComponent implements OnInit {
     this.generating.set(true);
     this.reportSvc.generateReport(request).subscribe({
       next: rep => {
-        this.toastr.success('Sinh báo cáo thành công');
+        this.toastr.success('Đã tạo báo cáo thành công.');
         this.generating.set(false);
         this.reportDetailError.set(null);
         this.reports.update(prev => [rep, ...prev]);
         this.activeReport.set(rep);
         this.reportTitle.set('');
       },
-      error: (err: HttpErrorResponse) => {
-        const msg = (err.error as { message?: string; } | null)?.message;
-        this.toastr.error(msg ?? 'Không thể sinh báo cáo');
+      error: (err: unknown) => {
+        this.toastr.error(toUserError(err).message);
         this.generating.set(false);
       },
     });

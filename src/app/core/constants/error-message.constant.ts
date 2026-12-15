@@ -27,7 +27,7 @@ export const ERROR_MESSAGE: Record<UserErrorKind, { title: string; message: stri
   },
   BUSINESS_RULE: {
     title: 'Không thực hiện được',
-    message: 'Thao tác vi phạm quy tắc nghiệp vụ của hệ thống.',
+    message: 'Không thể thực hiện thao tác này theo quy định hiện tại.',
   },
   SERVER: {
     title: 'Lỗi hệ thống',

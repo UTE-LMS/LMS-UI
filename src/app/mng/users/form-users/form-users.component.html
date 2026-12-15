@@ -66,11 +66,11 @@
       />
       <app-field-error-display
         [displayError]="formValidSvc.isFieldValid(form, 'password', 'passwordTooShort')"
-        errorMsg="Mật khẩu phải dài ít nhất 8 byte"
+        errorMsg="Mật khẩu phải có ít nhất 8 ký tự"
       />
       <app-field-error-display
         [displayError]="formValidSvc.isFieldValid(form, 'password', 'passwordTooLong')"
-        errorMsg="Mật khẩu không được dài quá 72 byte"
+        errorMsg="Mật khẩu quá dài (tối đa 72 ký tự, ngắn hơn nếu dùng ký tự có dấu)"
       />
       <app-field-error-display
         [displayError]="!!serverFieldErrors().password"

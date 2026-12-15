@@ -110,13 +110,13 @@ export function lockHints(
   const declaredCloIds = new Set(assessment.cloWeights?.map(c => c.cloId) ?? []);
   for (const cid of itemCloIds) {
     if (!declaredCloIds.has(cid)) {
-      hints.push({ blocking: true, message: 'Tất cả CLO trong câu hỏi phải được khai báo trọng số trong bảng CLO Weights.' });
+      hints.push({ blocking: true, message: 'Tất cả CLO trong câu hỏi phải được khai báo trọng số trong bảng trọng số CLO.' });
       break;
     }
   }
   for (const cid of declaredCloIds) {
     if (!itemCloIds.has(cid)) {
-      hints.push({ blocking: true, message: 'Bảng CLO Weights chứa CLO không xuất hiện trong bất kỳ câu hỏi nào.' });
+      hints.push({ blocking: true, message: 'Bảng trọng số CLO chứa CLO không xuất hiện trong bất kỳ câu hỏi nào.' });
       break;
     }
   }

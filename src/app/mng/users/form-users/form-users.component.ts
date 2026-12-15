@@ -4,10 +4,10 @@ import { FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Va
 import { SystemConstant } from '@constants/system.constant';
 import { MakeForm } from '@models/common/make-form.model';
 import { ModalData } from '@models/common/modal-data.model';
-import { IApiError } from '@models/common/response-data.model';
+import { IUserError } from '@models/common/user-error.model';
 import { IFaculty } from '@models/faculty/faculty.model';
 import { IUser, IUserCreateDTO, IUserUpdateDTO, Role } from '@models/user/user.model';
-import { toApiError } from '@services/common/api-error.util';
+import { toUserError } from '@services/common/api-error.util';
 import { FormValidatorService } from '@services/common/form-validator.service';
 import { FacultyService } from '@services/faculty/faculty.service';
 import { UserService } from '@services/user/user.service';
@@ -212,7 +212,7 @@ export class FormUsersComponent implements OnInit {
             this.alert.success(modalData.action === SystemConstant.ACTION.EDIT ? 'Cập nhật thành công!' : 'Thêm mới thành công!');
           }),
           catchError((err: unknown) => {
-            this.showServerError(toApiError(err));
+            this.showServerError(toUserError(err));
             return EMPTY;
           }),
           finalize(() => this.isSubmitting.set(false)),
@@ -245,14 +245,14 @@ export class FormUsersComponent implements OnInit {
    * Ánh xạ lỗi 400/409/422 vào form, giữ nguyên dữ liệu người dùng đã nhập (API-CONTRACT.md §3).
    * Lỗi 403, 5xx và mất mạng đã được HandlerErrorService báo bằng toast.
    */
-  private showServerError(api: IApiError | null): void {
-    if (!api || api.status >= 500 || api.status === 403) {
+  private showServerError(userErr: IUserError): void {
+    if (userErr.status === 0 || userErr.status >= 500 || userErr.status === 403) {
       return;
     }
     const known: ServerFieldKey[] = ['username', 'email', 'password', 'fullName'];
     const unmapped: string[] = [];
     const fieldErrors: Partial<Record<ServerFieldKey, string>> = {};
-    for (const item of api.fieldErrors ?? []) {
+    for (const item of userErr.fieldErrors) {
       const key = known.find(name => name === item.field);
       if (key) {
         fieldErrors[key] = item.message;
@@ -268,9 +268,9 @@ export class FormUsersComponent implements OnInit {
         this.form.controls[key].markAsTouched();
       }
     }
-    if (unmapped.length || !api.fieldErrors?.length) {
-      // 409 trùng username/email và 422 quy tắc nghiệp vụ: dùng thông điệp của backend
-      this.formErrorMsg.set(unmapped.length ? unmapped.join(' ') : api.message);
+    if (unmapped.length || !userErr.fieldErrors.length) {
+      // 409 trùng username/email và 422 quy tắc nghiệp vụ: dùng thông điệp an toàn của backend
+      this.formErrorMsg.set(unmapped.length ? unmapped.join(' ') : (userErr.serverMessage ?? userErr.message));
     }
   }
 }

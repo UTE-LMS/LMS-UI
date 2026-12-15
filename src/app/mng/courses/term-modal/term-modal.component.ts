@@ -19,7 +19,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { IAcademicYearGroup } from '@models/course/term.model';
-import { toApiError, toUserError } from '@services/common/api-error.util';
+import { toUserError } from '@services/common/api-error.util';
 import { TermService } from '@services/course/term.service';
 import { AlertBannerComponent } from '@widget/alert-banner/alert-banner.component';
 import { FieldErrorDisplayComponent } from '@widget/field-error-display/field-error-display.component';
@@ -175,7 +175,7 @@ export class TermModalComponent {
       },
       error: err => {
         this.isSubmitting.set(false);
-        const message = toApiError(err)?.message ?? toUserError(err).message ?? 'Không thể tạo năm học';
+        const message = toUserError(err).message;
         this.submitError.set(message);
         this.alert.error(message);
       },

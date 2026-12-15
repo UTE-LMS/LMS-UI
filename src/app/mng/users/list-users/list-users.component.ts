@@ -7,7 +7,7 @@ import { SystemConstant } from '@constants/system.constant';
 import { UrlConstant } from '@constants/url.constant';
 import { IUser, UserStatus } from '@models/user/user.model';
 import { AuthService } from '@services/auth/auth.service';
-import { buildReadError, toApiError } from '@services/common/api-error.util';
+import { buildReadError, toUserError } from '@services/common/api-error.util';
 import { UserService } from '@services/user/user.service';
 import { ImportTemplateFormat } from '@services/common/import-file.util';
 import { CsvImportModalComponent } from '@widget/csv-import-modal/csv-import-modal.component';
@@ -147,17 +147,17 @@ export class ListUsersComponent {
       },
       error: (err: unknown) => {
         this.selectedSwitcherId.set('');
-        const api = toApiError(err);
-        if (api?.status === 422) {
-          // Quy tắc nghiệp vụ, ví dụ quản trị viên ACTIVE cuối cùng: giải thích đúng theo thông điệp của backend.
+        const userErr = toUserError(err);
+        if (userErr.status === 422) {
+          // Quy tắc nghiệp vụ, ví dụ quản trị viên ACTIVE cuối cùng: giải thích đúng theo thông điệp an toàn của backend.
           this.nzModalSvc.info({
             nzTitle: isLocking ? `Không khóa được ${user.username}` : `Không mở khóa được ${user.username}`,
-            nzContent: api.message,
+            nzContent: userErr.serverMessage ?? userErr.message,
             nzOkText: 'Đã hiểu',
             nzWidth: 420,
           });
-        } else if (api && api.status < 500 && api.status !== 403) {
-          this.alert.warning(api.status === 404 ? 'Không tìm thấy người dùng này nữa.' : api.message);
+        } else if (userErr.status >= 400 && userErr.status < 500 && userErr.status !== 403) {
+          this.alert.warning(userErr.status === 404 ? 'Không tìm thấy người dùng này nữa.' : (userErr.serverMessage ?? userErr.message));
         }
         // Công tắc là điều khiển có kiểm soát nên giữ nguyên trạng thái cũ; tải lại để khớp dữ liệu mới nhất.
         this.manager.triggerReload();

@@ -13,7 +13,7 @@ import {
 } from '@models/faculty/faculty.model';
 import { IUser } from '@models/user/user.model';
 import { AuthService } from '@services/auth/auth.service';
-import { buildReadError, toApiError } from '@services/common/api-error.util';
+import { buildReadError, isSafeMessage, toUserError } from '@services/common/api-error.util';
 import { FacultyService } from '@services/faculty/faculty.service';
 import { UserService } from '@services/user/user.service';
 import { notBlankValidator } from '@validators/trimmed.validator';
@@ -548,20 +548,23 @@ export class ListFacultiesComponent implements OnInit {
   }
 
   private extractError(err: unknown): { status: number; code: string; message: string; } {
-    const api = toApiError(err);
-    if (api) {
-      return { status: api.status, code: api.code, message: api.message };
+    const userErr = toUserError(err);
+    if (userErr.serverMessage || userErr.code) {
+      const message = userErr.status >= 400 && userErr.status < 500
+        ? (userErr.serverMessage ?? userErr.message)
+        : userErr.message;
+      return { status: userErr.status, code: userErr.code ?? '', message };
     }
-    if (err instanceof HttpErrorResponse) {
+    if (err instanceof HttpErrorResponse && err.status >= 400 && err.status < 500) {
       const body = (typeof err.error === 'object' && err.error !== null)
         ? (err.error as { code?: unknown; message?: unknown; })
         : {};
       return {
         status: err.status,
         code: typeof body.code === 'string' ? body.code : '',
-        message: typeof body.message === 'string' ? body.message : '',
+        message: isSafeMessage(body.message) ? body.message.trim() : userErr.message,
       };
     }
-    return { status: 0, code: '', message: '' };
+    return { status: userErr.status, code: userErr.code ?? '', message: userErr.message };
   }
 }

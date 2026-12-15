@@ -9,7 +9,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { ICsvImportResultResponse } from '@models/common/response-data.model';
-import { toApiError } from '@services/common/api-error.util';
+import { toUserError } from '@services/common/api-error.util';
 import {
   formatFileSize,
   ImportTemplateFormat,
@@ -126,8 +126,7 @@ export class CsvImportModalComponent {
     this.downloadTemplateFn()(format).subscribe({
       next: blob => saveBlobAs(blob, templateFileNameFor(this.templateFileName(), format)),
       error: err => {
-        const apiErr = toApiError(err);
-        this.alert.error(apiErr?.message ?? 'Không thể tải tệp mẫu');
+        this.alert.error(toUserError(err).message);
       },
     });
   }
@@ -135,7 +134,7 @@ export class CsvImportModalComponent {
   submitImport(): void {
     const file = this.selectedFile();
     if (!file) {
-      this.errorMessage.set('Vui lòng chọn tệp (.csv hoặc .xlsx) trước khi import.');
+      this.errorMessage.set('Vui lòng chọn tệp (.csv hoặc .xlsx) trước khi nhập dữ liệu.');
       return;
     }
 
@@ -147,16 +146,15 @@ export class CsvImportModalComponent {
         this.isLoading.set(false);
         this.importResult.set(res);
         if (res.successCount > 0) {
-          this.alert.success(`Đã import thành công ${res.successCount}/${res.totalRows} ${this.entityLabel()}!`);
+          this.alert.success(`Đã nhập thành công ${res.successCount}/${res.totalRows} ${this.entityLabel()}.`);
           this.importSuccess.emit(res);
         } else {
-          this.alert.warning(`Không có ${this.entityLabel()} nào được import thành công.`);
+          this.alert.warning(`Không có ${this.entityLabel()} nào được nhập thành công.`);
         }
       },
       error: err => {
         this.isLoading.set(false);
-        const apiErr = toApiError(err);
-        this.errorMessage.set(apiErr?.message ?? 'Đã xảy ra lỗi trong quá trình import tệp.');
+        this.errorMessage.set(toUserError(err).message);
         this.alert.error(this.errorMessage()!);
       },
     });

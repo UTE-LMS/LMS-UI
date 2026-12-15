@@ -170,7 +170,15 @@ export class SectionModalComponent {
       c.updateValueAndValidity({ onlySelf: true });
     });
     if (!idsValid) {
-      this.submitError.set('Cần chọn ít nhất một giảng viên; mỗi ID giảng viên gồm 24 ký tự hex.');
+      if (lecturerIds.length === 0) {
+        this.submitError.set(
+          this.lecturerListAvailable()
+            ? 'Vui lòng chọn ít nhất một giảng viên.'
+            : 'Vui lòng nhập ít nhất một mã giảng viên.',
+        );
+      } else {
+        this.submitError.set('Mã giảng viên không hợp lệ, vui lòng kiểm tra lại.');
+      }
       return;
     }
     if (!current && this.form.invalid) {
