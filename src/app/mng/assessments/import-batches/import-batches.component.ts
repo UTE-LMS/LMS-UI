@@ -13,6 +13,7 @@ import { AssessmentService } from '@services/assessment/assessment.service';
 import { ScoreImportService } from '@services/assessment/score-import.service';
 import { AuthService } from '@services/auth/auth.service';
 import { toUserError } from '@services/common/api-error.util';
+import { BreadcrumbService, buildAssessmentBreadcrumbParents } from '@services/common/breadcrumb.service';
 import { SectionService } from '@services/course/section.service';
 import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
 import { EmptyStateComponent } from '@widget/empty-state/empty-state.component';
@@ -52,6 +53,7 @@ export class ImportBatchesComponent implements OnInit {
   private readonly authSvc = inject(AuthService);
   private readonly modal = inject(NzModalService);
   private readonly toastr = inject(ToastrService);
+  private readonly breadcrumbSvc = inject(BreadcrumbService);
 
   /** ID bài đánh giá, lấy từ route `:id`. */
   readonly id = input.required<string>();
@@ -129,6 +131,9 @@ export class ImportBatchesComponent implements OnInit {
     this.assessmentSvc.getAssessment(this.id()).pipe(
       switchMap(a => {
         this.assessment.set(a);
+        if (a) {
+          this.breadcrumbSvc.setParents(buildAssessmentBreadcrumbParents(a, true));
+        }
         if (a.sectionId && this.sectionSvc && typeof this.sectionSvc.getSection === 'function') {
           this.sectionLoading.set(true);
           this.sectionSvc.getSection(a.sectionId).pipe(

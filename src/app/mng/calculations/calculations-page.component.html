@@ -84,16 +84,6 @@
 
     <div class="mt-4 flex flex-wrap items-center justify-between gap-4">
       <div class="flex items-center gap-4">
-        @if (!isLecturerOnly) {
-          <div class="w-56">
-            <input
-              id="calc-cohorts"
-              nz-input
-              [ngModel]="cohortsText()"
-              (ngModelChange)="onCohortsChange($event)"
-              placeholder="Khóa (VD: K2023, K2024)" />
-          </div>
-        }
         <label nz-checkbox [ngModel]="isOfficial()" (ngModelChange)="onOfficialChange($event)">
           Lượt chạy chính thức
         </label>
@@ -102,6 +92,17 @@
         Chạy đo lường 3 cấp độ
       </button>
     </div>
+
+    @if (slowTriggerNotice()) {
+      <div class="mt-4">
+        <app-alert-banner
+          tone="info"
+          icon="fa-spinner fa-spin"
+          title="Lượt đo lường đang chạy, vui lòng chờ..."
+          message="Quá trình tính toán mất nhiều hơn 5 giây nên đang tiếp tục xử lý nền. Bạn vẫn có thể thao tác bình thường, kết quả sẽ tự động cập nhật khi hoàn tất."
+        />
+      </div>
+    }
   </nz-card>
 
   @if (loadingDeepLinkRun()) {
@@ -170,6 +171,11 @@
                     [attr.title]="r.staleReason || 'Điểm đã thay đổi sau lần tính. Vui lòng chạy lại đo lường.'"
                   />
                 }
+                @if (isRunInProgress(r)) {
+                  <p class="m-0 mt-1 text-xs text-blue-700">
+                    <i class="fa-solid fa-spinner fa-spin mr-1" aria-hidden="true"></i>Đang chạy nền, vui lòng chờ…
+                  </p>
+                }
               </td>
               <td>
                 @if (r.official) {
@@ -182,9 +188,24 @@
               <td>{{ r.aggregateResultCount }}</td>
               <td class="text-xs text-slate-500">{{ r.startedAt | date: 'dd/MM/yyyy HH:mm' }}</td>
               <td>
-                <button nz-button nzType="link" nzSize="small" (click)="selectRun(r)">Xem kết quả</button>
+                <button nz-button nzType="link" nzSize="small" (click)="selectRun(r)">
+                  {{ r.status === 'FAILED' ? 'Xem lý do lỗi' : (isRunInProgress(r) ? 'Theo dõi' : 'Xem kết quả') }}
+                </button>
               </td>
             </tr>
+            @if (r.status === 'FAILED') {
+              <tr class="bg-rose-50/70" [attr.data-testid]="'run-failure-reason-' + r.id">
+                <td colspan="8" class="bg-rose-50/70 text-xs text-rose-700">
+                  <div class="flex items-start gap-2">
+                    <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0 text-rose-600" aria-hidden="true"></i>
+                    <span class="wrap-break-word">
+                      <strong class="font-medium">Lý do thất bại:</strong>
+                      {{ getRunErrorMessage(r) }}
+                    </span>
+                  </div>
+                </td>
+              </tr>
+            }
           }
         </tbody>
       </nz-table>
@@ -209,7 +230,27 @@
         </div>
       }
       <app-stale-warning class="block mb-4" [isStale]="run.stale" [reason]="run.staleReason" />
-      <div class="mb-4 flex flex-wrap items-center gap-3">
+      @if (isRunInProgress(run)) {
+        <app-alert-banner
+          tone="info"
+          icon="fa-spinner fa-spin"
+          title="Lượt đo lường đang chạy nền, vui lòng chờ..."
+          message="Hệ thống đang tính toán chuẩn đầu ra (CLO → PI → PLO). Trạng thái và kết quả sẽ tự động cập nhật ngay khi hoàn tất."
+        >
+          <div class="mt-2">
+            <button nz-button nzSize="small" type="button" [nzLoading]="refreshingSelectedRun()" (click)="refreshSelectedRun()">
+              Làm mới ngay
+            </button>
+          </div>
+        </app-alert-banner>
+      } @else if (run.status === 'FAILED') {
+        <app-alert-banner
+          tone="error"
+          title="Đo lường thất bại"
+          [message]="getRunErrorMessage(run)"
+        />
+      } @else {
+        <div class="mb-4 flex flex-wrap items-center gap-3">
         <label class="text-sm font-medium text-slate-600" for="calc-detail-level">Lọc cấp độ:</label>
         <nz-select id="calc-detail-level" [ngModel]="selectedLevel()" (ngModelChange)="onLevelFilterChange($event)" class="w-56">
           @for (opt of availableLevelOptions; track opt.value) {
@@ -362,6 +403,7 @@
           </ng-template>
         </nz-tab>
       </nz-tabs>
+      }
     </nz-card>
   }
 </div>

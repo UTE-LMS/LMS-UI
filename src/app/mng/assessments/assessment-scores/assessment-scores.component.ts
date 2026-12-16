@@ -13,6 +13,7 @@ import { IUserError } from '@models/common/user-error.model';
 import { AssessmentService, ScoreExportFormat } from '@services/assessment/assessment.service';
 import { AuthService } from '@services/auth/auth.service';
 import { toUserError } from '@services/common/api-error.util';
+import { BreadcrumbService, buildAssessmentBreadcrumbParents } from '@services/common/breadcrumb.service';
 import { fileNameFromDisposition, saveBlobAs } from '@services/common/import-file.util';
 import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
 import { EmptyStateComponent } from '@widget/empty-state/empty-state.component';
@@ -63,6 +64,7 @@ export class AssessmentScoresComponent implements OnInit {
   private readonly assessmentSvc = inject(AssessmentService);
   private readonly authSvc = inject(AuthService);
   private readonly toastr = inject(ToastrService, { optional: true });
+  private readonly breadcrumbSvc = inject(BreadcrumbService);
 
   readonly id = input.required<string>();
 
@@ -116,6 +118,10 @@ export class AssessmentScoresComponent implements OnInit {
     cloCode: col.cloCode?.trim() ?? '-',
     maxScore: col.maxScore,
   })));
+
+  readonly tableScroll = computed<{ x: string; }>(() => ({
+    x: `${Math.max(860, 140 + 180 + (this.matrixColumns().length * 120) + 110)}px`,
+  }));
 
   /** Bảng tổng hợp theo từng sinh viên (nhóm từ `content` trang hiện tại do backend đã gom đủ dòng theo sinh viên). */
   readonly studentRows = computed<IStudentScoreRow[]>(() => {
@@ -204,6 +210,9 @@ export class AssessmentScoresComponent implements OnInit {
     }).subscribe({
       next: ({ assessment, scoresPage }) => {
         this.assessment.set(assessment);
+        if (assessment) {
+          this.breadcrumbSvc.setParents(buildAssessmentBreadcrumbParents(assessment, true));
+        }
         this.applyScoresPage(scoresPage);
         this.isLoading.set(false);
       },

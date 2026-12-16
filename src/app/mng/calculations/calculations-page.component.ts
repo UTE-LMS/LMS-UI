@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, FormsModule, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { createPaginatedSelect } from '@builder/paginated-select.builder';
@@ -45,6 +46,7 @@ import {
 } from '@services/measurement/calculation-run-display.util';
 import { CalculationService } from '@services/measurement/calculation.service';
 import { ProgramVersionService } from '@services/program/program-version.service';
+import { AlertBannerComponent } from '@widget/alert-banner/alert-banner.component';
 import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
 import { EmptyStateComponent } from '@widget/empty-state/empty-state.component';
 import { ErrorStateComponent } from '@widget/error-state/error-state.component';
@@ -67,7 +69,13 @@ import { NzTabsModule } from 'ng-zorro-antd/tabs';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { NzTooltipModule } from 'ng-zorro-antd/tooltip';
 import { ToastrService } from 'ngx-toastr';
-import { map } from 'rxjs';
+import {
+  catchError, EMPTY, map, Subscription, switchMap, timer,
+} from 'rxjs';
+
+const TRIGGER_SOFT_WAIT_MS = 5000;
+const POLL_INTERVAL_MS = 3000;
+const DEFAULT_FAILED_REASON = 'Lượt tính toán thất bại do lỗi xử lý. Vui lòng thử chạy lại hoặc kiểm tra dữ liệu đầu vào.';
 
 export type PassedFilterValue = 'ALL' | 'true' | 'false';
 
@@ -98,6 +106,7 @@ const SCOPE_OPTION_LABEL: Record<CalculationScope, string> = {
     NzTagModule,
     NzTabsModule,
     NzTooltipModule,
+    AlertBannerComponent,
     DisplayChipComponent,
     EmptyStateComponent,
     ErrorStateComponent,
@@ -123,6 +132,7 @@ export class CalculationsPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly toastr = inject(ToastrService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly isGlobal = this.authSvc.isGlobalAnalyticsReader();
   readonly isFacultyManager = this.authSvc.isFacultyManager();
@@ -148,7 +158,7 @@ export class CalculationsPageComponent implements OnInit {
 
   readonly availableScopes: readonly CalculationScope[] = this.isLecturerOnly
     ? ['SECTION']
-    : ['SECTION', 'COHORT', 'PROGRAM'];
+    : ['SECTION', 'PROGRAM'];
 
   readonly availableLevelOptions: readonly { value: ResultLevel | ''; label: string; }[] = this.isLecturerOnly
     ? [
@@ -184,13 +194,17 @@ export class CalculationsPageComponent implements OnInit {
   readonly selectedAcademicYear = signal<string | null>(null);
   readonly selectedTermId = signal<string | null>(null);
   readonly groupedTerms = signal<IAcademicYearGroup[]>([]);
-  readonly cohortsText = signal<string>('');
   readonly isOfficial = signal<boolean>(true);
   readonly running = signal<boolean>(false);
+  readonly slowTriggerNotice = signal<boolean>(false);
+  readonly pollingRunIds = signal<readonly string[]>([]);
+  readonly refreshingSelectedRun = signal<boolean>(false);
   readonly triggerSubmitted = signal<boolean>(false);
+  private triggerSoftTimerSub: Subscription | null = null;
+  private readonly pollingSubs = new Map<string, Subscription>();
 
   readonly requiresProgramVersion = computed(
-    () => this.isFacultyScoped && (this.selectedScope() === 'COHORT' || this.selectedScope() === 'PROGRAM'),
+    () => this.isFacultyScoped && this.selectedScope() === 'PROGRAM',
   );
   readonly requiresSectionIds = computed(() => this.selectedScope() === 'SECTION');
 
@@ -199,7 +213,6 @@ export class CalculationsPageComponent implements OnInit {
     programVersionId: this.fb.control<string | null>(null),
     sectionIds: this.fb.nonNullable.control<string[]>([]),
     termId: this.fb.control<string | null>(null),
-    cohortsText: this.fb.nonNullable.control<string>(''),
     official: this.fb.nonNullable.control<boolean>(true),
   });
 
@@ -324,6 +337,10 @@ export class CalculationsPageComponent implements OnInit {
 
   constructor() {
     this.updateTriggerValidators('SECTION');
+    this.destroyRef.onDestroy(() => {
+      this.clearTriggerSoftTimer();
+      this.stopAllPolling();
+    });
   }
 
   ngOnInit(): void {
@@ -357,7 +374,7 @@ export class CalculationsPageComponent implements OnInit {
     const pvCtrl = this.triggerForm.controls.programVersionId;
     const secCtrl = this.triggerForm.controls.sectionIds;
 
-    if (this.isFacultyScoped && (scope === 'COHORT' || scope === 'PROGRAM')) {
+    if (this.isFacultyScoped && scope === 'PROGRAM') {
       pvCtrl.setValidators([Validators.required]);
     } else {
       pvCtrl.clearValidators();
@@ -407,7 +424,7 @@ export class CalculationsPageComponent implements OnInit {
   }
 
   onScopeChange(scope: CalculationScope): void {
-    const nextScope = this.isLecturerOnly ? 'SECTION' : scope;
+    const nextScope: CalculationScope = this.availableScopes.includes(scope) ? scope : 'SECTION';
     this.selectedScope.set(nextScope);
     this.triggerForm.controls.scope.setValue(nextScope, { emitEvent: false });
     this.updateTriggerValidators(nextScope);
@@ -447,11 +464,6 @@ export class CalculationsPageComponent implements OnInit {
     this.onTermChange(sel.termId);
   }
 
-  onCohortsChange(text: string): void {
-    this.cohortsText.set(text);
-    this.triggerForm.controls.cohortsText.setValue(text, { emitEvent: false });
-  }
-
   onOfficialChange(official: boolean): void {
     this.isOfficial.set(official);
     this.triggerForm.controls.official.setValue(official, { emitEvent: false });
@@ -479,6 +491,11 @@ export class CalculationsPageComponent implements OnInit {
         this.runsTotalElements.set(res.totalElements ?? list.length);
         this.runsTotalPages.set(res.totalPages || 1);
         this.loadingRuns.set(false);
+        for (const r of list) {
+          if (this.isRunInProgress(r)) {
+            this.startPollingRun(r.id);
+          }
+        }
         if (list.length > 0 && !this.selectedRun() && !this.deepLinkRunId() && !this.deepLinkRunError()) {
           this.selectRun(list[0]);
         }
@@ -523,7 +540,7 @@ export class CalculationsPageComponent implements OnInit {
     }
 
     const pvId = this.selectedProgramVersionId()?.trim() ?? '';
-    if (this.isFacultyScoped && (scope === 'COHORT' || scope === 'PROGRAM') && !pvId) {
+    if (this.isFacultyScoped && scope === 'PROGRAM' && !pvId) {
       this.toastr.warning('Vui lòng chọn phiên bản CTĐT thuộc Khoa của bạn cho phạm vi này');
       return;
     }
@@ -538,35 +555,157 @@ export class CalculationsPageComponent implements OnInit {
         ...(termId ? { termId } : {}),
       };
     } else {
-      const cohorts = this.cohortsText()
-        .split(',')
-        .map(s => s.trim())
-        .filter(Boolean);
-
       request = {
         scope,
         official: this.isOfficial(),
         ...(pvId ? { programVersionId: pvId } : {}),
         ...(this.selectedSectionIds().length > 0 ? { sectionIds: [...this.selectedSectionIds()] } : {}),
         ...(termId ? { termId } : {}),
-        ...(cohorts.length > 0 ? { cohorts } : {}),
       };
     }
 
     this.running.set(true);
-    this.calcSvc.triggerCalculation(request).subscribe({
-      next: run => {
-        this.toastr.success('Đã tính toán đo lường thành công.');
-        this.running.set(false);
-        this.triggerSubmitted.set(false);
-        this.runs.update(prev => [run, ...prev]);
-        this.selectRun(run);
-      },
-      error: (err: unknown) => {
-        this.toastr.error(toUserError(err).message);
-        this.running.set(false);
-      },
+    this.slowTriggerNotice.set(false);
+    this.clearTriggerSoftTimer();
+    this.triggerSoftTimerSub = timer(TRIGGER_SOFT_WAIT_MS)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (this.running()) {
+          this.running.set(false);
+          this.slowTriggerNotice.set(true);
+          this.toastr.info('Lượt đo lường đang chạy nền, vui lòng chờ kết quả.');
+        }
+      });
+
+    this.calcSvc.triggerCalculation(request)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: run => {
+          this.clearTriggerSoftTimer();
+          this.running.set(false);
+          this.slowTriggerNotice.set(false);
+          this.triggerSubmitted.set(false);
+          this.upsertRunInList(run);
+          this.selectRun(run);
+          if (this.isRunInProgress(run)) {
+            this.toastr.info('Lượt đo lường đang chạy nền, vui lòng chờ. Kết quả sẽ tự động cập nhật khi hoàn tất.');
+            this.startPollingRun(run.id);
+          } else if (run.status === 'FAILED') {
+            this.toastr.error(this.getRunErrorMessage(run));
+          } else {
+            this.toastr.success('Đã tính toán đo lường thành công.');
+          }
+        },
+        error: (err: unknown) => {
+          this.clearTriggerSoftTimer();
+          this.running.set(false);
+          this.slowTriggerNotice.set(false);
+          this.toastr.error(toUserError(err).message);
+        },
+      });
+  }
+
+  isRunInProgress(run: ICalculationRunResponse | null | undefined): boolean {
+    return run?.status === 'PENDING' || run?.status === 'PROCESSING';
+  }
+
+  getRunErrorMessage(run: ICalculationRunResponse | null | undefined): string {
+    const msg = run?.errorMessage?.trim();
+    return msg && msg.length > 0 ? msg : DEFAULT_FAILED_REASON;
+  }
+
+  refreshSelectedRun(): void {
+    const run = this.selectedRun();
+    if (!run) {
+      return;
+    }
+    this.refreshingSelectedRun.set(true);
+    this.calcSvc.getCalculationRun(run.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: updated => {
+          this.refreshingSelectedRun.set(false);
+          this.upsertRunInList(updated);
+          if (updated.status === 'SUCCESS') {
+            this.stopPollingRun(updated.id);
+            this.loadRunDetails();
+            this.toastr.success('Đã hoàn tất tính toán đo lường.');
+          } else if (updated.status === 'FAILED') {
+            this.stopPollingRun(updated.id);
+            this.toastr.error(this.getRunErrorMessage(updated));
+          }
+        },
+        error: (err: unknown) => {
+          this.refreshingSelectedRun.set(false);
+          this.toastr.error(toUserError(err).message);
+        },
+      });
+  }
+
+  private clearTriggerSoftTimer(): void {
+    if (this.triggerSoftTimerSub) {
+      this.triggerSoftTimerSub.unsubscribe();
+      this.triggerSoftTimerSub = null;
+    }
+  }
+
+  private upsertRunInList(updated: ICalculationRunResponse): void {
+    this.runs.update(prev => {
+      const idx = prev.findIndex(r => r.id === updated.id);
+      if (idx === -1) {
+        return [updated, ...prev];
+      }
+      const next = [...prev];
+      next[idx] = updated;
+      return next;
     });
+    if (this.selectedRun()?.id === updated.id) {
+      this.selectedRun.set(updated);
+    }
+  }
+
+  private startPollingRun(runId: string): void {
+    if (this.pollingSubs.has(runId)) {
+      return;
+    }
+    this.pollingRunIds.update(ids => (ids.includes(runId) ? ids : [...ids, runId]));
+    const sub = timer(POLL_INTERVAL_MS, POLL_INTERVAL_MS)
+      .pipe(
+        switchMap(() => this.calcSvc.getCalculationRun(runId).pipe(catchError(() => EMPTY))),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(run => {
+        this.upsertRunInList(run);
+        if (!this.isRunInProgress(run)) {
+          this.stopPollingRun(runId);
+          if (run.status === 'SUCCESS') {
+            this.toastr.success('Đã hoàn tất tính toán đo lường.');
+            if (this.selectedRun()?.id === run.id) {
+              this.loadRunDetails();
+            }
+          } else if (run.status === 'FAILED') {
+            this.toastr.error(this.getRunErrorMessage(run));
+          }
+        }
+      });
+    this.pollingSubs.set(runId, sub);
+  }
+
+  private stopPollingRun(runId: string): void {
+    const sub = this.pollingSubs.get(runId);
+    if (sub) {
+      sub.unsubscribe();
+      this.pollingSubs.delete(runId);
+    }
+    this.pollingRunIds.update(ids => ids.filter(id => id !== runId));
+  }
+
+  private stopAllPolling(): void {
+    for (const sub of this.pollingSubs.values()) {
+      sub.unsubscribe();
+    }
+    this.pollingSubs.clear();
+    this.pollingRunIds.set([]);
   }
 
   selectRun(run: ICalculationRunResponse): void {
@@ -583,7 +722,25 @@ export class CalculationsPageComponent implements OnInit {
     if (this.isLecturerOnly && this.selectedLevel() !== 'CLO') {
       this.selectedLevel.set('CLO');
     }
+    if (this.isRunInProgress(run)) {
+      this.clearRunDetailResults();
+      this.startPollingRun(run.id);
+      return;
+    }
+    if (run.status === 'FAILED') {
+      this.clearRunDetailResults();
+      return;
+    }
     this.loadRunDetails();
+  }
+
+  private clearRunDetailResults(): void {
+    this.aggregateResults.set([]);
+    this.studentResults.set([]);
+    this.aggregatesError.set(null);
+    this.studentsError.set(null);
+    this.loadingAggregates.set(false);
+    this.loadingStudents.set(false);
   }
 
   onTabChange(index: number): void {

@@ -91,13 +91,13 @@
         [nzFrontPagination]="false"
         [nzShowPagination]="false"
         [nzLoading]="isLoading()"
-        [nzScroll]="{ x: '860px' }"
+        [nzScroll]="tableScroll()"
         [nzNoResult]="emptyFilterTpl"
       >
         <thead>
           <tr>
-            <th nzWidth="140px">MSSV</th>
-            <th nzWidth="180px">Họ tên</th>
+            <th nzLeft nzWidth="140px">MSSV</th>
+            <th nzLeft nzWidth="180px">Họ tên</th>
             @for (col of matrixColumns(); track col.key) {
               <th nzWidth="120px" nzAlign="right">
                 <div>{{ col.itemCode }}</div>
@@ -110,8 +110,8 @@
         <tbody>
           @for (row of matrixTable.data; track row.studentId) {
             <tr>
-              <td class="font-semibold">{{ row.studentCode }}</td>
-              <td>{{ row.studentName || '-' }}</td>
+              <td nzLeft class="font-semibold">{{ row.studentCode }}</td>
+              <td nzLeft>{{ row.studentName || '-' }}</td>
               @for (col of matrixColumns(); track col.key) {
                 <td nzAlign="right" class="tabular-nums">
                   @if (row.cells[col.key] !== null && row.cells[col.key] !== undefined) {

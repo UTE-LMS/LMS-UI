@@ -10,14 +10,26 @@ export const sectionsRoutes: Routes = [
   },
   {
     path: ':sectionId/roster-import',
-    data: { breadcrumb: 'Nhập danh sách lớp' },
+    data: {
+      breadcrumb: 'Nhập danh sách lớp',
+      breadcrumbParents: [
+        { title: 'Lớp học phần', link: '/mng/sections' },
+        { title: 'Chi tiết lớp học phần', link: '/mng/sections/:sectionId' },
+      ],
+    },
     loadComponent: () => import('./roster-import/roster-import.component')
       .then(m => m.RosterImportComponent),
     title: `Nhập danh sách lớp | ${SystemConstant.WEB_NAME}`,
   },
   {
     path: ':sectionId/assessment-alignment',
-    data: { breadcrumb: 'Kiểm tra đề thi - CĐR' },
+    data: {
+      breadcrumb: 'Kiểm tra đề thi - CĐR',
+      breadcrumbParents: [
+        { title: 'Lớp học phần', link: '/mng/sections' },
+        { title: 'Chi tiết lớp học phần', link: '/mng/sections/:sectionId' },
+      ],
+    },
     loadComponent: () => import('./assessment-alignment/assessment-alignment.component')
       .then(m => m.AssessmentAlignmentComponent),
     title: `Kiểm tra đề thi - CĐR | ${SystemConstant.WEB_NAME}`,

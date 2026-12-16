@@ -260,4 +260,28 @@ describe('AssessmentScoresComponent', () => {
     fixture.detectChanges();
     expect(component.canImportScores()).toBe(false);
   });
+
+  it('cố định cột MSSV, Họ tên khi cuộn ngang và tính chiều rộng cuộn theo số cột câu hỏi', () => {
+    expect(component.tableScroll()).toEqual({ x: '860px' });
+
+    const el = fixture.nativeElement as HTMLElement;
+    const headers = el.querySelectorAll('thead th');
+    const firstDataRow = el.querySelector('tbody tr.ant-table-row');
+    const cells = firstDataRow?.querySelectorAll('td') ?? [];
+    expect(headers[0]?.classList.contains('ant-table-cell-fix-left')).toBe(true);
+    expect(headers[1]?.classList.contains('ant-table-cell-fix-left')).toBe(true);
+    expect(cells[0]?.classList.contains('ant-table-cell-fix-left')).toBe(true);
+    expect(cells[1]?.classList.contains('ant-table-cell-fix-left')).toBe(true);
+
+    const tenColumns = Array.from({ length: 10 }, (_, idx) => ({
+      itemId: `i${idx + 1}`,
+      itemCode: `Q${idx + 1}`,
+      cloId: `c${idx + 1}`,
+      cloCode: `CLO${idx + 1}`,
+      maxScore: 1,
+    }));
+    component.itemColumns.set(tenColumns);
+    fixture.detectChanges();
+    expect(component.tableScroll()).toEqual({ x: '1630px' });
+  });
 });

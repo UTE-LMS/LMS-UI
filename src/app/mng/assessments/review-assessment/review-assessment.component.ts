@@ -13,6 +13,7 @@ import { ISection } from '@models/course/section.model';
 import { AssessmentService } from '@services/assessment/assessment.service';
 import { AuthService } from '@services/auth/auth.service';
 import { toUserError } from '@services/common/api-error.util';
+import { BreadcrumbService, buildAssessmentBreadcrumbParents } from '@services/common/breadcrumb.service';
 import { CloService } from '@services/course/clo.service';
 import { SectionService } from '@services/course/section.service';
 import { ActionDockComponent, DockTone } from '@widget/action-dock/action-dock.component';
@@ -54,6 +55,7 @@ export class ReviewAssessmentComponent implements OnInit {
   private readonly authSvc = inject(AuthService);
   private readonly alert = inject(ToastrService);
   private readonly nzModal = inject(NzModalService);
+  private readonly breadcrumbSvc = inject(BreadcrumbService);
 
   readonly id = input.required<string>();
 
@@ -142,6 +144,7 @@ export class ReviewAssessmentComponent implements OnInit {
     this.assessmentSvc.getAssessment(this.id()).subscribe({
       next: assessment => {
         this.assessment.set(assessment);
+        this.breadcrumbSvc.setParents(buildAssessmentBreadcrumbParents(assessment, true));
         this.isLoading.set(false);
         this.loadClos(assessment.syllabusId);
         this.loadCoverage(assessment.id);

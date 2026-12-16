@@ -13,7 +13,7 @@ import { CalculationService } from '@services/measurement/calculation.service';
 import { ReportService } from '@services/measurement/report.service';
 import { ProgramVersionService } from '@services/program/program-version.service';
 import { ToastrService } from 'ngx-toastr';
-import { EMPTY, of, throwError } from 'rxjs';
+import { EMPTY, of, Subject, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CalculationsPageComponent } from './calculations-page.component';
 
@@ -140,7 +140,12 @@ describe('CalculationsPageComponent', () => {
   let pvSvc: { getProgramVersions: ReturnType<typeof vi.fn>; getProgramVersionById: ReturnType<typeof vi.fn>; };
   let sectionSvc: { getSections: ReturnType<typeof vi.fn>; getSection: ReturnType<typeof vi.fn>; };
   let termSvc: { getGroupedTerms: ReturnType<typeof vi.fn>; getTerms: ReturnType<typeof vi.fn>; getTermById: ReturnType<typeof vi.fn>; };
-  let toastr: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn>; warning: ReturnType<typeof vi.fn>; };
+  let toastr: {
+    success: ReturnType<typeof vi.fn>;
+    error: ReturnType<typeof vi.fn>;
+    warning: ReturnType<typeof vi.fn>;
+    info: ReturnType<typeof vi.fn>;
+  };
 
   async function setup(options: {
     roles?: readonly string[];
@@ -180,7 +185,7 @@ describe('CalculationsPageComponent', () => {
       getTerms: vi.fn(() => of(emptyPage)),
       getTermById: vi.fn(() => EMPTY),
     };
-    toastr = { success: vi.fn(), error: vi.fn(), warning: vi.fn() };
+    toastr = { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() };
 
     const paramMap = options.routeId ? convertToParamMap({ id: options.routeId }) : convertToParamMap({});
 
@@ -308,7 +313,7 @@ describe('CalculationsPageComponent', () => {
     expect(traceButtons.length).toBe(1);
   });
 
-  it('DEAN / VICE_DEAN: lọc CTĐT theo facultyId và bắt buộc chọn programVersionId khi scope là COHORT hoặc PROGRAM', async () => {
+  it('DEAN / VICE_DEAN: lọc CTĐT theo facultyId và bắt buộc chọn programVersionId khi scope là PROGRAM', async () => {
     await setup({ roles: ['DEAN'], facultyId: 'fac-cntt' });
 
     expect(component.isFacultyScoped).toBe(true);
@@ -339,7 +344,10 @@ describe('CalculationsPageComponent', () => {
     await setup({ roles: ['ADMIN', 'LECTURER'], facultyId: 'fac-1' });
     expect(component.isGlobal).toBe(true);
     expect(component.isLecturerOnly).toBe(false);
-    expect(component.availableScopes).toEqual(['SECTION', 'COHORT', 'PROGRAM']);
+    expect(component.availableScopes).toEqual(['SECTION', 'PROGRAM']);
+    expect((fixture.nativeElement as HTMLElement).querySelector('#calc-cohorts')).toBeNull();
+    component.onScopeChange('COHORT');
+    expect(component.selectedScope()).toBe('SECTION');
 
     await setup({ roles: ['VICE_DEAN', 'LECTURER'], facultyId: 'fac-1' });
     expect(component.isFacultyScoped).toBe(true);
@@ -484,5 +492,177 @@ describe('CalculationsPageComponent', () => {
     expect(text).toContain('Dữ liệu đã cũ');
     expect(text).toContain('Điểm đã thay đổi sau lần tính');
     expect(text).toContain('Điểm vừa được ghi đè do phúc khảo');
+  });
+
+  it('nhận 202 PROCESSING thì mở khóa nút chạy, hiện thông báo chờ và tự polling tới khi SUCCESS', async () => {
+    vi.useFakeTimers();
+    try {
+      await setup({ roles: ['ADMIN'] });
+      const processingRun: ICalculationRunResponse = {
+        ...sampleRuns[0],
+        id: 'run-proc',
+        status: 'PROCESSING',
+        studentResultCount: 0,
+        aggregateResultCount: 0,
+      };
+      const completedRun: ICalculationRunResponse = {
+        ...sampleRuns[0],
+        id: 'run-proc',
+        status: 'SUCCESS',
+        studentResultCount: 40,
+        aggregateResultCount: 3,
+      };
+      calcSvc.triggerCalculation.mockReturnValue(of(processingRun));
+      calcSvc.getCalculationRun.mockReturnValue(of(completedRun));
+      calcSvc.getAggregateResults.mockClear();
+
+      component.onSectionIdsChange(['sec-1']);
+      component.triggerRun();
+      fixture.detectChanges();
+
+      expect(component.running()).toBe(false);
+      expect(component.selectedRun()?.id).toBe('run-proc');
+      expect(component.pollingRunIds()).toContain('run-proc');
+      expect(toastr.info).toHaveBeenCalled();
+      expect(calcSvc.getAggregateResults).not.toHaveBeenCalled();
+      expect((fixture.nativeElement as HTMLElement).textContent ?? '').toContain('Lượt đo lường đang chạy nền, vui lòng chờ');
+
+      await vi.advanceTimersByTimeAsync(3000);
+      fixture.detectChanges();
+
+      expect(calcSvc.getCalculationRun).toHaveBeenCalledWith('run-proc');
+      expect(component.selectedRun()?.status).toBe('SUCCESS');
+      expect(component.pollingRunIds()).not.toContain('run-proc');
+      expect(toastr.success).toHaveBeenCalled();
+      expect(calcSvc.getAggregateResults).toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('sau 5 giây HTTP chưa phản hồi thì tự nhả trạng thái chờ cứng và hiện thông báo đang chạy vui lòng chờ', async () => {
+    vi.useFakeTimers();
+    try {
+      await setup({ roles: ['ADMIN'] });
+      const pending$ = new Subject<ICalculationRunResponse>();
+      calcSvc.triggerCalculation.mockReturnValue(pending$.asObservable());
+
+      component.onSectionIdsChange(['sec-1']);
+      component.triggerRun();
+      fixture.detectChanges();
+      expect(component.running()).toBe(true);
+      expect(component.slowTriggerNotice()).toBe(false);
+
+      await vi.advanceTimersByTimeAsync(5000);
+      fixture.detectChanges();
+
+      expect(component.running()).toBe(false);
+      expect(component.slowTriggerNotice()).toBe(true);
+      expect(toastr.info).toHaveBeenCalledWith('Lượt đo lường đang chạy nền, vui lòng chờ kết quả.');
+      expect((fixture.nativeElement as HTMLElement).textContent ?? '').toContain('Lượt đo lường đang chạy, vui lòng chờ');
+
+      pending$.next({ ...sampleRuns[0], id: 'run-late', status: 'SUCCESS' });
+      pending$.complete();
+      fixture.detectChanges();
+
+      expect(component.slowTriggerNotice()).toBe(false);
+      expect(component.selectedRun()?.id).toBe('run-late');
+      expect(toastr.success).toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('hiển thị lý do lỗi ở cả bảng lịch sử, khối chi tiết và toast khi lượt đo trả về FAILED', async () => {
+    await setup({ roles: ['ADMIN'] });
+    const failedRun: ICalculationRunResponse = {
+      ...sampleRuns[0],
+      id: 'run-fail',
+      status: 'FAILED',
+      errorMessage: 'Chưa có lớp học phần có điểm để đo lường',
+      studentResultCount: 0,
+      aggregateResultCount: 0,
+    };
+    calcSvc.triggerCalculation.mockReturnValue(of(failedRun));
+    calcSvc.getAggregateResults.mockClear();
+
+    component.onSectionIdsChange(['sec-1']);
+    component.triggerRun();
+    fixture.detectChanges();
+
+    expect(toastr.error).toHaveBeenCalledWith('Chưa có lớp học phần có điểm để đo lường');
+    expect(calcSvc.getAggregateResults).not.toHaveBeenCalled();
+    const host = fixture.nativeElement as HTMLElement;
+    const text = host.textContent ?? '';
+    expect(text).toContain('Đo lường thất bại');
+    expect(text).toContain('Chưa có lớp học phần có điểm để đo lường');
+    expect(text).toContain('Xem lý do lỗi');
+
+    const failureRow = host.querySelector('[data-testid="run-failure-reason-run-fail"]');
+    expect(failureRow).not.toBeNull();
+    const failureCell = failureRow?.querySelector('td[colspan="8"]');
+    expect(failureCell).not.toBeNull();
+    expect(failureCell?.textContent ?? '').toContain('Lý do thất bại:');
+    expect(failureCell?.textContent ?? '').toContain('Chưa có lớp học phần có điểm để đo lường');
+
+    const mainRunRow = failureRow?.previousElementSibling;
+    const statusCell = mainRunRow?.querySelectorAll('td')[2];
+    expect(statusCell?.textContent ?? '').not.toContain('Chưa có lớp học phần có điểm để đo lường');
+  });
+
+  it('polling chuyển từ PROCESSING sang FAILED thì dừng polling và hiển thị lý do thất bại', async () => {
+    vi.useFakeTimers();
+    try {
+      await setup({ roles: ['ADMIN'] });
+      const processingRun: ICalculationRunResponse = {
+        ...sampleRuns[0],
+        id: 'run-poll-fail',
+        status: 'PROCESSING',
+        studentResultCount: 0,
+        aggregateResultCount: 0,
+      };
+      const failedRun: ICalculationRunResponse = {
+        ...processingRun,
+        status: 'FAILED',
+        errorMessage: 'Thiếu dữ liệu trọng số CLO',
+      };
+      calcSvc.triggerCalculation.mockReturnValue(of(processingRun));
+      calcSvc.getCalculationRun.mockReturnValue(of(failedRun));
+
+      component.onSectionIdsChange(['sec-1']);
+      component.triggerRun();
+      fixture.detectChanges();
+      expect(component.pollingRunIds()).toContain('run-poll-fail');
+
+      await vi.advanceTimersByTimeAsync(3000);
+      fixture.detectChanges();
+
+      expect(component.pollingRunIds()).not.toContain('run-poll-fail');
+      expect(component.selectedRun()?.status).toBe('FAILED');
+      expect(toastr.error).toHaveBeenCalledWith('Thiếu dữ liệu trọng số CLO');
+      const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+      expect(text).toContain('Đo lường thất bại');
+      expect(text).toContain('Thiếu dữ liệu trọng số CLO');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('hiển thị thông báo lỗi mặc định khi lượt FAILED không có errorMessage', async () => {
+    await setup({ roles: ['ADMIN'] });
+    const failedWithoutMsg: ICalculationRunResponse = {
+      ...sampleRuns[0],
+      id: 'run-fail-empty',
+      status: 'FAILED',
+      errorMessage: '   ',
+      studentResultCount: 0,
+      aggregateResultCount: 0,
+    };
+    component.selectRun(failedWithoutMsg);
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Đo lường thất bại');
+    expect(text).toContain('Lượt tính toán thất bại do lỗi xử lý');
   });
 });

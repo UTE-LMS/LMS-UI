@@ -16,6 +16,7 @@ import { AssessmentService } from '@services/assessment/assessment.service';
 import { ScoreImportService } from '@services/assessment/score-import.service';
 import { AuthService } from '@services/auth/auth.service';
 import { toUserError } from '@services/common/api-error.util';
+import { BreadcrumbService, buildAssessmentBreadcrumbParents } from '@services/common/breadcrumb.service';
 import {
   ImportTemplateFormat, importFileNameError, isXlsxFileName, saveBlobAs, templateFileNameFor,
 } from '@services/common/import-file.util';
@@ -62,6 +63,7 @@ export class ScoreImportComponent implements OnInit {
   private readonly sectionSvc = inject(SectionService);
   private readonly router = inject(Router);
   private readonly toastr = inject(ToastrService);
+  private readonly breadcrumbSvc = inject(BreadcrumbService);
 
   protected readonly urlConst = UrlConstant.ROUTE.MANAGEMENT;
   protected readonly reasonMaxLength = OVERWRITE_REASON_MAX_LENGTH;
@@ -132,6 +134,7 @@ export class ScoreImportComponent implements OnInit {
     this.assessmentSvc.getAssessment(this.id()).subscribe({
       next: (a: IAssessment) => {
         this.assessment.set(a);
+        this.breadcrumbSvc.setParents(buildAssessmentBreadcrumbParents(a, true));
         if (a.sectionId) {
           // Đợt 2: chỉ còn assessment -> section; trạng thái học kỳ không chặn nhập/sửa điểm.
           this.sectionSvc.getSection(a.sectionId).pipe(
