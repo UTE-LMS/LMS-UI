@@ -3,10 +3,15 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { SystemConstant } from '@constants/system.constant';
 import {
-  IAssessment, IAssessmentScoreItem, IAssessmentScorePageResponse,
+  IAssessment,
+  IAssessmentScoreItem,
+  IAssessmentScorePageResponse,
+  IScoreCloColumn,
+  IStudentCloAttainmentCell,
 } from '@models/assessment/assessment.model';
 import { AssessmentService } from '@services/assessment/assessment.service';
 import { AuthService } from '@services/auth/auth.service';
+import { ReportService } from '@services/measurement/report.service';
 import { ToastrService } from 'ngx-toastr';
 import { of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -95,6 +100,8 @@ describe('AssessmentScoresComponent', () => {
     size = 20,
     itemColumns: IAssessmentScorePageResponse['itemColumns'] = defaultItemColumns,
     studentPassed: IAssessmentScorePageResponse['studentPassed'] = { st1: true, st2: false },
+    cloColumns: IScoreCloColumn[] | null | undefined = [],
+    studentCloAttainments: Record<string, Record<string, IStudentCloAttainmentCell>> | null | undefined = {},
   ): IAssessmentScorePageResponse => ({
     content,
     page,
@@ -105,6 +112,8 @@ describe('AssessmentScoresComponent', () => {
     sectionCode: 'CS101-01',
     itemColumns,
     studentPassed,
+    cloColumns,
+    studentCloAttainments,
   });
 
   const assessmentSvc = {
@@ -122,6 +131,9 @@ describe('AssessmentScoresComponent', () => {
   };
 
   const sectionSvc = { getSection: vi.fn() };
+  const reportSvc = {
+    traceAssessmentCloResult: vi.fn(() => of(null)),
+  };
 
   beforeEach(async () => {
     vi.clearAllMocks();
@@ -135,6 +147,7 @@ describe('AssessmentScoresComponent', () => {
         provideRouter([]),
         { provide: AssessmentService, useValue: assessmentSvc },
         { provide: AuthService, useValue: authSvc },
+        { provide: ReportService, useValue: reportSvc },
         { provide: ToastrService, useValue: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } },
       ],
     }).compileComponents();
@@ -168,6 +181,7 @@ describe('AssessmentScoresComponent', () => {
     expect(text).toContain('Đạt');
     expect(text).toContain('Chưa đạt');
     expect(text).not.toContain('Chi tiết từng câu / CLO');
+    expect(text).not.toContain('Tỷ lệ điểm TB');
 
     const headerText = (fixture.nativeElement as HTMLElement).querySelector('thead')?.textContent ?? '';
     expect(headerText).toContain('Kết quả');
@@ -283,5 +297,110 @@ describe('AssessmentScoresComponent', () => {
     component.itemColumns.set(tenColumns);
     fixture.detectChanges();
     expect(component.tableScroll()).toEqual({ x: '1630px' });
+  });
+
+  /** DỮ LIỆU THỬ NGHIỆM: Mức đạt CLO giả lập theo hợp đồng Phương án 1. */
+  it('hiển thị cột mức đạt CLO (cloColumns) và giá trị COMPUTED (Đạt/Chưa đạt), cập nhật tableScroll', () => {
+    const cloCols: IScoreCloColumn[] = [
+      { cloId: 'c1', cloCode: 'CLO1', passThreshold: 0.6 },
+      { cloId: 'c2', cloCode: 'CLO2', passThreshold: 0.5 },
+    ];
+    const cloAttainments: Record<string, Record<string, IStudentCloAttainmentCell>> = {
+      st1: {
+        c1: { resultId: 'acr-1', status: 'COMPUTED', value: 0.8, passThreshold: 0.6, passed: true },
+        c2: { resultId: 'acr-2', status: 'COMPUTED', value: 0.45, passThreshold: 0.5, passed: false },
+      },
+      st2: {
+        c1: { resultId: 'acr-3', status: 'COMPUTED', value: 0.6, passThreshold: 0.6, passed: true },
+      },
+    };
+    assessmentSvc.getScores.mockReturnValue(
+      of(pagedScores(mockScores, 2, 0, 20, defaultItemColumns, { st1: true, st2: false }, cloCols, cloAttainments)),
+    );
+    component.load();
+    fixture.detectChanges();
+
+    expect(component.tableScroll()).toEqual({ x: '950px' });
+    const el = fixture.nativeElement as HTMLElement;
+    const headerText = el.querySelector('thead')?.textContent ?? '';
+    expect(headerText).toContain('CLO1');
+    expect(headerText).toContain('Ngưỡng 60%');
+    expect(headerText).toContain('CLO2');
+    expect(headerText).toContain('Ngưỡng 50%');
+
+    const bodyText = el.querySelector('tbody')?.textContent ?? '';
+    expect(bodyText).toContain('80.0%');
+    expect(bodyText).toContain('45.0%');
+    expect(bodyText).toContain('60.0%');
+    expect(bodyText).toContain('Đạt');
+    expect(bodyText).toContain('Chưa đạt');
+  });
+
+  /** DỮ LIỆU THỬ NGHIỆM: Ca biên INSUFFICIENT_DATA và NOT_APPLICABLE không hiển thị 0%. */
+  it('hiển thị đúng nhãn INSUFFICIENT_DATA và NOT_APPLICABLE, tuyệt đối không hiển thị 0%', () => {
+    const cloCols: IScoreCloColumn[] = [
+      { cloId: 'c1', cloCode: 'CLO1', passThreshold: 0.5 },
+      { cloId: 'c2', cloCode: 'CLO2', passThreshold: null },
+    ];
+    const cloAttainments: Record<string, Record<string, IStudentCloAttainmentCell>> = {
+      st1: {
+        c1: { resultId: 'acr-ins', status: 'INSUFFICIENT_DATA', value: null, passThreshold: 0.5, passed: null },
+        c2: { resultId: null, status: 'NOT_APPLICABLE', value: null, passThreshold: null, passed: null },
+      },
+    };
+    assessmentSvc.getScores.mockReturnValue(
+      of(pagedScores(mockScores, 2, 0, 20, defaultItemColumns, { st1: null, st2: null }, cloCols, cloAttainments)),
+    );
+    component.load();
+    fixture.detectChanges();
+
+    const bodyText = (fixture.nativeElement as HTMLElement).querySelector('tbody')?.textContent ?? '';
+    expect(bodyText).toContain('Thiếu dữ liệu');
+    expect(bodyText).toContain('Không áp dụng');
+    expect(bodyText).not.toContain('0%');
+    expect(bodyText).not.toContain('0.0%');
+  });
+
+  it('tương thích ngược khi cloColumns/studentCloAttainments undefined hoặc rỗng', () => {
+    const legacy = pagedScores(mockScores, 2);
+    assessmentSvc.getScores.mockReturnValue(of({
+      ...legacy,
+      cloColumns: undefined,
+      studentCloAttainments: undefined,
+    }));
+    component.load();
+    fixture.detectChanges();
+
+    expect(component.cloDisplayColumns()).toEqual([]);
+    expect(component.studentRows().every(r => Object.keys(r.cloAttainments).length === 0)).toBe(true);
+    expect(component.tableScroll()).toEqual({ x: '860px' });
+  });
+
+  /** DỮ LIỆU THỬ NGHIỆM: Mở TraceModalComponent từ resultId trên ô mức đạt CLO. */
+  it('mở modal truy vết ngược khi bấm nút Truy vết trên ô có resultId và bỏ qua khi resultId rỗng', () => {
+    const cloCols: IScoreCloColumn[] = [{ cloId: 'c1', cloCode: 'CLO1', passThreshold: 0.5 }];
+    const cloAttainments: Record<string, Record<string, IStudentCloAttainmentCell>> = {
+      st1: {
+        c1: { resultId: 'acr-trace-99', status: 'COMPUTED', value: 0.75, passThreshold: 0.5, passed: true },
+      },
+    };
+    assessmentSvc.getScores.mockReturnValue(
+      of(pagedScores(mockScores, 2, 0, 20, defaultItemColumns, { st1: true, st2: false }, cloCols, cloAttainments)),
+    );
+    component.load();
+    fixture.detectChanges();
+
+    component.openTrace(null);
+    expect(component.traceVisible()).toBe(false);
+
+    const traceBtn = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      'button[aria-label="Truy vết CLO1 của 20110001"]',
+    );
+    expect(traceBtn).not.toBeNull();
+    traceBtn?.click();
+    fixture.detectChanges();
+
+    expect(component.traceVisible()).toBe(true);
+    expect(component.traceAssessmentCloResultId()).toBe('acr-trace-99');
   });
 });

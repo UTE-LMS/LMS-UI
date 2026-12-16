@@ -233,12 +233,32 @@ export interface IScoreItemColumn {
   maxScore: number;
 }
 
+/** Cột mức đạt CLO của bảng điểm do backend trả sẵn trong scores page. */
+export interface IScoreCloColumn {
+  cloId: string;
+  cloCode?: string | null;
+  /** Ngưỡng đạt CLO (thang 0..1); null nếu chưa cấu hình. */
+  passThreshold?: number | null;
+}
+
+/** Mức đạt một CLO của từng sinh viên trên trang bảng điểm (tái sử dụng từ assessment_clo_results). */
+export interface IStudentCloAttainmentCell {
+  resultId?: string | null;
+  status: AssessmentCloResultStatus;
+  /** Giá trị chuẩn hóa thang 0..1; null khi thiếu dữ liệu hoặc không áp dụng. */
+  value: number | null;
+  passThreshold: number | null;
+  passed: boolean | null;
+}
+
 /** Trang điểm theo sinh viên (phân trang theo sinh viên) kèm sectionCode/itemColumns từ backend. */
 export interface IAssessmentScorePageResponse extends IPagedResults<IAssessmentScoreItem> {
   sectionCode?: string | null;
   itemColumns?: IScoreItemColumn[];
   /** Trạng thái đạt/chưa đạt bài kiểm tra theo từng studentId do backend trả sẵn (true = Đạt, false = Chưa đạt, null = Chưa đủ dữ liệu). */
   studentPassed?: Record<string, boolean | null> | null;
+  cloColumns?: IScoreCloColumn[] | null;
+  studentCloAttainments?: Record<string, Record<string, IStudentCloAttainmentCell>> | null;
 }
 
 /** Chi tiết điểm của từng sinh viên theo câu hỏi và CLO (GET /api/v1/assessments/{id}/scores). */

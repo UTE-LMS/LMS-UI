@@ -3,11 +3,19 @@ import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { TraceModalComponent } from '@component-shared/trace-modal/trace-modal.component';
+import { RESULT_STATUS_LABEL } from '@constants/analytics-display.constant';
 import { ASSESSMENT_STATUS_DISPLAY } from '@constants/assessment-display.constant';
+import { PLACEHOLDER } from '@constants/measurement-display.constant';
 import { SystemConstant } from '@constants/system.constant';
 import { UrlConstant } from '@constants/url.constant';
 import {
-  IAssessment, IAssessmentScoreItem, IAssessmentScorePageResponse, IScoreItemColumn,
+  IAssessment,
+  IAssessmentScoreItem,
+  IAssessmentScorePageResponse,
+  IScoreCloColumn,
+  IScoreItemColumn,
+  IStudentCloAttainmentCell,
 } from '@models/assessment/assessment.model';
 import { IUserError } from '@models/common/user-error.model';
 import { AssessmentService, ScoreExportFormat } from '@services/assessment/assessment.service';
@@ -37,11 +45,18 @@ export interface IScoreColumn {
   maxScore: number;
 }
 
+export interface ICloDisplayColumn {
+  cloId: string;
+  cloCode: string;
+  passThreshold: number | null;
+}
+
 export interface IStudentScoreRow {
   studentId: string;
   studentCode: string;
   studentName: string;
   cells: Record<string, number | null>;
+  cloAttainments: Record<string, IStudentCloAttainmentCell | null>;
   totalRaw: number;
   totalMax: number;
   percentage: number | null;
@@ -55,8 +70,9 @@ export interface IStudentScoreRow {
   imports: [
     DecimalPipe, FormsModule, RouterLink,
     NzButtonModule, NzTableModule, NzTagModule,
-    DisplayChipComponent, EmptyStateComponent,
-    ErrorStateComponent, SearchInputComponent, StatCardComponent, TablePaginateComponent, TestDataFlagComponent,
+    DisplayChipComponent, EmptyStateComponent, ErrorStateComponent,
+    SearchInputComponent, StatCardComponent, TablePaginateComponent, TestDataFlagComponent,
+    TraceModalComponent,
   ],
 })
 export class AssessmentScoresComponent implements OnInit {
@@ -70,6 +86,8 @@ export class AssessmentScoresComponent implements OnInit {
 
   protected readonly urlConst = UrlConstant.ROUTE.MANAGEMENT;
   protected readonly statusDisplay = ASSESSMENT_STATUS_DISPLAY;
+  protected readonly resultStatusLabel = RESULT_STATUS_LABEL;
+  protected readonly placeholder = PLACEHOLDER;
   protected readonly formatNumber = formatNumber;
 
   readonly roles = signal<string[]>([]);
@@ -77,7 +95,11 @@ export class AssessmentScoresComponent implements OnInit {
   /** Mã lớp từ scores page (backend enrich); null/thiếu thì hiển thị "-". */
   readonly sectionCode = signal<string | null>(null);
   readonly itemColumns = signal<IScoreItemColumn[]>([]);
+  readonly cloColumns = signal<IScoreCloColumn[]>([]);
   readonly studentPassedMap = signal<Record<string, boolean | null>>({});
+  readonly studentCloAttainmentsMap = signal<Record<string, Record<string, IStudentCloAttainmentCell>>>({});
+  readonly traceVisible = signal(false);
+  readonly traceAssessmentCloResultId = signal<string | null>(null);
   readonly canImportScores = computed(() => {
     const roles = this.roles();
     if (roles.includes(SystemConstant.ROLE.ADMIN)) {
@@ -119,14 +141,25 @@ export class AssessmentScoresComponent implements OnInit {
     maxScore: col.maxScore,
   })));
 
+  readonly cloDisplayColumns = computed<ICloDisplayColumn[]>(() => (this.cloColumns() ?? []).map(col => {
+    const trimmedCode = col.cloCode?.trim() ?? '';
+    return {
+      cloId: col.cloId,
+      cloCode: trimmedCode.length > 0 ? trimmedCode : col.cloId,
+      passThreshold: col.passThreshold ?? null,
+    };
+  }));
+
   readonly tableScroll = computed<{ x: string; }>(() => ({
-    x: `${Math.max(860, 140 + 180 + (this.matrixColumns().length * 120) + 110)}px`,
+    x: `${Math.max(860, 140 + 180 + (this.matrixColumns().length * 120) + (this.cloDisplayColumns().length * 140) + 110)}px`,
   }));
 
   /** Bảng tổng hợp theo từng sinh viên (nhóm từ `content` trang hiện tại do backend đã gom đủ dòng theo sinh viên). */
   readonly studentRows = computed<IStudentScoreRow[]>(() => {
     const cols = this.matrixColumns();
+    const cloCols = this.cloDisplayColumns();
     const passedMap = this.studentPassedMap();
+    const cloAttainmentByStudent = this.studentCloAttainmentsMap();
     const grouped = new Map<string, IStudentScoreRow>();
 
     for (const s of this.scores()) {
@@ -137,11 +170,17 @@ export class AssessmentScoresComponent implements OnInit {
         for (const c of cols) {
           emptyCells[c.key] = null;
         }
+        const studentCloMap = cloAttainmentByStudent[s.studentId] ?? {};
+        const cloAttainments: Record<string, IStudentCloAttainmentCell | null> = {};
+        for (const cloCol of cloCols) {
+          cloAttainments[cloCol.cloId] = studentCloMap[cloCol.cloId] ?? null;
+        }
         row = {
           studentId: s.studentId,
           studentCode: s.studentCode,
           studentName: name,
           cells: emptyCells,
+          cloAttainments,
           totalRaw: 0,
           totalMax: 0,
           percentage: null,
@@ -166,15 +205,6 @@ export class AssessmentScoresComponent implements OnInit {
   });
 
   readonly uniqueStudentCount = computed(() => this.totalStudents());
-
-  readonly averagePercentage = computed<number | null>(() => {
-    const rows = this.studentRows().filter(r => r.percentage !== null);
-    if (rows.length === 0) {
-      return null;
-    }
-    const sum = rows.reduce((acc, r) => acc + (r.percentage ?? 0), 0);
-    return sum / rows.length;
-  });
 
   ngOnInit(): void {
     this.roles.set(this.authSvc.getRoles());
@@ -297,6 +327,15 @@ export class AssessmentScoresComponent implements OnInit {
     this.exportScores('csv');
   }
 
+  openTrace(resultId: string | null | undefined): void {
+    const trimmed = resultId?.trim();
+    if (!trimmed) {
+      return;
+    }
+    this.traceAssessmentCloResultId.set(trimmed);
+    this.traceVisible.set(true);
+  }
+
   private applyScoresPage(scoresPage: IAssessmentScorePageResponse): void {
     const content = scoresPage?.content ?? [];
     this.scores.set(content);
@@ -305,6 +344,8 @@ export class AssessmentScoresComponent implements OnInit {
     this.totalStudents.set(scoresPage?.totalElements ?? new Set(content.map(s => s.studentId)).size);
     this.sectionCode.set(scoresPage?.sectionCode?.trim() ?? null);
     this.itemColumns.set(scoresPage?.itemColumns ?? []);
+    this.cloColumns.set(scoresPage?.cloColumns ?? []);
     this.studentPassedMap.set(scoresPage?.studentPassed ?? {});
+    this.studentCloAttainmentsMap.set(scoresPage?.studentCloAttainments ?? {});
   }
 }
