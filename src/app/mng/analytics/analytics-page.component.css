@@ -150,6 +150,76 @@
   background: repeating-linear-gradient(135deg, #f7f9fb 0 6px, #dde2ea 6px 8px);
 }
 
+.vchart-y-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 220px;
+  margin-top: 20px;
+  padding-right: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #64748b;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.vchart-grid {
+  position: relative;
+  display: inline-block;
+  min-width: 100%;
+  padding-top: 20px;
+}
+
+.vchart-gridlines {
+  position: absolute;
+  top: 20px;
+  left: 0;
+  right: 0;
+  height: 220px;
+  pointer-events: none;
+}
+
+.vchart-gridline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed #e2e8f0;
+}
+
+.vchart-baseline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid #cbd5e1;
+}
+
+.vchart-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.vchart-bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.vchart-bar-slot {
+  height: 220px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.vchart-bar {
+  width: 28px;
+  border-radius: 5px 5px 0 0;
+  transition: height 0.2s ease;
+}
+
 :host ::ng-deep .analytics-table .ant-table-thead > tr > th {
   background-color: #f1f5f9;
   color: #1e293b;
