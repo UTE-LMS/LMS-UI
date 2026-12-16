@@ -104,6 +104,16 @@
                 <div class="text-xs font-normal text-slate-500">{{ col.cloCode }} (Max {{ formatNumber(col.maxScore) }})</div>
               </th>
             }
+            @for (cloCol of cloDisplayColumns(); track cloCol.cloId) {
+              <th nzWidth="140px" nzAlign="center" class="bg-slate-50">
+                <div>{{ cloCol.cloCode }}</div>
+                @if (cloCol.passThreshold !== null && cloCol.passThreshold !== undefined) {
+                  <div class="text-xs font-normal text-slate-500">Ngưỡng {{ (cloCol.passThreshold * 100) | number: '1.0-0' }}%</div>
+                } @else {
+                  <div class="text-xs font-normal text-slate-500">Mức đạt CLO</div>
+                }
+              </th>
+            }
             <th nzWidth="110px" nzAlign="center">Kết quả</th>
           </tr>
         </thead>
@@ -116,6 +126,39 @@
                 <td nzAlign="right" class="tabular-nums">
                   @if (row.cells[col.key] !== null && row.cells[col.key] !== undefined) {
                     {{ formatNumber(row.cells[col.key]!) }}
+                  } @else {
+                    <span class="text-slate-400">-</span>
+                  }
+                </td>
+              }
+              @for (cloCol of cloDisplayColumns(); track cloCol.cloId) {
+                <td nzAlign="center">
+                  @if (row.cloAttainments[cloCol.cloId]; as att) {
+                    <div class="flex flex-col items-center gap-1">
+                      @if (att.status === 'COMPUTED' && att.value !== null && att.value !== undefined) {
+                        <span class="tabular-nums font-medium text-slate-800">{{ (att.value * 100) | number: '1.1-1' }}%</span>
+                        @if (att.passed === true) {
+                          <nz-tag nzColor="green" class="m-0">Đạt</nz-tag>
+                        } @else if (att.passed === false) {
+                          <nz-tag nzColor="red" class="m-0">Chưa đạt</nz-tag>
+                        }
+                      } @else {
+                        <nz-tag nzColor="orange" class="m-0">{{ resultStatusLabel[att.status] || placeholder.INSUFFICIENT }}</nz-tag>
+                      }
+                      @if (att.resultId) {
+                        <button
+                          nz-button
+                          nzType="link"
+                          nzSize="small"
+                          type="button"
+                          class="h-auto p-0 text-xs"
+                          [attr.aria-label]="'Truy vết ' + cloCol.cloCode + ' của ' + row.studentCode"
+                          (click)="openTrace(att.resultId)"
+                        >
+                          Truy vết
+                        </button>
+                      }
+                    </div>
                   } @else {
                     <span class="text-slate-400">-</span>
                   }
@@ -144,3 +187,5 @@
 <ng-template #emptyFilterTpl>
   <p class="py-8 text-center text-slate-600">Không tìm thấy bản ghi điểm nào khớp từ khóa.</p>
 </ng-template>
+
+<app-trace-modal [(visible)]="traceVisible" [assessmentCloResultId]="traceAssessmentCloResultId()" />
