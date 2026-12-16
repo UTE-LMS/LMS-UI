@@ -46,14 +46,9 @@
     </p>
   } @else {
     <!-- Thống kê nhanh -->
-    <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
       <app-stat-card label="Sinh viên có điểm" [value]="totalStudents()" />
       <app-stat-card label="Bản ghi điểm (trang hiện tại)" [value]="scores().length" />
-      <app-stat-card
-        label="Tỷ lệ điểm TB (trang hiện tại)"
-        tone="primary"
-        [value]="averagePercentage() !== null ? (averagePercentage() | number: '1.1-1') + '%' : '-'"
-      />
     </div>
 
     <!-- Thanh tìm kiếm -->

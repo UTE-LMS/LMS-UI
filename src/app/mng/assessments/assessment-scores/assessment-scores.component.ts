@@ -206,15 +206,6 @@ export class AssessmentScoresComponent implements OnInit {
 
   readonly uniqueStudentCount = computed(() => this.totalStudents());
 
-  readonly averagePercentage = computed<number | null>(() => {
-    const rows = this.studentRows().filter(r => r.percentage !== null);
-    if (rows.length === 0) {
-      return null;
-    }
-    const sum = rows.reduce((acc, r) => acc + (r.percentage ?? 0), 0);
-    return sum / rows.length;
-  });
-
   ngOnInit(): void {
     this.roles.set(this.authSvc.getRoles());
     this.currentUserId.set(this.authSvc.getUserId?.() ?? '');

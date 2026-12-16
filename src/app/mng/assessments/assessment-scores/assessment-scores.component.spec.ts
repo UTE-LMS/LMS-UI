@@ -181,6 +181,7 @@ describe('AssessmentScoresComponent', () => {
     expect(text).toContain('Đạt');
     expect(text).toContain('Chưa đạt');
     expect(text).not.toContain('Chi tiết từng câu / CLO');
+    expect(text).not.toContain('Tỷ lệ điểm TB');
 
     const headerText = (fixture.nativeElement as HTMLElement).querySelector('thead')?.textContent ?? '';
     expect(headerText).toContain('Kết quả');
