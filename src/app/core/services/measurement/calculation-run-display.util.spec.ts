@@ -103,16 +103,6 @@ describe('calculation-run-display.util', () => {
 
   it('formatMeasurementResultContext hiển thị ngữ cảnh đầy đủ theo cấp độ và xử lý null an toàn', () => {
     expect(formatMeasurementResultContext({
-      level: 'ASSESSMENT_CLO',
-      assessmentName: 'Giữa kỳ',
-      assessmentType: 'MIDTERM',
-      sectionCode: 'CS101-01',
-      courseCode: 'CS101',
-      courseName: 'Nhập môn lập trình',
-      termCode: 'HK1-2526',
-    })).toBe('Giữa kỳ (Giữa kỳ) · CS101-01 · CS101 - Nhập môn lập trình · HK1-2526');
-
-    expect(formatMeasurementResultContext({
       level: 'CLO',
       assessmentName: null,
       assessmentType: null,

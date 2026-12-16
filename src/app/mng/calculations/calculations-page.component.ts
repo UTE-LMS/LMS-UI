@@ -152,15 +152,13 @@ export class CalculationsPageComponent implements OnInit {
 
   readonly availableLevelOptions: readonly { value: ResultLevel | ''; label: string; }[] = this.isLecturerOnly
     ? [
-      { value: 'CLO', label: 'Cấp 2: CLO toàn học phần' },
-      { value: 'ASSESSMENT_CLO', label: 'Cấp 1: CLO theo bài đánh giá' },
+      { value: 'CLO', label: 'Cấp 1: CLO toàn học phần' },
     ]
     : [
-      { value: '', label: 'Tất cả 4 cấp độ' },
-      { value: 'ASSESSMENT_CLO', label: 'Cấp 1: CLO theo bài đánh giá' },
-      { value: 'CLO', label: 'Cấp 2: CLO toàn học phần' },
-      { value: 'PI', label: 'Cấp 3: PI' },
-      { value: 'PLO', label: 'Cấp 4: PLO' },
+      { value: '', label: 'Tất cả 3 cấp độ' },
+      { value: 'CLO', label: 'Cấp 1: CLO toàn học phần' },
+      { value: 'PI', label: 'Cấp 2: PI' },
+      { value: 'PLO', label: 'Cấp 3: PLO' },
     ];
 
   readonly runs = signal<ICalculationRunResponse[]>([]);
@@ -582,7 +580,7 @@ export class CalculationsPageComponent implements OnInit {
     this.subjectOptions.set([]);
     this.subjectOptionsLoadedForRunId = null;
     this.studentResultsLoadedKey = null;
-    if (this.isLecturerOnly && this.selectedLevel() !== 'CLO' && this.selectedLevel() !== 'ASSESSMENT_CLO') {
+    if (this.isLecturerOnly && this.selectedLevel() !== 'CLO') {
       this.selectedLevel.set('CLO');
     }
     this.loadRunDetails();
@@ -604,7 +602,7 @@ export class CalculationsPageComponent implements OnInit {
   }
 
   onLevelFilterChange(level: ResultLevel | ''): void {
-    const normalized = this.isLecturerOnly && level !== 'CLO' && level !== 'ASSESSMENT_CLO'
+    const normalized = this.isLecturerOnly && level !== 'CLO'
       ? 'CLO'
       : level;
     this.selectedLevel.set(normalized);
@@ -638,7 +636,7 @@ export class CalculationsPageComponent implements OnInit {
   private effectiveQueryLevel(): ResultLevel | undefined {
     const level = this.selectedLevel();
     if (this.isLecturerOnly) {
-      return level === 'ASSESSMENT_CLO' || level === 'CLO' ? level : 'CLO';
+      return 'CLO';
     }
     return level || undefined;
   }

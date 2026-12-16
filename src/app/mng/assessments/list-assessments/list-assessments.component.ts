@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ASSESSMENT_STATUS_DISPLAY } from '@constants/assessment-display.constant';
@@ -41,7 +42,7 @@ export interface IRowAction {
   templateUrl: './list-assessments.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    RouterLink, NzTableModule, NzButtonModule, DisplayChipComponent, EmptyStateComponent, ErrorStateComponent,
+    DecimalPipe, RouterLink, NzTableModule, NzButtonModule, DisplayChipComponent, EmptyStateComponent, ErrorStateComponent,
     PageHeaderComponent, TestDataFlagComponent, AssessmentCreateModalComponent, AssessmentImportModalComponent,
   ],
 })

@@ -1,5 +1,4 @@
 import { CALCULATION_SCOPE_LABEL } from '@constants/analytics-display.constant';
-import { ASSESSMENT_TYPE_LABEL } from '@constants/assessment-display.constant';
 import { IAggregateResultResponse, ICalculationRunResponse, ReportType } from '@models/measurement/measurement.model';
 
 export interface CalculationRunLookupMaps {
@@ -204,13 +203,6 @@ export function formatCalculationRunOption(
 }
 
 export function formatMeasurementResultContext(item: MeasurementResultContextInput): string {
-  const assessmentName = item.assessmentName?.trim();
-  const assessmentTypeLabel = item.assessmentType
-    ? (ASSESSMENT_TYPE_LABEL[item.assessmentType] ?? item.assessmentType)
-    : undefined;
-  const assessmentLabel = assessmentName
-    ? (assessmentTypeLabel ? `${assessmentName} (${assessmentTypeLabel})` : assessmentName)
-    : assessmentTypeLabel;
   const sectionLabel = nonEmpty(item.sectionCode);
   const courseLabel = formatCourseLabel(item.courseCode, item.courseName);
   const termLabel = nonEmpty(item.termCode);
@@ -218,12 +210,7 @@ export function formatMeasurementResultContext(item: MeasurementResultContextInp
   const cohort = nonEmpty(item.scope?.cohort);
 
   const parts: string[] = [];
-  if (item.level === 'ASSESSMENT_CLO') {
-    if (assessmentLabel) parts.push(assessmentLabel);
-    if (sectionLabel) parts.push(sectionLabel);
-    if (courseLabel) parts.push(courseLabel);
-    if (termLabel) parts.push(termLabel);
-  } else if (item.level === 'CLO') {
+  if (item.level === 'CLO') {
     if (sectionLabel) parts.push(sectionLabel);
     if (courseLabel) parts.push(courseLabel);
     if (termLabel) parts.push(termLabel);

@@ -303,12 +303,12 @@ export class ScoreImportComponent implements OnInit {
         const appliedPolicy = confirmed.reimportPolicy ?? batch.reimportPolicy ?? this.reimportPolicy();
         if (appliedPolicy === 'OVERWRITE') {
           this.toastr.success(
-            'Đã cập nhật điểm thành công. Vui lòng tính toán lại đo lường chuẩn đầu ra để cập nhật các báo cáo liên quan.',
+            'Đã cập nhật điểm thành công. Mức đạt CLO của bài kiểm tra đã được tính lại; vui lòng tính toán lại đo lường để cập nhật các báo cáo CLO/PI/PLO tổng hợp.',
           );
         } else {
-          this.toastr.success('Đã xác nhận và ghi nhận điểm thành công vào bài đánh giá!');
+          this.toastr.success('Đã xác nhận và ghi nhận điểm thành công. Mức đạt CLO của bài kiểm tra đã được tính tự động!');
         }
-        this.router.navigate([this.urlConst.ASSESSMENT_DETAIL(this.id())]);
+        this.router.navigate([this.urlConst.ASSESSMENT_DETAIL(this.id())], { queryParams: { tab: 'attainment' } });
       },
       error: (err: unknown) => {
         this.isSubmitting.set(false);

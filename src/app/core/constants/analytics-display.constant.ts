@@ -4,6 +4,7 @@ import {
   CalculationScope,
   CalculationStatus,
   ReportType,
+  ResultInputSourceType,
   ResultLevel,
   ResultStatus,
 } from '@models/measurement/measurement.model';
@@ -29,7 +30,7 @@ export interface AnalyticsLevelScopeContext {
   hasCourseOrSection?: boolean;
 }
 
-const LECTURER_ALLOWED_LEVELS: ReadonlySet<ResultLevel> = new Set(['CLO', 'ASSESSMENT_CLO']);
+const LECTURER_ALLOWED_LEVELS: ReadonlySet<ResultLevel> = new Set(['CLO']);
 
 /** Trả về danh sách cấp kết quả hợp lý cho chiều, phạm vi quyền và ngữ cảnh lọc hiện tại. */
 export function allowedLevelsForAnalytics(
@@ -59,7 +60,6 @@ export const RESULT_LEVEL_LABEL: Record<ResultLevel, string> = {
   PLO: 'PLO',
   PI: 'PI',
   CLO: 'CLO',
-  ASSESSMENT_CLO: 'CLO theo bài',
 };
 
 export const CALCULATION_SCOPE_LABEL: Record<CalculationScope, string> = {
@@ -87,9 +87,10 @@ export const REPORT_TYPE_LABEL: Record<ReportType, string> = {
   PROGRAM_PLO: 'PLO theo CTĐT',
 };
 
-export const TRACE_SOURCE_LABEL: Record<'SCORE' | 'STUDENT_RESULT', string> = {
+export const TRACE_SOURCE_LABEL: Record<ResultInputSourceType, string> = {
   SCORE: 'Điểm bài đánh giá',
   STUDENT_RESULT: 'Kết quả sinh viên',
+  ASSESSMENT_CLO_RESULT: 'Kết quả CLO theo bài',
 };
 
 export const AUDIT_ENTITY_LABEL: Record<string, string> = {

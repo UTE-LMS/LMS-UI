@@ -53,6 +53,14 @@ describe('DetailAssessmentComponent (F04 US-15, US-16, ADR 0014)', () => {
   const assessmentSvc = {
     getAssessment: vi.fn(),
     getCoverage: vi.fn(() => of(defaultCoverage)),
+    getSectionAssessmentAttainment: vi.fn(() => of({
+      assessmentId: 'a1',
+      assessmentCode: 'CK',
+      assessmentName: 'Cuối kỳ',
+      sectionId: 'sec1',
+      attainmentSummary: null,
+      studentResults: { content: [], page: 0, size: 20, totalElements: 0, totalPages: 0, last: true },
+    })),
     updateAssessment: vi.fn(),
     replaceItems: vi.fn(),
     lock: vi.fn(),
@@ -332,5 +340,36 @@ describe('DetailAssessmentComponent (F04 US-15, US-16, ADR 0014)', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Cảnh báo bao phủ CLO theo chương');
     expect(text).toContain('Bài đánh giá gắn với chương [CH1] nhưng chưa bao phủ các CLO: CLO1.');
+  });
+
+  it('ADR 0024: hiển thị tóm tắt attainmentSummary.byClo ngay trên trang chi tiết bài kiểm tra', async () => {
+    const scored = make('SCORE_ENTERED', {
+      attainmentSummary: {
+        calculatedAt: '2026-12-16T06:00:00Z',
+        enrolledCount: 40,
+        byClo: [
+          {
+            cloId: 'clo1',
+            cloCode: 'CLO1',
+            passed: 30,
+            failed: 8,
+            insufficientData: 2,
+            mean: 0.725,
+            passRate: 0.789,
+            passThreshold: 0.5,
+            dataCompleteness: 0.95,
+          },
+        ],
+      },
+    });
+    await setup([SystemConstant.ROLE.LECTURER], scored);
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Mức đạt CLO của bài kiểm tra');
+    expect(text).toContain('CLO1');
+    expect(text).toContain('Đạt 30');
+    expect(text).toContain('Chưa đạt 8');
+    expect(text).toContain('Thiếu DL 2');
+    expect(text).toContain('78.9% đạt');
+    expect(text).toContain('72.5%');
   });
 });

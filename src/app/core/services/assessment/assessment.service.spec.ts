@@ -206,4 +206,43 @@ describe('AssessmentService (F04 US-15, US-16, NEW-01, ADR 0014)', () => {
     expect((itemsPrev.request.body as FormData).get('cloWeightsFile')).toBe(cwCsv);
     itemsPrev.flush({});
   });
+
+  it('ADR 0024: getAttainment và getSectionAssessmentAttainment gọi đúng URL và query params', () => {
+    service.getAttainment(id, { cloId: 'clo1', passed: true, search: ' SV01 ', page: 1, size: 10 }).subscribe(res => {
+      expect(res.assessmentId).toBe(id);
+    });
+    const req1 = http.expectOne(r => r.url === UrlConstant.API.ASSESSMENT_ATTAINMENT(id));
+    expect(req1.request.method).toBe('GET');
+    expect(req1.request.context.get(INLINE_ERRORS)).toBe(true);
+    expect(req1.request.params.get('cloId')).toBe('clo1');
+    expect(req1.request.params.get('passed')).toBe('true');
+    expect(req1.request.params.get('search')).toBe('SV01');
+    expect(req1.request.params.get('page')).toBe('1');
+    expect(req1.request.params.get('size')).toBe('10');
+    req1.flush({
+      assessmentId: id,
+      assessmentCode: 'GK',
+      assessmentName: 'Giữa kỳ',
+      sectionId,
+      attainmentSummary: null,
+      studentResults: { content: [], page: 1, size: 10, totalElements: 0, totalPages: 0, last: true },
+    });
+
+    service.getSectionAssessmentAttainment(sectionId, id, { passed: false }).subscribe();
+    const req2 = http.expectOne(r => r.url === UrlConstant.API.SECTION_ASSESSMENT_ATTAINMENT(sectionId, id));
+    expect(req2.request.method).toBe('GET');
+    expect(req2.request.params.get('passed')).toBe('false');
+    expect(req2.request.params.has('cloId')).toBe(false);
+    expect(req2.request.params.has('search')).toBe(false);
+    expect(req2.request.params.get('page')).toBe('0');
+    expect(req2.request.params.get('size')).toBe('20');
+    req2.flush({
+      assessmentId: id,
+      assessmentCode: 'GK',
+      assessmentName: 'Giữa kỳ',
+      sectionId,
+      attainmentSummary: null,
+      studentResults: { content: [], page: 0, size: 20, totalElements: 0, totalPages: 0, last: true },
+    });
+  });
 });

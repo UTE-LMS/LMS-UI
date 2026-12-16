@@ -69,7 +69,7 @@ const sampleAggregates: IAggregateResultResponse[] = [
   {
     id: 'agg-1',
     runId: 'run-1',
-    level: 'ASSESSMENT_CLO',
+    level: 'CLO',
     subjectId: 'clo-1',
     subjectCode: 'CLO1',
     sectionCode: 'CS101-01',
@@ -109,7 +109,7 @@ const sampleStudents: IStudentResultResponse[] = [
   {
     id: 'sr-1',
     runId: 'run-1',
-    level: 'ASSESSMENT_CLO',
+    level: 'CLO',
     subjectId: 'clo-1',
     subjectCode: 'CLO1',
     sectionCode: 'CS101-01',
@@ -192,7 +192,7 @@ describe('CalculationsPageComponent', () => {
         { provide: ProgramVersionService, useValue: pvSvc },
         { provide: SectionService, useValue: sectionSvc },
         { provide: TermService, useValue: termSvc },
-        { provide: ReportService, useValue: { traceStudentResult: vi.fn(), traceScore: vi.fn() } },
+        { provide: ReportService, useValue: { traceStudentResult: vi.fn(), traceAssessmentCloResult: vi.fn(), traceScore: vi.fn() } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap, queryParamMap: convertToParamMap({}) } } },
         { provide: Router, useValue: { navigate: vi.fn(() => Promise.resolve(true)) } },
         { provide: ToastrService, useValue: toastr },
@@ -225,15 +225,15 @@ describe('CalculationsPageComponent', () => {
     expect(calcSvc.getStudentResults).toHaveBeenCalledTimes(1);
   });
 
-  it('hiển thị ngữ cảnh bài kiểm tra/lớp/học phần/CTĐT trực tiếp từ DTO trên cả 3 bảng', () => {
+  it('hiển thị ngữ cảnh lớp/học phần/CTĐT trực tiếp từ DTO trên cả 3 bảng', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Lớp học phần · CS101-01 · CS101 · HK1-2526 · CNTT v2024');
-    expect(text).toContain('Giữa kỳ (Giữa kỳ) · CS101-01 · CS101 - Nhập môn lập trình · HK1-2526');
+    expect(text).toContain('CS101-01 · CS101 - Nhập môn lập trình · HK1-2526');
     expect(text).toContain('CNTT v2024');
 
     component.onTabChange(1);
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Giữa kỳ (Giữa kỳ) · CS101-01 · CS101 - Nhập môn lập trình');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('CS101-01 · CS101 - Nhập môn lập trình · HK1-2526');
   });
 
   it('LECTURER (only): cố định scope=SECTION, ẩn programVersionId, lọc lớp giảng viên dạy và KHÔNG gửi programVersionId trong payload', async () => {
@@ -275,7 +275,7 @@ describe('CalculationsPageComponent', () => {
     await setup({ roles: ['LECTURER'], userId: 'lec-1' });
 
     expect(component.selectedLevel()).toBe('CLO');
-    expect(component.availableLevelOptions.map(o => o.value)).toEqual(['CLO', 'ASSESSMENT_CLO']);
+    expect(component.availableLevelOptions.map(o => o.value)).toEqual(['CLO']);
     expect(calcSvc.getAggregateResults).toHaveBeenCalledWith('run-1', 'CLO', undefined, 0, 20);
 
     component.onLevelFilterChange('PLO');
@@ -288,7 +288,6 @@ describe('CalculationsPageComponent', () => {
     expect(calcSvc.getAggregateResults).toHaveBeenLastCalledWith('run-1', 'CLO', 'sec-1', 0, 20);
 
     expect(component.canTraceResult('CLO')).toBe(true);
-    expect(component.canTraceResult('ASSESSMENT_CLO')).toBe(true);
     expect(component.canTraceResult('PI')).toBe(false);
     expect(component.canTraceResult('PLO')).toBe(false);
 

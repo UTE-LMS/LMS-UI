@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { UrlConstant } from '@constants/url.constant';
 import { IPagedResults } from '@models/common/response-data.model';
 import {
+  IAssessmentCloResultTraceResponse,
   IReportCreateRequest,
   ReportExportFormat,
   IReportResponse,
@@ -73,6 +74,12 @@ export class ReportService {
   traceStudentResult(studentResultId: string): Observable<IStudentResultTraceResponse> {
     return this.http.get<IStudentResultTraceResponse>(
       UrlConstant.API.TRACE_STUDENT_RESULT(studentResultId),
+    );
+  }
+
+  traceAssessmentCloResult(id: string): Observable<IAssessmentCloResultTraceResponse> {
+    return this.http.get<IAssessmentCloResultTraceResponse>(
+      UrlConstant.API.TRACE_ASSESSMENT_CLO_RESULT(id),
     );
   }
 

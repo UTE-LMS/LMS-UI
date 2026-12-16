@@ -4,6 +4,8 @@ import { UrlConstant } from '@constants/url.constant';
 import { INLINE_ERRORS } from '@interceptors/http-context.token';
 import {
   IAssessment,
+  IAssessmentAttainmentPageResponse,
+  IAssessmentAttainmentQuery,
   IAssessmentImportMetadata,
   IAssessmentImportPreview,
   IAssessmentItemsRequest,
@@ -273,6 +275,45 @@ export class AssessmentService {
       responseType: 'blob',
       context: this.inlineErrors(),
     });
+  }
+
+  getAttainment(id: string, query?: IAssessmentAttainmentQuery): Observable<IAssessmentAttainmentPageResponse> {
+    return this.http.get<IAssessmentAttainmentPageResponse>(UrlConstant.API.ASSESSMENT_ATTAINMENT(id), {
+      params: this.attainmentParams(query),
+      context: this.inlineErrors(),
+    });
+  }
+
+  getSectionAssessmentAttainment(
+    sectionId: string,
+    assessmentId: string,
+    query?: IAssessmentAttainmentQuery,
+  ): Observable<IAssessmentAttainmentPageResponse> {
+    return this.http.get<IAssessmentAttainmentPageResponse>(
+      UrlConstant.API.SECTION_ASSESSMENT_ATTAINMENT(sectionId, assessmentId),
+      {
+        params: this.attainmentParams(query),
+        context: this.inlineErrors(),
+      },
+    );
+  }
+
+  private attainmentParams(query?: IAssessmentAttainmentQuery): HttpParams {
+    let params = new HttpParams()
+      .set('page', String(query?.page ?? 0))
+      .set('size', String(query?.size ?? 20));
+    const cloId = query?.cloId?.trim();
+    if (cloId) {
+      params = params.set('cloId', cloId);
+    }
+    if (query?.passed !== undefined) {
+      params = params.set('passed', String(query.passed));
+    }
+    const search = query?.search?.trim();
+    if (search) {
+      params = params.set('search', search);
+    }
+    return params;
   }
 
   private scorePageParams(search: string | undefined, page: number, size: number): HttpParams {

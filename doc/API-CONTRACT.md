@@ -849,7 +849,7 @@ Phản hồi `200`:
 | GET | `/import-batches/{id}` | đọc được lớp của lô | `ImportBatchResponse`. |
 | GET | `/import-batches/{id}/errors?page=0&size=20` | đọc được lớp của lô | `PageResponse<ImportRowErrorResponse>` sắp theo `rowNumber`. |
 | POST | `/import-batches/{id}/validate` | `ADMIN` hoặc `LECTURER` của lớp | Kiểm tra từng dòng/ô điểm, trả về `VALIDATED` hoặc `HAS_ERRORS` kèm `stats`. |
-| POST | `/import-batches/{id}/confirm` | `ADMIN` hoặc `LECTURER` của lớp | Xác nhận ghi điểm vào bảng `scores`, cập nhật bài sang `SCORE_ENTERED`, trả `CONFIRMED`. |
+| POST | `/import-batches/{id}/confirm` | `ADMIN` hoặc `LECTURER` của lớp | Xác nhận ghi điểm vào bảng `scores`, cập nhật bài sang `SCORE_ENTERED`, **tự động tính mức đạt CLO của bài kiểm tra** (`assessment_clo_results` + `assessments.attainmentSummary`), trả `CONFIRMED`. |
 | POST | `/import-batches/{id}/rollback` | `ADMIN` hoặc `LECTURER` của lớp | Hủy lô chưa xác nhận (`UPLOADED`/`VALIDATED`/`HAS_ERRORS`) sang `ROLLED_BACK`. |
 
 **`ImportColumnMappingDto` (chuỗi JSON gửi qua `columnMapping`):**
@@ -867,8 +867,10 @@ Phản hồi `200`:
 ```
 - **Lưu ý v0.7:** `emptyCellAs` đã bị loại bỏ; ô trống hợp lệ được xử lý theo quy tắc mặc định (`0.0`), tách biệt với lỗi định dạng số (`SCORE_OUT_OF_RANGE`) hoặc dòng thiếu cột (`MISSING_FIELD`).
 
-### 6.6. F06: Tính Toán & Đo Lường Chuẩn Đầu Ra (Calculation & Outcome Measurement Engine)
-- `POST /api/v1/calculations/run` — Khởi chạy tiến trình tính toán đo lường 4 cấp độ (`ASSESSMENT_CLO` $\to$ `CLO` $\to$ `PI` $\to$ `PLO`).
+### 6.6. F06: Tính Toán & Đo Lường Chuẩn Đầu Ra (Calculation & Outcome Measurement Engine — ADR 0024)
+- `GET /api/v1/assessments/{id}/attainment?cloId=&passed=&search=&page=0&size=20` và `GET /api/v1/sections/{sectionId}/assessments/{assessmentId}/attainment?cloId=&passed=&search=&page=0&size=20` — Xem tóm tắt `attainmentSummary` và chi tiết mức đạt CLO của từng sinh viên trong bài kiểm tra (`AssessmentAttainmentPageResponse`).
+- `GET /api/v1/trace/assessment-clo-results/{id}` — Truy vết ngược một bản ghi `assessment_clo_results` xuống từng câu hỏi/điểm gốc (`scoreId` $\to$ `GET /api/v1/trace/scores/{scoreId}`).
+- `POST /api/v1/calculations/run` — Khởi chạy tiến trình tính toán đo lường 3 cấp độ (`CLO` $\to$ `PI` $\to$ `PLO`). `ResultLevel` chỉ còn `CLO | PI | PLO`; `AggregateScopeType` chỉ còn `SECTION | COHORT | PROGRAM`; `DashboardSummaryResponse` đã bỏ `aggregatesByAssessmentClo`.
 - `GET /api/v1/calculations/{id}/status` — Kiểm tra tiến độ thực thi (`PENDING`, `PROCESSING`, `COMPLETED`, `FAILED`).
 - `GET /api/v1/calculations/results/course-sections/{id}` — Kết quả đo lường CLO của lớp học phần ($N_{\text{section}}$).
 - `GET /api/v1/calculations/results/cohort/{cohortId}/program/{programId}` — Kết quả đo lường PI/PLO của khóa sinh viên ($N_{\text{cohort}}$).

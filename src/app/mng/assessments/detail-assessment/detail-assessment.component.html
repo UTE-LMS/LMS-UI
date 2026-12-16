@@ -61,7 +61,47 @@
       </div>
     }
 
-    <!-- Thông tin chung -->
+    @if (a.scope === 'SECTION' && a.attainmentSummary && a.attainmentSummary.byClo.length > 0) {
+      <section class="mt-4 rounded border border-emerald-200 bg-emerald-50/50 p-4" aria-label="Tóm tắt nhanh mức đạt CLO">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-semibold text-emerald-900">
+            Mức đạt CLO của bài kiểm tra (sĩ số ghi danh: {{ a.attainmentSummary.enrolledCount }})
+          </div>
+          <button nz-button nzType="link" nzSize="small" type="button" (click)="activeTabIndex.set(1)">
+            Xem chi tiết từng sinh viên
+          </button>
+        </div>
+        <div class="mt-2 flex flex-wrap gap-2">
+          @for (item of a.attainmentSummary.byClo; track item.cloId) {
+            <div class="rounded border border-emerald-200 bg-white px-2.5 py-1.5 text-xs">
+              <span class="font-semibold text-slate-800">{{ item.cloCode || item.cloId }}</span>
+              <span class="mx-1 text-slate-300">·</span>
+              <span class="text-emerald-700 font-medium">Đạt {{ item.passed }}</span>
+              <span class="mx-1 text-slate-300">/</span>
+              <span class="text-rose-700 font-medium">Chưa đạt {{ item.failed }}</span>
+              @if (item.insufficientData > 0) {
+                <span class="mx-1 text-slate-300">/</span>
+                <span class="text-amber-700">Thiếu DL {{ item.insufficientData }}</span>
+              }
+              <span class="mx-1 text-slate-300">·</span>
+              <span class="tabular-nums font-semibold text-slate-900">
+                @if (item.passRate !== null && item.passRate !== undefined) {
+                  {{ (item.passRate * 100) | number: '1.1-1' }}% đạt
+                } @else {
+                  Chưa đủ dữ liệu
+                }
+              </span>
+              @if (item.mean !== null && item.mean !== undefined) {
+                <span class="ml-1 text-slate-500 tabular-nums">(TB {{ (item.mean * 100) | number: '1.1-1' }}%)</span>
+              }
+            </div>
+          }
+        </div>
+      </section>
+    }
+
+    <ng-template #structureContent>
+      <!-- Thông tin chung -->
     <section class="mt-6 rounded border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="infoTitle">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <h2 id="infoTitle" class="m-0 text-lg font-semibold text-slate-800">Thông tin bài đánh giá</h2>
@@ -293,6 +333,20 @@
         />
       </div>
     </section>
+    </ng-template>
+
+    @if (a.scope === 'SECTION' && a.sectionId) {
+      <nz-tabs class="mt-4" [nzSelectedIndex]="activeTabIndex()" (nzSelectedIndexChange)="activeTabIndex.set($event)">
+        <nz-tab nzTitle="Cấu trúc &amp; Trọng số">
+          <ng-container *ngTemplateOutlet="structureContent" />
+        </nz-tab>
+        <nz-tab nzTitle="Mức đạt chuẩn đầu ra (CLO)">
+          <app-assessment-attainment-section [assessment]="a" [clos]="clos()" [active]="activeTabIndex() === 1" />
+        </nz-tab>
+      </nz-tabs>
+    } @else {
+      <ng-container *ngTemplateOutlet="structureContent" />
+    }
 
     <!-- Bottom Action Dock -->
     <app-action-dock [tone]="dock().tone" [message]="dock().message">
