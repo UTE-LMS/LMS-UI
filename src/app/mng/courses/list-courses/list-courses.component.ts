@@ -218,8 +218,11 @@ export class ListCoursesComponent implements OnInit {
     this.isAssignLecturersModalVisible.set(true);
 
     if (this.sectionSvc && typeof this.sectionSvc.getLecturers === 'function') {
+      const facultyId = course.facultyId
+        ?? (this.isAdmin() ? undefined : (this.userFacultyId() ?? this.authSvc.getFacultyId?.()));
+      this.availableLecturers.set([]);
       this.isLoadingLecturers.set(true);
-      this.sectionSvc.getLecturers().pipe(
+      this.sectionSvc.getLecturers(facultyId).pipe(
         catchError(() => of([] as IUser[])),
       ).subscribe(list => {
         const activeLecturers = (list ?? []).filter(

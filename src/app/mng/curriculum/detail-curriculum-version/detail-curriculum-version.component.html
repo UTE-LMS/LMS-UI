@@ -163,10 +163,11 @@
     >
       <thead>
         <tr>
-          <th nzWidth="18%">Mã CĐR</th>
-          <th nzWidth="42%">Nội dung mô tả</th>
-          <th nzWidth="18%" nzAlign="center">Trình độ năng lực</th>
-          <th nzWidth="22%">Nguồn nội dung / Chỉ tiêu</th>
+          <th nzWidth="16%">Mã CĐR</th>
+          <th nzWidth="40%">Nội dung mô tả</th>
+          <th nzWidth="14%" nzAlign="center">Trình độ năng lực</th>
+          <th nzWidth="15%" nzAlign="center">Trọng số (PI/PLO)</th>
+          <th nzWidth="15%" nzAlign="center">Ngưỡng đạt</th>
         </tr>
       </thead>
       <tbody>
@@ -203,10 +204,17 @@
               <span class="text-slate-400">-</span>
               }
             </td>
-            <td>
-              <span class="inline-block text-xs px-2 py-1 rounded bg-slate-100 text-slate-700 font-medium">
-                {{ row.sourceLabel }}
+            <td nzAlign="center">
+              <span class="text-slate-400">-</span>
+            </td>
+            <td nzAlign="center">
+              @if (row.passThreshold !== undefined && row.passThreshold !== null) {
+              <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                {{ formatPercent(row.passThreshold) }}
               </span>
+              } @else {
+              <span class="text-slate-400 text-xs">-</span>
+              }
             </td>
           </tr>
           } @else {
@@ -227,10 +235,19 @@
               <span class="text-slate-400">-</span>
               }
             </td>
-            <td>
-              @if (row.targetPassRate !== undefined) {
+            <td nzAlign="center">
+              @if (row.weight !== undefined && row.weight !== null) {
+              <span class="text-xs font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                {{ formatPercent(row.weight) }}
+              </span>
+              } @else {
+              <span class="text-slate-400 text-xs">-</span>
+              }
+            </td>
+            <td nzAlign="center">
+              @if (row.passThreshold !== undefined && row.passThreshold !== null) {
               <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                Mục tiêu: {{ row.targetPassRate * 100 }}%
+                {{ formatPercent(row.passThreshold) }}
               </span>
               } @else {
               <span class="text-slate-400 text-xs">-</span>
@@ -240,7 +257,7 @@
           }
         } @empty {
         <tr>
-          <td colspan="4" class="text-center py-8 text-slate-400">
+          <td colspan="5" class="text-center py-8 text-slate-400">
             Chưa có Chuẩn đầu ra (PLO) nào được thiết lập cho phiên bản này
           </td>
         </tr>

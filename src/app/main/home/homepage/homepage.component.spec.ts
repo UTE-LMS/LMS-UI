@@ -85,6 +85,7 @@ describe('HomepageComponent - M2 Public Homepage (R1, Q22)', () => {
       contentOriginal: 'Thiết kế hệ thống phần mềm phức tạp',
       contentSummary: 'Thiết kế hệ thống phần mềm',
       capabilityLevelRaw: 4,
+      passThreshold: 0.6,
     },
     {
       id: 'plo_1',
@@ -93,6 +94,7 @@ describe('HomepageComponent - M2 Public Homepage (R1, Q22)', () => {
       category: 'GENERAL',
       contentOriginal: 'Áp dụng kiến thức toán và khoa học cơ bản',
       capabilityLevelRaw: 3,
+      passThreshold: 0.5,
     },
   ];
 
@@ -104,7 +106,8 @@ describe('HomepageComponent - M2 Public Homepage (R1, Q22)', () => {
       code: 'PI1.2',
       contentShort: 'Giải quyết bài toán kỹ thuật',
       capabilityLevelRaw: 3,
-      targetPassRate: 0.75,
+      weight: 0.6,
+      passThreshold: 0.75,
     },
     {
       id: 'pi_1_1',
@@ -113,7 +116,8 @@ describe('HomepageComponent - M2 Public Homepage (R1, Q22)', () => {
       code: 'PI1.1',
       contentShort: 'Mô hình hóa toán học',
       capabilityLevelRaw: 2,
-      targetPassRate: 0.7,
+      weight: 0.4,
+      passThreshold: 0.7,
     },
     {
       id: 'pi_2_1',
@@ -122,7 +126,8 @@ describe('HomepageComponent - M2 Public Homepage (R1, Q22)', () => {
       code: 'PI2.1',
       contentShort: 'Đặc tả kiến trúc phần mềm',
       capabilityLevelRaw: 4,
-      targetPassRate: 0.8,
+      weight: 1,
+      passThreshold: 0.8,
     },
   ];
 
@@ -374,10 +379,13 @@ describe('HomepageComponent - M2 Public Homepage (R1, Q22)', () => {
 
       expect(ploRows[0]?.textContent).toContain('PLO1');
       expect(ploRows[0]?.textContent).toContain('Đại cương');
+      expect(ploRows[0]?.textContent).toContain('Ngưỡng đạt: 50%');
       expect(ploRows[1]?.textContent).toContain('PLO2');
       expect(ploRows[1]?.textContent).toContain('Chuyên ngành');
       expect(piRows[0]?.textContent).toContain('PI1.1');
-      expect(piRows[0]?.textContent).toContain('Mục tiêu: 70%');
+      expect(piRows[0]?.textContent).toContain('Trọng số: 40%');
+      expect(piRows[0]?.textContent).toContain('Ngưỡng đạt: 70%');
+      expect(compiled.textContent).not.toContain('Mục tiêu');
       expect(compiled.querySelectorAll('app-bloom-level-label').length).toBeGreaterThan(0);
     });
   });

@@ -94,6 +94,7 @@ describe('AssessmentScoresComponent', () => {
     page = 0,
     size = 20,
     itemColumns: IAssessmentScorePageResponse['itemColumns'] = defaultItemColumns,
+    studentPassed: IAssessmentScorePageResponse['studentPassed'] = { st1: true, st2: false },
   ): IAssessmentScorePageResponse => ({
     content,
     page,
@@ -103,6 +104,7 @@ describe('AssessmentScoresComponent', () => {
     last: (page + 1) * size >= totalElements,
     sectionCode: 'CS101-01',
     itemColumns,
+    studentPassed,
   });
 
   const assessmentSvc = {
@@ -159,6 +161,18 @@ describe('AssessmentScoresComponent', () => {
     expect(rows[0].totalRaw).toBe(8);
     expect(rows[0].totalMax).toBe(10);
     expect(rows[0].percentage).toBe(80);
+    expect(rows[0].passed).toBe(true);
+    expect(rows[1].passed).toBe(false);
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Đạt');
+    expect(text).toContain('Chưa đạt');
+    expect(text).not.toContain('Chi tiết từng câu / CLO');
+
+    const headerText = (fixture.nativeElement as HTMLElement).querySelector('thead')?.textContent ?? '';
+    expect(headerText).toContain('Kết quả');
+    expect(headerText).not.toContain('Tổng điểm');
+    expect(headerText).not.toContain('Tỷ lệ');
   });
 
   it('tìm kiếm server-side (debounce 300ms, reset page=0), đổi trang và xuất CSV/XLSX qua API', async () => {
@@ -197,13 +211,19 @@ describe('AssessmentScoresComponent', () => {
     expect(text).toContain('chưa có ma trận câu hỏi');
   });
 
-  it('backend cũ thiếu sectionCode/itemColumns: không lỗi runtime, cột rỗng', () => {
+  it('backend cũ thiếu sectionCode/itemColumns/studentPassed: không lỗi runtime, cột rỗng và passed=null', () => {
     const legacy = pagedScores(mockScores, 2);
-    assessmentSvc.getScores.mockReturnValue(of({ ...legacy, sectionCode: undefined, itemColumns: undefined }));
+    assessmentSvc.getScores.mockReturnValue(of({
+      ...legacy,
+      sectionCode: undefined,
+      itemColumns: undefined,
+      studentPassed: undefined,
+    }));
     component.load();
     fixture.detectChanges();
     expect(component.sectionCode()).toBeNull();
     expect(component.itemColumns()).toEqual([]);
+    expect(component.studentRows().every(r => r.passed === null)).toBe(true);
   });
 
   it('hiển thị trạng thái lỗi khi gọi API getScores thất bại', () => {
@@ -213,9 +233,9 @@ describe('AssessmentScoresComponent', () => {
     expect(component.loadError()).not.toBeNull();
   });
 
-  it('giữ bảng điểm chỉ đọc, hiện hướng dẫn OVERWRITE cho LECTURER/ADMIN và ẩn nút Import điểm với DEAN/VICE_DEAN', () => {
+  it('ẩn banner hướng dẫn OVERWRITE cũ; hiện nút Import điểm cho LECTURER/ADMIN và ẩn với DEAN/VICE_DEAN', () => {
     const guide = (fixture.nativeElement as HTMLElement).querySelector('#readonly-score-guide');
-    expect(guide?.textContent).toContain('OVERWRITE');
+    expect(guide).toBeNull();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Import điểm');
 
     component.roles.set([SystemConstant.ROLE.ADMIN]);

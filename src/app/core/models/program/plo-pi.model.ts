@@ -33,7 +33,6 @@ export interface IPi {
   contentOriginal?: string;
   contentShort?: string;
   capabilityLevelRaw?: number;
-  targetPassRate?: number;
   weight?: number;
   passThreshold?: number;
   reviewNote?: string;
@@ -46,7 +45,6 @@ export interface IPiRequest {
   contentOriginal?: string;
   contentShort?: string;
   capabilityLevelRaw?: number;
-  targetPassRate?: number;
   weight?: number;
   passThreshold?: number;
   reviewNote?: string;

@@ -237,6 +237,8 @@ export interface IScoreItemColumn {
 export interface IAssessmentScorePageResponse extends IPagedResults<IAssessmentScoreItem> {
   sectionCode?: string | null;
   itemColumns?: IScoreItemColumn[];
+  /** Trạng thái đạt/chưa đạt bài kiểm tra theo từng studentId do backend trả sẵn (true = Đạt, false = Chưa đạt, null = Chưa đủ dữ liệu). */
+  studentPassed?: Record<string, boolean | null> | null;
 }
 
 /** Chi tiết điểm của từng sinh viên theo câu hỏi và CLO (GET /api/v1/assessments/{id}/scores). */
@@ -254,6 +256,8 @@ export interface IAssessmentScoreItem {
   cloCode: string;
   rawScore: number;
   maxScore: number;
+  /** Trạng thái đạt/chưa đạt bài kiểm tra của sinh viên (nếu backend gắn trực tiếp trên từng dòng điểm). */
+  passed?: boolean | null;
   importBatchId?: string | null;
   sourceRow?: number | null;
   updatedAt?: string | null;

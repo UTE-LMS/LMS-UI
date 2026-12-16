@@ -209,10 +209,10 @@ describe('ListCoursesComponent (F03 US-09/AC-1 & F05a US-18 ADR 0018)', () => {
     expect(btn?.disabled).toBe(true);
   });
 
-  it('cho phép phân công giảng viên biên soạn đề cương và gọi updateSyllabusLecturers', () => {
-    component.openAssignLecturersModal(mockCourses[0]);
+  it('cho phép phân công giảng viên biên soạn đề cương (lọc theo khoa) và gọi updateSyllabusLecturers', () => {
+    component.openAssignLecturersModal({ ...mockCourses[0], facultyId: 'fac_cntt' });
     expect(component.isAssignLecturersModalVisible()).toBe(true);
-    expect(sectionSvc.getLecturers).toHaveBeenCalled();
+    expect(sectionSvc.getLecturers).toHaveBeenCalledWith('fac_cntt');
     expect(component.availableLecturers().map(u => u.id)).toEqual(['lec1']);
 
     component.selectedSyllabusLecturerIds.set(['lec1']);
@@ -220,6 +220,13 @@ describe('ListCoursesComponent (F03 US-09/AC-1 & F05a US-18 ADR 0018)', () => {
     expect(courseSvc.updateSyllabusLecturers).toHaveBeenCalledWith('671dcba5f123456789abcde1', ['lec1']);
     expect(alertSvc.success).toHaveBeenCalledWith(expect.stringContaining('OOPR230279'));
     expect(component.isAssignLecturersModalVisible()).toBe(false);
+
+    // Fallback về facultyId của DEAN khi học phần chưa có facultyId
+    sectionSvc.getLecturers.mockClear();
+    component.userRoles.set([SystemConstant.ROLE.DEAN]);
+    component.userFacultyId.set('fac_dean');
+    component.openAssignLecturersModal(mockCourses[0]);
+    expect(sectionSvc.getLecturers).toHaveBeenCalledWith('fac_dean');
   });
 
   it('ẩn các nút Thêm/Sửa/Xóa học phần và Import Học phần đối với LECTURER', () => {

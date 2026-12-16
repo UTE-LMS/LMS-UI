@@ -26,8 +26,8 @@ export interface ITreeRow {
   content: string;
   original?: string;
   capabilityLevel?: number;
-  sourceLabel?: string;
-  targetPassRate?: number;
+  weight?: number;
+  passThreshold?: number;
 }
 
 @Component({
@@ -136,7 +136,7 @@ export class DetailCurriculumVersionComponent implements OnInit {
         content: plo.contentSummary ?? plo.contentOriginal ?? '',
         original: plo.contentOriginal,
         capabilityLevel: plo.capabilityLevelRaw,
-        sourceLabel: plo.contentOriginal ? 'Đã đối chiếu bản gốc' : 'Diễn giải tạm',
+        passThreshold: plo.passThreshold,
       });
 
       subPis.forEach(pi => {
@@ -146,7 +146,8 @@ export class DetailCurriculumVersionComponent implements OnInit {
           code: pi.code,
           content: pi.contentShort ?? pi.contentOriginal ?? '',
           capabilityLevel: pi.capabilityLevelRaw,
-          targetPassRate: pi.targetPassRate,
+          weight: pi.weight,
+          passThreshold: pi.passThreshold,
         });
       });
     });
@@ -248,5 +249,12 @@ export class DetailCurriculumVersionComponent implements OnInit {
   openCloPiMatrixForCourse(courseId: string): void {
     this.selectedMatrixCourseId.set(courseId);
     this.activeTab.set('CLO_PI_MATRIX');
+  }
+
+  formatPercent(val?: number | null): string {
+    if (val === null || val === undefined) {
+      return '-';
+    }
+    return `${Math.round(val * 10000) / 100}%`;
   }
 }

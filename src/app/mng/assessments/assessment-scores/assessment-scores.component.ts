@@ -1,4 +1,4 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -14,11 +14,9 @@ import { AssessmentService, ScoreExportFormat } from '@services/assessment/asses
 import { AuthService } from '@services/auth/auth.service';
 import { toUserError } from '@services/common/api-error.util';
 import { fileNameFromDisposition, saveBlobAs } from '@services/common/import-file.util';
-import { AlertBannerComponent } from '@widget/alert-banner/alert-banner.component';
 import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
 import { EmptyStateComponent } from '@widget/empty-state/empty-state.component';
 import { ErrorStateComponent } from '@widget/error-state/error-state.component';
-import { BloomLevelLabelComponent } from '@widget/level-label/bloom-level-label.component';
 import { TablePaginateComponent } from '@widget/paginate/paginate.component';
 import { Paginate } from '@widget/paginate/paginate.model';
 import { SearchInputComponent } from '@widget/search-input/search-input.component';
@@ -46,18 +44,17 @@ export interface IStudentScoreRow {
   totalRaw: number;
   totalMax: number;
   percentage: number | null;
+  passed: boolean | null;
 }
-
-type ScoreViewMode = 'MATRIX' | 'DETAIL';
 
 @Component({
   selector: 'app-assessment-scores',
   templateUrl: './assessment-scores.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    DatePipe, DecimalPipe, FormsModule, RouterLink,
+    DecimalPipe, FormsModule, RouterLink,
     NzButtonModule, NzTableModule, NzTagModule,
-    AlertBannerComponent, BloomLevelLabelComponent, DisplayChipComponent, EmptyStateComponent,
+    DisplayChipComponent, EmptyStateComponent,
     ErrorStateComponent, SearchInputComponent, StatCardComponent, TablePaginateComponent, TestDataFlagComponent,
   ],
 })
@@ -78,6 +75,7 @@ export class AssessmentScoresComponent implements OnInit {
   /** Mã lớp từ scores page (backend enrich); null/thiếu thì hiển thị "-". */
   readonly sectionCode = signal<string | null>(null);
   readonly itemColumns = signal<IScoreItemColumn[]>([]);
+  readonly studentPassedMap = signal<Record<string, boolean | null>>({});
   readonly canImportScores = computed(() => {
     const roles = this.roles();
     if (roles.includes(SystemConstant.ROLE.ADMIN)) {
@@ -108,7 +106,6 @@ export class AssessmentScoresComponent implements OnInit {
   });
 
   readonly searchText = signal('');
-  readonly viewMode = signal<ScoreViewMode>('MATRIX');
 
   private readonly searchSubject$ = new Subject<string>();
 
@@ -123,6 +120,7 @@ export class AssessmentScoresComponent implements OnInit {
   /** Bảng tổng hợp theo từng sinh viên (nhóm từ `content` trang hiện tại do backend đã gom đủ dòng theo sinh viên). */
   readonly studentRows = computed<IStudentScoreRow[]>(() => {
     const cols = this.matrixColumns();
+    const passedMap = this.studentPassedMap();
     const grouped = new Map<string, IStudentScoreRow>();
 
     for (const s of this.scores()) {
@@ -141,8 +139,11 @@ export class AssessmentScoresComponent implements OnInit {
           totalRaw: 0,
           totalMax: 0,
           percentage: null,
+          passed: passedMap[s.studentId] ?? s.passed ?? null,
         };
         grouped.set(s.studentId, row);
+      } else if (row.passed === null && s.passed !== undefined && s.passed !== null) {
+        row.passed = s.passed;
       }
       const key = `${s.itemId}::${s.cloId}`;
       row.cells[key] = s.rawScore;
@@ -295,5 +296,6 @@ export class AssessmentScoresComponent implements OnInit {
     this.totalStudents.set(scoresPage?.totalElements ?? new Set(content.map(s => s.studentId)).size);
     this.sectionCode.set(scoresPage?.sectionCode?.trim() ?? null);
     this.itemColumns.set(scoresPage?.itemColumns ?? []);
+    this.studentPassedMap.set(scoresPage?.studentPassed ?? {});
   }
 }
