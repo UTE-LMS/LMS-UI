@@ -1800,3 +1800,54 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
 - **Commit / PR:** commit trên nhánh `feat/audit-log-score-update-view` (PR về `main`)
+
+
+---
+
+## Phiên #55: Đồng bộ LMS-UI theo ADR 0024 (tự động tính CLO theo bài kiểm tra khi confirm import điểm, bỏ `ASSESSMENT_CLO` khỏi `CalculationRun`)
+
+### 1. Thông tin phiên làm việc
+- **Thời gian:** 2026-12-16
+- **Người thực hiện (`git config user.name`):** `minhat5`
+- **Sinh viên yêu cầu:** Đồng bộ toàn bộ models, constants, services, màn hình Bài kiểm tra, Đo lường, Dashboard, Truy vết ngược (`TraceModal`), unit tests và `doc/API-CONTRACT.md` theo ADR 0024 của backend (`LMS-API`).
+- **Công cụ / mô hình:** Antigravity (Gemini)
+- **Nhánh:** `feat/adr-0024-assessment-clo-attainment`
+
+### 2. Các hạng mục đã thực hiện
+1. **Models, constants & services:**
+   - `src/app/core/models/measurement/measurement.model.ts`: bỏ `'ASSESSMENT_CLO'` khỏi `ResultLevel` (`'CLO' | 'PI' | 'PLO'`); thêm `AggregateScopeType = 'SECTION' | 'COHORT' | 'PROGRAM'` và dùng cho `IAggregateResultResponse.scope.type`; thêm `ResultInputSourceType = 'SCORE' | 'STUDENT_RESULT' | 'ASSESSMENT_CLO_RESULT'`; thêm `IAssessmentCloResultTraceInput`, `IAssessmentCloResultTraceResponse`; bỏ `aggregatesByAssessmentClo` khỏi `IDashboardSummaryResponse`.
+   - `src/app/core/models/assessment/assessment.model.ts`: bổ sung `AssessmentCloResultStatus`, `IAssessmentAttainmentByClo`, `IAssessmentAttainmentSummaryResponse`, `IAssessmentCloResultInput`, `IAssessmentCloResultResponse`, `IAssessmentAttainmentPageResponse`, `IAssessmentAttainmentQuery` và trường `attainmentSummary?: IAssessmentAttainmentSummaryResponse | null` trên `IAssessment`.
+   - `src/app/core/constants/url.constant.ts`: thêm `ASSESSMENT_ATTAINMENT`, `SECTION_ASSESSMENT_ATTAINMENT`, `TRACE_ASSESSMENT_CLO_RESULT`; cập nhật chú thích F06 sang 3 cấp độ.
+   - `src/app/core/constants/analytics-display.constant.ts`: bỏ `'ASSESSMENT_CLO'` khỏi `LECTURER_ALLOWED_LEVELS` và `RESULT_LEVEL_LABEL`; bổ sung `ASSESSMENT_CLO_RESULT: 'Kết quả CLO theo bài'` trong `TRACE_SOURCE_LABEL`.
+   - `src/app/core/services/assessment/assessment.service.ts`: thêm `getAttainment()` và `getSectionAssessmentAttainment()` kèm helper `attainmentParams()`.
+   - `src/app/core/services/measurement/report.service.ts`: thêm `traceAssessmentCloResult()`.
+   - `src/app/core/services/measurement/calculation-run-display.util.ts`: bỏ nhánh `item.level === 'ASSESSMENT_CLO'` và import `ASSESSMENT_TYPE_LABEL` thừa.
+2. **Truy vết ngược (`TraceModalComponent`):**
+   - `src/app/shared/component-shared/trace-modal/trace-modal.component.ts` & `.html`: thêm input `assessmentCloResultId`, signal `assessmentCloTrace`, method `drillDownAssessmentCloResult()`, hỗ trợ nhánh `sourceType === 'ASSESSMENT_CLO_RESULT'` (từ `CLO` → `GET /api/v1/trace/assessment-clo-results/{id}` → từng câu hỏi gọi `GET /api/v1/trace/scores/{scoreId}`); sửa `nodeStatusChip()` không hiển thị `0%` khi `value` là `null`/`undefined`.
+3. **Màn hình Bài kiểm tra & Import điểm:**
+   - Tạo mới `src/app/mng/assessments/shared/assessment-attainment-section/assessment-attainment-section.component.ts` & `.html`: hiển thị bảng tóm tắt `attainmentSummary.byClo` (Đạt / Chưa đạt / Thiếu DL, điểm TB %, tỷ lệ đạt %, ngưỡng đạt %, độ phủ dữ liệu %) và bảng chi tiết theo sinh viên có lọc `cloId`, `passed`, tìm kiếm `search` (debounce), phân trang và nút "Truy vết ngược".
+   - `src/app/mng/assessments/detail-assessment/detail-assessment.component.ts` & `.html`: thêm dải tóm tắt nhanh `attainmentSummary.byClo` và bọc nội dung bài cấp `SECTION` trong `nz-tabs` gồm tab "Cấu trúc & Trọng số" và "Mức đạt chuẩn đầu ra (CLO)"; đọc query param `tab=attainment`.
+   - `src/app/mng/assessments/list-assessments/list-assessments.component.ts` & `.html`: hiển thị chip tóm tắt tỷ lệ đạt CLO nhanh dưới trạng thái của bài cấp `SECTION` khi có `attainmentSummary`.
+   - `src/app/mng/assessments/score-import/score-import.component.ts`: sau `confirmBatch` thành công, điều hướng về chi tiết bài kiểm tra kèm `{ queryParams: { tab: 'attainment' } }` để tải lại dữ liệu và mở thẳng tab mức đạt CLO; cập nhật toast.
+4. **Màn hình Đo lường & Tài liệu:**
+   - `src/app/mng/calculations/calculations-page.component.ts` & `.html`: chỉ giữ 3 cấp `CLO`, `PI`, `PLO` (giảng viên chỉ còn `CLO`), cập nhật nhãn "3 cấp độ".
+   - `doc/API-CONTRACT.md`: cập nhật mục 6.5 (confirm batch tự tính attainment) và 6.6 (API `/attainment`, `/trace/assessment-clo-results/{id}`, 3 cấp độ `CLO → PI → PLO`).
+5. **Unit tests (Vitest):**
+   - Cập nhật: `calculation-run-display.util.spec.ts`, `calculations-page.component.spec.ts`, `dashboard.component.spec.ts`, `score-import.component.spec.ts`, `detail-assessment.component.spec.ts`.
+   - Bổ sung: `assessment.service.spec.ts` (`getAttainment`/`getSectionAssessmentAttainment`), `report.service.spec.ts` (`traceAssessmentCloResult`), `trace-modal.component.spec.ts` (nhánh `ASSESSMENT_CLO_RESULT`, mở trực tiếp bằng `assessmentCloResultId`, ca âm 403), và mới `assessment-attainment-section.component.spec.ts` (5 test).
+
+### 3. Lỗi/ảo giác AI đã phát hiện & cách sửa
+| Mô tả | Cách phát hiện | Nguyên nhân | Cách sửa |
+|---|---|---|---|
+| `measurement.model.ts`: `@typescript-eslint/no-redundant-type-constituents` cho `AggregateScopeType \| string` | `npm run lint` | Ghi union rộng thừa `\| string` để phòng hờ | Đổi sang `type: AggregateScopeType` trực tiếp |
+| `calculations-page.component.spec.ts` kỳ vọng chuỗi ngữ cảnh cũ `"Giữa kỳ (Giữa kỳ) · ..."` và `assessment-attainment-section.component.spec.ts` kỳ vọng chữ hoa `"Thử lại"` | `ng test` | Quên cập nhật 1 assertion trong test cũ sau khi đổi `level: 'CLO'`, và đoán sai chữ hoa của `toUserError({ status: 500 })` (`"thử lại"`) | Cập nhật đúng 2 assertion và chạy lại 2 file spec pass 16/16 |
+
+### 4. Kết quả kiểm chứng
+- **Grep `\bASSESSMENT_CLO\b|aggregatesByAssessmentClo` trong `src/`:** 0 kết quả. (Trong `doc/API-CONTRACT.md` chỉ còn 1 dòng ghi chú rằng đã bỏ `aggregatesByAssessmentClo`.)
+- **Type-check (`npx tsc --noEmit`):** `tsconfig.app.json` = `0`, `tsconfig.spec.json` = `0`.
+- **ESLint:** `npm run lint` báo đúng 1 lỗi duy nhất ở `measurement.model.ts`, sau khi sửa đã chạy lại `npx eslint src/app/core/models/measurement/measurement.model.ts` pass (exit `0`).
+- **Development Build (`npm run build:dev`):** `Application bundle generation complete. [46.160 seconds]` (`Initial total: 3.51 MB`).
+- **Unit tests (9 file spec liên quan, `NODE_OPTIONS=--no-experimental-webstorage`):** lần 1 đạt 7/9 files (84/86 tests); sau khi sửa 2 assertion trên đã chạy lại 2 file đỏ đạt **2/2 files (16/16 tests)** → tổng cộng **9/9 file spec liên quan đạt 86/86 tests pass**.
+
+- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Commit / PR:** commit trên nhánh `feat/adr-0024-assessment-clo-attainment` (PR về `main`)

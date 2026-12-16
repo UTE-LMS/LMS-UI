@@ -50,6 +50,11 @@ describe('ReportService', () => {
     expect(req1.request.method).toBe('GET');
     req1.flush({ id: 'sr1', inputs: [] });
 
+    service.traceAssessmentCloResult('acr1').subscribe();
+    const reqAcr = httpMock.expectOne(UrlConstant.API.TRACE_ASSESSMENT_CLO_RESULT('acr1'));
+    expect(reqAcr.request.method).toBe('GET');
+    reqAcr.flush({ id: 'acr1', assessmentId: 'a1', cloId: 'c1', studentId: 's1', inputs: [] });
+
     service.traceScore('sc1').subscribe();
     const req2 = httpMock.expectOne(UrlConstant.API.TRACE_SCORE('sc1'));
     expect(req2.request.method).toBe('GET');

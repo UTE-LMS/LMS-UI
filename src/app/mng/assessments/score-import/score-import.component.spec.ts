@@ -220,7 +220,7 @@ describe('ScoreImportComponent', () => {
 
     expect(scoreImportSvc.confirmBatch).toHaveBeenCalledWith('batch_1');
     expect(toastr.success).toHaveBeenCalled();
-    expect(router.navigate).toHaveBeenCalledWith(['/mng/assessments/ass_1']);
+    expect(router.navigate).toHaveBeenCalledWith(['/mng/assessments/ass_1'], { queryParams: { tab: 'attainment' } });
   });
 
   it('hủy bỏ lô nhập gọi rollbackBatch và quay về bước UPLOAD', () => {

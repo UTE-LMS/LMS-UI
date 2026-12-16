@@ -1,7 +1,8 @@
+import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, HostListener, inject, input, OnInit, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ASSESSMENT_STATUS_DISPLAY } from '@constants/assessment-display.constant';
 import { SystemConstant } from '@constants/system.constant';
 import { UrlConstant } from '@constants/url.constant';
@@ -25,6 +26,7 @@ import { ActionDockComponent, DockTone } from '@widget/action-dock/action-dock.c
 import { AlertBannerComponent } from '@widget/alert-banner/alert-banner.component';
 import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
 import { ErrorStateComponent } from '@widget/error-state/error-state.component';
+import { AssessmentAttainmentSectionComponent } from '../shared/assessment-attainment-section/assessment-attainment-section.component';
 import { AssessmentItemsTableComponent } from '../shared/assessment-items-table/assessment-items-table.component';
 import { AssessmentMetadataFieldsComponent } from '../shared/assessment-metadata-fields/assessment-metadata-fields.component';
 import { ChapterCoverageBannerComponent } from '../shared/chapter-coverage-banner/chapter-coverage-banner.component';
@@ -33,6 +35,7 @@ import { TestDataFlagComponent } from '@widget/test-data-flag/test-data-flag.com
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
 import { NzTableModule } from 'ng-zorro-antd/table';
+import { NzTabsModule } from 'ng-zorro-antd/tabs';
 import { ToastrService } from 'ngx-toastr';
 import { catchError, map, of } from 'rxjs';
 import { AssessmentImportModalComponent } from '../assessment-import-modal/assessment-import-modal.component';
@@ -55,9 +58,10 @@ import {
   templateUrl: './detail-assessment.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    FormsModule, ReactiveFormsModule, RouterLink, NzTableModule, NzButtonModule, NzModalModule,
+    DecimalPipe, NgTemplateOutlet, FormsModule, ReactiveFormsModule, RouterLink, NzTableModule, NzButtonModule, NzModalModule, NzTabsModule,
     ActionDockComponent, AlertBannerComponent, DisplayChipComponent, ErrorStateComponent,
-    AssessmentItemsTableComponent, AssessmentMetadataFieldsComponent, ChapterCoverageBannerComponent, CloWeightStatusChipComponent,
+    AssessmentAttainmentSectionComponent, AssessmentItemsTableComponent, AssessmentMetadataFieldsComponent,
+    ChapterCoverageBannerComponent, CloWeightStatusChipComponent,
     TestDataFlagComponent, AssessmentItemModalComponent, AssessmentImportModalComponent,
   ],
 })
@@ -72,6 +76,7 @@ export class DetailAssessmentComponent implements OnInit {
   private readonly alert = inject(ToastrService);
   private readonly nzModal = inject(NzModalService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute, { optional: true });
 
   readonly id = input.required<string>();
 
@@ -107,6 +112,7 @@ export class DetailAssessmentComponent implements OnInit {
   readonly isItemModalVisible = signal(false);
   readonly isImportItemsModalVisible = signal(false);
   readonly editingIndex = signal<number | null>(null);
+  readonly activeTabIndex = signal(0);
 
   readonly infoForm = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(200)]],
@@ -363,6 +369,9 @@ export class DetailAssessmentComponent implements OnInit {
   ngOnInit(): void {
     this.roles.set(this.authSvc.getRoles());
     this.currentUserId.set(this.authSvc.getUserId?.() ?? '');
+    if (this.route?.snapshot.queryParamMap?.get('tab') === 'attainment') {
+      this.activeTabIndex.set(1);
+    }
     this.load();
   }
 

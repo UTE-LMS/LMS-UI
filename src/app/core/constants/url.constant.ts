@@ -139,6 +139,8 @@ export const UrlConstant = {
     ASSESSMENT_SCORES_EXPORT: (id: string) => `${environment.serverUrl}api/v1/assessments/${id}/scores/export`,
     SECTION_ASSESSMENT_SCORES: (sectionId: string, assessmentId: string) => `${environment.serverUrl}api/v1/sections/${sectionId}/assessments/${assessmentId}/scores`,
     SECTION_ASSESSMENT_SCORES_EXPORT: (sectionId: string, assessmentId: string) => `${environment.serverUrl}api/v1/sections/${sectionId}/assessments/${assessmentId}/scores/export`,
+    ASSESSMENT_ATTAINMENT: (id: string) => `${environment.serverUrl}api/v1/assessments/${id}/attainment`,
+    SECTION_ASSESSMENT_ATTAINMENT: (sectionId: string, assessmentId: string) => `${environment.serverUrl}api/v1/sections/${sectionId}/assessments/${assessmentId}/attainment`,
 
     // F05b - Lô nhập điểm thi 3-bước (ADR 0014, Schema v0.7)
     IMPORT_BATCH_CREATE: (sectionId: string, assessmentId: string) => `${environment.serverUrl}api/v1/sections/${sectionId}/assessments/${assessmentId}/import-batches`,
@@ -150,7 +152,7 @@ export const UrlConstant = {
     IMPORT_BATCH_CONFIRM: (id: string) => `${environment.serverUrl}api/v1/import-batches/${id}/confirm`,
     IMPORT_BATCH_ROLLBACK: (id: string) => `${environment.serverUrl}api/v1/import-batches/${id}/rollback`,
 
-    // F06 - Engine đo lường chuẩn đầu ra 4 cấp độ
+    // F06 - Engine đo lường chuẩn đầu ra 3 cấp độ (CLO, PI, PLO)
     CALCULATION_RUNS: environment.serverUrl + 'api/v1/calculation-runs',
     CALCULATION_DASHBOARD_SUMMARY: environment.serverUrl + 'api/v1/calculation-runs/dashboard-summary',
     CALCULATION_RUN_DETAIL: (id: string) => `${environment.serverUrl}api/v1/calculation-runs/${id}`,
@@ -162,6 +164,7 @@ export const UrlConstant = {
     REPORT_DETAIL: (id: string) => `${environment.serverUrl}api/v1/reports/${id}`,
     REPORT_EXPORT: (id: string) => `${environment.serverUrl}api/v1/reports/${id}/export`,
     TRACE_STUDENT_RESULT: (id: string) => `${environment.serverUrl}api/v1/trace/student-results/${id}`,
+    TRACE_ASSESSMENT_CLO_RESULT: (id: string) => `${environment.serverUrl}api/v1/trace/assessment-clo-results/${id}`,
     TRACE_SCORE: (id: string) => `${environment.serverUrl}api/v1/trace/scores/${id}`,
     ANALYTICS: environment.serverUrl + 'api/v1/reports/analytics',
     ANALYTICS_EXPORT: environment.serverUrl + 'api/v1/reports/analytics/export',

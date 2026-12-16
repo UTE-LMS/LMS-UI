@@ -2,7 +2,9 @@ import { AssessmentType } from '@models/assessment/assessment.model';
 
 export type CalculationScope = 'SECTION' | 'COHORT' | 'PROGRAM';
 export type CalculationStatus = 'PENDING' | 'PROCESSING' | 'SUCCESS' | 'FAILED';
-export type ResultLevel = 'ASSESSMENT_CLO' | 'CLO' | 'PI' | 'PLO';
+export type ResultLevel = 'CLO' | 'PI' | 'PLO';
+export type AggregateScopeType = 'SECTION' | 'COHORT' | 'PROGRAM';
+export type ResultInputSourceType = 'SCORE' | 'STUDENT_RESULT' | 'ASSESSMENT_CLO_RESULT';
 export type ResultStatus = 'COMPUTED' | 'INSUFFICIENT_DATA' | 'NOT_APPLICABLE';
 export type ReportType = 'SECTION_CLO' | 'COURSE_PI' | 'PROGRAM_PLO';
 export type ReportExportFormat = 'csv' | 'xlsx';
@@ -95,7 +97,7 @@ export interface IAggregateResultResponse {
   assessmentName?: string | null;
   assessmentType?: AssessmentType | null;
   scope?: {
-    type: string;
+    type: AggregateScopeType;
     refId: string;
     cohort?: string;
     termId?: string;
@@ -187,12 +189,34 @@ export interface IStudentResultTraceResponse {
   passThreshold?: number;
   passed?: boolean;
   inputs: {
-    sourceType: 'SCORE' | 'STUDENT_RESULT';
+    sourceType: ResultInputSourceType;
     refId: string;
     label: string;
-    normalizedValue?: number;
-    weight?: number;
+    normalizedValue?: number | null;
+    weight?: number | null;
   }[];
+}
+
+export interface IAssessmentCloResultTraceInput {
+  refId: string;
+  label: string;
+  normalizedValue: number | null;
+  weight: number | null;
+}
+
+export interface IAssessmentCloResultTraceResponse {
+  id: string;
+  assessmentId: string;
+  assessmentCode: string | null;
+  cloId: string;
+  cloCode: string | null;
+  studentId: string;
+  studentCode: string | null;
+  status: ResultStatus;
+  value: number | null;
+  passThreshold: number | null;
+  passed: boolean | null;
+  inputs: IAssessmentCloResultTraceInput[];
 }
 
 export interface IScoreTraceResponse {
@@ -222,7 +246,6 @@ export interface IDashboardSummaryResponse {
   failedRuns: number | null;
   runningRuns: number | null;
   latestSuccessfulRun: ICalculationRunResponse | null;
-  aggregatesByAssessmentClo: IAggregateResultResponse[];
   aggregatesByClo: IAggregateResultResponse[];
   aggregatesByPi: IAggregateResultResponse[];
   aggregatesByPlo: IAggregateResultResponse[];

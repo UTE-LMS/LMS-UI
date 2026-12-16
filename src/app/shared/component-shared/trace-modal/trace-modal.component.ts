@@ -8,8 +8,10 @@ import {
 } from '@constants/analytics-display.constant';
 import { IStatusDisplay } from '@models/common/status-display.model';
 import {
+  IAssessmentCloResultTraceResponse,
   IScoreTraceResponse,
   IStudentResultTraceResponse,
+  ResultInputSourceType,
 } from '@models/measurement/measurement.model';
 import { buildReadError, isSafeMessage, toApiError } from '@services/common/api-error.util';
 import { ReportService } from '@services/measurement/report.service';
@@ -45,9 +47,18 @@ export class TraceModalComponent {
   protected readonly resultStatusLabel = RESULT_STATUS_LABEL;
   protected readonly sourceLabel = TRACE_SOURCE_LABEL;
 
-  protected nodeStatusChip(node: IStudentResultTraceResponse): IStatusDisplay {
+  protected nodeStatusChip(node: Pick<IStudentResultTraceResponse | IAssessmentCloResultTraceResponse, 'status' | 'value' | 'passed'>): IStatusDisplay {
     if (node.status === 'COMPUTED') {
-      const pct = ((node.value ?? 0) * 100).toFixed(1);
+      if (node.value === null || node.value === undefined) {
+        return {
+          label: node.passed ? 'Đạt' : 'Chưa đạt',
+          description: 'Kết quả đã tính nhưng không có giá trị số.',
+          icon: node.passed ? 'fa-circle-check' : 'fa-circle-xmark',
+          tone: node.passed ? 'success' : 'danger',
+          lineStyle: node.passed ? 'solid' : 'dotted',
+        };
+      }
+      const pct = (node.value * 100).toFixed(1);
       return node.passed
         ? {
           label: `${pct}% (Đạt)`,
@@ -73,8 +84,19 @@ export class TraceModalComponent {
     };
   }
 
+  protected sourceTagColor(sourceType: ResultInputSourceType): string {
+    if (sourceType === 'SCORE') {
+      return 'purple';
+    }
+    if (sourceType === 'ASSESSMENT_CLO_RESULT') {
+      return 'cyan';
+    }
+    return 'geekblue';
+  }
+
   readonly visible = model<boolean>(false);
   readonly studentResultId = input<string | null>(null);
+  readonly assessmentCloResultId = input<string | null>(null);
 
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
@@ -91,22 +113,37 @@ export class TraceModalComponent {
     });
   });
   readonly traceChain = signal<IStudentResultTraceResponse[]>([]);
+  readonly assessmentCloTrace = signal<IAssessmentCloResultTraceResponse | null>(null);
   readonly scoreTrace = signal<IScoreTraceResponse | null>(null);
 
   constructor() {
     effect(() => {
       const isOpen = this.visible();
-      const id = this.studentResultId();
-      if (isOpen && id) {
-        this.loadInitialTrace(id);
+      const srId = this.studentResultId();
+      const acrId = this.assessmentCloResultId();
+      if (!isOpen) {
+        return;
+      }
+      if (srId) {
+        this.loadInitialStudentTrace(srId);
+      } else if (acrId) {
+        this.loadInitialAssessmentCloTrace(acrId);
       }
     });
   }
 
-  private loadInitialTrace(id: string): void {
+  private loadInitialStudentTrace(id: string): void {
     this.traceChain.set([]);
+    this.assessmentCloTrace.set(null);
     this.scoreTrace.set(null);
     this.drillDownStudentResult(id);
+  }
+
+  private loadInitialAssessmentCloTrace(id: string): void {
+    this.traceChain.set([]);
+    this.assessmentCloTrace.set(null);
+    this.scoreTrace.set(null);
+    this.drillDownAssessmentCloResult(id);
   }
 
   private resolveError(err: unknown, forbiddenFallback: string, genericFallback: string): void {
@@ -136,6 +173,8 @@ export class TraceModalComponent {
           const idx = chain.findIndex(c => c.id === res.id);
           return idx >= 0 ? chain.slice(0, idx + 1) : [...chain, res];
         });
+        this.assessmentCloTrace.set(null);
+        this.scoreTrace.set(null);
         this.loading.set(false);
       },
       error: (err: unknown) => {
@@ -143,6 +182,26 @@ export class TraceModalComponent {
           err,
           'Bạn không có quyền truy vết kết quả đo lường này vì kết quả nằm ngoài phạm vi phụ trách của bạn.',
           'Không thể truy vết kết quả này.',
+        );
+      },
+    });
+  }
+
+  drillDownAssessmentCloResult(id: string): void {
+    this.loading.set(true);
+    this.error.set(null);
+    this.isForbidden.set(false);
+    this.reportSvc.traceAssessmentCloResult(id).subscribe({
+      next: res => {
+        this.assessmentCloTrace.set(res);
+        this.scoreTrace.set(null);
+        this.loading.set(false);
+      },
+      error: (err: unknown) => {
+        this.resolveError(
+          err,
+          'Bạn không có quyền truy vết kết quả CLO bài kiểm tra này vì kết quả nằm ngoài phạm vi phụ trách của bạn.',
+          'Không thể truy vết kết quả CLO bài kiểm tra.',
         );
       },
     });

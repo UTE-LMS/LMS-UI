@@ -81,6 +81,15 @@
             </td>
             <td>
               <app-display-chip [display]="statusDisplay[row.status]" />
+              @if (row.scope === 'SECTION' && row.attainmentSummary && row.attainmentSummary.byClo.length > 0) {
+                <div class="mt-1 flex flex-wrap gap-1">
+                  @for (s of row.attainmentSummary.byClo; track s.cloId) {
+                    <span class="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[11px] font-medium text-emerald-800 tabular-nums">
+                      {{ s.cloCode || s.cloId }}: {{ s.passRate !== null && s.passRate !== undefined ? ((s.passRate * 100) | number: '1.0-1') + '%' : 'Chưa đủ DL' }}
+                    </span>
+                  }
+                </div>
+              }
             </td>
             <td nzAlign="right">{{ row.items ? row.items.length : 0 }}</td>
             <td class="text-xs text-slate-600">{{ structureNote(row) }}</td>

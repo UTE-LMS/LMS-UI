@@ -38,22 +38,30 @@
                 @for (inp of node.inputs; track inp.refId) {
                   <tr>
                     <td>
-                      <nz-tag [nzColor]="inp.sourceType === 'SCORE' ? 'purple' : 'geekblue'">
+                      <nz-tag [nzColor]="sourceTagColor(inp.sourceType)">
                         {{ sourceLabel[inp.sourceType] || inp.sourceType }}
                       </nz-tag>
                     </td>
                     <td>{{ inp.label }}</td>
-                    <td>{{ inp.normalizedValue !== undefined ? (inp.normalizedValue * 100 | number: '1.1-1') + '%' : '-' }}</td>
+                    <td>{{ inp.normalizedValue !== undefined && inp.normalizedValue !== null ? (inp.normalizedValue * 100 | number: '1.1-1') + '%' : '-' }}</td>
                     <td>{{ inp.weight ?? '-' }}</td>
                     <td>
-                      @if (inp.sourceType === 'STUDENT_RESULT') {
-                        <button nz-button nzType="link" nzSize="small" (click)="drillDownStudentResult(inp.refId)">
-                          Truy tiếp
-                        </button>
-                      } @else {
-                        <button nz-button nzType="link" nzSize="small" (click)="drillDownScore(inp.refId)">
-                          Xem tệp CSV gốc
-                        </button>
+                      @switch (inp.sourceType) {
+                        @case ('STUDENT_RESULT') {
+                          <button nz-button nzType="link" nzSize="small" (click)="drillDownStudentResult(inp.refId)">
+                            Truy tiếp
+                          </button>
+                        }
+                        @case ('ASSESSMENT_CLO_RESULT') {
+                          <button nz-button nzType="link" nzSize="small" (click)="drillDownAssessmentCloResult(inp.refId)">
+                            Truy vết bài kiểm tra
+                          </button>
+                        }
+                        @default {
+                          <button nz-button nzType="link" nzSize="small" (click)="drillDownScore(inp.refId)">
+                            Xem tệp CSV gốc
+                          </button>
+                        }
                       }
                     </td>
                   </tr>
@@ -62,6 +70,53 @@
             </nz-table>
           } @else {
             <div class="text-xs text-slate-500">Không có dữ liệu đầu vào.</div>
+          }
+        </div>
+      }
+
+      @if (assessmentCloTrace(); as acr) {
+        <div class="mb-4 rounded-lg border border-cyan-200 p-3 bg-cyan-50/40">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <nz-tag nzColor="cyan">Kết quả CLO theo bài</nz-tag>
+              <span class="font-semibold text-slate-800">{{ acr.assessmentCode || acr.assessmentId }}</span>
+              <span class="text-xs font-medium text-cyan-800">{{ acr.cloCode || acr.cloId }}</span>
+              <span class="text-xs text-slate-500">SV: {{ acr.studentCode || acr.studentId }}</span>
+            </div>
+            <div>
+              <app-display-chip [display]="nodeStatusChip(acr)" />
+            </div>
+          </div>
+
+          @if (acr.inputs.length > 0) {
+            <nz-table [nzData]="acr.inputs" nzSize="small" [nzShowPagination]="false" [nzScroll]="{ x: '700px' }">
+              <thead>
+                <tr>
+                  <th>Nguồn</th>
+                  <th>Câu hỏi / Tiêu chí</th>
+                  <th>Giá trị chuẩn hóa</th>
+                  <th>Trọng số / Max</th>
+                  <th nzWidth="140px">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (inp of acr.inputs; track inp.refId) {
+                  <tr>
+                    <td><nz-tag nzColor="purple">{{ sourceLabel.SCORE }}</nz-tag></td>
+                    <td>{{ inp.label }}</td>
+                    <td>{{ inp.normalizedValue !== undefined && inp.normalizedValue !== null ? (inp.normalizedValue * 100 | number: '1.1-1') + '%' : '-' }}</td>
+                    <td>{{ inp.weight ?? '-' }}</td>
+                    <td>
+                      <button nz-button nzType="link" nzSize="small" (click)="drillDownScore(inp.refId)">
+                        Xem tệp CSV gốc
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </nz-table>
+          } @else {
+            <div class="text-xs text-slate-500">Không có điểm câu hỏi đầu vào.</div>
           }
         </div>
       }

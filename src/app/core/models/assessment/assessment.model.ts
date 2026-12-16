@@ -91,6 +91,63 @@ export interface ICoverage {
   sectionCloWeightTotals?: ISectionCloWeightTotal[] | null;
 }
 
+export type AssessmentCloResultStatus = 'COMPUTED' | 'INSUFFICIENT_DATA' | 'NOT_APPLICABLE';
+
+export interface IAssessmentAttainmentByClo {
+  cloId: string;
+  cloCode: string | null;
+  passed: number;
+  failed: number;
+  insufficientData: number;
+  mean: number | null;
+  passRate: number | null;
+  passThreshold: number | null;
+  dataCompleteness: number | null;
+}
+
+export interface IAssessmentAttainmentSummaryResponse {
+  calculatedAt: string;
+  enrolledCount: number;
+  byClo: IAssessmentAttainmentByClo[];
+}
+
+export interface IAssessmentCloResultInput {
+  refId: string;
+  normalizedValue: number | null;
+  weight: number | null;
+}
+
+export interface IAssessmentCloResultResponse {
+  id: string;
+  studentId: string;
+  studentCode: string | null;
+  studentName: string | null;
+  cloId: string;
+  cloCode: string | null;
+  status: AssessmentCloResultStatus;
+  value: number | null;
+  passThreshold: number | null;
+  passed: boolean | null;
+  inputs: IAssessmentCloResultInput[];
+}
+
+export interface IAssessmentAttainmentPageResponse {
+  assessmentId: string;
+  assessmentCode: string;
+  assessmentName: string;
+  sectionId: string;
+  attainmentSummary: IAssessmentAttainmentSummaryResponse | null;
+  studentResults: IPagedResults<IAssessmentCloResultResponse>;
+}
+
+export interface IAssessmentAttainmentQuery {
+  cloId?: string;
+  passed?: boolean;
+  search?: string;
+  page?: number;
+  size?: number;
+}
+
 export interface IAssessment {
   id: string;
   syllabusId: string;
@@ -109,6 +166,7 @@ export interface IAssessment {
   chapterCoverage?: IChapterCoverage | null;
   cloWeights: IAssessmentCloWeight[];
   coverageSummary?: ICoverage | null;
+  attainmentSummary?: IAssessmentAttainmentSummaryResponse | null;
   items: IAssessmentItem[];
   revision?: number | null;
 }

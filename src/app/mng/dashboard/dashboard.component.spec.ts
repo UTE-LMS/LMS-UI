@@ -54,7 +54,6 @@ describe('DashboardComponent (Tổng quan)', () => {
       failedRuns: 1,
       runningRuns: 0,
       latestSuccessfulRun: run('r2', 'SUCCESS', '2026-10-27T10:00:00Z'),
-      aggregatesByAssessmentClo: [],
       aggregatesByClo: [agg('clo1', 'CLO')],
       aggregatesByPi: lecturerOnly ? [] : [agg('pi1', 'PI')],
       aggregatesByPlo: lecturerOnly ? [] : [agg('plo1', 'PLO')],
@@ -103,7 +102,7 @@ describe('DashboardComponent (Tổng quan)', () => {
   it('latestSuccessfulRun null: hiện trạng thái trống đúng, không phải lỗi', async () => {
     calcSvc.getDashboardSummary.mockReturnValue(of({
       sectionCount: 0, totalRuns: 0, successfulRuns: 0, failedRuns: 0, runningRuns: 0,
-      latestSuccessfulRun: null, aggregatesByAssessmentClo: [], aggregatesByClo: [], aggregatesByPi: [], aggregatesByPlo: [],
+      latestSuccessfulRun: null, aggregatesByClo: [], aggregatesByPi: [], aggregatesByPlo: [],
     }));
     await setup(['ADMIN']);
     expect(component.loadFailed()).toBe(false);
