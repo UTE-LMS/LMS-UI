@@ -288,7 +288,7 @@ export function createMockPlo(overrides: Partial<IPlo> = {}): IPlo {
     contentSummary: overrides.contentSummary ?? 'Khả năng áp dụng kiến thức kỹ thuật phần mềm',
     contentOriginal: overrides.contentOriginal ?? 'Khả năng áp dụng kiến thức kỹ thuật phần mềm vào việc phân tích và thiết kế hệ thống.',
     capabilityLevelRaw: overrides.capabilityLevelRaw ?? 4,
-    passThreshold: overrides.passThreshold ?? 50,
+    passThreshold: overrides.passThreshold ?? 0.5,
   };
 }
 
@@ -301,7 +301,8 @@ export function createMockPi(overrides: Partial<IPi> = {}): IPi {
     contentShort: overrides.contentShort ?? 'Thiết kế kiến trúc phần mềm',
     contentOriginal: overrides.contentOriginal ?? 'Thiết kế cấu trúc và kiến trúc phần mềm đáp ứng yêu cầu người dùng.',
     capabilityLevelRaw: overrides.capabilityLevelRaw ?? 3,
-    targetPassRate: overrides.targetPassRate ?? 70,
+    weight: overrides.weight ?? 0.5,
+    passThreshold: overrides.passThreshold ?? 0.5,
   };
 }
 

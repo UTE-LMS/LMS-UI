@@ -53,7 +53,8 @@ export interface IPloGroupPiItem {
   code: string;
   content: string;
   capabilityLevel?: number;
-  targetPassRate?: number;
+  weight?: number;
+  passThreshold?: number;
 }
 
 export interface IPloGroup {
@@ -63,6 +64,7 @@ export interface IPloGroup {
   content: string;
   original?: string;
   capabilityLevel?: number;
+  passThreshold?: number;
   piCount: number;
   sourceLabel: string;
   pis: IPloGroupPiItem[];
@@ -260,6 +262,7 @@ export class HomepageComponent implements OnInit {
         content: summary,
         original,
         capabilityLevel: plo.capabilityLevelRaw,
+        passThreshold: plo.passThreshold,
         piCount: childPis.length,
         sourceLabel: plo.contentOriginal ? 'Đã đối chiếu bản gốc' : 'Chuẩn đầu ra CTĐT',
         pis: childPis.map(pi => ({
@@ -267,7 +270,8 @@ export class HomepageComponent implements OnInit {
           code: pi.code,
           content: pi.contentShort ?? pi.contentOriginal ?? '',
           capabilityLevel: pi.capabilityLevelRaw,
-          targetPassRate: pi.targetPassRate,
+          weight: pi.weight,
+          passThreshold: pi.passThreshold,
         })),
       };
     });
@@ -798,6 +802,13 @@ export class HomepageComponent implements OnInit {
     this.onSelectCourse(courseId);
     this.switchTab('CLO_PI_MATRIX');
     this.scrollToCatalog();
+  }
+
+  formatPercent(val?: number | null): string {
+    if (val === null || val === undefined) {
+      return '-';
+    }
+    return `${Math.round(val * 10000) / 100}%`;
   }
 
   private resetVersionDetails(): void {

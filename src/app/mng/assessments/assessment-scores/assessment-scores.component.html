@@ -45,23 +45,6 @@
       <i class="fa-solid fa-spinner fa-spin mr-1.5" aria-hidden="true"></i>Đang tải bảng điểm…
     </p>
   } @else {
-    @if (assessment()?.status === 'LOCKED' || assessment()?.status === 'SCORE_ENTERED') {
-      <div id="readonly-score-guide" class="mt-4">
-        <app-alert-banner tone="info" role="note">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span>
-              Bảng điểm chỉ đọc để đảm bảo truy vết tệp gốc và nhật ký kiểm toán. Để sửa điểm đã nhập, vui lòng tải tệp CSV mẫu, chỉnh sửa và import lại với chính sách Ghi đè (<code>OVERWRITE</code>).
-            </span>
-            @if (canImportScores()) {
-              <a class="font-semibold text-blue-800 hover:underline whitespace-nowrap" [routerLink]="urlConst.ASSESSMENT_SCORE_IMPORT(id())">
-                Đi tới nhập / ghi đè điểm →
-              </a>
-            }
-          </div>
-        </app-alert-banner>
-      </div>
-    }
-
     <!-- Thống kê nhanh -->
     <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
       <app-stat-card label="Sinh viên có điểm" [value]="totalStudents()" />
@@ -73,7 +56,7 @@
       />
     </div>
 
-    <!-- Thanh tìm kiếm & chuyển chế độ xem -->
+    <!-- Thanh tìm kiếm -->
     <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
       <app-search-input
         placeholder="Tìm theo MSSV, họ tên, câu hỏi, CLO…"
@@ -82,28 +65,6 @@
         [value]="searchText()"
         (searchChange)="onSearchChange($event)"
       />
-      <div role="group" aria-label="Chế độ xem bảng điểm" class="inline-flex overflow-hidden rounded border border-slate-400">
-        <button
-          type="button"
-          class="px-3 py-1 text-sm"
-          [class.bg-blue-800]="viewMode() === 'MATRIX'"
-          [class.text-white]="viewMode() === 'MATRIX'"
-          [attr.aria-pressed]="viewMode() === 'MATRIX'"
-          (click)="viewMode.set('MATRIX')"
-        >
-          Theo sinh viên
-        </button>
-        <button
-          type="button"
-          class="border-l border-slate-400 px-3 py-1 text-sm"
-          [class.bg-blue-800]="viewMode() === 'DETAIL'"
-          [class.text-white]="viewMode() === 'DETAIL'"
-          [attr.aria-pressed]="viewMode() === 'DETAIL'"
-          (click)="viewMode.set('DETAIL')"
-        >
-          Chi tiết từng câu / CLO
-        </button>
-      </div>
     </div>
 
     @if (itemColumns().length === 0 && !isLoading()) {
@@ -121,7 +82,7 @@
           }
         </app-empty-state>
       </div>
-    } @else if (viewMode() === 'MATRIX') {
+    } @else {
       <nz-table
         #matrixTable
         class="mt-4"
@@ -130,7 +91,7 @@
         [nzFrontPagination]="false"
         [nzShowPagination]="false"
         [nzLoading]="isLoading()"
-        [nzScroll]="{ x: '960px' }"
+        [nzScroll]="{ x: '860px' }"
         [nzNoResult]="emptyFilterTpl"
       >
         <thead>
@@ -143,8 +104,7 @@
                 <div class="text-xs font-normal text-slate-500">{{ col.cloCode }} (Max {{ formatNumber(col.maxScore) }})</div>
               </th>
             }
-            <th nzWidth="120px" nzAlign="right">Tổng điểm</th>
-            <th nzWidth="90px" nzAlign="right">Tỷ lệ</th>
+            <th nzWidth="110px" nzAlign="center">Kết quả</th>
           </tr>
         </thead>
         <tbody>
@@ -161,16 +121,13 @@
                   }
                 </td>
               }
-              <td nzAlign="right" class="font-semibold tabular-nums text-slate-900">
-                {{ formatNumber(row.totalRaw) }} / {{ formatNumber(row.totalMax) }}
-              </td>
-              <td nzAlign="right" class="tabular-nums">
-                @if (row.percentage !== null) {
-                  <nz-tag [nzColor]="row.percentage >= 50 ? 'green' : 'orange'">
-                    {{ row.percentage | number: '1.1-1' }}%
-                  </nz-tag>
+              <td nzAlign="center">
+                @if (row.passed === true) {
+                  <nz-tag nzColor="green">Đạt</nz-tag>
+                } @else if (row.passed === false) {
+                  <nz-tag nzColor="red">Chưa đạt</nz-tag>
                 } @else {
-                  -
+                  <span class="text-slate-400">-</span>
                 }
               </td>
             </tr>
@@ -178,61 +135,6 @@
         </tbody>
       </nz-table>
       <div class="mt-3">
-        <app-table-paginate [pageConfig]="pageConfig()" (pageChange)="onPaginateChange($event)" />
-      </div>
-    } @else {
-      <nz-table
-        #flatTable
-        class="mt-4"
-        nzSize="middle"
-        [nzData]="scores()"
-        [nzFrontPagination]="false"
-        [nzShowPagination]="false"
-        [nzLoading]="isLoading()"
-        [nzScroll]="{ x: '960px' }"
-        [nzNoResult]="emptyFilterTpl"
-      >
-        <thead>
-          <tr>
-            <th nzWidth="130px">MSSV</th>
-            <th nzWidth="180px">Họ tên</th>
-            <th nzWidth="110px">Câu hỏi</th>
-            <th nzWidth="110px">Bloom</th>
-            <th nzWidth="100px">CLO</th>
-            <th nzWidth="130px" nzAlign="right">Điểm / Tối đa</th>
-            <th nzWidth="90px" nzAlign="right">Dòng CSV</th>
-            <th nzWidth="150px">Cập nhật lúc</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (s of flatTable.data; track s.id) {
-            <tr>
-              <td class="font-semibold">{{ s.studentCode }}</td>
-              <td>{{ s.studentName || '-' }}</td>
-              <td class="font-medium">{{ s.itemCode }}</td>
-              <td>
-                @if (s.bloomLevel) {
-                  <app-bloom-level-label [level]="s.bloomLevel" />
-                } @else {
-                  -
-                }
-              </td>
-              <td><nz-tag nzColor="blue">{{ s.cloCode }}</nz-tag></td>
-              <td nzAlign="right" class="font-semibold tabular-nums">
-                {{ formatNumber(s.rawScore) }} / {{ formatNumber(s.maxScore) }}
-              </td>
-              <td nzAlign="right" class="tabular-nums">{{ s.sourceRow ?? '-' }}</td>
-              <td class="tabular-nums text-xs text-slate-600">
-                {{ s.updatedAt ? (s.updatedAt | date: 'dd/MM/yyyy HH:mm') : '-' }}
-              </td>
-            </tr>
-          }
-        </tbody>
-      </nz-table>
-      <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
-        <span class="text-xs text-slate-600">
-          Trang hiện tại hiển thị {{ scores().length }} dòng điểm của {{ studentRows().length }}/{{ totalStudents() }} sinh viên.
-        </span>
         <app-table-paginate [pageConfig]="pageConfig()" (pageChange)="onPaginateChange($event)" />
       </div>
     }

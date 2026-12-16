@@ -53,6 +53,7 @@ describe('DetailCurriculumVersionComponent (F02 US-06, US-07, US-08 UI.pdf Trang
       code: 'PLO6',
       category: 'SPECIALIZED',
       capabilityLevelRaw: 4,
+      passThreshold: 0.6,
       contentSummary: 'Làm việc nhóm',
     },
     {
@@ -61,6 +62,7 @@ describe('DetailCurriculumVersionComponent (F02 US-06, US-07, US-08 UI.pdf Trang
       code: 'PLO1',
       category: 'GENERAL',
       capabilityLevelRaw: 3,
+      passThreshold: 0.5,
       contentSummary: 'Kiến thức cơ bản',
     },
   ];
@@ -73,7 +75,8 @@ describe('DetailCurriculumVersionComponent (F02 US-06, US-07, US-08 UI.pdf Trang
       code: 'PI1.1',
       contentShort: 'Toán ứng dụng',
       capabilityLevelRaw: 3,
-      targetPassRate: 0.7,
+      weight: 0.4,
+      passThreshold: 0.7,
     },
     {
       id: 'pi_6_1',
@@ -200,17 +203,28 @@ describe('DetailCurriculumVersionComponent (F02 US-06, US-07, US-08 UI.pdf Trang
     expect(rows[0].code).toBe('PLO1');
     expect(rows[0].isPlo).toBe(true);
     expect(rows[0].categoryLabel).toBe('Kiến thức chung');
+    expect(rows[0].passThreshold).toBe(0.5);
     expect(rows[1].code).toBe('PI1.1');
     expect(rows[1].isPlo).toBe(false);
+    expect(rows[1].weight).toBe(0.4);
+    expect(rows[1].passThreshold).toBe(0.7);
     expect(rows[2].code).toBe('PLO6');
     expect(rows[2].categoryLabel).toBe('Chuyên ngành');
+    expect(rows[2].passThreshold).toBe(0.6);
     expect(rows[3].code).toBe('PI6.1');
+    expect(rows[3].weight).toBeUndefined();
+    expect(rows[3].passThreshold).toBeUndefined();
 
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Bậc 3');
     expect(el.textContent).toContain('Bậc 4');
     expect(el.textContent).toContain('Kiến thức chung');
     expect(el.textContent).toContain('Chuyên ngành');
+    expect(el.textContent).toContain('40%');
+    expect(el.textContent).toContain('50%');
+    expect(el.textContent).toContain('60%');
+    expect(el.textContent).toContain('70%');
+    expect(el.textContent).not.toContain('Mục tiêu');
   });
 
   it('canImportProgramCourses và canManageCloPiLinks chỉ bật khi phiên bản ACTIVE và đúng quyền (ADMIN hoặc DEAN/VICE_DEAN cùng Khoa)', () => {
