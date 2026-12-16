@@ -9,7 +9,18 @@ import { ToastrService } from 'ngx-toastr';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { FormUsersComponent } from './form-users.component';
 
-const apiError = (status: number, message: string, fieldErrors?: { field: string; message: string; }[]): HttpErrorResponse => new HttpErrorResponse({ status, error: { timestamp: 't', status, code: 'X', message, path: '/api/v1/users', fieldErrors } });
+const apiError = (
+  status: number,
+  message: string,
+  fieldErrors?: { field: string; message: string; }[],
+  code = 'X',
+): HttpErrorResponse => new HttpErrorResponse({
+  status,
+  error: { timestamp: 't', status, code, message, path: '/api/v1/users', fieldErrors },
+});
+
+const activeFaculty = { id: 'fac_fit_01', code: 'FIT', name: 'Khoa Công nghệ Thông tin', isActive: true };
+const inactiveFaculty = { id: 'fac_old_02', code: 'OLD', name: 'Khoa Đã Ngưng', isActive: false };
 
 const existingUser: IUser = {
   id: '671dcba5f123456789abcde1',
@@ -17,6 +28,9 @@ const existingUser: IUser = {
   email: 'gv.oop01@example.test',
   fullName: 'Giảng viên thử nghiệm',
   status: 'ACTIVE',
+  facultyId: 'fac_fit_01',
+  facultyCode: 'FIT',
+  facultyName: 'Khoa Công nghệ Thông tin',
   roles: ['LECTURER'],
   createdAt: '2026-10-27T05:00:00Z',
   updatedAt: '2026-10-27T05:00:00Z',
@@ -30,7 +44,14 @@ describe('FormUsersComponent (F01 US-02)', () => {
     update: vi.fn((): Observable<unknown> => of({})),
   };
   const facultySvc = {
-    getFacultyById: vi.fn(() => of({ id: 'fac_fit_01', code: 'FIT', name: 'Khoa Công nghệ Thông tin', isActive: true })),
+    getFaculties: vi.fn(() => of({
+      content: [activeFaculty, inactiveFaculty],
+      page: 0,
+      size: 100,
+      totalElements: 2,
+      totalPages: 1,
+      last: true,
+    })),
   };
   const alert = { success: vi.fn(), error: vi.fn(), warning: vi.fn() };
   let closed: boolean[];
@@ -70,7 +91,14 @@ describe('FormUsersComponent (F01 US-02)', () => {
     vi.clearAllMocks();
     userSvc.create.mockImplementation(() => of({}));
     userSvc.update.mockImplementation(() => of({}));
-    facultySvc.getFacultyById.mockImplementation(() => of({ id: 'fac_fit_01', code: 'FIT', name: 'Khoa Công nghệ Thông tin', isActive: true }));
+    facultySvc.getFaculties.mockImplementation(() => of({
+      content: [activeFaculty, inactiveFaculty],
+      page: 0,
+      size: 100,
+      totalElements: 2,
+      totalPages: 1,
+      last: true,
+    }));
   });
 
   describe('thêm người dùng', () => {
@@ -91,6 +119,7 @@ describe('FormUsersComponent (F01 US-02)', () => {
 
     it('mật khẩu 73 byte bị chặn ở client; 72 byte được qua', () => {
       fillValidCreate();
+      component.form.controls.facultyId.setValue('fac_fit_01');
       component.form.controls.password.setValue('a'.repeat(73));
       component.onSubmit();
       expect(userSvc.create).not.toHaveBeenCalled();
@@ -130,10 +159,12 @@ describe('FormUsersComponent (F01 US-02)', () => {
       component.addRole();
       component.roleForms()[0].patchValue({ role: 'LECTURER' });
       component.roleForms()[1].patchValue({ role: 'LECTURER' });
+      component.form.controls.facultyId.setValue('fac_fit_01');
       component.onSubmit();
 
-      const payload = userSvc.create.mock.calls[0] as unknown as [{ roles: string[]; }];
+      const payload = userSvc.create.mock.calls[0] as unknown as [{ roles: string[]; facultyId?: string; }];
       expect(payload[0].roles).toEqual(['LECTURER']);
+      expect(payload[0].facultyId).toBe('fac_fit_01');
     });
 
     it('US-02/AC-1: không có vai trò nào thì bị chặn kèm thông báo', () => {
@@ -200,22 +231,78 @@ describe('FormUsersComponent (F01 US-02)', () => {
       expect(userSvc.create).not.toHaveBeenCalled();
     });
 
-    it('DEAN hiện ghi chú phân công Khoa và gửi roles phẳng', () => {
+    it('chỉ nạp Khoa đang hoạt động (isActive = true) và lọc bỏ Khoa ngưng hoạt động', () => {
+      expect(facultySvc.getFaculties).toHaveBeenCalledWith(0, 100, undefined, true);
+      expect(component.activeFaculties().map(f => f.id)).toEqual(['fac_fit_01']);
+    });
+
+    it('DEAN / VICE_DEAN / LECTURER bắt buộc chọn Khoa trực thuộc; bỏ trống bị chặn submit', () => {
       fillValidCreate();
+      for (const role of ['DEAN', 'VICE_DEAN', 'LECTURER'] as const) {
+        component.roleForms()[0].patchValue({ role });
+        component.form.controls.facultyId.setValue(null);
+        fixture.detectChanges();
+
+        expect(component.requiresFaculty()).toBe(true);
+        expect((fixture.nativeElement as HTMLElement).querySelector('#user-faculty')).not.toBeNull();
+
+        component.onSubmit();
+        expect(userSvc.create).not.toHaveBeenCalled();
+        expect(component.form.controls.facultyId.hasError('required')).toBe(true);
+      }
+
       component.roleForms()[0].patchValue({ role: 'DEAN' });
+      component.form.controls.facultyId.setValue('fac_fit_01');
       fixture.detectChanges();
-
-      const el = fixture.nativeElement as HTMLElement;
-      expect(el.textContent).toContain('Chưa gán Khoa (phân công tại màn hình Quản lý Khoa)');
-
       component.onSubmit();
+
       expect(userSvc.create).toHaveBeenCalledWith({
         username: 'gv_tranthib',
         email: 'tranthib@example.test',
         password: 'Password123!',
         fullName: 'Trần Thị B',
+        facultyId: 'fac_fit_01',
         roles: ['DEAN'],
       });
+    });
+
+    it('chỉ có vai trò ADMIN thì ẩn trường chọn Khoa và không gửi facultyId; thêm LECTURER thì bắt buộc lại', () => {
+      fillValidCreate();
+      component.roleForms()[0].patchValue({ role: 'ADMIN' });
+      fixture.detectChanges();
+
+      expect(component.requiresFaculty()).toBe(false);
+      expect((fixture.nativeElement as HTMLElement).querySelector('#user-faculty')).toBeNull();
+
+      component.addRole();
+      component.roleForms()[1].patchValue({ role: 'LECTURER' });
+      fixture.detectChanges();
+
+      expect(component.requiresFaculty()).toBe(true);
+      expect((fixture.nativeElement as HTMLElement).querySelector('#user-faculty')).not.toBeNull();
+
+      component.onSubmit();
+      expect(userSvc.create).not.toHaveBeenCalled();
+    });
+
+    it('hiển thị đúng lỗi backend FACULTY_REQUIRED, FACULTY_INACTIVE và 404', () => {
+      fillValidCreate();
+      component.form.controls.facultyId.setValue('fac_fit_01');
+
+      userSvc.create.mockImplementationOnce(() => throwError(() => apiError(422, 'Vai trò yêu cầu Khoa trực thuộc', undefined, 'FACULTY_REQUIRED')));
+      component.onSubmit();
+      expect(component.serverFieldErrors().facultyId).toBe('Vai trò yêu cầu Khoa trực thuộc');
+      expect(component.formErrorMsg()).toBe('Vai trò yêu cầu Khoa trực thuộc');
+
+      userSvc.create.mockImplementationOnce(() => throwError(() => apiError(422, 'Khoa đã chọn không còn hoạt động', undefined, 'FACULTY_INACTIVE')));
+      component.onSubmit();
+      expect(component.serverFieldErrors().facultyId).toBe('Khoa đã chọn không còn hoạt động');
+      expect(component.formErrorMsg()).toBe('Khoa đã chọn không còn hoạt động');
+
+      userSvc.create.mockImplementationOnce(() => throwError(() => apiError(404, 'Không tìm thấy Khoa', undefined, 'FACULTY_NOT_FOUND')));
+      component.onSubmit();
+      expect(component.serverFieldErrors().facultyId).toBe('Không tìm thấy Khoa');
+      expect(component.formErrorMsg()).toBe('Không tìm thấy Khoa');
     });
   });
 
@@ -236,15 +323,16 @@ describe('FormUsersComponent (F01 US-02)', () => {
       expect(userSvc.update).toHaveBeenCalledTimes(1);
     });
 
-    it('gửi PUT chỉ gồm email, fullName, roles (không có username/password)', () => {
+    it('gửi PUT gồm email, fullName, facultyId, roles (không có username/password)', () => {
       component.form.patchValue({ email: 'Moi@Example.Test', fullName: 'Tên mới' });
       component.onSubmit();
 
       expect(userSvc.update).toHaveBeenCalledTimes(1);
       const [body, id] = userSvc.update.mock.calls[0] as unknown as [Record<string, unknown>, string];
       expect(id).toBe(existingUser.id);
-      expect(Object.keys(body).sort()).toEqual(['email', 'fullName', 'roles']);
+      expect(Object.keys(body).sort()).toEqual(['email', 'facultyId', 'fullName', 'roles']);
       expect(body['email']).toBe('moi@example.test');
+      expect(body['facultyId']).toBe('fac_fit_01');
       expect(alert.success).toHaveBeenCalledWith('Cập nhật thành công!');
       expect(closed).toEqual([true]);
       expect(userSvc.create).not.toHaveBeenCalled();
@@ -265,16 +353,17 @@ describe('FormUsersComponent (F01 US-02)', () => {
       expect(component.formErrorMsg()).toBe('Email đã tồn tại');
     });
 
-    it('tra cứu và hiển thị tên Khoa khi user DEAN chỉ có facultyId', () => {
+    it('nạp sẵn facultyId khi sửa người dùng DEAN và gọi getFaculties với isActive=true', () => {
       TestBed.resetTestingModule();
       setup('edit', {
         ...existingUser,
         roles: ['DEAN'],
         facultyId: 'fac_fit_01',
       });
-      expect(facultySvc.getFacultyById).toHaveBeenCalledWith('fac_fit_01');
+      expect(facultySvc.getFaculties).toHaveBeenCalledWith(0, 100, undefined, true);
+      expect(component.form.controls.facultyId.value).toBe('fac_fit_01');
       expect((fixture.nativeElement as HTMLElement).textContent).toContain(
-        'Khoa phụ trách: FIT - Khoa Công nghệ Thông tin',
+        'Khoa trực thuộc: FIT - Khoa Công nghệ Thông tin',
       );
     });
   });

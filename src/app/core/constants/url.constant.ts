@@ -40,15 +40,12 @@ export const UrlConstant = {
     STUDENT_STATUS_IMPORT_TEMPLATE: environment.serverUrl + 'api/v1/students/status-import-template',
     STUDENT_STATUS_IMPORT: environment.serverUrl + 'api/v1/students/status-import',
 
-    // F02a - Khoa & Nhân sự quản lý Khoa (ADR 0017)
+    // F02a - Khoa (ADR 0017)
     FACULTIES: environment.serverUrl + 'api/v1/faculties',
     FACULTY_IMPORT_TEMPLATE: environment.serverUrl + 'api/v1/faculties/import-template',
     FACULTY_IMPORT: environment.serverUrl + 'api/v1/faculties/import',
     FACULTY_DETAIL: (id: string) => `${environment.serverUrl}api/v1/faculties/${id}`,
     FACULTY_STATUS: (id: string) => `${environment.serverUrl}api/v1/faculties/${id}/status`,
-    FACULTY_MANAGERS: (id: string) => `${environment.serverUrl}api/v1/faculties/${id}/managers`,
-    FACULTY_MANAGER_DETAIL: (facultyId: string, userId: string) => `${environment.serverUrl}api/v1/faculties/${facultyId}/managers/${userId}`,
-    FACULTY_TRANSFER_MANAGER: environment.serverUrl + 'api/v1/faculties/transfer-manager',
 
     // F02 - Chương trình đào tạo và phiên bản (API-CONTRACT.md §6.1)
     PROGRAMS: environment.serverUrl + 'api/v1/programs',

@@ -5,13 +5,10 @@ import { INLINE_ERRORS } from '@interceptors/http-context.token';
 import { ICsvImportResultResponse, IPagedResults } from '@models/common/response-data.model';
 import {
   IFaculty,
-  IFacultyAssignManagerRequest,
   IFacultyRequest,
   IFacultyStatusUpdateRequest,
-  IFacultyTransferManagerRequest,
   IFacultyUpdateRequest,
 } from '@models/faculty/faculty.model';
-import { IUser } from '@models/user/user.model';
 import { map, Observable } from 'rxjs';
 import { ImportTemplateFormat, templateRequestParams } from '@services/common/import-file.util';
 
@@ -76,30 +73,6 @@ export class FacultyService {
         context: this.inlineErrors(),
       })
       .pipe(map(item => this.normalizeFaculty(item)));
-  }
-
-  getFacultyManagers(facultyId: string): Observable<IUser[]> {
-    return this.http.get<IUser[]>(UrlConstant.API.FACULTY_MANAGERS(facultyId), {
-      context: this.inlineErrors(),
-    });
-  }
-
-  assignFacultyManager(facultyId: string, dto: IFacultyAssignManagerRequest): Observable<IUser | void> {
-    return this.http.post<IUser | void>(UrlConstant.API.FACULTY_MANAGERS(facultyId), dto, {
-      context: this.inlineErrors(),
-    });
-  }
-
-  removeFacultyManager(facultyId: string, userId: string): Observable<void> {
-    return this.http.delete<void>(UrlConstant.API.FACULTY_MANAGER_DETAIL(facultyId, userId), {
-      context: this.inlineErrors(),
-    });
-  }
-
-  transferFacultyManager(dto: IFacultyTransferManagerRequest): Observable<IUser | void> {
-    return this.http.post<IUser | void>(UrlConstant.API.FACULTY_TRANSFER_MANAGER, dto, {
-      context: this.inlineErrors(),
-    });
   }
 
   downloadImportTemplate(format: ImportTemplateFormat = 'csv'): Observable<Blob> {

@@ -32,7 +32,12 @@ describe('DetailUsersComponent (trang thêm/sửa người dùng)', () => {
       providers: [
         provideRouter([]),
         { provide: UserService, useValue: userSvc },
-        { provide: FacultyService, useValue: { getFacultyById: vi.fn(() => of(null)) } },
+        {
+          provide: FacultyService,
+          useValue: {
+            getFaculties: vi.fn(() => of({ content: [], page: 0, size: 100, totalElements: 0, totalPages: 0, last: true })),
+          },
+        },
         { provide: ToastrService, useValue: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } },
       ],
     });

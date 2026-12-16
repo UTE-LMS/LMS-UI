@@ -176,18 +176,15 @@
           <td>
             @if (roleForm.controls.role.value === adminRole) {
             <span class="text-sm text-slate-500 italic">Quản trị viên có toàn quyền hệ thống.</span>
-            } @else if (isFacultyManagerRole(roleForm.controls.role.value)) {
-            <div class="pm-faculty-readonly text-sm">
-              @if (assignedFacultyLabel(); as facultyLabel) {
+            } @else if (isFacultyRequiredRole(roleForm.controls.role.value)) {
+            <div class="text-sm">
+              @if (selectedFacultyLabel(); as facultyLabel) {
               <span class="font-medium text-slate-800">
-                Khoa phụ trách: {{ facultyLabel }}
-              </span>
-              <span class="block text-xs text-slate-500 mt-0.5">
-                (Phân công hoặc điều chuyển Khoa được thực hiện tại màn hình Quản lý Khoa)
+                Khoa trực thuộc: {{ facultyLabel }}
               </span>
               } @else {
               <span class="text-slate-500 italic">
-                Chưa gán Khoa (phân công tại màn hình Quản lý Khoa)
+                Chọn Khoa trực thuộc bên dưới
               </span>
               }
             </div>
@@ -226,6 +223,39 @@
     </button>
   </div>
   <app-field-error-display [displayError]="!!rolesErrorMsg()" [errorMsg]="rolesErrorMsg()" />
+
+  @if (requiresFaculty()) {
+  <div class="mt-5 max-w-lg">
+    <label class="font-medium text-slate-800 text-sm mb-1.5 block" for="user-faculty">
+      Khoa trực thuộc
+      <span class="text-rose-500 font-bold ml-0.5">*</span>
+    </label>
+    <nz-select
+      id="user-faculty"
+      class="w-full custom-select"
+      formControlName="facultyId"
+      nzShowSearch
+      nzAllowClear
+      [nzLoading]="isLoadingFaculties()"
+      [nzStatus]="serverFieldErrors().facultyId ? 'error' : formValidSvc.displayFieldCssZorro(form, 'facultyId')"
+      [nzDropdownMatchSelectWidth]="false"
+      nzPlaceHolder="Chọn Khoa trực thuộc đang hoạt động..."
+    >
+      @for (fac of activeFaculties(); track fac.id) {
+      <nz-option [nzLabel]="fac.code + ' - ' + fac.name" [nzValue]="fac.id" />
+      }
+    </nz-select>
+    <small class="form-hint">Bắt buộc đối với vai trò Trưởng khoa, Phó trưởng khoa và Giảng viên (chỉ hiển thị Khoa đang hoạt động).</small>
+    <app-field-error-display
+      [displayError]="formValidSvc.isFieldValid(form, 'facultyId', 'required')"
+      errorMsg="Vui lòng chọn Khoa trực thuộc"
+    />
+    <app-field-error-display
+      [displayError]="!!serverFieldErrors().facultyId"
+      [errorMsg]="serverFieldErrors().facultyId ?? ''"
+    />
+  </div>
+  }
 
   <!-- Thanh thao tác đáy biểu mẫu -->
   <app-action-dock [tone]="formErrorMsg() ? 'error' : 'neutral'" [message]="formErrorMsg()">

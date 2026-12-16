@@ -119,19 +119,25 @@ describe('ListUsersComponent (F01 US-02)', () => {
     expect(content.toLowerCase()).not.toContain('passwordhash');
   });
 
-  it('hiển thị Khoa phụ trách trực tiếp từ DTO và KHÔNG gọi FacultyService (size=100)', async () => {
-    const pmAssigned: IUser = {
+  it('hiển thị Khoa trực thuộc trực tiếp từ DTO cho cả DEAN, VICE_DEAN và LECTURER', async () => {
+    const deanAssigned: IUser = {
       ...makeUser('pm1', 'dean.fit', 'ACTIVE', 'DEAN'),
       facultyCode: 'FIT',
       facultyName: 'Khoa Công nghệ Thông tin',
     };
+    const lecturerAssigned: IUser = {
+      ...makeUser('lec1', 'gv.fme', 'ACTIVE', 'LECTURER'),
+      facultyCode: 'FME',
+      facultyName: 'Khoa Cơ khí',
+    };
     const pmUnassigned: IUser = makeUser('pm2', 'vd.none', 'ACTIVE', 'VICE_DEAN');
-    userSvc.filter.mockImplementation(() => of(page([pmAssigned, pmUnassigned])));
+    userSvc.filter.mockImplementation(() => of(page([deanAssigned, lecturerAssigned, pmUnassigned])));
 
     await setup();
     const content = text();
     expect(facultySvc.getFaculties).not.toHaveBeenCalled();
     expect(content).toContain('FIT - Khoa Công nghệ Thông tin');
+    expect(content).toContain('FME - Khoa Cơ khí');
     expect(content).toContain('Chưa gán Khoa');
   });
 
@@ -233,6 +239,7 @@ describe('ListUsersComponent (F01 US-02)', () => {
 
       expect(guide).toContain('username, email, password, fullName, roles');
       expect(guide).toContain('facultyCode');
+      expect(guide).toContain('bắt buộc đối với DEAN, VICE_DEAN, LECTURER');
       expect(guide).toContain('Hoạt động');
       expect(guide).toContain('đổi mật khẩu');
       expect(guide).not.toContain('status');

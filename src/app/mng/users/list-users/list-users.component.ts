@@ -21,7 +21,7 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { ToastrService } from 'ngx-toastr';
-import { describeRoleScope, roleLabel } from '../users.util';
+import { describeRoleScope, isFacultyRequiredRole, roleLabel } from '../users.util';
 
 @Component({
   selector: 'app-list-users',
@@ -52,6 +52,7 @@ export class ListUsersComponent {
   protected readonly urlConst = UrlConstant;
   protected readonly userStatusDisplay = USER_STATUS_DISPLAY;
   protected readonly roleLabel = roleLabel;
+  protected readonly isFacultyRequiredRole = isFacultyRequiredRole;
   protected readonly describeRoleScope = describeRoleScope;
   protected readonly currentUserId = this.authSvc.getUserId();
   readonly isAdmin = computed(() => (this.authSvc.getRoles?.() ?? []).includes(SystemConstant.ROLE.ADMIN));

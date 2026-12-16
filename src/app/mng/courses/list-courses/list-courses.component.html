@@ -385,15 +385,27 @@
       nzAllowClear
       nzPlaceHolder="Chọn một hoặc nhiều giảng viên..."
       [ngModel]="selectedSyllabusLecturerIds()"
-      (ngModelChange)="selectedSyllabusLecturerIds.set($event)"
+      (ngModelChange)="onSelectedSyllabusLecturersChange($event)"
     >
       @for (lec of availableLecturers(); track lec.id) {
       <nz-option [nzValue]="lec.id" [nzLabel]="lec.fullName + ' (' + lec.username + ')'" />
       }
     </nz-select>
     }
+    @if (assignLecturersError(); as errMsg) {
+    <div
+      id="assignLecturersErrorAlert"
+      role="alert"
+      class="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700"
+    >
+      <i class="fa-solid fa-circle-exclamation mr-1.5" aria-hidden="true"></i>{{ errMsg }}
+    </div>
+    }
     <p class="text-xs text-slate-500 mt-2 mb-0">
-      Lưu ý: Giảng viên được phân công có thể import/re-import Đề cương &amp; Chương nhưng không có quyền Khóa / Đổi trạng thái đề cương.
+      Lưu ý: Chỉ hiển thị giảng viên đang hoạt động thuộc đúng Khoa quản lý học phần
+      @if (assigningCourse()?.facultyCode || assigningCourse()?.facultyName) {
+        ({{ assigningCourse()?.facultyCode ? assigningCourse()?.facultyCode : '' }}{{ assigningCourse()?.facultyCode && assigningCourse()?.facultyName ? ' - ' : '' }}{{ assigningCourse()?.facultyName ? assigningCourse()?.facultyName : '' }})
+      }. Giảng viên được phân công có thể import/re-import Đề cương &amp; Chương nhưng không có quyền Khóa / Đổi trạng thái đề cương.
     </p>
   </ng-container>
 </nz-modal>

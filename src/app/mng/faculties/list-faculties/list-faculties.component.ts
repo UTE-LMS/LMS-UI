@@ -8,14 +8,11 @@ import { SystemConstant } from '@constants/system.constant';
 import {
   IFaculty,
   IFacultyRequest,
-  IFacultyTransferManagerRequest,
   IFacultyUpdateRequest,
 } from '@models/faculty/faculty.model';
-import { IUser } from '@models/user/user.model';
 import { AuthService } from '@services/auth/auth.service';
 import { buildReadError, isSafeMessage, toUserError } from '@services/common/api-error.util';
 import { FacultyService } from '@services/faculty/faculty.service';
-import { UserService } from '@services/user/user.service';
 import { notBlankValidator } from '@validators/trimmed.validator';
 import { ImportTemplateFormat } from '@services/common/import-file.util';
 import { CsvImportModalComponent } from '@widget/csv-import-modal/csv-import-modal.component';
@@ -29,9 +26,7 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { ToastrService } from 'ngx-toastr';
-import { catchError, of } from 'rxjs';
 import { FacultyFormModalComponent } from '../faculty-form-modal/faculty-form-modal.component';
-import { FacultyPmModalComponent } from '../faculty-pm-modal/faculty-pm-modal.component';
 
 @Component({
   selector: 'app-list-faculties',
@@ -53,12 +48,10 @@ import { FacultyPmModalComponent } from '../faculty-pm-modal/faculty-pm-modal.co
     SearchInputComponent,
     TablePaginateComponent,
     FacultyFormModalComponent,
-    FacultyPmModalComponent,
   ],
 })
 export class ListFacultiesComponent implements OnInit {
   private readonly facultySvc = inject(FacultyService);
-  private readonly userSvc = inject(UserService, { optional: true });
   private readonly authSvc = inject(AuthService);
   private readonly fb = inject(FormBuilder);
   private readonly alert = inject(ToastrService);
@@ -76,9 +69,6 @@ export class ListFacultiesComponent implements OnInit {
   }));
 
   readonly isAdmin = signal(false);
-  readonly isFacultyManager = signal(false);
-  readonly userFacultyId = signal<string | undefined>(undefined);
-  readonly showActionColumn = computed(() => this.isAdmin() || this.isFacultyManager());
   readonly isImportModalVisible = signal(false);
   readonly searchKeyword = signal('');
 
@@ -109,83 +99,15 @@ export class ListFacultiesComponent implements OnInit {
 
   facultyForm!: FormGroup;
 
-  /** Trạng thái Modal Quản lý Program Manager (1 PM = 1 Khoa) */
-  readonly isPmModalVisible = signal(false);
-  readonly selectedFaculty = signal<IFaculty | null>(null);
-  readonly assignedPms = signal<IUser[]>([]);
-  readonly isPmsLoading = signal(false);
-  readonly pmCandidates = signal<IUser[]>([]);
-  readonly selectedPmUserId = signal('');
-  readonly isAssigningPm = signal(false);
-  readonly conflictError = signal<string | null>(null);
-
-  /** Trạng thái Điều chuyển PM */
-  readonly transferringPm = signal<IUser | null>(null);
-  readonly allFaculties = signal<IFaculty[]>([]);
-  readonly transferTargetFacultyId = signal('');
-  readonly transferReason = signal('');
-  readonly isSubmittingTransfer = signal(false);
-
-  /** Danh sách Khoa đích hợp lệ khi điều chuyển PM: loại trừ Khoa hiện tại và Khoa bị vô hiệu hóa */
-  readonly availableTargetFaculties = computed(() => {
-    const currentId = this.selectedFaculty()?.id;
-    const pool = this.allFaculties().length > 0
-      ? this.allFaculties()
-      : (this.manager.listData().data || []);
-    return pool.filter(f => this.isFacultyActive(f) && f.id !== currentId);
-  });
-
   isFacultyActive(faculty: IFaculty): boolean {
     return Boolean(faculty.isActive ?? faculty.active);
   }
 
-  getCandidateFacultyCode(candidate: IUser): string | null {
-    if (candidate.facultyCode) {
-      return candidate.facultyCode;
-    }
-    if (!candidate.facultyId) {
-      return null;
-    }
-    const pool = this.allFaculties().length > 0
-      ? this.allFaculties()
-      : (this.manager.listData().data || []);
-    return pool.find(f => f.id === candidate.facultyId)?.code ?? null;
-  }
-
-  /** Nút xác nhận điều chuyển chỉ bật khi đã chọn Khoa đích và nhập lý do khác khoảng trắng */
-  readonly canConfirmTransfer = computed(() => {
-    return Boolean(this.transferTargetFacultyId().trim() && this.transferReason().trim());
-  });
-
   ngOnInit(): void {
     const roles = this.authSvc.getRoles();
     this.isAdmin.set(roles.includes(SystemConstant.ROLE.ADMIN));
-    this.isFacultyManager.set(
-      roles.includes(SystemConstant.ROLE.DEAN) || roles.includes(SystemConstant.ROLE.VICE_DEAN),
-    );
-    this.userFacultyId.set(this.authSvc.getFacultyId?.());
 
     this.initForm();
-  }
-
-  canViewManagers(faculty: IFaculty): boolean {
-    if (this.isAdmin()) {
-      return true;
-    }
-    const fid = this.userFacultyId();
-    return this.isFacultyManager() && Boolean(fid) && faculty.id === fid;
-  }
-
-  formatManagerRoles(user: Pick<IUser, 'roles'>): string {
-    const titles: string[] = [];
-    for (const role of user.roles ?? []) {
-      if (role === SystemConstant.ROLE.DEAN) {
-        titles.push('Trưởng khoa');
-      } else if (role === SystemConstant.ROLE.VICE_DEAN) {
-        titles.push('Phó trưởng khoa');
-      }
-    }
-    return titles.join(', ');
   }
 
   private initForm(): void {
@@ -349,191 +271,6 @@ export class ListFacultiesComponent implements OnInit {
           this.alert.error(api.message || 'Không thể thay đổi trạng thái Khoa.');
         }
         this.manager.triggerReload();
-      },
-    });
-  }
-
-  // ==========================================================================
-  // 3. Quản lý Nhân sự Khoa (DEAN / VICE_DEAN): Xem (cùng Khoa) / Gán / Gỡ / Điều chuyển (ADMIN)
-  // ==========================================================================
-
-  openPmModal(faculty: IFaculty): void {
-    if (!this.canViewManagers(faculty)) {
-      return;
-    }
-    this.selectedFaculty.set(faculty);
-    this.conflictError.set(null);
-    this.selectedPmUserId.set('');
-    this.transferringPm.set(null);
-    this.transferTargetFacultyId.set('');
-    this.transferReason.set('');
-    this.isPmModalVisible.set(true);
-
-    this.loadAssignedPms(faculty.id);
-    if (this.isAdmin()) {
-      this.loadPmCandidates();
-      this.loadAllFaculties();
-    } else {
-      this.pmCandidates.set([]);
-    }
-  }
-
-  closePmModal(): void {
-    this.isPmModalVisible.set(false);
-    this.selectedFaculty.set(null);
-    this.transferringPm.set(null);
-    this.conflictError.set(null);
-    this.selectedPmUserId.set('');
-  }
-
-  loadAssignedPms(facultyId: string): void {
-    this.isPmsLoading.set(true);
-    this.facultySvc.getFacultyManagers(facultyId).pipe(
-      catchError(() => of([] as IUser[])),
-    ).subscribe(users => {
-      this.assignedPms.set(users || []);
-      this.isPmsLoading.set(false);
-    });
-  }
-
-  private loadPmCandidates(): void {
-    if (!this.isAdmin() || !this.userSvc) {
-      this.pmCandidates.set([]);
-      return;
-    }
-    this.userSvc.filter(0, 100).pipe(
-      catchError(() => of({ content: [] as IUser[], page: 0, size: 100, totalElements: 0, totalPages: 0, last: true })),
-    ).subscribe(res => {
-      const managers = (res.content || []).filter(
-        u => u.status === 'ACTIVE'
-          && u.roles?.some(r => r === SystemConstant.ROLE.DEAN || r === SystemConstant.ROLE.VICE_DEAN),
-      );
-      this.pmCandidates.set(managers);
-    });
-  }
-
-  private loadAllFaculties(): void {
-    this.facultySvc.getFaculties(0, 100).pipe(
-      catchError(() => of({ content: [] as IFaculty[], page: 0, size: 100, totalElements: 0, totalPages: 0, last: true })),
-    ).subscribe(res => {
-      if (res.content?.length) {
-        this.allFaculties.set(res.content);
-      }
-    });
-  }
-
-  assignPm(): void {
-    const faculty = this.selectedFaculty();
-    const userId = this.selectedPmUserId().trim();
-    if (!this.isAdmin() || !faculty || !userId) {
-      return;
-    }
-
-    this.isAssigningPm.set(true);
-    this.conflictError.set(null);
-
-    this.facultySvc.assignFacultyManager(faculty.id, { userId }).subscribe({
-      next: () => {
-        this.isAssigningPm.set(false);
-        this.selectedPmUserId.set('');
-        this.alert.success('Gán nhân sự quản lý Khoa thành công');
-        this.loadAssignedPms(faculty.id);
-        this.manager.triggerReload();
-      },
-      error: (err: unknown) => {
-        this.isAssigningPm.set(false);
-        const apiErr = this.extractError(err);
-        if (apiErr.status === 409 || apiErr.code === 'PM_ALREADY_ASSIGNED') {
-          const msg =
-            apiErr.message ||
-            'Người dùng đã là nhân sự quản lý của Khoa khác. Vi phạm ràng buộc 1 nhân sự = 1 Khoa.';
-          this.conflictError.set(msg);
-          this.alert.error(msg);
-        } else {
-          this.alert.error(apiErr.message || 'Không thể gán nhân sự quản lý Khoa');
-        }
-      },
-    });
-  }
-
-  confirmRemovePm(pm: IUser): void {
-    const faculty = this.selectedFaculty();
-    if (!this.isAdmin() || !faculty) {
-      return;
-    }
-
-    this.nzModalSvc.confirm({
-      nzWidth: 420,
-      nzTitle: `Gỡ nhân sự quản lý ${pm.fullName || pm.username}?`,
-      nzContent: `Người dùng "${pm.fullName || pm.username}" sẽ không còn phụ trách "${faculty.name}".`,
-      nzCancelText: 'Hủy',
-      nzOkText: 'Gỡ nhân sự',
-      nzOkDanger: true,
-      nzOnOk: () => this.removePm(pm.id),
-    });
-  }
-
-  removePm(userId: string): void {
-    const faculty = this.selectedFaculty();
-    if (!this.isAdmin() || !faculty) {
-      return;
-    }
-
-    this.facultySvc.removeFacultyManager(faculty.id, userId).subscribe({
-      next: () => {
-        this.alert.success('Đã gỡ nhân sự quản lý khỏi Khoa');
-        this.loadAssignedPms(faculty.id);
-        this.manager.triggerReload();
-      },
-      error: (err: unknown) => {
-        const apiErr = this.extractError(err);
-        this.alert.error(apiErr.message || 'Không thể gỡ nhân sự quản lý Khoa');
-      },
-    });
-  }
-
-  openTransferModal(pm: IUser): void {
-    if (!this.isAdmin()) {
-      return;
-    }
-    this.transferringPm.set(pm);
-    this.transferTargetFacultyId.set('');
-    this.transferReason.set('');
-    this.conflictError.set(null);
-  }
-
-  cancelTransfer(): void {
-    this.transferringPm.set(null);
-    this.transferTargetFacultyId.set('');
-    this.transferReason.set('');
-  }
-
-  confirmTransfer(): void {
-    const pm = this.transferringPm();
-    const faculty = this.selectedFaculty();
-    if (!this.isAdmin() || !pm || !faculty || !this.canConfirmTransfer()) {
-      return;
-    }
-
-    const dto: IFacultyTransferManagerRequest = {
-      userId: pm.id,
-      targetFacultyId: this.transferTargetFacultyId().trim(),
-      transferReason: this.transferReason().trim(),
-    };
-
-    this.isSubmittingTransfer.set(true);
-    this.facultySvc.transferFacultyManager(dto).subscribe({
-      next: () => {
-        this.isSubmittingTransfer.set(false);
-        this.alert.success('Điều chuyển nhân sự quản lý Khoa thành công');
-        this.cancelTransfer();
-        this.loadAssignedPms(faculty.id);
-        this.manager.triggerReload();
-      },
-      error: (err: unknown) => {
-        this.isSubmittingTransfer.set(false);
-        const apiErr = this.extractError(err);
-        this.alert.error(apiErr.message || 'Điều chuyển nhân sự quản lý Khoa không thành công');
       },
     });
   }

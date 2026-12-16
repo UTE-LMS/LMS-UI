@@ -127,6 +127,7 @@ export class ListCoursesComponent implements OnInit {
   readonly isLoadingLecturers = signal(false);
   readonly selectedSyllabusLecturerIds = signal<string[]>([]);
   readonly isSavingLecturers = signal(false);
+  readonly assignLecturersError = signal<string | null>(null);
 
   /** Danh sách Học kỳ nhóm theo Năm học (F05a US-18, ADR 0018) */
   readonly academicYearGroups = signal<IAcademicYearGroup[]>([]);
@@ -215,6 +216,7 @@ export class ListCoursesComponent implements OnInit {
     }
     this.assigningCourse.set(course);
     this.selectedSyllabusLecturerIds.set([...(course.assignedLecturerIds ?? [])]);
+    this.assignLecturersError.set(null);
     this.isAssignLecturersModalVisible.set(true);
 
     if (this.sectionSvc && typeof this.sectionSvc.getLecturers === 'function') {
@@ -240,6 +242,12 @@ export class ListCoursesComponent implements OnInit {
     }
     this.isAssignLecturersModalVisible.set(false);
     this.assigningCourse.set(null);
+    this.assignLecturersError.set(null);
+  }
+
+  onSelectedSyllabusLecturersChange(ids: string[]): void {
+    this.selectedSyllabusLecturerIds.set(ids);
+    this.assignLecturersError.set(null);
   }
 
   submitSyllabusLecturers(): void {
@@ -248,17 +256,24 @@ export class ListCoursesComponent implements OnInit {
       return;
     }
     this.isSavingLecturers.set(true);
+    this.assignLecturersError.set(null);
     this.courseSvc.updateSyllabusLecturers(course.id, this.selectedSyllabusLecturerIds()).subscribe({
       next: () => {
         this.isSavingLecturers.set(false);
         this.isAssignLecturersModalVisible.set(false);
         this.assigningCourse.set(null);
+        this.assignLecturersError.set(null);
         this.alert.success(`Đã cập nhật giảng viên biên soạn đề cương cho ${course.code}`);
         this.manager.triggerReload();
       },
       error: err => {
         this.isSavingLecturers.set(false);
-        this.alert.error(toUserError(err).message);
+        const userErr = toUserError(err);
+        const msg = userErr.code === 'LECTURER_FACULTY_MISMATCH'
+          ? (userErr.serverMessage ?? 'Giảng viên được chọn không thuộc Khoa quản lý học phần này.')
+          : (userErr.serverMessage ?? userErr.message);
+        this.assignLecturersError.set(msg);
+        this.alert.error(msg);
       },
     });
   }

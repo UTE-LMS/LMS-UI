@@ -27,17 +27,3 @@ export interface IFacultyStatusUpdateRequest {
   isActive: boolean;
   reason?: string;
 }
-
-export interface IFacultyAssignPmRequest {
-  userId: string;
-}
-
-export type IFacultyAssignManagerRequest = IFacultyAssignPmRequest;
-
-export interface IFacultyTransferPmRequest {
-  userId: string;
-  targetFacultyId: string;
-  transferReason: string;
-}
-
-export type IFacultyTransferManagerRequest = IFacultyTransferPmRequest;
