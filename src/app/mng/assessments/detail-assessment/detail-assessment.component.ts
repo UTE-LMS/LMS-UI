@@ -18,6 +18,7 @@ import { ISyllabusChapter } from '@models/course/syllabus.model';
 import { AssessmentService } from '@services/assessment/assessment.service';
 import { AuthService } from '@services/auth/auth.service';
 import { toUserError } from '@services/common/api-error.util';
+import { BreadcrumbService, buildAssessmentBreadcrumbParents } from '@services/common/breadcrumb.service';
 import { CloService } from '@services/course/clo.service';
 import { CourseService } from '@services/course/course.service';
 import { SectionService } from '@services/course/section.service';
@@ -77,6 +78,7 @@ export class DetailAssessmentComponent implements OnInit {
   private readonly nzModal = inject(NzModalService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute, { optional: true });
+  private readonly breadcrumbSvc = inject(BreadcrumbService);
 
   readonly id = input.required<string>();
 
@@ -480,6 +482,7 @@ export class DetailAssessmentComponent implements OnInit {
 
   private applyAssessment(assessment: IAssessment, resetItems: boolean): void {
     this.assessment.set(assessment);
+    this.breadcrumbSvc.setParents(buildAssessmentBreadcrumbParents(assessment, false));
     if (resetItems) {
       this.items.set(assessment.items ?? []);
       this.cloWeights.set(assessment.cloWeights ?? []);

@@ -1874,3 +1874,45 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
   - **Unit test (Vitest, 8 file spec bị ảnh hưởng):** `users.util.spec.ts` (4/4), `faculty.service.spec.ts` (14/14), `faculty-form-modal.component.spec.ts` (1/1), `form-users.component.spec.ts` (pass), `list-users.component.spec.ts` (pass), `list-faculties.component.spec.ts` (9/9), `detail-users.component.spec.ts` (6/6), `list-courses.component.spec.ts` (16/16) — tổng cộng **8/8 file spec liên quan, 84/84 tests pass** (lưu ý: `npm run lint` chưa chạy lại toàn repo lần 2, `npm test` chỉ chạy nhóm 8 file spec bị ảnh hưởng; chưa kiểm chứng trực tiếp với backend `LMS-API` đang sống).
 - **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_
 - **Commit:** _chưa commit_
+
+---
+
+## Phiên ngày 2026-12-16 — Cố định cột định danh khi cuộn ngang ở Ma trận CLO × PI và Bảng điểm sinh viên
+
+- **Sinh viên yêu cầu:** `minhat5`
+- **Công cụ / mô hình:** Antigravity, Gemini 4 Neon (Medium)
+- **Phạm vi:** (1) `CloPiMatrixGridComponent`: chuyển bảng sang `border-separate border-spacing-0`, cố định cột `Chuẩn đầu ra Học phần (CLO)` bên trái bằng `sticky left-0` kèm nền đặc (`bg-slate-100` ở header, `bg-white group-hover:bg-slate-50` ở body) và bóng ngăn cách để không bị trôi mất khi cuộn ngang sang phải; (2) `AssessmentScoresComponent`: cố định 2 cột `MSSV` và `Họ tên` bằng `nzLeft` của `nz-table`, đồng thời tính động `tableScroll` (`Math.max(860, 140 + 180 + matrixColumns.length * 120 + 110)px`) theo số cột câu hỏi.
+- **Prompt chính (tóm tắt):** "fix UI ma trận liên kết với bảng điểm sinh viên: phần chuẩn đầu ra hay tên sinh viên kéo sang bên phải nếu dài quá không thấy để so xem thuộc về ai"
+- **File AI sinh/sửa:**
+  - Sửa: `src/app/shared/component-shared/clo-pi-matrix-grid/clo-pi-matrix-grid.component.html`, `src/app/shared/component-shared/clo-pi-matrix-grid/clo-pi-matrix-grid.component.spec.ts`, `src/app/mng/assessments/assessment-scores/assessment-scores.component.ts`, `src/app/mng/assessments/assessment-scores/assessment-scores.component.html`, `src/app/mng/assessments/assessment-scores/assessment-scores.component.spec.ts`, `logsAI/ai-usage-log.md`.
+- **Lỗi/ảo giác AI đã phát hiện & cách sửa:**
+  1. `assessment-scores.component.ts`: 3 lỗi ESLint (`@stylistic/member-delimiter-style` và `@stylistic/no-mixed-operators`) → thêm `;` trong kiểu `{ x: string; }` và ngoặc `(...)` quanh phép nhân.
+  2. `assessment-scores.component.spec.ts`: `el.querySelector('tbody tr:first-child td')` / `tbody tr:not(.ant-table-measure-row)` bị khớp nhầm hàng đo nội bộ `tr.ant-table-measure-now` của `nz-table` → đổi sang `tbody tr.ant-table-row`.
+- **Kiểm chứng đã làm:**
+  - **Unit test (Vitest):** `clo-pi-matrix-grid.component.spec.ts` (3/3 pass); `assessment-scores.component.spec.ts` chạy với `NODE_OPTIONS=--localstorage-file=...` trên Node v26.12.1 (8/8 pass).
+  - **Lint:** `npx eslint` trên 5 file sửa đều exit `0` (`npm run lint` toàn repo trước đó chỉ báo 3 lỗi stylistic ở `assessment-scores.component.ts` đã sửa).
+  - **Build (`npm run build:dev`):** thành công, 0 lỗi (`Output location: D:\Code\Project\LMS-UI\dist`).
+- **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_
+- **Commit:** _chưa commit_
+
+---
+
+## Phiên ngày 2026-12-16 — Xử lý đo lường 3 cấp độ không chặn UI quá 5s & hiển thị lý do thất bại
+
+- **Sinh viên yêu cầu:** `minhat5`
+- **Công cụ / mô hình:** Antigravity, Gemini 4 Neon (Medium)
+- **Phạm vi:** Cập nhật `CalculationsPageComponent` để đồng bộ với mô hình hybrid async (`202 Accepted` sau 5s) của `LMS-API`:
+  1. Nếu quá 5s (`TRIGGER_SOFT_WAIT_MS = 5000`) chưa nhận phản hồi hoặc nhận `status = PROCESSING`/`PENDING`, tự nhả trạng thái chờ cứng `running`, hiện banner *"Lượt đo lường đang chạy, vui lòng chờ..."*, và tự động polling `GET /api/v1/calculation-runs/{id}` mỗi 3s (`POLL_INTERVAL_MS = 3000`, tự dọn qua `DestroyRef`).
+  2. Bổ sung nút **Làm mới ngay** khi lượt đang chạy nền và không gọi API chi tiết tổng hợp/sinh viên khi lượt chưa `SUCCESS`.
+  3. Khi lượt có `status = FAILED` (ngay sau `triggerRun()`, khi polling xong, hoặc trong lịch sử), hiển thị rõ `errorMessage` (hoặc thông báo mặc định an toàn nếu trống) qua toast, cột Trạng thái (kèm tooltip) và khối `AlertBannerComponent` ở chi tiết lượt tính.
+- **Prompt chính (tóm tắt):** "đã fix bên backend giờ thực hiện bên này đi nhớ đảm bảo đúng rulebook"
+- **File AI sinh/sửa:**
+  - Sửa: `src/app/mng/calculations/calculations-page.component.ts`, `src/app/mng/calculations/calculations-page.component.html`, `src/app/mng/calculations/calculations-page.component.spec.ts`, `logsAI/ai-usage-log.md`.
+- **Lỗi/ảo giác AI đã phát hiện & cách sửa:**
+  1. `calculations-page.component.ts`: ESLint `@typescript-eslint/prefer-nullish-coalescing` tại `getRunErrorMessage` (`trim() || DEFAULT_FAILED_REASON`) → kiểm tra `msg && msg.length > 0 ? msg : DEFAULT_FAILED_REASON`.
+- **Kiểm chứng đã làm:**
+  - **Unit test (Vitest):** `calculations-page.component.spec.ts` (chạy với `NODE_OPTIONS=--localstorage-file=...` trên Node v26.12.1) — **16/16 pass** (bao gồm 5 ca mới cho `202 PROCESSING` + polling, fallback 5s, `FAILED` kèm `errorMessage`, polling chuyển `PROCESSING -> FAILED`, và fallback khi `errorMessage` rỗng).
+  - **Lint:** `npx eslint` trên 3 file sửa đều exit `0`.
+  - **Build (`npm run build:dev`):** thành công, 0 lỗi (`Output location: D:\Code\Project\LMS-UI\dist`).
+- **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_
+- **Commit:** _chưa commit_

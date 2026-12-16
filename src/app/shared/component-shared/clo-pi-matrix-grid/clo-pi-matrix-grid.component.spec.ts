@@ -51,4 +51,23 @@ describe('CloPiMatrixGridComponent', () => {
 
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Chưa cấu hình CLO.');
   });
+
+  it('cố định cột chuẩn đầu ra (CLO) khi cuộn ngang bảng ma trận', () => {
+    fixture.componentRef.setInput('cellLookup', () => undefined);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const table = el.querySelector('table.clo-pi-matrix-table');
+    const firstHeader = el.querySelector('thead th');
+    const firstCell = el.querySelector('tbody tr.clo-row td');
+
+    expect(table?.classList.contains('border-separate')).toBe(true);
+    expect(table?.classList.contains('border-spacing-0')).toBe(true);
+    expect(firstHeader?.classList.contains('sticky')).toBe(true);
+    expect(firstHeader?.classList.contains('left-0')).toBe(true);
+    expect(firstHeader?.classList.contains('bg-slate-100')).toBe(true);
+    expect(firstCell?.classList.contains('sticky')).toBe(true);
+    expect(firstCell?.classList.contains('left-0')).toBe(true);
+    expect(firstCell?.classList.contains('bg-white')).toBe(true);
+  });
 });
