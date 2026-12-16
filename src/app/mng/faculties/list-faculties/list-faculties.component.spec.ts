@@ -5,10 +5,8 @@ import { provideRouter } from '@angular/router';
 import { SystemConstant } from '@constants/system.constant';
 import { IPagedResults } from '@models/common/response-data.model';
 import { IFaculty } from '@models/faculty/faculty.model';
-import { IUser } from '@models/user/user.model';
 import { AuthService } from '@services/auth/auth.service';
 import { FacultyService } from '@services/faculty/faculty.service';
-import { UserService } from '@services/user/user.service';
 import { CsvImportModalComponent } from '@widget/csv-import-modal/csv-import-modal.component';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { ToastrService } from 'ngx-toastr';
@@ -59,31 +57,6 @@ describe('ListFacultiesComponent (M3: Admin Faculty Management & Nhân sự Qu�
     },
   ];
 
-  const mockPmUser1: IUser = {
-    id: 'usr_pm_01',
-    username: 'dean.fit',
-    email: 'dean.fit@hcmute.edu.vn',
-    fullName: 'TS. Nguyễn Văn Nam',
-    status: 'ACTIVE',
-    facultyId: 'fac_fit_01',
-    facultyCode: 'FIT',
-    facultyName: 'Khoa Công nghệ Thông tin',
-    roles: ['DEAN'],
-    createdAt: '2026-10-01T08:00:00Z',
-    updatedAt: '2026-10-01T08:00:00Z',
-  };
-
-  const mockPmCandidate: IUser = {
-    id: 'usr_pm_02',
-    username: 'vicedean.new',
-    email: 'vicedean.new@hcmute.edu.vn',
-    fullName: 'PGS. TS. Trần Thu Hương',
-    status: 'ACTIVE',
-    roles: ['VICE_DEAN'],
-    createdAt: '2026-10-01T08:00:00Z',
-    updatedAt: '2026-10-01T08:00:00Z',
-  };
-
   const pagedFaculties = (items: IFaculty[] = mockFaculties): IPagedResults<IFaculty> => ({
     content: items,
     page: 0,
@@ -93,36 +66,18 @@ describe('ListFacultiesComponent (M3: Admin Faculty Management & Nhân sự Qu�
     last: true,
   });
 
-  const pagedUsers = (items: IUser[] = [mockPmUser1, mockPmCandidate]): IPagedResults<IUser> => ({
-    content: items,
-    page: 0,
-    size: 100,
-    totalElements: items.length,
-    totalPages: 1,
-    last: true,
-  });
-
   const facultySvc = {
     getFaculties: vi.fn((): Observable<IPagedResults<IFaculty>> => of(pagedFaculties())),
     getFacultyById: vi.fn((): Observable<IFaculty> => of(mockFaculties[0])),
     createFaculty: vi.fn((): Observable<IFaculty> => of(mockFaculties[0])),
     updateFaculty: vi.fn((): Observable<IFaculty> => of(mockFaculties[0])),
     updateFacultyStatus: vi.fn((): Observable<IFaculty> => of(mockFaculties[0])),
-    getFacultyManagers: vi.fn((): Observable<IUser[]> => of([mockPmUser1])),
-    assignFacultyManager: vi.fn((): Observable<void> => of(undefined)),
-    removeFacultyManager: vi.fn((): Observable<void> => of(undefined)),
-    transferFacultyManager: vi.fn((): Observable<void> => of(undefined)),
     downloadImportTemplate: vi.fn((): Observable<Blob> => of(new Blob(['code,name,description\n']))),
     importFaculties: vi.fn(() => of({ totalRows: 1, successCount: 1, failureCount: 0, errors: [] })),
   };
 
-  const userSvc = {
-    filter: vi.fn((): Observable<IPagedResults<IUser>> => of(pagedUsers())),
-  };
-
   const authSvc = {
     getRoles: vi.fn<() => string[]>(() => [SystemConstant.ROLE.ADMIN]),
-    getFacultyId: vi.fn<() => string | undefined>(() => undefined),
   };
 
   const alert = {
@@ -141,22 +96,15 @@ describe('ListFacultiesComponent (M3: Admin Faculty Management & Nhân sự Qu�
     facultySvc.createFaculty.mockImplementation(() => of(mockFaculties[0]));
     facultySvc.updateFaculty.mockImplementation(() => of(mockFaculties[0]));
     facultySvc.updateFacultyStatus.mockImplementation(() => of(mockFaculties[0]));
-    facultySvc.getFacultyManagers.mockImplementation(() => of([mockPmUser1]));
-    facultySvc.assignFacultyManager.mockImplementation(() => of(undefined));
-    facultySvc.removeFacultyManager.mockImplementation(() => of(undefined));
-    facultySvc.transferFacultyManager.mockImplementation(() => of(undefined));
     facultySvc.downloadImportTemplate.mockImplementation(() => of(new Blob(['code,name,description\n'])));
     facultySvc.importFaculties.mockImplementation(() => of({ totalRows: 1, successCount: 1, failureCount: 0, errors: [] }));
-    userSvc.filter.mockImplementation(() => of(pagedUsers()));
     authSvc.getRoles.mockReturnValue([SystemConstant.ROLE.ADMIN]);
-    authSvc.getFacultyId.mockReturnValue(undefined);
 
     await TestBed.configureTestingModule({
       imports: [ListFacultiesComponent],
       providers: [
         provideRouter([]),
         { provide: FacultyService, useValue: facultySvc },
-        { provide: UserService, useValue: userSvc },
         { provide: AuthService, useValue: authSvc },
         { provide: ToastrService, useValue: alert },
       ],
@@ -187,6 +135,9 @@ describe('ListFacultiesComponent (M3: Admin Faculty Management & Nhân sự Qu�
       expect(el.textContent).toContain('Khoa Công nghệ Thông tin');
       expect(el.textContent).toContain('Hoạt động');
       expect(el.textContent).toContain('Vô hiệu hóa');
+      expect(el.querySelectorAll('.pm-count').length).toBe(4);
+      expect(el.querySelector('.btn-manage-pm')).toBeNull();
+      expect(el.querySelector('.btn-view-managers')).toBeNull();
     });
 
     it('lọc danh sách Khoa theo từ khóa tìm kiếm và xóa bộ lọc', () => {
@@ -315,123 +266,7 @@ describe('ListFacultiesComponent (M3: Admin Faculty Management & Nhân sự Qu�
   });
 
   // ==========================================================================
-  // 4. Quản lý Nhân sự Khoa (DEAN / VICE_DEAN), Lỗi 409, Gỡ & Điều chuyển
-  // ==========================================================================
-  describe('Quản lý Nhân sự Khoa (DEAN / VICE_DEAN)', () => {
-    it('mở modal Quản lý Nhân sự Khoa tải danh sách hiện tại và danh sách ứng viên DEAN / VICE_DEAN', () => {
-      component.openPmModal(mockFaculties[0]);
-      fixture.detectChanges();
-
-      expect(component.isPmModalVisible()).toBe(true);
-      expect(facultySvc.getFacultyManagers).toHaveBeenCalledWith('fac_fit_01');
-      expect(component.assignedPms().length).toBe(1);
-      expect(component.assignedPms()[0].fullName).toBe('TS. Nguyễn Văn Nam');
-
-      expect(document.querySelectorAll('.pm-item').length).toBe(1);
-    });
-
-    it('gán DEAN / VICE_DEAN mới thành công vào Khoa', () => {
-      component.openPmModal(mockFaculties[2]); // FEE
-      component.selectedPmUserId.set('usr_pm_02');
-      fixture.detectChanges();
-
-      component.assignPm();
-
-      expect(facultySvc.assignFacultyManager).toHaveBeenCalledWith('fac_fee_03', { userId: 'usr_pm_02' });
-      expect(alert.success).toHaveBeenCalledWith('Gán nhân sự quản lý Khoa thành công');
-      expect(component.selectedPmUserId()).toBe('');
-    });
-
-    it('bắt lỗi HTTP 409 PM_ALREADY_ASSIGNED khi gán nhân sự đã thuộc Khoa khác và hiện #pmConflictAlert', () => {
-      facultySvc.assignFacultyManager.mockImplementation(() => throwError(() => new HttpErrorResponse({
-        status: 409,
-        error: {
-          code: 'PM_ALREADY_ASSIGNED',
-          message: 'Người dùng đã là nhân sự quản lý của Khoa khác. Vi phạm ràng buộc 1 nhân sự = 1 Khoa.',
-        },
-      })));
-
-      component.openPmModal(mockFaculties[2]);
-      component.selectedPmUserId.set('usr_pm_01');
-      component.assignPm();
-      fixture.detectChanges();
-
-      expect(component.conflictError()).toContain('Vi phạm ràng buộc 1 nhân sự = 1 Khoa');
-      const conflictBanner = document.querySelector('#pmConflictAlert');
-      expect(conflictBanner).not.toBeNull();
-      expect(conflictBanner?.textContent).toContain('Người dùng đã là nhân sự quản lý của Khoa khác');
-    });
-
-    it('gỡ nhân sự khỏi Khoa có xác nhận và gọi removeFacultyManager', () => {
-      component.openPmModal(mockFaculties[0]);
-      component.confirmRemovePm(mockPmUser1);
-
-      expect(confirmSpy).toHaveBeenCalledTimes(1);
-      const confirmOpts = confirmSpy.mock.calls[0][0] as { nzOnOk: () => void; };
-      confirmOpts.nzOnOk();
-
-      expect(facultySvc.removeFacultyManager).toHaveBeenCalledWith('fac_fit_01', 'usr_pm_01');
-      expect(alert.success).toHaveBeenCalledWith('Đã gỡ nhân sự quản lý khỏi Khoa');
-    });
-
-    it('điều chuyển nhân sự loại trừ Khoa hiện tại và Khoa bị vô hiệu hóa, bắt buộc nhập lý do (#btnConfirmTransfer)', () => {
-      component.openPmModal(mockFaculties[0]); // FIT
-      component.openTransferModal(mockPmUser1);
-      fixture.detectChanges();
-
-      const targetIds = component.availableTargetFaculties().map(f => f.id);
-      expect(targetIds).not.toContain('fac_fit_01'); // Exclude current
-      expect(targetIds).not.toContain('fac_ffl_04'); // Exclude inactive
-      expect(targetIds).toContain('fac_fme_02');
-      expect(targetIds).toContain('fac_fee_03');
-
-      const btnConfirm = document.querySelector<HTMLButtonElement>('#btnConfirmTransfer')!;
-      expect(btnConfirm.disabled).toBe(true);
-
-      component.transferTargetFacultyId.set('fac_fee_03');
-      component.transferReason.set('   ');
-      fixture.detectChanges();
-      expect(btnConfirm.disabled).toBe(true);
-
-      component.transferReason.set('Điều động nhân sự quản lý CTĐT học kỳ mới');
-      fixture.detectChanges();
-      expect(btnConfirm.disabled).toBe(false);
-
-      component.confirmTransfer();
-      expect(facultySvc.transferFacultyManager).toHaveBeenCalledWith({
-        userId: 'usr_pm_01',
-        targetFacultyId: 'fac_fee_03',
-        transferReason: 'Điều động nhân sự quản lý CTĐT học kỳ mới',
-      });
-      expect(alert.success).toHaveBeenCalledWith('Điều chuyển nhân sự quản lý Khoa thành công');
-      expect(component.transferringPm()).toBeNull();
-    });
-
-    it('DEAN / VICE_DEAN chỉ xem được nhân sự Khoa mình ở chế độ chỉ đọc và không gọi UserService', () => {
-      authSvc.getRoles.mockReturnValue([SystemConstant.ROLE.DEAN]);
-      authSvc.getFacultyId.mockReturnValue('fac_fit_01');
-      component.ngOnInit();
-      fixture.detectChanges();
-
-      expect(component.isAdmin()).toBe(false);
-      expect(component.isFacultyManager()).toBe(true);
-      expect(component.canViewManagers(mockFaculties[0])).toBe(true);
-      expect(component.canViewManagers(mockFaculties[1])).toBe(false);
-
-      component.openPmModal(mockFaculties[1]);
-      expect(component.isPmModalVisible()).toBe(false);
-
-      userSvc.filter.mockClear();
-      component.openPmModal(mockFaculties[0]);
-      fixture.detectChanges();
-      expect(component.isPmModalVisible()).toBe(true);
-      expect(facultySvc.getFacultyManagers).toHaveBeenCalledWith('fac_fit_01');
-      expect(userSvc.filter).not.toHaveBeenCalled();
-    });
-  });
-
-  // ==========================================================================
-  // 5. Import Khoa (bỏ cột isActive, mặc định Hoạt động, hỗ trợ CSV/XLSX)
+  // 4. Import Khoa (bỏ cột isActive, mặc định Hoạt động, hỗ trợ CSV/XLSX)
   // ==========================================================================
   describe('Import Khoa hàng loạt', () => {
     it('hiển thị hướng dẫn chỉ gồm code, name, description (không có isActive) và nêu rõ trạng thái mặc định Hoạt động', () => {

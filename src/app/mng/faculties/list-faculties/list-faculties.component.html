@@ -48,8 +48,8 @@
         <th nzWidth="140px">Trạng thái</th>
         <th nzWidth="130px" nzAlign="center">Nhân sự QL</th>
         <th nzWidth="150px">Ngày tạo</th>
-        @if (showActionColumn()) {
-        <th nzAlign="right" nzWidth="230px">Thao tác</th>
+        @if (isAdmin()) {
+        <th nzAlign="right" nzWidth="130px">Thao tác</th>
         }
       </tr>
     </thead>
@@ -95,18 +95,9 @@
             {{ item.createdAt ? (item.createdAt | date: 'dd/MM/yyyy HH:mm') : '-' }}
           </span>
         </td>
-        @if (showActionColumn()) {
+        @if (isAdmin()) {
         <td nzAlign="right">
           <div class="inline-flex items-center justify-end gap-3">
-            @if (isAdmin()) {
-            <button
-              type="button"
-              class="table-action-link btn-manage-pm"
-              aria-label="Quản lý nhân sự Khoa"
-              (click)="openPmModal(item)"
-            >
-              Quản lý nhân sự
-            </button>
             <button
               type="button"
               class="table-action-link btn-edit-faculty"
@@ -124,16 +115,6 @@
             >
               {{ isFacultyActive(item) ? 'Khóa' : 'Mở' }}
             </button>
-            } @else if (canViewManagers(item)) {
-            <button
-              type="button"
-              class="table-action-link btn-view-managers"
-              aria-label="Xem nhân sự quản lý"
-              (click)="openPmModal(item)"
-            >
-              Xem nhân sự quản lý
-            </button>
-            }
           </div>
         </td>
         }
@@ -185,31 +166,6 @@
   [errorMessage]="formErrorMsg()"
   (closed)="closeModal()"
   (submitted)="submitFaculty()"
-/>
-
-<app-faculty-pm-modal
-  [visible]="isPmModalVisible()"
-  [isAdmin]="isAdmin()"
-  [faculty]="selectedFaculty()"
-  [assignedPms]="assignedPms()"
-  [isPmsLoading]="isPmsLoading()"
-  [pmCandidates]="pmCandidates()"
-  [allFaculties]="allFaculties()"
-  [availableTargetFaculties]="availableTargetFaculties()"
-  [conflictError]="conflictError()"
-  [isAssigningPm]="isAssigningPm()"
-  [transferringPm]="transferringPm()"
-  [canConfirmTransfer]="canConfirmTransfer()"
-  [isSubmittingTransfer]="isSubmittingTransfer()"
-  [(selectedPmUserId)]="selectedPmUserId"
-  [(transferTargetFacultyId)]="transferTargetFacultyId"
-  [(transferReason)]="transferReason"
-  (closed)="closePmModal()"
-  (assignRequested)="assignPm()"
-  (removeRequested)="confirmRemovePm($event)"
-  (transferOpened)="openTransferModal($event)"
-  (transferCancelled)="cancelTransfer()"
-  (transferConfirmed)="confirmTransfer()"
 />
 
 <app-csv-import-modal

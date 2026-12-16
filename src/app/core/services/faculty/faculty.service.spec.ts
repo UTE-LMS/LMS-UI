@@ -4,10 +4,8 @@ import { TestBed } from '@angular/core/testing';
 import { UrlConstant } from '@constants/url.constant';
 import { INLINE_ERRORS } from '@interceptors/http-context.token';
 import {
-  IFacultyAssignPmRequest,
   IFacultyRequest,
   IFacultyStatusUpdateRequest,
-  IFacultyTransferPmRequest,
   IFacultyUpdateRequest,
 } from '@models/faculty/faculty.model';
 import { FacultyService } from './faculty.service';
@@ -17,7 +15,6 @@ describe('FacultyService (M01 Core Infrastructure)', () => {
   let http: HttpTestingController;
   const base = UrlConstant.API.FACULTIES;
   const facultyId = '671dcba5f123456789abcde0';
-  const userId = '671dcba5f123456789abcd01';
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -190,63 +187,7 @@ describe('FacultyService (M01 Core Infrastructure)', () => {
     });
   });
 
-  describe('Quản trị Nhân sự quản lý Khoa (/managers)', () => {
-    it('getFacultyManagers gọi GET /api/v1/faculties/{facultyId}/managers kèm INLINE_ERRORS', () => {
-      service.getFacultyManagers(facultyId).subscribe(res => {
-        expect(res.length).toBe(1);
-        expect(res[0].id).toBe(userId);
-      });
-      const req = http.expectOne(UrlConstant.API.FACULTY_MANAGERS(facultyId));
-      expect(req.request.method).toBe('GET');
-      expect(req.request.context.get(INLINE_ERRORS)).toBe(true);
-      req.flush([{ id: userId, username: 'dean_fit', fullName: 'Trưởng khoa FIT', email: '', status: 'ACTIVE', roles: ['DEAN'], createdAt: '', updatedAt: '' }]);
-    });
-
-    it('assignFacultyManager gửi POST /api/v1/faculties/{facultyId}/managers kèm INLINE_ERRORS', () => {
-      const dto: IFacultyAssignPmRequest = { userId };
-      service.assignFacultyManager(facultyId, dto).subscribe();
-      const req = http.expectOne(UrlConstant.API.FACULTY_MANAGERS(facultyId));
-      expect(req.request.method).toBe('POST');
-      expect(req.request.body).toEqual(dto);
-      expect(req.request.context.get(INLINE_ERRORS)).toBe(true);
-      req.flush(null);
-    });
-
-    it('assignFacultyManager chuyển tiếp lỗi HTTP 409 Conflict khi nhân sự đã thuộc Khoa khác', () => {
-      let statusCode = 0;
-      service.assignFacultyManager(facultyId, { userId }).subscribe({
-        next: () => undefined,
-        error: (err: HttpErrorResponse) => {
-          statusCode = err.status;
-        },
-      });
-      const req = http.expectOne(UrlConstant.API.FACULTY_MANAGERS(facultyId));
-      req.flush({ message: 'User đã thuộc Khoa khác' }, { status: 409, statusText: 'Conflict' });
-      expect(statusCode).toBe(409);
-    });
-
-    it('removeFacultyManager gọi DELETE /api/v1/faculties/{facultyId}/managers/{userId} kèm INLINE_ERRORS', () => {
-      service.removeFacultyManager(facultyId, userId).subscribe();
-      const req = http.expectOne(UrlConstant.API.FACULTY_MANAGER_DETAIL(facultyId, userId));
-      expect(req.request.method).toBe('DELETE');
-      expect(req.request.context.get(INLINE_ERRORS)).toBe(true);
-      req.flush(null);
-    });
-
-    it('transferFacultyManager gửi POST /api/v1/faculties/transfer-manager kèm INLINE_ERRORS', () => {
-      const dto: IFacultyTransferPmRequest = {
-        userId,
-        targetFacultyId: '671dcba5f123456789abcde9',
-        transferReason: 'Điều chuyển công tác sang khoa mới',
-      };
-      service.transferFacultyManager(dto).subscribe();
-      const req = http.expectOne(UrlConstant.API.FACULTY_TRANSFER_MANAGER);
-      expect(req.request.method).toBe('POST');
-      expect(req.request.body).toEqual(dto);
-      expect(req.request.context.get(INLINE_ERRORS)).toBe(true);
-      req.flush(null);
-    });
-
+  describe('import Khoa', () => {
     it('downloadImportTemplate và importFaculties gọi đúng endpoint import Khoa', () => {
       service.downloadImportTemplate().subscribe();
       const tplReq = http.expectOne(UrlConstant.API.FACULTY_IMPORT_TEMPLATE);

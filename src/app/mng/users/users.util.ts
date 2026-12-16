@@ -42,6 +42,18 @@ export function formatUserFacultyLabel(
   return user.facultyId ? 'Đã gán Khoa' : null;
 }
 
+/** Kiểm tra vai trò bắt buộc phải có Khoa trực thuộc (DEAN, VICE_DEAN, LECTURER). */
+export function isFacultyRequiredRole(role: string): boolean {
+  return role === SystemConstant.ROLE.DEAN
+    || role === SystemConstant.ROLE.VICE_DEAN
+    || role === SystemConstant.ROLE.LECTURER;
+}
+
+/** Kiểm tra danh sách vai trò có yêu cầu bắt buộc chọn Khoa trực thuộc hay không. */
+export function requiresFacultyForRoles(roles: readonly string[]): boolean {
+  return roles.some(isFacultyRequiredRole);
+}
+
 /** Kiểm tra vai trò quản lý cấp Khoa (Trưởng khoa / Phó trưởng khoa). */
 export function isFacultyManagerRole(role: string): boolean {
   return role === SystemConstant.ROLE.DEAN || role === SystemConstant.ROLE.VICE_DEAN;
@@ -58,9 +70,8 @@ export function describeRoleScope(
       return 'Toàn hệ thống';
     case SystemConstant.ROLE.DEAN:
     case SystemConstant.ROLE.VICE_DEAN:
-      return formatUserFacultyLabel(user, facultyMap) ?? 'Chưa gán Khoa';
     case SystemConstant.ROLE.LECTURER:
-      return 'Theo lớp học phần';
+      return formatUserFacultyLabel(user, facultyMap) ?? 'Chưa gán Khoa';
     default:
       return '-';
   }

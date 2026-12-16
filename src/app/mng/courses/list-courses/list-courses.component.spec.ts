@@ -10,7 +10,7 @@ import { SectionService } from '@services/course/section.service';
 import { TermService } from '@services/course/term.service';
 import { ModalOptions, NzModalService } from 'ng-zorro-antd/modal';
 import { ToastrService } from 'ngx-toastr';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { ListCoursesComponent } from './list-courses.component';
 
 describe('ListCoursesComponent (F03 US-09/AC-1 & F05a US-18 ADR 0018)', () => {
@@ -105,6 +105,14 @@ describe('ListCoursesComponent (F03 US-09/AC-1 & F05a US-18 ADR 0018)', () => {
       }
     }),
     warning: vi.fn(),
+    create: vi.fn(() => ({
+      close: vi.fn(),
+      destroy: vi.fn(),
+      updateConfig: vi.fn(),
+      _finishDialogClose: vi.fn(),
+      afterOpen: new Subject<void>(),
+      afterClose: new Subject<unknown>(),
+    })),
   };
 
   beforeEach(async () => {
@@ -227,6 +235,28 @@ describe('ListCoursesComponent (F03 US-09/AC-1 & F05a US-18 ADR 0018)', () => {
     component.userFacultyId.set('fac_dean');
     component.openAssignLecturersModal(mockCourses[0]);
     expect(sectionSvc.getLecturers).toHaveBeenCalledWith('fac_dean');
+  });
+
+  it('hiển thị lỗi 422 LECTURER_FACULTY_MISMATCH ngay trong modal phân công đề cương và giữ modal mở', () => {
+    courseSvc.updateSyllabusLecturers.mockReturnValueOnce(throwError(() => new HttpErrorResponse({
+      status: 422,
+      error: {
+        status: 422,
+        code: 'LECTURER_FACULTY_MISMATCH',
+        message: 'Giảng viên không thuộc Khoa quản lý học phần OOPR230279',
+      },
+    })));
+    component.openAssignLecturersModal({ ...mockCourses[0], facultyId: 'fac_cntt' });
+    component.selectedSyllabusLecturerIds.set(['lec_other_faculty']);
+    component.submitSyllabusLecturers();
+    fixture.detectChanges();
+
+    expect(component.isAssignLecturersModalVisible()).toBe(true);
+    expect(component.assignLecturersError()).toBe('Giảng viên không thuộc Khoa quản lý học phần OOPR230279');
+    expect(alertSvc.error).toHaveBeenCalledWith('Giảng viên không thuộc Khoa quản lý học phần OOPR230279');
+
+    component.onSelectedSyllabusLecturersChange(['lec1']);
+    expect(component.assignLecturersError()).toBeNull();
   });
 
   it('ẩn các nút Thêm/Sửa/Xóa học phần và Import Học phần đối với LECTURER', () => {

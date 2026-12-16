@@ -1851,3 +1851,26 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 
 - **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
 - **Commit / PR:** commit trên nhánh `feat/adr-0024-assessment-clo-attainment` (PR về `main`)
+
+---
+
+## Phiên ngày 2026-12-16 — Đồng bộ User/Faculty/Syllabus-Lecturers với backend LMS-API
+
+- **Sinh viên yêu cầu:** `minhat5`
+- **Công cụ / mô hình:** Antigravity, Gemini 4 Neon (Medium)
+- **Phạm vi:** (1) Quản lý Người dùng: bắt buộc chọn Khoa (`isActive = true`) và gửi `facultyId` khi có vai trò `DEAN`/`VICE_DEAN`/`LECTURER`, ẩn trường chọn Khoa khi chỉ có `ADMIN`, hiển thị lỗi backend `FACULTY_REQUIRED`/`FACULTY_INACTIVE`/`404`, hiển thị Khoa trực thuộc cho cả `LECTURER` trong bảng và cập nhật hướng dẫn import CSV/XLSX; (2) Xóa sạch chức năng phân công/gỡ/điều chuyển cán sự trên màn hình Quản lý Khoa (4 endpoint đã xóa ở backend), giữ CRUD, khóa/mở khóa, import Khoa và cột `programManagerCount`; (3) Lọc giảng viên theo `course.facultyId` khi phân công biên soạn đề cương và hiển thị lỗi `422 LECTURER_FACULTY_MISMATCH` inline (giữ nguyên màn hình lớp học phần không khóa cứng cùng Khoa).
+- **Prompt chính (tóm tắt):** "Cập nhật giao diện Angular để đồng bộ với các thay đổi mới nhất từ backend LMS-API (1. Quản lý Người dùng bắt buộc facultyId theo vai trò + hiển thị + hướng dẫn import; 2. Bỏ phân công cán sự trên trang Khoa; 3. Lọc giảng viên theo Khoa khi phân công biên soạn đề cương + xử lý LECTURER_FACULTY_MISMATCH; unit test, lint/test/build, cập nhật ai-usage-log.md)."
+- **File AI sinh/sửa/xóa:**
+  - Sửa: `src/app/mng/users/users.util.ts`, `src/app/mng/users/users.util.spec.ts`, `src/app/mng/users/form-users/form-users.component.ts`, `src/app/mng/users/form-users/form-users.component.html`, `src/app/mng/users/form-users/form-users.component.spec.ts`, `src/app/mng/users/detail-users/detail-users.component.spec.ts`, `src/app/mng/users/list-users/list-users.component.ts`, `src/app/mng/users/list-users/list-users.component.html`, `src/app/mng/users/list-users/list-users.component.spec.ts`, `src/app/core/constants/url.constant.ts`, `src/app/core/models/faculty/faculty.model.ts`, `src/app/core/services/faculty/faculty.service.ts`, `src/app/core/services/faculty/faculty.service.spec.ts`, `src/app/mng/faculties/list-faculties/list-faculties.component.ts`, `src/app/mng/faculties/list-faculties/list-faculties.component.html`, `src/app/mng/faculties/list-faculties/list-faculties.component.spec.ts`, `src/app/mng/courses/list-courses/list-courses.component.ts`, `src/app/mng/courses/list-courses/list-courses.component.html`, `src/app/mng/courses/list-courses/list-courses.component.spec.ts`, `logsAI/ai-usage-log.md`.
+  - Xóa: `src/app/mng/faculties/faculty-pm-modal/` (`faculty-pm-modal.component.ts`, `.html`, `.spec.ts`).
+- **Lỗi/ảo giác AI đã phát hiện & cách sửa:**
+  1. `form-users.component.ts`: 3 lỗi ESLint (`@typescript-eslint/prefer-optional-chain` và `@typescript-eslint/prefer-nullish-coalescing`) → sửa sang `data?.facultyId === fid` và `raw.facultyId?.trim() ?? undefined`.
+  2. `detail-users.component.spec.ts`: thiếu mock `getFaculties` sau khi `FormUsersComponent` chuyển sang nạp danh sách Khoa đang hoạt động → bổ sung mock `getFaculties`.
+  3. `list-courses.component.spec.ts`: override `NzModalService` thiếu `create` (`afterOpen`, `afterClose`, `_finishDialogClose`) khi mở modal phân công đề cương trong test → bổ sung mock đầy đủ.
+- **Kiểm chứng đã làm:**
+  - Quét `src/app` (trừ `src/app/testing/e2e/`): 0 tham chiếu sót tới `FACULTY_MANAGERS`, `FACULTY_MANAGER_DETAIL`, `FACULTY_TRANSFER_MANAGER`, `getFacultyManagers`, `assignFacultyManager`, `removeFacultyManager`, `transferFacultyManager`, `FacultyPmModalComponent`, `faculty-pm-modal`.
+  - **Build production (`npm run build`):** thành công, 0 lỗi, 0 cảnh báo (`Initial total: 1.58 MB`).
+  - **Lint (`npm run lint`):** lần 1 phát hiện 3 lỗi ESLint ở `form-users.component.ts`; sau khi sửa đã chạy lại `npx eslint src/app/mng/users/form-users/form-users.component.ts` đạt exit `0` (sạch).
+  - **Unit test (Vitest, 8 file spec bị ảnh hưởng):** `users.util.spec.ts` (4/4), `faculty.service.spec.ts` (14/14), `faculty-form-modal.component.spec.ts` (1/1), `form-users.component.spec.ts` (pass), `list-users.component.spec.ts` (pass), `list-faculties.component.spec.ts` (9/9), `detail-users.component.spec.ts` (6/6), `list-courses.component.spec.ts` (16/16) — tổng cộng **8/8 file spec liên quan, 84/84 tests pass** (lưu ý: `npm run lint` chưa chạy lại toàn repo lần 2, `npm test` chỉ chạy nhóm 8 file spec bị ảnh hưởng; chưa kiểm chứng trực tiếp với backend `LMS-API` đang sống).
+- **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_
+- **Commit:** _chưa commit_
