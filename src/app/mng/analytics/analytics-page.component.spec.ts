@@ -728,7 +728,9 @@ describe('AnalyticsPageComponent', () => {
     fixture.detectChanges();
 
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(component.chartGroups().map(g => g.label)).toEqual(['Nguyễn Văn An', 'Trần Thị Bình']);
+    expect(component.chartGroups().map(g => g.label)).toEqual(['CLO1']);
+    expect(component.chartGroups()[0].bars.map(b => b.label)).toEqual(['Nguyễn Văn An', 'Trần Thị Bình']);
+    expect(component.legend().map(l => l.label)).toEqual(['Nguyễn Văn An', 'Trần Thị Bình']);
     expect(text).toContain('Nguyễn Văn An');
     expect(text).toContain('Trần Thị Bình');
     expect(text).not.toContain('gv.an');
@@ -794,7 +796,9 @@ describe('AnalyticsPageComponent', () => {
     fixture.detectChanges();
 
     expect(sectionSvc.getLecturers).toHaveBeenCalledTimes(1);
-    expect(component.chartGroups()[0].label).toBe('Nguyễn Văn An');
+    expect(component.chartGroups()[0].label).toBe('CLO1');
+    expect(component.chartGroups()[0].bars[0].label).toBe('Nguyễn Văn An');
+    expect(component.legend().map(l => l.label)).toEqual(['Nguyễn Văn An']);
     expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('gv.an');
 
     await setupWithRoles(['LECTURER']);
@@ -815,7 +819,9 @@ describe('AnalyticsPageComponent', () => {
     component.onCourseChange('c1');
     component.analyze();
     expect(sectionSvc.getLecturers).not.toHaveBeenCalled();
-    expect(component.chartGroups()[0].label).toBe('gv.an');
+    expect(component.chartGroups()[0].label).toBe('CLO1');
+    expect(component.chartGroups()[0].bars[0].label).toBe('gv.an');
+    expect(component.legend().map(l => l.label)).toEqual(['gv.an']);
   });
 
   it('mở dropdown Giảng viên ở chiều COURSE_LECTURER tải getLecturers, gửi lecturerIds và reset đúng', () => {
@@ -1022,5 +1028,78 @@ describe('AnalyticsPageComponent', () => {
     expect(component.isCourseRequired()).toBe(true);
     expect(component.isSectionRequired()).toBe(true);
     expect(component.buildQuery().cohorts).toEqual(['K22']);
+  });
+
+  it('COURSE_SECTIONS và COURSE_LECTURER vẽ biểu đồ cột đứng và luôn nhóm theo chuẩn đầu ra', () => {
+    const cellA = {
+      enrolled: 30, evaluated: 30, passed: 24, failed: 6, insufficientData: 0,
+      mean: 0.8, passRate: 0.8, passRateOfEnrolled: 0.8, isOfficial: false, isStale: false,
+    };
+    const cellB = {
+      enrolled: 30, evaluated: 30, passed: 21, failed: 9, insufficientData: 0,
+      mean: 0.7, passRate: 0.7, passRateOfEnrolled: 0.7, isOfficial: false, isStale: false,
+    };
+
+    // 1. COURSE_SECTIONS với chuẩn đầu ra nằm ở rows và lớp nằm ở columns
+    analyticsSvc.getMatrix.mockReturnValue(of({
+      dimension: 'COURSE_SECTIONS',
+      level: 'CLO',
+      runId: 'run-sec',
+      isOfficial: true,
+      isStale: false,
+      rows: [{ id: 'clo1', code: 'CLO1' }, { id: 'clo2', code: 'CLO2' }],
+      columns: [{ id: 'sec1', code: 'LOP-01' }, { id: 'sec2', code: 'LOP-02' }],
+      matrix: [
+        [cellA, cellB],
+        [cellB, cellA],
+      ],
+    }));
+    component.selectDimension('COURSE_SECTIONS');
+    component.onCourseChange('c1');
+    component.analyze();
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="analytics-vertical-chart"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="analytics-horizontal-chart"]')).toBeNull();
+    expect(component.chartGroups().map(g => g.label)).toEqual(['CLO1', 'CLO2']);
+    expect(component.chartGroups()[0].bars.map(b => b.label)).toEqual(['LOP-01', 'LOP-02']);
+    expect(component.legend().map(l => l.label)).toEqual(['LOP-01', 'LOP-02']);
+
+    // 2. COURSE_LECTURER với chuẩn đầu ra nằm ở rows và giảng viên nằm ở columns
+    analyticsSvc.getMatrix.mockReturnValue(of({
+      dimension: 'COURSE_LECTURER',
+      level: 'CLO',
+      runId: 'run-lec',
+      isOfficial: true,
+      isStale: false,
+      rows: [{ id: 'clo1', code: 'CLO1' }, { id: 'clo2', code: 'CLO2' }],
+      columns: [{ id: 'u1', code: 'gv.an', name: 'Nguyễn Văn An' }, { id: 'u2', code: 'gv.binh', name: 'Trần Bình' }],
+      matrix: [
+        [cellA, cellB],
+        [cellB, cellA],
+      ],
+    }));
+    component.selectDimension('COURSE_LECTURER');
+    component.onCourseChange('c1');
+    component.analyze();
+    fixture.detectChanges();
+
+    expect(el.querySelector('[data-testid="analytics-vertical-chart"]')).not.toBeNull();
+    expect(component.chartGroups().map(g => g.label)).toEqual(['CLO1', 'CLO2']);
+    expect(component.chartGroups()[0].bars.map(b => b.label)).toEqual(['Nguyễn Văn An', 'Trần Bình']);
+    expect(component.legend().map(l => l.label)).toEqual(['Nguyễn Văn An', 'Trần Bình']);
+
+    // 3. TIME_TERM vẫn giữ biểu đồ thanh ngang
+    analyticsSvc.getMatrix.mockReturnValue(of({
+      ...matrix,
+      dimension: 'TIME_TERM',
+    }));
+    component.selectDimension('TIME_TERM');
+    component.analyze();
+    fixture.detectChanges();
+
+    expect(el.querySelector('[data-testid="analytics-vertical-chart"]')).toBeNull();
+    expect(el.querySelector('[data-testid="analytics-horizontal-chart"]')).not.toBeNull();
   });
 });

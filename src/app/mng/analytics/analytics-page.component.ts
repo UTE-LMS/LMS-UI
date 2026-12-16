@@ -160,6 +160,27 @@ export function lecturerAxisOf(res: IAnalyticsMatrix | null): 'columns' | 'rows'
   return 'columns';
 }
 
+/** Xác định trục chứa chuẩn đầu ra (CLO/PI/PLO) để luôn nhóm biểu đồ theo chuẩn đầu ra. */
+export function outcomeAxisOf(res: IAnalyticsMatrix | null): 'rows' | 'columns' {
+  if (!res) {
+    return 'columns';
+  }
+  if (res.dimension === 'COURSE_SECTIONS' || res.dimension === 'COURSE_LECTURER') {
+    const rowsAreOutcomes = res.rows.some(isOutcomeHeader);
+    const colsAreOutcomes = res.columns.some(isOutcomeHeader);
+    if (rowsAreOutcomes && !colsAreOutcomes) {
+      return 'rows';
+    }
+    if (colsAreOutcomes && !rowsAreOutcomes) {
+      return 'columns';
+    }
+    if (res.dimension === 'COURSE_LECTURER') {
+      return lecturerAxisOf(res) === 'rows' ? 'columns' : 'rows';
+    }
+  }
+  return 'columns';
+}
+
 /** Nhãn hiển thị cho giảng viên: ưu tiên họ tên (`name` khác `code`), sau đó tra từ lookup `fullName`, rồi mới fallback `code`/`id`. */
 export function lecturerHeaderLabel(h: IMatrixHeader, nameLookup?: ReadonlyMap<string, string>): string {
   const code = trimmedNonEmpty(h.code);
@@ -648,13 +669,53 @@ export class AnalyticsPageComponent implements OnInit {
     return mapByKey;
   });
 
-  /** Nhóm theo cột (CLO/PI/PLO…), mỗi nhóm có một thanh cho mỗi hàng (lớp, học kỳ, khóa…). */
+  readonly isVerticalComparisonChart = computed(() => {
+    const d = this.result()?.dimension;
+    return d === 'COURSE_SECTIONS' || d === 'COURSE_LECTURER';
+  });
+  readonly outcomeAxis = computed<'rows' | 'columns'>(() => outcomeAxisOf(this.result()));
+  readonly seriesTotalCount = computed(() => {
+    const res = this.result();
+    if (!res) {
+      return 0;
+    }
+    return this.outcomeAxis() === 'rows' ? res.columns.length : res.rows.length;
+  });
+  readonly seriesUnitLabel = computed(() => {
+    const d = this.result()?.dimension;
+    if (d === 'COURSE_LECTURER') {
+      return 'giảng viên';
+    }
+    if (d === 'COURSE_SECTIONS') {
+      return 'lớp';
+    }
+    return 'dòng';
+  });
+
+  /** Nhóm theo chuẩn đầu ra (CLO/PI/PLO), mỗi nhóm có một cột/thanh cho mỗi đối tượng so sánh (lớp, giảng viên, học kỳ…). */
   readonly chartGroups = computed<IChartGroup[]>(() => {
     const res = this.result();
     if (!res) {
       return [];
     }
     const metric = this.metric();
+    if (this.outcomeAxis() === 'rows') {
+      const seriesCols = res.columns.slice(0, MAX_CHART_SERIES);
+      return res.rows.map((row, rowIndex) => ({
+        id: row.id,
+        label: this.rowHeaderLabel(row, res),
+        bars: seriesCols.map((col, colIndex) => {
+          const cell = res.matrix[rowIndex]?.[colIndex];
+          return {
+            seriesIndex: colIndex,
+            label: this.columnHeaderLabel(col, res),
+            color: SERIES_COLORS[colIndex],
+            value: cell ? cell[metric] : null,
+            cell,
+          };
+        }),
+      }));
+    }
     const rows = res.rows.slice(0, MAX_CHART_SERIES);
     return res.columns.map((col, colIndex) => ({
       id: col.id,
@@ -674,9 +735,19 @@ export class AnalyticsPageComponent implements OnInit {
 
   readonly legend = computed(() => {
     const res = this.result();
-    return (res?.rows ?? []).slice(0, MAX_CHART_SERIES).map((row, i) => ({
+    if (!res) {
+      return [];
+    }
+    if (this.outcomeAxis() === 'rows') {
+      return res.columns.slice(0, MAX_CHART_SERIES).map((col, i) => ({
+        id: col.id,
+        label: this.columnHeaderLabel(col, res),
+        color: SERIES_COLORS[i],
+      }));
+    }
+    return res.rows.slice(0, MAX_CHART_SERIES).map((row, i) => ({
       id: row.id,
-      label: res ? this.rowHeaderLabel(row, res) : headerLabel(row),
+      label: this.rowHeaderLabel(row, res),
       color: SERIES_COLORS[i],
     }));
   });
