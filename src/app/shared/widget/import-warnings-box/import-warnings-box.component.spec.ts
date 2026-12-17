@@ -26,4 +26,15 @@ describe('ImportWarningsBoxComponent', () => {
     expect(text).toContain('Cảnh báo 1');
     expect(text).toContain('Cảnh báo 2');
   });
+
+  it('hiển thị thông báo cắt ngắn khi warningsTruncated = true kèm totalWarningCount', () => {
+    fixture.componentRef.setInput('warnings', ['Cảnh báo 1', 'Cảnh báo 2']);
+    fixture.componentRef.setInput('totalWarningCount', 180);
+    fixture.componentRef.setInput('warningsTruncated', true);
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Cảnh báo (180)');
+    expect(text).toContain('Đang hiển thị 2 cảnh báo đầu tiên trên tổng số 180 cảnh báo.');
+  });
 });

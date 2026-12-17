@@ -1,4 +1,4 @@
-import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpClient, HttpContext, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { AuthService } from '@services/auth/auth.service';
@@ -6,6 +6,7 @@ import { HandlerErrorService } from '@services/common/handler-error.service';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { authInterceptor } from './auth.interceptor';
+import { SKIP_SPINNER } from './http-context.token';
 
 interface Options {
   loggedIn: boolean;
@@ -132,5 +133,24 @@ describe('US-01/AC-6 và US-03/AC-2: authInterceptor gắn thông tin xác thự
     http.get('rest/b').subscribe();
     controller.expectOne('rest/b').flush({});
     expect(toastr.warning).not.toHaveBeenCalled();
+  });
+
+  it('SKIP_SPINNER = true không bật/tắt spinner toàn màn hình', () => {
+    const { http, controller, spinner } = setup({ loggedIn: true });
+    http.get('rest/poll', { context: new HttpContext().set(SKIP_SPINNER, true) }).subscribe();
+    expect(spinner.show).not.toHaveBeenCalled();
+    controller.expectOne('rest/poll').flush({});
+    expect(spinner.hide).not.toHaveBeenCalled();
+  });
+
+  it('2 request song song chỉ bật spinner 1 lần và chỉ tắt khi cả 2 hoàn tất', () => {
+    const { http, controller, spinner } = setup({ loggedIn: true });
+    http.get('rest/a').subscribe();
+    http.get('rest/b').subscribe();
+    expect(spinner.show).toHaveBeenCalledTimes(1);
+    controller.expectOne('rest/a').flush({});
+    expect(spinner.hide).not.toHaveBeenCalled();
+    controller.expectOne('rest/b').flush({});
+    expect(spinner.hide).toHaveBeenCalledTimes(1);
   });
 });

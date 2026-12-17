@@ -88,6 +88,8 @@
           <app-import-error-table
             [errors]="mappedErrors()"
             [failureCount]="result.failureCount"
+            [totalErrorCount]="result.totalErrorCount ?? null"
+            [errorsTruncated]="result.errorsTruncated ?? false"
             keyColumnLabel="Mã môn"
             title="Chi tiết các dòng không thể nhập (Đã bỏ qua)"
             note="Các dòng hợp lệ đã được lưu thành công. Bạn chỉ cần sửa lại các dòng lỗi trong tệp nhập rồi tải lên lại (hệ thống sẽ bỏ qua các mã môn đã có)."

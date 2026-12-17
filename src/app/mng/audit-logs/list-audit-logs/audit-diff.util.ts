@@ -23,7 +23,7 @@ import {
   IMPORT_BATCH_STATUS_DISPLAY,
   REIMPORT_POLICY_DISPLAY,
 } from '@constants/assessment-display.constant';
-import { IAuditLog } from '@models/common/audit-log.model';
+import { IAuditLog, IAuditScoreDiff } from '@models/common/audit-log.model';
 import { IStatusDisplay } from '@models/common/status-display.model';
 
 /** Một dòng so sánh trước/sau đã định dạng để hiển thị thân thiện. */
@@ -344,16 +344,16 @@ export interface IScoreUpdateRow {
   technicalTooltip: string | null;
 }
 
-/** Phần tóm tắt và bảng chi tiết cho bản ghi `SCORE_UPDATE`. */
+/** Phần tóm tắt cho bản ghi `SCORE_UPDATE` (chi tiết từng ô điểm lấy lazy từ `score-diffs`). */
 export interface IScoreUpdateDetail {
   sectionCode: string | null;
   assessmentLabel: string | null;
   fileName: string | null;
+  batchId: string | null;
   reason: string | null;
   changedCount: number | null;
   overwrittenCount: number | null;
   insertedCount: number | null;
-  rows: IScoreUpdateRow[];
 }
 
 function nonEmptyString(value: unknown): string | null {
@@ -368,26 +368,18 @@ function finiteNumber(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
-function extractChanges(snapshot: Record<string, unknown> | null): Record<string, unknown>[] {
-  const raw = snapshot?.['changes'];
-  if (!Array.isArray(raw)) {
-    return [];
-  }
-  return raw.filter(isPlainObject);
-}
-
 function hasScoreUpdateShape(snapshot: Record<string, unknown> | null): boolean {
   if (!snapshot) {
     return false;
   }
-  return Array.isArray(snapshot['changes'])
-    || 'changedCount' in snapshot
+  return 'changedCount' in snapshot
     || 'overwrittenCount' in snapshot
     || 'insertedCount' in snapshot
     || 'sectionCode' in snapshot
     || 'assessmentCode' in snapshot
     || 'assessmentName' in snapshot
-    || 'batchId' in snapshot;
+    || 'batchId' in snapshot
+    || 'fileName' in snapshot;
 }
 
 function formatScoreWithMax(score: number | null, maxScore: number | null): string {
@@ -398,8 +390,8 @@ function formatScoreWithMax(score: number | null, maxScore: number | null): stri
 }
 
 /**
- * Phân tích bản ghi `SCORE_UPDATE` theo cấu trúc `before`/`after` mới.
- * Trả về `null` nếu không phải `SCORE_UPDATE` hoặc snapshot kiểu cũ không có metadata/changes.
+ * Phân tích phần tóm tắt bản ghi `SCORE_UPDATE` từ `before`/`after` (không đọc `changes[]`).
+ * Trả về `null` nếu không phải `SCORE_UPDATE` hoặc snapshot kiểu cũ không có metadata.
  */
 export function parseScoreUpdateDetail(log: IAuditLog | null): IScoreUpdateDetail | null {
   if (log?.action !== 'SCORE_UPDATE') {
@@ -420,80 +412,42 @@ export function parseScoreUpdateDetail(log: IAuditLog | null): IScoreUpdateDetai
     ? `${assessmentCode} - ${assessmentName}`
     : (assessmentCode ?? assessmentName);
 
-  const beforeChanges = extractChanges(before);
-  const afterChanges = extractChanges(after);
-
-  const beforeByScoreId = new Map<string, { item: Record<string, unknown>; index: number; }>();
-  beforeChanges.forEach((item, index) => {
-    const scoreId = nonEmptyString(item['scoreId']);
-    if (scoreId && !beforeByScoreId.has(scoreId)) {
-      beforeByScoreId.set(scoreId, { item, index });
-    }
-  });
-
-  const usedBeforeIndices = new Set<number>();
-  const pairs: { b: Record<string, unknown> | null; a: Record<string, unknown> | null; }[] = [];
-
-  afterChanges.forEach((a, i) => {
-    const scoreId = nonEmptyString(a['scoreId']);
-    const matchedById = scoreId ? beforeByScoreId.get(scoreId) : undefined;
-    if (matchedById && !usedBeforeIndices.has(matchedById.index)) {
-      usedBeforeIndices.add(matchedById.index);
-      pairs.push({ b: matchedById.item, a });
-      return;
-    }
-    if (i < beforeChanges.length && !usedBeforeIndices.has(i)) {
-      usedBeforeIndices.add(i);
-      pairs.push({ b: beforeChanges[i], a });
-      return;
-    }
-    pairs.push({ b: null, a });
-  });
-
-  beforeChanges.forEach((b, i) => {
-    if (!usedBeforeIndices.has(i)) {
-      pairs.push({ b, a: null });
-    }
-  });
-
-  const rows: IScoreUpdateRow[] = pairs.map(({ b, a }, index) => {
-    const beforeScore = finiteNumber(b?.['rawScore']) ?? finiteNumber(b?.['score']) ?? finiteNumber(b?.['value']);
-    const afterScore = finiteNumber(a?.['rawScore']) ?? finiteNumber(a?.['score']) ?? finiteNumber(a?.['value']);
-    const maxScore = finiteNumber(a?.['maxScore']) ?? finiteNumber(b?.['maxScore']);
-    const delta: 'up' | 'down' | 'same' = beforeScore !== null && afterScore !== null
-      ? (afterScore > beforeScore ? 'up' : (afterScore < beforeScore ? 'down' : 'same'))
-      : 'same';
-    const scoreId = nonEmptyString(a?.['scoreId']) ?? nonEmptyString(b?.['scoreId']);
-
-    return {
-      key: scoreId ?? `row-${index}`,
-      studentCode: nonEmptyString(a?.['studentCode']) ?? nonEmptyString(b?.['studentCode'])
-        ?? nonEmptyString(a?.['studentId']) ?? nonEmptyString(b?.['studentId']) ?? '-',
-      studentName: nonEmptyString(a?.['studentName']) ?? nonEmptyString(b?.['studentName']) ?? '-',
-      itemCode: nonEmptyString(a?.['itemCode']) ?? nonEmptyString(b?.['itemCode'])
-        ?? nonEmptyString(a?.['itemId']) ?? nonEmptyString(b?.['itemId']) ?? '-',
-      cloCode: nonEmptyString(a?.['cloCode']) ?? nonEmptyString(b?.['cloCode'])
-        ?? nonEmptyString(a?.['cloId']) ?? nonEmptyString(b?.['cloId']) ?? '-',
-      beforeScore,
-      afterScore,
-      maxScore,
-      beforeScoreText: formatScoreWithMax(beforeScore, maxScore),
-      afterScoreText: formatScoreWithMax(afterScore, maxScore),
-      delta,
-      beforeUpdatedBy: nonEmptyString(b?.['updatedByName']) ?? nonEmptyString(b?.['updatedBy']) ?? '-',
-      afterUpdatedBy: nonEmptyString(a?.['updatedByName']) ?? nonEmptyString(a?.['updatedBy']) ?? '-',
-      technicalTooltip: scoreId ? `Mã điểm: ${scoreId}` : null,
-    };
-  });
-
   return {
     sectionCode: pickString('sectionCode'),
     assessmentLabel,
     fileName: pickString('fileName'),
+    batchId: pickString('batchId'),
     reason: nonEmptyString(log.reason),
     changedCount: pickNumber('changedCount'),
     overwrittenCount: pickNumber('overwrittenCount'),
     insertedCount: pickNumber('insertedCount'),
-    rows,
+  };
+}
+
+/** Chuyển một phần tử từ `GET /api/v1/audit-logs/{id}/score-diffs` sang hàng hiển thị trong bảng. */
+export function mapAuditScoreDiffToRow(diff: IAuditScoreDiff, index: number): IScoreUpdateRow {
+  const beforeScore = finiteNumber(diff.beforeRawScore);
+  const afterScore = finiteNumber(diff.afterRawScore);
+  const maxScore = finiteNumber(diff.maxScore);
+  const delta: 'up' | 'down' | 'same' = beforeScore !== null && afterScore !== null
+    ? (afterScore > beforeScore ? 'up' : (afterScore < beforeScore ? 'down' : 'same'))
+    : 'same';
+  const scoreId = nonEmptyString(diff.scoreId);
+
+  return {
+    key: scoreId ?? `row-${index}`,
+    studentCode: nonEmptyString(diff.studentCode) ?? nonEmptyString(diff.studentId) ?? '-',
+    studentName: nonEmptyString(diff.studentName) ?? '-',
+    itemCode: nonEmptyString(diff.itemCode) ?? nonEmptyString(diff.itemId) ?? '-',
+    cloCode: nonEmptyString(diff.cloCode) ?? nonEmptyString(diff.cloId) ?? '-',
+    beforeScore,
+    afterScore,
+    maxScore,
+    beforeScoreText: formatScoreWithMax(beforeScore, maxScore),
+    afterScoreText: formatScoreWithMax(afterScore, maxScore),
+    delta,
+    beforeUpdatedBy: nonEmptyString(diff.beforeUpdatedByName) ?? nonEmptyString(diff.beforeUpdatedBy) ?? '-',
+    afterUpdatedBy: nonEmptyString(diff.afterUpdatedByName) ?? nonEmptyString(diff.afterUpdatedBy) ?? '-',
+    technicalTooltip: scoreId ? `Mã điểm: ${scoreId}` : null,
   };
 }

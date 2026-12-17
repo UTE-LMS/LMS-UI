@@ -1,4 +1,4 @@
-import { parseCsvMatrix, parseImportFilePreview } from './import-preview.util';
+import { MAX_PREVIEW_COLUMNS, MAX_PREVIEW_FILE_BYTES, parseCsvMatrix, parseImportFilePreview } from './import-preview.util';
 
 /** Tạo tệp ZIP không nén (method=0) hợp lệ tối thiểu trong bộ nhớ để kiểm thử trình đọc `.xlsx`. */
 function buildStoredZip(entries: { name: string; content: string; }[]): Uint8Array {
@@ -140,5 +140,42 @@ describe('import-preview.util', () => {
     expect(preview.unreadable).toBe(true);
     expect(preview.headers).toEqual([]);
     expect(preview.warnings[0]).toContain('Không thể đọc bảng xem trước');
+  });
+
+  it('parseImportFilePreview bỏ qua xem trước an toàn khi tệp vượt quá 5 MB', async () => {
+    const bigFile = new File(['a'], 'big.csv', { type: 'text/csv' });
+    Object.defineProperty(bigFile, 'size', { value: MAX_PREVIEW_FILE_BYTES + 1 });
+
+    const preview = await parseImportFilePreview(bigFile);
+    expect(preview.unreadable).toBe(true);
+    expect(preview.headers).toEqual([]);
+    expect(preview.warnings[0]).toContain('5 MB');
+  });
+
+  it('parseImportFilePreview chặn trần cột tối đa 200 khi tệp .xlsx có ô ở cột XFD1', async () => {
+    const zipBytes = buildStoredZip([
+      {
+        name: 'xl/workbook.xml',
+        content: '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>',
+      },
+      {
+        name: 'xl/_rels/workbook.xml.rels',
+        content: '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+      },
+      {
+        name: 'xl/worksheets/sheet1.xml',
+        content: '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>code</t></is></c><c r="XFD1" t="inlineStr"><is><t>far</t></is></c></row></sheetData></worksheet>',
+      },
+    ]);
+
+    const xlsxFile = new File([new Uint8Array(zipBytes)], 'wide.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+
+    const preview = await parseImportFilePreview(xlsxFile);
+    expect(preview.unreadable).toBe(false);
+    expect(preview.headers.length).toBeLessThanOrEqual(MAX_PREVIEW_COLUMNS);
+    expect(preview.headers).toEqual(['code']);
+    expect(preview.warnings.some(w => w.includes('200 cột'))).toBe(true);
   });
 });

@@ -14,6 +14,8 @@ export interface IApiError {
   message: string;
   path: string;
   fieldErrors?: IApiFieldError[];
+  totalErrorCount?: number;
+  errorsTruncated?: boolean;
 }
 
 /**
@@ -39,4 +41,6 @@ export interface ICsvImportResultResponse {
   successCount: number;
   failureCount: number;
   errors: ICsvImportRowError[];
+  totalErrorCount?: number;
+  errorsTruncated?: boolean;
 }

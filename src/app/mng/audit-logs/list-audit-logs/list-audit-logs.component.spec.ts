@@ -25,14 +25,20 @@ registerLocaleData(localeVi);
 describe('ListAuditLogsComponent (F01 nhật ký thao tác)', () => {
   let fixture: ComponentFixture<ListAuditLogsComponent>;
   let component: ListAuditLogsComponent;
-  let auditSvc: { filter: ReturnType<typeof vi.fn>; };
+  let auditSvc: {
+    filter: ReturnType<typeof vi.fn>;
+    getScoreDiffs: ReturnType<typeof vi.fn>;
+  };
   let userSvc: { filter: ReturnType<typeof vi.fn>; getById: ReturnType<typeof vi.fn>; };
   let facultySvc: { getFaculties: ReturnType<typeof vi.fn>; getFacultyById: ReturnType<typeof vi.fn>; };
   let roles: string[];
 
   beforeEach(async () => {
     roles = ['ADMIN'];
-    auditSvc = { filter: vi.fn(() => of(page([log]))) };
+    auditSvc = {
+      filter: vi.fn(() => of(page([log]))),
+      getScoreDiffs: vi.fn(() => of({ content: [], page: 0, size: 50, totalElements: 0, totalPages: 0, last: true })),
+    };
     userSvc = {
       filter: vi.fn(() => of({ ...page([]), content: [{ id: 'u1', username: 'gv.test', fullName: 'Giảng viên Thử' }] })),
       getById: vi.fn(),
@@ -171,7 +177,7 @@ describe('ListAuditLogsComponent (F01 nhật ký thao tác)', () => {
     expect(component.visibleDiffRows().map(r => r.key)).toEqual(['code', 'name']);
   });
 
-  it('SCORE_UPDATE mới: hiển thị tóm tắt, bảng ghép cặp theo scoreId (tăng/giảm) và ẩn ObjectId kỹ thuật', () => {
+  it('SCORE_UPDATE mới: hiển thị tóm tắt và gọi lazy GET /score-diffs phân trang + ẩn ObjectId kỹ thuật', () => {
     const scoreLog: IAuditLog = {
       id: 'a-score-new',
       at: '2026-12-15T04:00:00Z',
@@ -189,36 +195,6 @@ describe('ListAuditLogsComponent (F01 nhật ký thao tác)', () => {
         overwrittenCount: 3,
         changedCount: 2,
         insertedCount: 1,
-        changes: [
-          {
-            scoreId: 'sc-2',
-            studentId: 'stu-obj-2',
-            itemId: 'item-obj-2',
-            cloId: 'clo-obj-2',
-            updatedBy: 'user-obj-old-2',
-            studentCode: '22110456',
-            studentName: 'Lê Thị B',
-            itemCode: 'Q2',
-            cloCode: 'CLO2',
-            rawScore: 4.0,
-            maxScore: 5.0,
-            updatedByName: 'Phạm Văn Cũ',
-          },
-          {
-            scoreId: 'sc-1',
-            studentId: 'stu-obj-1',
-            itemId: 'item-obj-1',
-            cloId: 'clo-obj-1',
-            updatedBy: 'user-obj-old-1',
-            studentCode: '22110123',
-            studentName: 'Nguyễn Văn A',
-            itemCode: 'Q1',
-            cloCode: 'CLO1',
-            rawScore: 3.0,
-            maxScore: 5.0,
-            updatedByName: 'Trần Văn Cũ',
-          },
-        ],
       },
       after: {
         sectionCode: 'CS101-01',
@@ -229,46 +205,64 @@ describe('ListAuditLogsComponent (F01 nhật ký thao tác)', () => {
         overwrittenCount: 3,
         changedCount: 2,
         insertedCount: 1,
-        changes: [
-          {
-            scoreId: 'sc-1',
-            studentId: 'stu-obj-1',
-            itemId: 'item-obj-1',
-            cloId: 'clo-obj-1',
-            updatedBy: 'user-obj-new-1',
-            studentCode: '22110123',
-            studentName: 'Nguyễn Văn A',
-            itemCode: 'Q1',
-            cloCode: 'CLO1',
-            rawScore: 4.5,
-            maxScore: 5.0,
-            updatedByName: 'Nguyễn Văn Mới',
-          },
-          {
-            scoreId: 'sc-2',
-            studentId: 'stu-obj-2',
-            itemId: 'item-obj-2',
-            cloId: 'clo-obj-2',
-            updatedBy: 'user-obj-new-2',
-            studentCode: '22110456',
-            studentName: 'Lê Thị B',
-            itemCode: 'Q2',
-            cloCode: 'CLO2',
-            rawScore: 2.5,
-            maxScore: 5.0,
-            updatedByName: 'Nguyễn Văn Mới',
-          },
-        ],
       },
       reason: 'Phúc khảo giữa kỳ',
       ip: '10.0.0.2',
     };
 
+    auditSvc.getScoreDiffs.mockReturnValue(of({
+      content: [
+        {
+          scoreId: 'sc-1',
+          studentId: 'stu-obj-1',
+          studentCode: '22110123',
+          studentName: 'Nguyễn Văn A',
+          itemId: 'item-obj-1',
+          itemCode: 'Q1',
+          cloId: 'clo-obj-1',
+          cloCode: 'CLO1',
+          maxScore: 5.0,
+          beforeRawScore: 3.0,
+          afterRawScore: 4.5,
+          beforeUpdatedBy: 'user-obj-old-1',
+          beforeUpdatedByName: 'Trần Văn Cũ',
+          afterUpdatedBy: 'user-obj-new-1',
+          afterUpdatedByName: 'Nguyễn Văn Mới',
+        },
+        {
+          scoreId: 'sc-2',
+          studentId: 'stu-obj-2',
+          studentCode: '22110456',
+          studentName: 'Lê Thị B',
+          itemId: 'item-obj-2',
+          itemCode: 'Q2',
+          cloId: 'clo-obj-2',
+          cloCode: 'CLO2',
+          maxScore: 5.0,
+          beforeRawScore: 4.0,
+          afterRawScore: 2.5,
+          beforeUpdatedBy: 'user-obj-old-2',
+          beforeUpdatedByName: 'Phạm Văn Cũ',
+          afterUpdatedBy: 'user-obj-new-2',
+          afterUpdatedByName: 'Nguyễn Văn Mới',
+        },
+      ],
+      page: 0,
+      size: 50,
+      totalElements: 2,
+      totalPages: 1,
+      last: true,
+    }));
+
     component.toggleDetail(scoreLog);
     fixture.detectChanges();
 
-    const detail = component.scoreUpdateDetail();
-    expect(detail?.rows.map(r => [r.studentCode, r.beforeScoreText, r.afterScoreText, r.delta])).toEqual([
+    expect(auditSvc.getScoreDiffs).toHaveBeenCalledWith('a-score-new', 0, 50, {
+      search: '',
+      cloCode: '',
+      itemCode: '',
+    });
+    expect(component.scoreDiffRows().map(r => [r.studentCode, r.beforeScoreText, r.afterScoreText, r.delta])).toEqual([
       ['22110123', '3 / 5', '4.5 / 5', 'up'],
       ['22110456', '4 / 5', '2.5 / 5', 'down'],
     ]);
@@ -290,15 +284,33 @@ describe('ListAuditLogsComponent (F01 nhật ký thao tác)', () => {
     expect(text).not.toContain('clo-obj-1');
     expect(text).not.toContain('user-obj-old-1');
     expect(text).not.toContain('sc-1');
+
+    // Kiểm tra lọc và phân trang score-diffs
+    component.scoreDiffSearch.set('22110123');
+    component.scoreDiffCloCode.set('CLO1');
+    component.applyScoreDiffFilter();
+    expect(auditSvc.getScoreDiffs).toHaveBeenLastCalledWith('a-score-new', 0, 50, {
+      search: '22110123',
+      cloCode: 'CLO1',
+      itemCode: '',
+    });
+
+    component.onScoreDiffPaginateChange({ currentPage: 2, limit: 50, totalPage: 3, totalItem: 120, data: [] });
+    expect(auditSvc.getScoreDiffs).toHaveBeenLastCalledWith('a-score-new', 1, 50, {
+      search: '22110123',
+      cloCode: 'CLO1',
+      itemCode: '',
+    });
   });
 
   it('SCORE_UPDATE rỗng (changedCount = 0) hiện thông báo không có ô điểm nào thay đổi', () => {
+    auditSvc.getScoreDiffs.mockReturnValue(of({ content: [], page: 0, size: 50, totalElements: 0, totalPages: 0, last: true }));
     component.toggleDetail({
       ...log,
       id: 'a-score-empty',
       action: 'SCORE_UPDATE',
-      before: { sectionCode: 'CS101-01', overwrittenCount: 5, changedCount: 0, changes: [] },
-      after: { sectionCode: 'CS101-01', overwrittenCount: 5, changedCount: 0, changes: [] },
+      before: { sectionCode: 'CS101-01', overwrittenCount: 5, changedCount: 0 },
+      after: { sectionCode: 'CS101-01', overwrittenCount: 5, changedCount: 0 },
     });
     fixture.detectChanges();
 
@@ -306,32 +318,18 @@ describe('ListAuditLogsComponent (F01 nhật ký thao tác)', () => {
     expect(text).toContain('Ghi đè lại dữ liệu nhưng không có ô điểm nào thay đổi giá trị.');
   });
 
-  it('SCORE_UPDATE cũ chỉ có ObjectId vẫn render an toàn không lỗi', () => {
+  it('SCORE_UPDATE khi tải score-diffs lỗi: hiển thị ErrorStateComponent cho phép thử lại', () => {
+    auditSvc.getScoreDiffs.mockReturnValue(throwError(() => new Error('Network error')));
     component.toggleDetail({
       ...log,
-      id: 'a-score-legacy',
+      id: 'a-score-err',
       action: 'SCORE_UPDATE',
-      before: {
-        changes: [{ studentId: 'stu-old', itemId: 'item-old', cloId: 'clo-old', rawScore: 2, updatedBy: 'u-old' }],
-      },
-      after: {
-        changes: [{ studentId: 'stu-old', itemId: 'item-old', cloId: 'clo-old', rawScore: 3, updatedBy: 'u-new' }],
-      },
+      before: { sectionCode: 'CS101-01', changedCount: 10 },
+      after: { sectionCode: 'CS101-01', changedCount: 10 },
     });
     fixture.detectChanges();
 
-    const detail = component.scoreUpdateDetail();
-    expect(detail?.rows).toHaveLength(1);
-    expect(detail?.rows[0]).toMatchObject({
-      studentCode: 'stu-old',
-      studentName: '-',
-      itemCode: 'item-old',
-      cloCode: 'clo-old',
-      beforeScoreText: '2',
-      afterScoreText: '3',
-      delta: 'up',
-      beforeUpdatedBy: 'u-old',
-      afterUpdatedBy: 'u-new',
-    });
+    expect(component.scoreDiffError()).not.toBeNull();
+    expect(component.scoreDiffRows()).toEqual([]);
   });
 });

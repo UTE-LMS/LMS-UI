@@ -53,6 +53,8 @@ export class RosterImportComponent implements OnInit {
   /** Lỗi chung của lần ghi (lớp/học kỳ đã đóng, không đủ quyền, tệp sai định dạng...). */
   readonly submitError = signal<string | null>(null);
   readonly rowErrors = signal<IRosterRowError[]>([]);
+  readonly totalErrorCount = signal<number | null>(null);
+  readonly errorsTruncated = signal(false);
   readonly result = signal<IEnrollmentImportResult | null>(null);
 
   /** Lớp hoặc học kỳ không còn OPEN: backend sẽ trả 422; báo trước để người dùng khỏi chọn tệp vô ích. */
@@ -76,7 +78,7 @@ export class RosterImportComponent implements OnInit {
     if (frozen) {
       return { tone: 'warning', message: frozen };
     }
-    const errors = this.rowErrors().length;
+    const errors = this.totalErrorCount() ?? this.rowErrors().length;
     if (errors > 0) {
       return { tone: 'error', message: `${errors} dòng lỗi: sửa tệp rồi chọn lại. Chưa có sinh viên nào được ghi danh.` };
     }
@@ -97,8 +99,7 @@ export class RosterImportComponent implements OnInit {
 
   onFileSelected(event: Event): void {
     const picked = (event.target as HTMLInputElement).files?.[0] ?? null;
-    this.rowErrors.set([]);
-    this.submitError.set(null);
+    this.resetErrorState();
     if (!picked) {
       return;
     }
@@ -106,16 +107,21 @@ export class RosterImportComponent implements OnInit {
   }
 
   onFilePicked(picked: File): void {
-    this.rowErrors.set([]);
-    this.submitError.set(null);
+    this.resetErrorState();
     this.handlePickedFile(picked);
   }
 
   onFileCleared(): void {
     this.file.set(null);
     this.fileError.set(null);
+    this.resetErrorState();
+  }
+
+  private resetErrorState(): void {
     this.submitError.set(null);
     this.rowErrors.set([]);
+    this.totalErrorCount.set(null);
+    this.errorsTruncated.set(false);
   }
 
   chooseAnother(): void {
@@ -136,8 +142,7 @@ export class RosterImportComponent implements OnInit {
       return;
     }
     this.isSubmitting.set(true);
-    this.submitError.set(null);
-    this.rowErrors.set([]);
+    this.resetErrorState();
     this.enrollmentSvc.importEnrollments(this.sectionId(), picked).subscribe({
       next: result => {
         this.isSubmitting.set(false);
@@ -149,6 +154,8 @@ export class RosterImportComponent implements OnInit {
         const userError = toUserError(err);
         if (userError.fieldErrors.length > 0) {
           this.rowErrors.set(toRosterRowErrors(userError.fieldErrors));
+          this.totalErrorCount.set(userError.totalErrorCount ?? null);
+          this.errorsTruncated.set(userError.errorsTruncated ?? false);
         } else {
           this.submitError.set(userError.message);
         }

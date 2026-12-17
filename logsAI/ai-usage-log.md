@@ -1917,3 +1917,72 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
   - **Build (`npm run build:dev`):** thành công, 0 lỗi (`Output location: D:\Code\Project\LMS-UI\dist`).
 - **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_
 - **Commit:** _chưa commit_
+
+---
+
+## Phiên ngày 2026-12-17 — Đồng bộ phân trang server-side và giới hạn payload cho 4 nhóm API
+
+- **Sinh viên yêu cầu:** `minhat5`
+- **Công cụ / mô hình:** Antigravity, Gemini 4 Neon (Medium)
+- **Phạm vi:** Cập nhật Frontend (`LMS-UI`) đồng bộ với contract phân trang server-side và giới hạn payload mới của Backend (`LMS-API`) cho 4 nhóm API:
+  1. **Dropdown sinh viên theo nhiều lớp (`GET /api/v1/sections/enrollments`):** Cập nhật `EnrollmentService.getEnrollmentsBySections` trả về `IPagedResults<IEnrollmentBatchItem>` kèm `search`, `page`, `size`; chuyển dropdown lọc sinh viên giảng viên ở `AnalyticsPageComponent` sang `createPaginatedSelect` + `<app-paginated-select>` (debounce 300ms, infinite scroll, giữ nhãn đã chọn qua `syncSelected`, cache `resolvedLecturerSectionIds`).
+  2. **Nhật ký kiểm toán ghi đè điểm (`GET /api/v1/audit-logs` & `GET /api/v1/audit-logs/{id}/score-diffs`):** Thêm `AUDIT_LOG_SCORE_DIFFS`, `IAuditScoreDiff`, `IAuditScoreDiffFilter`, `AuditLogService.getScoreDiffs`; cập nhật `audit-diff.util.ts` bỏ đọc `before.changes`/`after.changes` và bổ sung `mapAuditScoreDiffToRow`; cập nhật `ListAuditLogsComponent` tải lazy bảng diff điểm có phân trang server-side và bộ lọc `search`, `cloCode`, `itemCode`.
+  3. **Ma trận Phân tích đa chiều (`GET /api/v1/reports/analytics`):** Mở khóa phân trang cột (`page`, `size <= 100`, `totalElements`) cho `COURSE_SECTIONS` và `COURSE_LECTURER` ngoài `STUDENT` (`PAGINATED_COLUMN_DIMENSIONS`), reset `columnPage` về `0` khi đổi chiều hoặc thay đổi bộ lọc, giữ nguyên xuất toàn bộ dữ liệu khi export CSV/Excel.
+  4. **Cảnh báo cắt ngắn lỗi/cảnh báo cho Import đồng bộ:** Bổ sung `totalErrorCount`, `errorsTruncated`, `totalWarningCount`, `warningsTruncated` vào DTO (`IApiError`, `IUserError`, `ICsvImportResultResponse`, `ICourseImportResultResponse`, `IProgramCourseCsvImportResponse`) và `api-error.util.ts`; hiển thị banner cảnh báo cắt ngắn trên `ImportErrorTableComponent`, `ImportWarningsBoxComponent`, `CsvImportModalComponent`, `CourseImportModalComponent`, `ProgramCoursesImportPanelComponent`, và `RosterImportComponent` (đồng thời sửa bảng lỗi `roster-import` lặp qua `#errTable.data` để phân trang UI 50 dòng hoạt động đúng).
+- **Prompt chính (tóm tắt):** "Backend (LMS-API) đã cập nhật phân trang server-side và giới hạn payload cho 4 nhóm API dưới đây. Hãy cập nhật Frontend (LMS-UI — Angular + TypeScript) đồng bộ theo đúng contract mới, tuân thủ rule và kiến trúc hiện tại của dự án..."
+- **File AI sinh/sửa:**
+  - Sửa: `src/app/core/constants/url.constant.ts`, `src/app/core/models/common/audit-log.model.ts`, `src/app/core/models/common/response-data.model.ts`, `src/app/core/models/common/user-error.model.ts`, `src/app/core/models/course/course.model.ts`, `src/app/core/services/common/api-error.util.ts`, `src/app/core/services/course/enrollment.service.ts`, `src/app/core/services/course/enrollment.service.spec.ts`, `src/app/core/services/user/audit-log.service.ts`, `src/app/core/services/user/audit-log.service.spec.ts`, `src/app/mng/analytics/analytics-page.component.ts`, `src/app/mng/analytics/analytics-page.component.html`, `src/app/mng/analytics/analytics-page.component.spec.ts`, `src/app/mng/audit-logs/list-audit-logs/audit-diff.util.ts`, `src/app/mng/audit-logs/list-audit-logs/list-audit-logs.component.ts`, `src/app/mng/audit-logs/list-audit-logs/list-audit-logs.component.html`, `src/app/mng/audit-logs/list-audit-logs/list-audit-logs.component.spec.ts`, `src/app/mng/courses/course-import-modal/course-import-modal.component.html`, `src/app/mng/curriculum/shared/program-courses-import-panel/program-courses-import-panel.component.html`, `src/app/mng/sections/roster-import/roster-import.component.ts`, `src/app/mng/sections/roster-import/roster-import.component.html`, `src/app/mng/sections/roster-import/roster-import.component.spec.ts`, `src/app/shared/widget/csv-import-modal/csv-import-modal.component.html`, `src/app/shared/widget/import-error-table/import-error-table.component.ts`, `src/app/shared/widget/import-error-table/import-error-table.component.html`, `src/app/shared/widget/import-error-table/import-error-table.component.spec.ts`, `src/app/shared/widget/import-warnings-box/import-warnings-box.component.ts`, `src/app/shared/widget/import-warnings-box/import-warnings-box.component.html`, `src/app/shared/widget/import-warnings-box/import-warnings-box.component.spec.ts`, `logsAI/ai-usage-log.md`.
+- **Lỗi/ảo giác AI đã phát hiện & cách sửa:**
+  1. `analytics-page.component.ts:887`: còn sót lời gọi `this.studentPage.set(0)` khi đổi tên signal sang `columnPage`, gây lỗi TS2339 và ESLint → đổi thành `this.columnPage.set(0)`.
+- **Kiểm chứng đã làm:**
+  - **Unit test (Vitest / `npx ng test --no-watch` kèm `NODE_OPTIONS=--localstorage-file=...`):** 7/7 file spec liên quan (**69/69 tests pass**): `enrollment.service.spec.ts` (7), `audit-log.service.spec.ts` (3), `import-warnings-box.component.spec.ts` (2), `import-error-table.component.spec.ts` (2), `roster-import.component.spec.ts` (14), `analytics-page.component.spec.ts` (30), `list-audit-logs.component.spec.ts` (11).
+  - **Lint (`npm run lint`):** toàn repo pass (`All files pass linting.`, exit `0`).
+  - **Build (`npm run build:dev`):** thành công, 0 lỗi (`Output location: D:\Code\Project\LMS-UI\dist`).
+- **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_
+- **Commit:** _chưa commit_
+
+---
+
+## Phiên ngày 2026-12-17 — Tối ưu 4 hạng mục chống đơ/khóa UI thuần Frontend
+
+- **Sinh viên yêu cầu:** `minhat5`
+- **Công cụ / mô hình:** Antigravity, Gemini 4 Neon (Medium)
+- **Phạm vi:** Thực hiện cả 4 tối ưu chống treo/khóa UI phía Frontend:
+  1. **Xem trước tệp Excel/CSV (`import-preview.util.ts`):** Chặn ngưỡng dung lượng `MAX_PREVIEW_FILE_BYTES = 5 MB`, dừng parse chi tiết ô sau `maxPreviewRows + 1` dòng (chỉ đếm nhanh dòng còn lại), giới hạn tối đa `MAX_PREVIEW_COLUMNS = 200` cột (tránh phình `XFD` 16.384 cột) và bỏ spread mảng lớn vào `Math.max(...)`.
+  2. **Chống khóa cứng toàn màn hình bởi `ngx-spinner` (`http-context.token.ts`, `auth.interceptor.ts`):** Thêm `SKIP_SPINNER` token và cơ chế ref-counting qua `WeakMap<NgxSpinnerService, number>`; gắn `SKIP_SPINNER: true` cho polling `getCalculationRun(id, { silent: true })` ở `CalculationsPageComponent` và `getEnrollmentsBySections` ở `EnrollmentService`.
+  3. **Trang Chủ & Ma trận CLO × PI (`homepage.component.ts`, `clo-pi-matrix-table.component.ts`):** Giới hạn tối đa `MAX_PROGRAM_COURSE_PAGES = 20` và hủy luồng `programCoursesSub` khi đổi phiên bản; chuyển tra cứu ô ma trận từ `.find()` lồng sang `Map` O(1) qua `computed()`.
+  4. **Phòng kẹt spinner ở Đăng ký & Đặt lại mật khẩu (`register.component.ts`, `reset-password.component.ts`):** Bọc `finalize(() => { void this.spinner.hide(); })` cho các luồng gọi API.
+- **Prompt chính (tóm tắt):** "thực hiện tất cả đi nhớ đảm bảo rulebook"
+- **File AI sinh/sửa:**
+  - Sửa: `src/app/core/services/common/import-preview.util.ts`, `src/app/core/services/common/import-preview.util.spec.ts`, `src/app/core/interceptors/http-context.token.ts`, `src/app/core/interceptors/auth.interceptor.ts`, `src/app/core/interceptors/auth.interceptor.spec.ts`, `src/app/core/services/measurement/calculation.service.ts`, `src/app/mng/calculations/calculations-page.component.ts`, `src/app/mng/calculations/calculations-page.component.spec.ts`, `src/app/core/services/course/enrollment.service.ts`, `src/app/main/home/homepage/homepage.component.ts`, `src/app/mng/curriculum/detail-curriculum-version/clo-pi-matrix-table/clo-pi-matrix-table.component.ts`, `src/app/auth/register/register.component.ts`, `src/app/auth/reset-password/reset-password.component.ts`, `logsAI/ai-usage-log.md`.
+- **Lỗi/ảo giác AI đã phát hiện & cách sửa:**
+  1. `calculations-page.component.spec.ts:533`: test cũ assert `getCalculationRun` chỉ nhận 1 tham số `'run-proc'` → cập nhật thành `('run-proc', { silent: true })`.
+  2. `register.component.ts` & `reset-password.component.ts`: `this.spinner.hide()` trả về `Promise<unknown>`, gây lỗi ESLint `@typescript-eslint/no-misused-promises` trong `finalize` → bọc `{ void this.spinner.hide(); }`.
+- **Kiểm chứng đã làm:**
+  - **Unit test (`npx ng test --no-watch` kèm `NODE_OPTIONS=--localstorage-file=...`):** 8/8 file spec liên quan đều pass: `import-preview.util.spec.ts`, `auth.interceptor.spec.ts`, `enrollment.service.spec.ts`, `homepage.component.spec.ts` (13), `clo-pi-matrix-table.component.spec.ts` (4), `register.component.spec.ts` (3), `reset-password.component.spec.ts` (2), và `calculations-page.component.spec.ts` (16/16 pass sau khi cập nhật `{ silent: true }`).
+  - **Lint (`npm run lint`):** toàn repo pass (`All files pass linting.`, exit `0`).
+  - **Build (`npm run build:dev`):** thành công, 0 lỗi (`Output location: D:\Code\Project\LMS-UI\dist`).
+- **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_
+- **Commit:** _chưa commit_
+
+---
+
+## Phiên ngày 2026-12-17 — Vá lỗ hổng phụ thuộc `npm audit` không breaking Angular 21
+
+- **Sinh viên yêu cầu:** `minhat5`
+- **Công cụ / mô hình:** Antigravity, Gemini 4 Neon (Medium)
+- **Phạm vi:** Vá các lỗ hổng bảo mật trong cây phụ thuộc bằng `overrides` trong `package.json` và `npm audit fix` (không dùng `--force` để giữ nguyên Angular 21):
+  - Ghim `vite: ^7.3.8` (vá lỗ hổng `critical` GHSA-p4f5-76q4-ffq7), `semver: ^7.8.6`, `@babel/core.semver: ^6.3.2`, `@babel/helper-compilation-targets.semver: ^6.3.2`.
+  - Chạy `npm audit fix` cập nhật các gói dev không breaking (`ws` high, `tar` lên `7.5.24`, `glob` lên bản vá tương thích).
+  - Giữ lại các cảnh báo dev-only không có bản vá cùng major (`tar@7.5.24` trong `@angular/cli -> pacote`, `css-what` trong `@angular/build -> beasties`, `minimatch` trong `@angular/cli`).
+- **Prompt chính (tóm tắt):** Dán kết quả `npm audit` (21 vulnerabilities: 17 moderate, 2 high, 2 critical) yêu cầu xử lý.
+- **File AI sinh/sửa:**
+  - Sửa: `package.json`, `package-lock.json`, `logsAI/ai-usage-log.md`.
+- **Lỗi/ảo giác AI đã phát hiện & cách sửa:** Không.
+- **Kiểm chứng đã làm:**
+  - `npm audit --omit=dev --audit-level=high`: `found 0 vulnerabilities` (exit `0`).
+  - `npm audit --audit-level=critical`: pass (exit `0`, 0 critical; còn 1 high dev-only ở `tar@7.5.24` và 17 moderate dev-only).
+  - `npm run build` (production): thành công, 0 lỗi (`Initial total: 1.58 MB`).
+  - `npx ng test --no-watch --include src/app/core/interceptors/auth.interceptor.spec.ts` (kèm `NODE_OPTIONS=--localstorage-file=...`): **14/14 tests pass** trên `vite@7.3.8`.
+- **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_
+- **Commit:** _chưa commit_

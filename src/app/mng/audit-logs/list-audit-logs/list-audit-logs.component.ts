@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { createListManagerFilter } from '@builder/list-mng-filter.builder';
 import { createPaginatedSelect } from '@builder/paginated-select.builder';
@@ -7,16 +7,18 @@ import { AUDIT_ACTION_LABEL, AUDIT_ENTITY_LABEL } from '@constants/analytics-dis
 import { toOptions } from '@constants/assessment-display.constant';
 import { SystemConstant } from '@constants/system.constant';
 import { AuditAction, IAuditLog, IAuditLogFilter } from '@models/common/audit-log.model';
+import { IUserError } from '@models/common/user-error.model';
 import { IFaculty } from '@models/faculty/faculty.model';
 import { IUser } from '@models/user/user.model';
 import { AuthService } from '@services/auth/auth.service';
-import { buildReadError } from '@services/common/api-error.util';
+import { buildReadError, toUserError } from '@services/common/api-error.util';
 import { FacultyService } from '@services/faculty/faculty.service';
 import { AuditLogService } from '@services/user/audit-log.service';
 import { UserService } from '@services/user/user.service';
 import { EmptyStateComponent } from '@widget/empty-state/empty-state.component';
 import { ErrorStateComponent } from '@widget/error-state/error-state.component';
 import { PageHeaderComponent } from '@widget/page-header/page-header.component';
+import { Paginate } from '@widget/paginate/paginate.model';
 import { PaginatedSelectComponent } from '@widget/paginated-select/paginated-select.component';
 import { TablePaginateComponent } from '@widget/paginate/paginate.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -24,9 +26,9 @@ import { NzDatePickerModule } from 'ng-zorro-antd/date-picker';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzTableModule } from 'ng-zorro-antd/table';
-import { EMPTY } from 'rxjs';
+import { EMPTY, finalize, Subscription } from 'rxjs';
 import {
-  buildDiff, IAuditDiffRow, IScoreUpdateDetail, IScoreUpdateRow, parseScoreUpdateDetail,
+  buildDiff, IAuditDiffRow, IScoreUpdateDetail, IScoreUpdateRow, mapAuditScoreDiffToRow, parseScoreUpdateDetail,
 } from './audit-diff.util';
 
 export { buildDiff, parseScoreUpdateDetail };
@@ -46,6 +48,7 @@ export type { IAuditDiffRow, IScoreUpdateDetail, IScoreUpdateRow };
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ListAuditLogsComponent {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly auditLogSvc = inject(AuditLogService);
   private readonly authSvc = inject(AuthService, { optional: true });
   private readonly userSvc = inject(UserService, { optional: true });
@@ -94,6 +97,37 @@ export class ListAuditLogsComponent {
 
   readonly selected = signal<IAuditLog | null>(null);
   readonly showOnlyChanged = signal(true);
+
+  readonly scoreDiffRows = signal<IScoreUpdateRow[]>([]);
+  readonly scoreDiffLoading = signal(false);
+  readonly scoreDiffError = signal<IUserError | null>(null);
+  readonly scoreDiffPage = signal(0);
+  readonly scoreDiffSize = signal(50);
+  readonly scoreDiffTotal = signal(0);
+  readonly scoreDiffSearch = signal('');
+  readonly scoreDiffCloCode = signal('');
+  readonly scoreDiffItemCode = signal('');
+  readonly scoreDiffHasActiveFilter = computed(() => Boolean(
+    this.scoreDiffSearch().trim()
+    || this.scoreDiffCloCode().trim()
+    || this.scoreDiffItemCode().trim(),
+  ));
+  readonly scoreDiffPageConfig = computed(() => {
+    const total = this.scoreDiffTotal();
+    const limit = this.scoreDiffSize();
+    return new Paginate<IScoreUpdateRow>(
+      this.scoreDiffPage() + 1,
+      Math.max(1, Math.ceil(total / limit)),
+      total,
+      limit,
+      this.scoreDiffRows(),
+    );
+  });
+  private scoreDiffSub: Subscription | null = null;
+
+  constructor() {
+    this.destroyRef.onDestroy(() => this.cancelScoreDiffLoad());
+  }
 
   readonly manager = createListManagerFilter<IAuditLog, IAuditLogFilter>(
     (filter, page, size) => this.auditLogSvc.filter(filter, page - 1, size),
@@ -144,6 +178,7 @@ export class ListAuditLogsComponent {
     this.manager.filter.from = from ? from.toISOString() : undefined;
     this.manager.filter.to = to ? to.toISOString() : undefined;
     this.selected.set(null);
+    this.resetScoreDiffState();
     this.manager.applySearch(true);
   }
 
@@ -152,6 +187,7 @@ export class ListAuditLogsComponent {
     this.toDate.set(null);
     this.rangeError.set('');
     this.selected.set(null);
+    this.resetScoreDiffState();
     this.manager.resetFilter();
   }
 
@@ -172,12 +208,104 @@ export class ListAuditLogsComponent {
   }
 
   toggleDetail(log: IAuditLog): void {
-    this.selected.update(current => {
-      if (current?.id === log.id) {
-        return null;
-      }
-      this.showOnlyChanged.set(true);
-      return log;
-    });
+    if (this.selected()?.id === log.id) {
+      this.selected.set(null);
+      this.resetScoreDiffState();
+      return;
+    }
+    this.showOnlyChanged.set(true);
+    this.selected.set(log);
+    this.resetScoreDiffState();
+    if (parseScoreUpdateDetail(log) !== null) {
+      this.loadScoreDiffs(log.id);
+    }
+  }
+
+  applyScoreDiffFilter(): void {
+    const current = this.selected();
+    if (!current) {
+      return;
+    }
+    this.scoreDiffPage.set(0);
+    this.loadScoreDiffs(current.id);
+  }
+
+  resetScoreDiffFilter(): void {
+    const current = this.selected();
+    this.scoreDiffSearch.set('');
+    this.scoreDiffCloCode.set('');
+    this.scoreDiffItemCode.set('');
+    this.scoreDiffPage.set(0);
+    if (current) {
+      this.loadScoreDiffs(current.id);
+    }
+  }
+
+  onScoreDiffPaginateChange(cfg: Paginate<IScoreUpdateRow>): void {
+    const current = this.selected();
+    if (!current) {
+      return;
+    }
+    if (cfg.limit !== this.scoreDiffSize()) {
+      this.scoreDiffSize.set(Math.min(100, Math.max(1, cfg.limit)));
+      this.scoreDiffPage.set(0);
+    } else {
+      this.scoreDiffPage.set(Math.max(0, cfg.currentPage - 1));
+    }
+    this.loadScoreDiffs(current.id);
+  }
+
+  retryScoreDiffs(): void {
+    const current = this.selected();
+    if (current) {
+      this.loadScoreDiffs(current.id);
+    }
+  }
+
+  private cancelScoreDiffLoad(): void {
+    if (this.scoreDiffSub) {
+      this.scoreDiffSub.unsubscribe();
+      this.scoreDiffSub = null;
+    }
+  }
+
+  private resetScoreDiffState(): void {
+    this.cancelScoreDiffLoad();
+    this.scoreDiffRows.set([]);
+    this.scoreDiffLoading.set(false);
+    this.scoreDiffError.set(null);
+    this.scoreDiffPage.set(0);
+    this.scoreDiffTotal.set(0);
+    this.scoreDiffSearch.set('');
+    this.scoreDiffCloCode.set('');
+    this.scoreDiffItemCode.set('');
+  }
+
+  private loadScoreDiffs(auditLogId: string): void {
+    if (typeof this.auditLogSvc?.getScoreDiffs !== 'function') {
+      return;
+    }
+    this.cancelScoreDiffLoad();
+    this.scoreDiffLoading.set(true);
+    this.scoreDiffError.set(null);
+    this.scoreDiffSub = this.auditLogSvc
+      .getScoreDiffs(auditLogId, this.scoreDiffPage(), this.scoreDiffSize(), {
+        search: this.scoreDiffSearch(),
+        cloCode: this.scoreDiffCloCode(),
+        itemCode: this.scoreDiffItemCode(),
+      })
+      .pipe(finalize(() => this.scoreDiffLoading.set(false)))
+      .subscribe({
+        next: res => {
+          this.scoreDiffRows.set((res.content ?? []).map((item, idx) => mapAuditScoreDiffToRow(item, idx)));
+          this.scoreDiffPage.set(res.page ?? this.scoreDiffPage());
+          this.scoreDiffSize.set(Math.min(100, Math.max(1, res.size ?? this.scoreDiffSize())));
+          this.scoreDiffTotal.set(res.totalElements ?? (res.content ?? []).length);
+        },
+        error: (err: unknown) => {
+          this.scoreDiffRows.set([]);
+          this.scoreDiffError.set(toUserError(err));
+        },
+      });
   }
 }

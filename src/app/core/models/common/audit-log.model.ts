@@ -44,3 +44,29 @@ export interface IAuditLogFilter {
   from: string;
   to: string;
 }
+
+/** Một dòng diff điểm của bản ghi SCORE_UPDATE (GET /api/v1/audit-logs/{id}/score-diffs). */
+export interface IAuditScoreDiff {
+  scoreId: string | null;
+  studentId: string | null;
+  studentCode: string | null;
+  studentName: string | null;
+  itemId: string | null;
+  itemCode: string | null;
+  cloId: string | null;
+  cloCode: string | null;
+  maxScore: number | null;
+  beforeRawScore: number | null;
+  afterRawScore: number | null;
+  beforeUpdatedBy: string | null;
+  beforeUpdatedByName: string | null;
+  afterUpdatedBy: string | null;
+  afterUpdatedByName: string | null;
+}
+
+/** Bộ lọc tìm kiếm chi tiết diff điểm của bản ghi SCORE_UPDATE. */
+export interface IAuditScoreDiffFilter {
+  search?: string;
+  cloCode?: string;
+  itemCode?: string;
+}

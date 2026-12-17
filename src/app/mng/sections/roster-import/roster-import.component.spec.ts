@@ -159,6 +159,29 @@ describe('RosterImportComponent (F05a US-20)', () => {
     expect(submitButton().disabled).toBe(true);
   });
 
+  it('422 khi errorsTruncated = true: hiển thị tổng số lỗi và banner cảnh báo cắt ngắn 100 lỗi đầu tiên', async () => {
+    await setup();
+    enrollmentSvc.importEnrollments.mockReturnValue(throwError(() => new HttpErrorResponse({
+      status: 422,
+      error: {
+        status: 422,
+        code: 'BUSINESS_RULE_VIOLATION',
+        message: 'Tệp có dòng lỗi',
+        totalErrorCount: 245,
+        errorsTruncated: true,
+        fieldErrors: [
+          { field: 'line 2', message: 'Mã sinh viên SV-9999 chưa tồn tại', rejectedValue: 'SV-9999' },
+        ],
+      },
+    })));
+    pick(csv());
+    component.submit();
+    fixture.detectChanges();
+
+    expect(el().textContent).toContain('245 dòng lỗi');
+    expect(el().textContent).toContain('Đang hiển thị 1 lỗi đầu tiên trên tổng số 245 lỗi. Vui lòng sửa tệp và tải lên lại.');
+  });
+
   it('400 tệp sai cột (không có fieldErrors) hiện thông điệp backend, không hiện bảng lỗi theo dòng', async () => {
     await setup();
     enrollmentSvc.importEnrollments.mockReturnValue(throwError(() => new HttpErrorResponse({

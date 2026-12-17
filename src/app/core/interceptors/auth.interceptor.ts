@@ -11,8 +11,11 @@ import { HandlerErrorService } from '@services/common/handler-error.service';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { Observable } from 'rxjs';
-import { INLINE_ERRORS } from './http-context.token';
+import { INLINE_ERRORS, SKIP_SPINNER } from './http-context.token';
 import { catchError, finalize } from 'rxjs/operators';
+
+/** Đếm số request đang dùng spinner theo từng instance để tránh tắt sớm hoặc kẹt khi chạy song song. */
+const activeSpinnerRequests = new WeakMap<NgxSpinnerService, number>();
 
 export const authInterceptor: HttpInterceptorFn = (request: HttpRequest<unknown>, next: HttpHandlerFn) => {
   const handleErrSvc = inject(HandlerErrorService);
@@ -92,10 +95,26 @@ export const authInterceptor: HttpInterceptorFn = (request: HttpRequest<unknown>
     newRequest = addHeaderData(newRequest, { addToken: true });
   }
 
-  spinner.show();
+  const skipSpinner = request.context.get(SKIP_SPINNER);
+  if (!skipSpinner) {
+    const prevCount = activeSpinnerRequests.get(spinner) ?? 0;
+    activeSpinnerRequests.set(spinner, prevCount + 1);
+    if (prevCount === 0) {
+      spinner.show();
+    }
+  }
   return next(newRequest)
     .pipe(
-      finalize(() => { spinner.hide(); }),
+      finalize(() => {
+        if (skipSpinner) {
+          return;
+        }
+        const nextCount = Math.max(0, (activeSpinnerRequests.get(spinner) ?? 1) - 1);
+        activeSpinnerRequests.set(spinner, nextCount);
+        if (nextCount === 0) {
+          spinner.hide();
+        }
+      }),
       catchError(
         (err: HttpErrorResponse) => new Observable<HttpEvent<unknown>>(observer => {
           handleErrSvc.handleError(err, { inline: request.context.get(INLINE_ERRORS) });

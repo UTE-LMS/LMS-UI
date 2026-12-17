@@ -671,7 +671,7 @@ export class CalculationsPageComponent implements OnInit {
     this.pollingRunIds.update(ids => (ids.includes(runId) ? ids : [...ids, runId]));
     const sub = timer(POLL_INTERVAL_MS, POLL_INTERVAL_MS)
       .pipe(
-        switchMap(() => this.calcSvc.getCalculationRun(runId).pipe(catchError(() => EMPTY))),
+        switchMap(() => this.calcSvc.getCalculationRun(runId, { silent: true }).pipe(catchError(() => EMPTY))),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(run => {

@@ -6,6 +6,11 @@
   @if (note(); as noteText) {
     <p class="m-0 text-amber-800 mb-2">{{ noteText }}</p>
   }
+  @if (errorsTruncated()) {
+    <p class="m-0 mb-2 rounded border border-amber-300 bg-amber-100/80 px-2.5 py-1.5 font-medium text-amber-950" role="status">
+      Đang hiển thị {{ errors().length }} lỗi đầu tiên trên tổng số {{ resolvedTotalCount() }} lỗi. Vui lòng sửa tệp và tải lên lại.
+    </p>
+  }
   <div class="max-h-56 overflow-y-auto rounded border border-amber-200 bg-white">
     <nz-table
       #errorTable

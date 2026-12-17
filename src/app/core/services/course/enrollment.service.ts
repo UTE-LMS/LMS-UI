@@ -1,8 +1,8 @@
 import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { UrlConstant } from '@constants/url.constant';
-import { INLINE_ERRORS, REQUEST_TIMEOUT_MS } from '@interceptors/http-context.token';
-import { ICsvImportResultResponse } from '@models/common/response-data.model';
+import { INLINE_ERRORS, REQUEST_TIMEOUT_MS, SKIP_SPINNER } from '@interceptors/http-context.token';
+import { ICsvImportResultResponse, IPagedResults } from '@models/common/response-data.model';
 import {
   EnrollmentStatus,
   IEnrollment,
@@ -56,17 +56,28 @@ export class EnrollmentService {
   getEnrollmentsBySections(
     sectionIds: readonly string[],
     status?: EnrollmentStatus,
-  ): Observable<IEnrollmentBatchItem[]> {
-    let params = new HttpParams();
+    search?: string,
+    page = 0,
+    size = 20,
+  ): Observable<IPagedResults<IEnrollmentBatchItem>> {
+    const safePage = Math.max(0, page);
+    const safeSize = Math.min(100, Math.max(1, size));
+    let params = new HttpParams()
+      .set('page', safePage.toString())
+      .set('size', safeSize.toString());
     for (const id of sectionIds) {
       params = params.append('sectionIds', id);
     }
     if (status) {
       params = params.set('status', status);
     }
-    return this.http.get<IEnrollmentBatchItem[]>(UrlConstant.API.SECTIONS_ENROLLMENTS_BATCH, {
+    const trimmed = search?.trim();
+    if (trimmed) {
+      params = params.set('search', trimmed);
+    }
+    return this.http.get<IPagedResults<IEnrollmentBatchItem>>(UrlConstant.API.SECTIONS_ENROLLMENTS_BATCH, {
       params,
-      context: this.inlineErrors(),
+      context: this.inlineErrors().set(SKIP_SPINNER, true),
     });
   }
 

@@ -16,3 +16,6 @@ export const REQUEST_TIMEOUT_MS = new HttpContextToken<number>(() => HTTP_POLICY
 
 /** Đặt `false` để tắt tự thử lại cho một yêu cầu GET cụ thể. POST/PUT/PATCH/DELETE không bao giờ được tự thử lại. */
 export const AUTO_RETRY = new HttpContextToken<boolean>(() => true);
+
+/** Đặt `true` để không bật lớp phủ `ngx-spinner` toàn màn hình (dùng cho polling nền hoặc tìm kiếm dropdown). */
+export const SKIP_SPINNER = new HttpContextToken<boolean>(() => false);

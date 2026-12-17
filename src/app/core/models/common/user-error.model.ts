@@ -32,6 +32,8 @@ export interface IUserError {
   /** Gợi ý bổ sung (tải lại khi xung đột, kiểm tra lại dữ liệu khi hết thời gian lúc ghi). */
   hint: string | null;
   fieldErrors: IApiFieldError[];
+  totalErrorCount?: number | null;
+  errorsTruncated?: boolean;
   /** Giá trị header `X-Correlation-Id` của phản hồi, để người dùng báo lỗi. */
   correlationId: string | null;
   /** Lỗi tạm thời (mạng, hết thời gian, máy chủ): màn hình đọc dữ liệu có thể đưa nút "Thử lại". */
