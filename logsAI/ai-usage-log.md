@@ -1964,3 +1964,25 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
   - **Build (`npm run build:dev`):** thành công, 0 lỗi (`Output location: D:\Code\Project\LMS-UI\dist`).
 - **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_
 - **Commit:** _chưa commit_
+
+---
+
+## Phiên ngày 2026-12-17 — Vá lỗ hổng phụ thuộc `npm audit` không breaking Angular 21
+
+- **Sinh viên yêu cầu:** `minhat5`
+- **Công cụ / mô hình:** Antigravity, Gemini 4 Neon (Medium)
+- **Phạm vi:** Vá các lỗ hổng bảo mật trong cây phụ thuộc bằng `overrides` trong `package.json` và `npm audit fix` (không dùng `--force` để giữ nguyên Angular 21):
+  - Ghim `vite: ^7.3.8` (vá lỗ hổng `critical` GHSA-p4f5-76q4-ffq7), `semver: ^7.8.6`, `@babel/core.semver: ^6.3.2`, `@babel/helper-compilation-targets.semver: ^6.3.2`.
+  - Chạy `npm audit fix` cập nhật các gói dev không breaking (`ws` high, `tar` lên `7.5.24`, `glob` lên bản vá tương thích).
+  - Giữ lại các cảnh báo dev-only không có bản vá cùng major (`tar@7.5.24` trong `@angular/cli -> pacote`, `css-what` trong `@angular/build -> beasties`, `minimatch` trong `@angular/cli`).
+- **Prompt chính (tóm tắt):** Dán kết quả `npm audit` (21 vulnerabilities: 17 moderate, 2 high, 2 critical) yêu cầu xử lý.
+- **File AI sinh/sửa:**
+  - Sửa: `package.json`, `package-lock.json`, `logsAI/ai-usage-log.md`.
+- **Lỗi/ảo giác AI đã phát hiện & cách sửa:** Không.
+- **Kiểm chứng đã làm:**
+  - `npm audit --omit=dev --audit-level=high`: `found 0 vulnerabilities` (exit `0`).
+  - `npm audit --audit-level=critical`: pass (exit `0`, 0 critical; còn 1 high dev-only ở `tar@7.5.24` và 17 moderate dev-only).
+  - `npm run build` (production): thành công, 0 lỗi (`Initial total: 1.58 MB`).
+  - `npx ng test --no-watch --include src/app/core/interceptors/auth.interceptor.spec.ts` (kèm `NODE_OPTIONS=--localstorage-file=...`): **14/14 tests pass** trên `vite@7.3.8`.
+- **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_
+- **Commit:** _chưa commit_
