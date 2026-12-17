@@ -98,6 +98,8 @@ export interface ICourseImportResultResponse {
   successCount: number;
   failureCount: number;
   errors: ICourseImportRowError[];
+  totalErrorCount?: number;
+  errorsTruncated?: boolean;
 }
 
 export interface IProgramCourseCsvImportResponse {
@@ -105,6 +107,8 @@ export interface IProgramCourseCsvImportResponse {
   importedCount: number;
   updatedCount: number;
   warnings: string[];
+  totalWarningCount?: number;
+  warningsTruncated?: boolean;
   courses: IProgramCourse[];
 }
 

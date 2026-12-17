@@ -25,6 +25,10 @@ interface IZipEntry {
 }
 
 const DEFAULT_MAX_PREVIEW_ROWS = 10;
+export const MAX_PREVIEW_FILE_BYTES = 5 * 1024 * 1024;
+export const MAX_PREVIEW_COLUMNS = 200;
+const FILE_TOO_LARGE_WARNING = 'Tệp có dung lượng lớn hơn 5 MB nên tạm bỏ qua bảng xem trước trên trình duyệt để tránh chậm trang. Bạn vẫn có thể tiếp tục nhập để máy chủ kiểm tra chi tiết.';
+const COLUMNS_TRUNCATED_WARNING = 'Tệp có nhiều hơn 200 cột; bảng xem trước chỉ hiển thị 200 cột đầu tiên.';
 const EXCEL_UNREADABLE_WARNING = 'Không thể đọc bảng xem trước của tệp Excel này trên trình duyệt. Bạn vẫn có thể tiếp tục nhập để máy chủ kiểm tra chi tiết.';
 
 function readFileText(file: File): Promise<string> {
@@ -306,7 +310,10 @@ function readCellValue(cell: Element, sharedStrings: readonly string[]): string 
   return raw;
 }
 
-async function parseXlsxFirstSheetMatrix(file: File): Promise<{ matrix: string[][]; sheetNames: string[]; }> {
+async function parseXlsxFirstSheetMatrix(
+  file: File,
+  maxPreviewRows: number,
+): Promise<{ matrix: string[][]; sheetNames: string[]; totalDataRows: number; columnsTruncated: boolean; }> {
   const bytes = await readFileBytes(file);
   const entries = parseZipDirectory(bytes);
   const [sharedStringsXml, sheetInfo] = await Promise.all([
@@ -321,27 +328,55 @@ async function parseXlsxFirstSheetMatrix(file: File): Promise<{ matrix: string[]
   const sharedStrings = extractSharedStrings(sharedStringsXml);
   const sheetDoc = parseXmlDocument(sheetXml);
   const matrix: string[][] = [];
+  const maxStoredRows = maxPreviewRows + 1;
+  let nonEmptyRows = 0;
+  let columnsTruncated = false;
 
   for (const rowEl of getElementsByLocalName(sheetDoc, 'row')) {
+    const cellEls = getElementsByLocalName(rowEl, 'c');
+    if (nonEmptyRows >= maxStoredRows) {
+      let hasValue = false;
+      for (const cellEl of cellEls) {
+        if (readCellValue(cellEl, sharedStrings).length > 0) {
+          hasValue = true;
+          break;
+        }
+      }
+      if (hasValue) {
+        nonEmptyRows++;
+      }
+      continue;
+    }
+
     const rowValues: string[] = [];
     let cursor = 0;
 
-    for (const cellEl of getElementsByLocalName(rowEl, 'c')) {
+    for (const cellEl of cellEls) {
       const refIdx = columnRefToIndex(cellEl.getAttribute('r') ?? '');
       const colIdx = refIdx ?? cursor;
+      cursor = colIdx + 1;
+      if (colIdx >= MAX_PREVIEW_COLUMNS) {
+        columnsTruncated = true;
+        continue;
+      }
       while (rowValues.length <= colIdx) {
         rowValues.push('');
       }
       rowValues[colIdx] = readCellValue(cellEl, sharedStrings);
-      cursor = colIdx + 1;
     }
 
     if (rowValues.some(v => v.length > 0)) {
+      nonEmptyRows++;
       matrix.push(rowValues);
     }
   }
 
-  return { matrix, sheetNames: sheetInfo.sheetNames };
+  return {
+    matrix,
+    sheetNames: sheetInfo.sheetNames,
+    totalDataRows: Math.max(0, nonEmptyRows - 1),
+    columnsTruncated,
+  };
 }
 
 function buildPreviewFromMatrix(
@@ -349,32 +384,45 @@ function buildPreviewFromMatrix(
   fileFormat: 'csv' | 'xlsx',
   matrix: string[][],
   options: IImportPreviewOptions,
+  totalDataRowsOverride?: number,
+  extraColumnsTruncated = false,
 ): IImportFilePreview {
   const maxPreviewRows = options.maxPreviewRows ?? DEFAULT_MAX_PREVIEW_ROWS;
   const requiredColumns = options.requiredColumns ?? [];
-  const rawHeaders = (matrix[0] ?? []).map((h, idx) => h || `Cột ${idx + 1}`);
+  const rawHeaderRow = matrix[0] ?? [];
   const dataRows = matrix.slice(1);
-  const maxWidth = Math.max(rawHeaders.length, ...dataRows.map(r => r.length), 0);
+  const previewRows = dataRows.slice(0, maxPreviewRows);
 
-  const headers = [...rawHeaders];
-  for (let i = headers.length; i < maxWidth; i++) {
-    headers.push(`Cột ${i + 1}`);
+  let rawMaxWidth = rawHeaderRow.length;
+  for (const r of previewRows) {
+    if (r.length > rawMaxWidth) {
+      rawMaxWidth = r.length;
+    }
+  }
+  const hasTooManyColumns = extraColumnsTruncated || rawMaxWidth > MAX_PREVIEW_COLUMNS;
+  const maxWidth = Math.min(rawMaxWidth, MAX_PREVIEW_COLUMNS);
+
+  const headers: string[] = [];
+  for (let i = 0; i < maxWidth; i++) {
+    headers.push(rawHeaderRow[i] || `Cột ${i + 1}`);
   }
 
-  const normalizedRows = dataRows
-    .slice(0, maxPreviewRows)
-    .map(r => headers.map((_, idx) => r[idx] ?? ''));
+  const normalizedRows = previewRows.map(r => headers.map((_, idx) => r[idx] ?? ''));
 
   const normalizedHeaderSet = new Set(headers.map(h => h.trim().toLowerCase()));
   const missingRequiredColumns = headers.length > 0
     ? requiredColumns.filter(req => !normalizedHeaderSet.has(req.trim().toLowerCase()))
     : [];
 
+  const totalRows = totalDataRowsOverride ?? dataRows.length;
   const warnings: string[] = [];
   if (headers.length === 0) {
     warnings.push('Không tìm thấy dòng tiêu đề hợp lệ trong tệp.');
-  } else if (dataRows.length === 0) {
+  } else if (totalRows === 0) {
     warnings.push('Tệp chỉ có dòng tiêu đề, chưa có dòng dữ liệu nào để nhập.');
+  }
+  if (hasTooManyColumns) {
+    warnings.push(COLUMNS_TRUNCATED_WARNING);
   }
 
   return {
@@ -382,8 +430,8 @@ function buildPreviewFromMatrix(
     fileFormat,
     headers,
     rows: normalizedRows,
-    totalRows: dataRows.length,
-    truncated: dataRows.length > normalizedRows.length,
+    totalRows,
+    truncated: totalRows > normalizedRows.length,
     warnings,
     missingRequiredColumns,
     unreadable: false,
@@ -392,8 +440,8 @@ function buildPreviewFromMatrix(
 
 /**
  * Phân tích tệp `.csv` hoặc `.xlsx` phía trình duyệt để hiển thị bảng xem trước trước khi gửi lên máy chủ.
- * Nếu tệp `.xlsx` không giải nén/đọc được trong môi trường trình duyệt, trả về kết quả đánh dấu `unreadable`
- * thay vì ném lỗi để không chặn luồng gửi lên backend.
+ * Nếu tệp quá lớn (> 5 MB) hoặc `.xlsx` không giải nén/đọc được trong môi trường trình duyệt, trả về kết quả
+ * đánh dấu `unreadable` thay vì ném lỗi để không làm treo tab hay chặn luồng gửi lên backend.
  */
 export async function parseImportFilePreview(
   file: File,
@@ -401,14 +449,29 @@ export async function parseImportFilePreview(
 ): Promise<IImportFilePreview> {
   const fileFormat: 'csv' | 'xlsx' = isXlsxFileName(file.name) ? 'xlsx' : 'csv';
 
+  if (file.size > MAX_PREVIEW_FILE_BYTES) {
+    return {
+      fileName: file.name,
+      fileFormat,
+      headers: [],
+      rows: [],
+      totalRows: 0,
+      truncated: false,
+      warnings: [FILE_TOO_LARGE_WARNING],
+      missingRequiredColumns: [],
+      unreadable: true,
+    };
+  }
+
   if (fileFormat === 'csv') {
     const text = await readFileText(file);
     return buildPreviewFromMatrix(file.name, 'csv', parseCsvMatrix(text), options);
   }
 
+  const maxPreviewRows = options.maxPreviewRows ?? DEFAULT_MAX_PREVIEW_ROWS;
   try {
-    const { matrix, sheetNames } = await parseXlsxFirstSheetMatrix(file);
-    const preview = buildPreviewFromMatrix(file.name, 'xlsx', matrix, options);
+    const { matrix, sheetNames, totalDataRows, columnsTruncated } = await parseXlsxFirstSheetMatrix(file, maxPreviewRows);
+    const preview = buildPreviewFromMatrix(file.name, 'xlsx', matrix, options, totalDataRows, columnsTruncated);
     return sheetNames.length > 1 ? { ...preview, sheetNames } : preview;
   } catch {
     return {

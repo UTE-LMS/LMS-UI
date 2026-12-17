@@ -168,6 +168,7 @@ export const UrlConstant = {
 
     // F01 - Nhật ký thao tác (ADMIN toàn hệ thống, DEAN/VICE_DEAN theo Khoa)
     AUDIT_LOGS: environment.serverUrl + 'api/v1/audit-logs',
+    AUDIT_LOG_SCORE_DIFFS: (id: string) => `${environment.serverUrl}api/v1/audit-logs/${id}/score-diffs`,
 
     // Categories
     DEMO_API: environment.serverUrl + 'rest/demo',

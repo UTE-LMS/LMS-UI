@@ -27,4 +27,27 @@ describe('AuditLogService (F01 nhật ký)', () => {
     expect(req.request.params.has('entity')).toBe(false);
     req.flush({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0, last: true });
   });
+
+  it('getScoreDiffs gửi page/size và bộ lọc search, cloCode, itemCode khi có', () => {
+    service.getScoreDiffs('log-1', 1, 50, { search: ' SV01 ', cloCode: 'CLO1', itemCode: ' Q1 ' }).subscribe();
+    const req = httpMock.expectOne(r => r.url === UrlConstant.API.AUDIT_LOG_SCORE_DIFFS('log-1'));
+    expect(req.request.method).toBe('GET');
+    expect(req.request.params.get('page')).toBe('1');
+    expect(req.request.params.get('size')).toBe('50');
+    expect(req.request.params.get('search')).toBe('SV01');
+    expect(req.request.params.get('cloCode')).toBe('CLO1');
+    expect(req.request.params.get('itemCode')).toBe('Q1');
+    req.flush({ content: [], page: 1, size: 50, totalElements: 0, totalPages: 0, last: true });
+  });
+
+  it('getScoreDiffs không gửi param lọc rỗng và giới hạn size tối đa 100', () => {
+    service.getScoreDiffs('log-2', -1, 500, { search: '   ' }).subscribe();
+    const req = httpMock.expectOne(r => r.url === UrlConstant.API.AUDIT_LOG_SCORE_DIFFS('log-2'));
+    expect(req.request.params.get('page')).toBe('0');
+    expect(req.request.params.get('size')).toBe('100');
+    expect(req.request.params.has('search')).toBe(false);
+    expect(req.request.params.has('cloCode')).toBe(false);
+    expect(req.request.params.has('itemCode')).toBe(false);
+    req.flush({ content: [], page: 0, size: 100, totalElements: 0, totalPages: 0, last: true });
+  });
 });

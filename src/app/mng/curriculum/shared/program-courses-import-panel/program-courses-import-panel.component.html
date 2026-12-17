@@ -57,6 +57,8 @@
     <app-import-warnings-box
       title="Cảnh báo"
       [warnings]="res.warnings"
+      [totalWarningCount]="res.totalWarningCount ?? null"
+      [warningsTruncated]="res.warningsTruncated ?? false"
     />
   </div>
 }

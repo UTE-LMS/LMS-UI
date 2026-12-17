@@ -1,7 +1,12 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { UrlConstant } from '@constants/url.constant';
-import { IAuditLog, IAuditLogFilter } from '@models/common/audit-log.model';
+import {
+  IAuditLog,
+  IAuditLogFilter,
+  IAuditScoreDiff,
+  IAuditScoreDiffFilter,
+} from '@models/common/audit-log.model';
 import { IPagedResults } from '@models/common/response-data.model';
 import { Observable } from 'rxjs';
 
@@ -19,5 +24,31 @@ export class AuditLogService {
       }
     }
     return this.http.get<IPagedResults<IAuditLog>>(this.apiUrl, { params });
+  }
+
+  getScoreDiffs(
+    auditLogId: string,
+    page = 0,
+    size = 50,
+    filter?: IAuditScoreDiffFilter,
+  ): Observable<IPagedResults<IAuditScoreDiff>> {
+    const safePage = Math.max(0, page);
+    const safeSize = Math.min(100, Math.max(1, size));
+    let params = new HttpParams()
+      .set('page', safePage.toString())
+      .set('size', safeSize.toString());
+    const search = filter?.search?.trim();
+    if (search) {
+      params = params.set('search', search);
+    }
+    const cloCode = filter?.cloCode?.trim();
+    if (cloCode) {
+      params = params.set('cloCode', cloCode);
+    }
+    const itemCode = filter?.itemCode?.trim();
+    if (itemCode) {
+      params = params.set('itemCode', itemCode);
+    }
+    return this.http.get<IPagedResults<IAuditScoreDiff>>(UrlConstant.API.AUDIT_LOG_SCORE_DIFFS(auditLogId), { params });
   }
 }

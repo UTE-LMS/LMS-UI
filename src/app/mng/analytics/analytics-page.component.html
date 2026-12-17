@@ -188,7 +188,7 @@
           <div>
             <label class="font-medium text-sm text-slate-800 block mb-1" for="f-level">Cấp kết quả</label>
             <nz-select id="f-level" class="w-full" nzAllowClear [nzPlaceHolder]="levelPlaceholder()"
-              [ngModel]="level()" (ngModelChange)="level.set($event)">
+              [ngModel]="level()" (ngModelChange)="level.set($event); columnPage.set(0)">
               @for (o of availableLevelOptions(); track o.value) {
                 <nz-option [nzLabel]="o.label" [nzValue]="o.value" />
               }
@@ -234,14 +234,14 @@
                   nzPlaceHolder="Tất cả giảng viên"
                   [ngModel]="selectedLecturerIds()"
                   (nzOpenChange)="onLecturerDropdownOpen($event)"
-                  (ngModelChange)="selectedLecturerIds.set($event ?? [])">
+                  (ngModelChange)="selectedLecturerIds.set($event ?? []); columnPage.set(0)">
                   @for (lec of lecturers(); track lec.id) {
                     <nz-option [nzLabel]="lecturerOptionLabel(lec)" [nzValue]="lec.id" />
                   }
                 </nz-select>
               } @else {
                 <input id="f-lecturer" nz-input class="ant-input w-full" placeholder="Ví dụ: lec1, lec2"
-                  [ngModel]="lecturerIdsText()" (ngModelChange)="lecturerIdsText.set($event)" />
+                  [ngModel]="lecturerIdsText()" (ngModelChange)="lecturerIdsText.set($event); columnPage.set(0)" />
               }
             </div>
           }
@@ -254,21 +254,16 @@
             <div>
               <label class="font-medium text-sm text-slate-800 block mb-1" for="f-student">Danh sách sinh viên (tùy chọn)</label>
               @if (isLecturerOnly) {
-                <nz-select
-                  id="f-student"
-                  class="w-full"
-                  nzMode="multiple"
-                  nzAllowClear
-                  nzShowSearch
-                  [nzLoading]="loadingLecturerStudents()"
-                  nzPlaceHolder="Chọn sinh viên thuộc lớp phụ trách"
+                <app-paginated-select
+                  selectId="f-student"
+                  mode="multiple"
+                  [select]="lecturerStudentSelect"
+                  [valueFn]="lecturerStudentValueFn"
+                  [labelFn]="lecturerStudentLabelFn"
+                  placeholder="Chọn sinh viên thuộc lớp phụ trách"
                   [ngModel]="selectedStudentIds()"
-                  (nzOpenChange)="onLecturerStudentDropdownOpen($event)"
-                  (ngModelChange)="selectedStudentIds.set($event ?? []); studentPage.set(0)">
-                  @for (st of lecturerStudentOptions(); track st.studentId) {
-                    <nz-option [nzLabel]="st.studentName ? st.studentCode + ' - ' + st.studentName : st.studentCode" [nzValue]="st.studentId" />
-                  }
-                </nz-select>
+                  (ngModelChange)="onSelectedStudentIdsChange($event)"
+                />
                 @if (lecturerStudentsError(); as studentError) {
                   <p class="m-0 mt-1 text-xs text-[#8c2f39]" role="alert">
                     Không tải được danh sách sinh viên: {{ studentError.message }}
@@ -276,7 +271,7 @@
                 }
               } @else {
                 <input id="f-student" nz-input class="ant-input w-full" placeholder="Ví dụ: SV-0001, SV-0002"
-                  [ngModel]="studentIdsText()" (ngModelChange)="studentIdsText.set($event); studentPage.set(0)" />
+                  [ngModel]="studentIdsText()" (ngModelChange)="studentIdsText.set($event); columnPage.set(0)" />
               }
             </div>
           }
@@ -288,12 +283,12 @@
             </label>
             <input id="f-subject" nz-input class="ant-input w-full"
               [placeholder]="subjectFilterPlaceholder()"
-              [ngModel]="subjectIdsText()" (ngModelChange)="subjectIdsText.set($event)" />
+              [ngModel]="subjectIdsText()" (ngModelChange)="subjectIdsText.set($event); columnPage.set(0)" />
           </div>
         }
         <div>
           <label class="font-medium text-sm text-slate-800 block mb-1" for="f-passed">Trạng thái đạt</label>
-          <nz-select id="f-passed" class="w-full" [ngModel]="passedFilter()" (ngModelChange)="passedFilter.set($event)">
+          <nz-select id="f-passed" class="w-full" [ngModel]="passedFilter()" (ngModelChange)="passedFilter.set($event); columnPage.set(0)">
             <nz-option nzValue="ALL" nzLabel="Tất cả" />
             <nz-option nzValue="true" nzLabel="Có người Đạt" />
             <nz-option nzValue="false" nzLabel="Có người Chưa đạt" />
@@ -519,12 +514,12 @@
             </tbody>
           </nz-table>
 
-          @if (res.dimension === 'STUDENT' && (res.totalElements ?? res.columns.length) > 0) {
+          @if (isPaginatedColumnDimension(res.dimension) && (res.totalElements ?? res.columns.length) > 0) {
             <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
               <span class="text-xs text-slate-600">
-                Hiển thị {{ res.columns.length }} / {{ res.totalElements ?? res.columns.length }} sinh viên (xuất CSV/Excel bao gồm toàn bộ sinh viên).
+                Hiển thị {{ res.columns.length }} / {{ res.totalElements ?? res.columns.length }} {{ columnPaginationUnit(res.dimension) }} (xuất CSV/Excel bao gồm toàn bộ dữ liệu).
               </span>
-              <app-table-paginate [pageConfig]="studentPageConfig()" (pageChange)="onStudentPaginateChange($event)" />
+              <app-table-paginate [pageConfig]="columnPageConfig()" (pageChange)="onColumnPaginateChange($event)" />
             </div>
           }
         </div>

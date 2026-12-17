@@ -530,7 +530,7 @@ describe('CalculationsPageComponent', () => {
       await vi.advanceTimersByTimeAsync(3000);
       fixture.detectChanges();
 
-      expect(calcSvc.getCalculationRun).toHaveBeenCalledWith('run-proc');
+      expect(calcSvc.getCalculationRun).toHaveBeenCalledWith('run-proc', { silent: true });
       expect(component.selectedRun()?.status).toBe('SUCCESS');
       expect(component.pollingRunIds()).not.toContain('run-proc');
       expect(toastr.success).toHaveBeenCalled();

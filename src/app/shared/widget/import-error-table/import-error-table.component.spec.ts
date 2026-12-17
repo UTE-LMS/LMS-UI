@@ -27,4 +27,14 @@ describe('ImportErrorTableComponent', () => {
     expect(text).toContain('Thiếu họ tên');
     expect(text).toContain('Trống MSSV');
   });
+
+  it('hiển thị banner cảnh báo khi errorsTruncated = true kèm totalErrorCount', () => {
+    fixture.componentRef.setInput('totalErrorCount', 250);
+    fixture.componentRef.setInput('errorsTruncated', true);
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Chi tiết các dòng lỗi (250)');
+    expect(text).toContain('Đang hiển thị 2 lỗi đầu tiên trên tổng số 250 lỗi. Vui lòng sửa tệp và tải lên lại.');
+  });
 });

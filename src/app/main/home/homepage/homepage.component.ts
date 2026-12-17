@@ -40,10 +40,12 @@ import { DisplayChipComponent } from '@widget/display-chip/display-chip.componen
 import { ErrorStateComponent } from '@widget/error-state/error-state.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzSelectModule } from 'ng-zorro-antd/select';
-import { EMPTY, expand, reduce } from 'rxjs';
+import { EMPTY, expand, reduce, Subscription, take } from 'rxjs';
 import { HomeProgramPickerComponent } from '../components/home-program-picker/home-program-picker.component';
 import { HomeSyllabusSelectorComponent } from '../components/home-syllabus-selector/home-syllabus-selector.component';
 import { HomeVersionSelectorComponent } from '../components/home-version-selector/home-version-selector.component';
+
+const MAX_PROGRAM_COURSE_PAGES = 20;
 
 export type HomepageViewMode = 'PROGRAMS' | 'VERSIONS' | 'SYLLABI';
 export type AcademicTabKey = 'PLO_PI' | 'COURSES' | 'CLO_PI_MATRIX';
@@ -116,6 +118,7 @@ export class HomepageComponent implements OnInit {
   private readonly courseService = inject(CourseService);
   private readonly syllabusService = inject(SyllabusService);
   private readonly cloService = inject(CloService);
+  private programCoursesSub: Subscription | null = null;
 
   // --- View Mode ('PROGRAMS' = Trang chính chỉ hiển thị CTĐT đang áp dụng, 'VERSIONS' = Xem phiên bản CTĐT, 'SYLLABI' = Xem đề cương) ---
   readonly viewMode = signal<HomepageViewMode>('PROGRAMS');
@@ -611,7 +614,8 @@ export class HomepageComponent implements OnInit {
         },
       });
 
-    this.courseService
+    this.programCoursesSub?.unsubscribe();
+    this.programCoursesSub = this.courseService
       .getProgramCourses(versionId, undefined, undefined, undefined, undefined, 0, 100)
       .pipe(
         expand(res => {
@@ -622,6 +626,7 @@ export class HomepageComponent implements OnInit {
           }
           return this.courseService.getProgramCourses(versionId, undefined, undefined, undefined, undefined, nextPage, 100);
         }),
+        take(MAX_PROGRAM_COURSE_PAGES),
         reduce<IPagedResults<IProgramCourse>, IProgramCourse[]>(
           (acc, res) => [...acc, ...(res.content ?? [])],
           [],
@@ -723,10 +728,18 @@ export class HomepageComponent implements OnInit {
   }
 
   // --- Invariant Q22 Cell Resolver ---
+  readonly matrixLinkMap = computed(() => {
+    const map = new Map<string, ICloPiLinkCell>();
+    for (const link of this.matrixData()?.links ?? []) {
+      map.set(`${link.cloId}::${link.piId}`, link);
+    }
+    return map;
+  });
+
   protected readonly matrixCellFn = (cloId: string, piId: string): ICloPiLinkCell | undefined => this.getMatrixCell(cloId, piId);
 
   getMatrixCell(cloId: string, piId: string): ICloPiLinkCell | undefined {
-    return this.matrixData()?.links?.find(c => c.cloId === cloId && c.piId === piId);
+    return this.matrixLinkMap().get(`${cloId}::${piId}`);
   }
 
   // --- View & Formatting Helpers ---

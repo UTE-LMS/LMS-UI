@@ -56,7 +56,7 @@ import { NzRadioModule } from 'ng-zorro-antd/radio';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { ToastrService } from 'ngx-toastr';
-import { catchError, debounceTime, distinctUntilChanged, EMPTY, finalize, forkJoin, map, of, Subject, switchMap } from 'rxjs';
+import { catchError, debounceTime, distinctUntilChanged, EMPTY, finalize, map, of, Subject, switchMap, throwError } from 'rxjs';
 
 /** Chỉ số người dùng chọn để vẽ. Đều là tỷ lệ 0-1 do backend tính sẵn trong từng ô. */
 export type AnalyticsMetric = 'mean' | 'passRate' | 'passRateOfEnrolled';
@@ -99,6 +99,18 @@ const SECTION_FILTER_DIMENSIONS: readonly AnalyticsDimension[] = [
   'COURSE_LECTURER',
   'STUDENT',
 ];
+
+const PAGINATED_COLUMN_DIMENSIONS: readonly AnalyticsDimension[] = [
+  'STUDENT',
+  'COURSE_SECTIONS',
+  'COURSE_LECTURER',
+];
+
+const COLUMN_PAGINATION_UNIT: Partial<Record<AnalyticsDimension, string>> = {
+  STUDENT: 'sinh viên',
+  COURSE_SECTIONS: 'lớp học phần',
+  COURSE_LECTURER: 'giảng viên',
+};
 
 export const ANALYTICS_DIMENSION_ICON: Record<AnalyticsDimension, string> = {
   TIME_TERM: 'fa-calendar-days',
@@ -274,11 +286,10 @@ export class AnalyticsPageComponent implements OnInit {
   readonly loadingLecturers = signal(false);
   private lecturersLoaded = false;
 
-  readonly lecturerStudentOptions = signal<ILecturerStudentOption[]>([]);
-  readonly loadingLecturerStudents = signal(false);
   /** Lỗi tải danh sách sinh viên (403/404/lỗi máy chủ): hiện rõ dưới ô lọc, phần analytics còn lại vẫn chạy. */
   readonly lecturerStudentsError = signal<IUserError | null>(null);
   readonly selectedStudentIds = signal<string[]>([]);
+  private resolvedLecturerSectionIds: string[] | null = null;
 
   // Tham số truy vấn
   readonly dimension = signal<AnalyticsDimension>(
@@ -344,13 +355,13 @@ export class AnalyticsPageComponent implements OnInit {
   readonly lecturerIdsText = signal('');
   readonly studentIdsText = signal('');
   readonly studentSearch = signal('');
-  readonly studentPage = signal(0);
-  readonly studentSize = signal(20);
-  readonly studentPageConfig = computed(() => {
+  readonly columnPage = signal(0);
+  readonly columnSize = signal(20);
+  readonly columnPageConfig = computed(() => {
     const res = this.result();
     const total = res?.totalElements ?? res?.columns.length ?? 0;
-    const limit = res?.size ?? this.studentSize();
-    const currentPage = (res?.page ?? this.studentPage()) + 1;
+    const limit = res?.size ?? this.columnSize();
+    const currentPage = (res?.page ?? this.columnPage()) + 1;
     return new Paginate<unknown>(
       currentPage,
       Math.max(1, Math.ceil(total / limit)),
@@ -618,6 +629,118 @@ export class AnalyticsPageComponent implements OnInit {
     fetchById: id => (this.sectionSvc.getSection ? this.sectionSvc.getSection(id) : EMPTY),
   });
 
+  readonly lecturerStudentValueFn = (st: ILecturerStudentOption): string => st.studentId;
+  readonly lecturerStudentLabelFn = (st: ILecturerStudentOption): string => (
+    st.studentName ? `${st.studentCode} - ${st.studentName}` : st.studentCode
+  );
+
+  readonly lecturerStudentSelect = createPaginatedSelect<ILecturerStudentOption>({
+    pageSize: 20,
+    debounceMs: 300,
+    getId: st => st.studentId,
+    fetchPage: ({ page, size, search }) => {
+      if (!this.isLecturerOnly || typeof this.enrollmentSvc?.getEnrollmentsBySections !== 'function') {
+        return of({
+          content: [],
+          page: 0,
+          size,
+          totalElements: 0,
+          totalPages: 0,
+          last: true,
+        });
+      }
+      this.lecturerStudentsError.set(null);
+      const chosenSectionIds = this.sectionIds();
+      let sectionIds$;
+      if (chosenSectionIds.length > 0) {
+        sectionIds$ = of(chosenSectionIds);
+      } else if (this.resolvedLecturerSectionIds !== null) {
+        sectionIds$ = of(this.resolvedLecturerSectionIds);
+      } else {
+        const selectedTerms = this.termIds();
+        const run = this.selectedRun();
+        const runSectionIds = run?.scopeRef?.sectionIds ?? [];
+        const runCourseIds = run?.scopeRef?.courseIds ?? [];
+        const singleTermId = selectedTerms.length === 1
+          ? selectedTerms[0]
+          : (selectedTerms.length === 0 ? run?.scopeRef?.termId : undefined);
+        const academicYear = singleTermId ? undefined : (this.selectedAcademicYear() ?? undefined);
+
+        const sectionsReq$ = academicYear
+          ? this.sectionSvc.getSections(singleTermId, this.courseId() ?? undefined, undefined, 0, 100, undefined, academicYear)
+          : this.sectionSvc.getSections(singleTermId, this.courseId() ?? undefined, undefined, 0, 100);
+
+        sectionIds$ = sectionsReq$.pipe(
+          map(res => {
+            let list = filterLecturerSections(res.content ?? [], this.currentUserId);
+            if (runSectionIds.length > 0) {
+              list = list.filter(s => runSectionIds.includes(s.id));
+            }
+            if (runCourseIds.length > 0) {
+              list = list.filter(s => runCourseIds.includes(s.courseId));
+            }
+            if (selectedTerms.length > 1) {
+              list = list.filter(s => selectedTerms.includes(s.termId));
+            }
+            const resolved = list.map(s => s.id);
+            this.resolvedLecturerSectionIds = resolved;
+            return resolved;
+          }),
+          catchError(() => of([] as string[])),
+        );
+      }
+
+      return sectionIds$.pipe(
+        switchMap(ids => {
+          if (ids.length === 0) {
+            return of({
+              content: [] as ILecturerStudentOption[],
+              page: 0,
+              size,
+              totalElements: 0,
+              totalPages: 0,
+              last: true,
+            });
+          }
+          return this.enrollmentSvc.getEnrollmentsBySections(
+            ids.slice(0, 100),
+            'ENROLLED',
+            search,
+            page,
+            size,
+          ).pipe(
+            map(res => {
+              const options: ILecturerStudentOption[] = [];
+              for (const e of res.content ?? []) {
+                const studentId = e.studentId?.trim();
+                if (!studentId) {
+                  continue;
+                }
+                options.push({
+                  studentId,
+                  studentCode: e.studentCode?.trim() ?? studentId,
+                  studentName: trimmedNonEmpty(e.studentName),
+                });
+              }
+              return {
+                content: options,
+                page: res.page,
+                size: res.size,
+                totalElements: res.totalElements,
+                totalPages: res.totalPages,
+                last: res.last,
+              };
+            }),
+          );
+        }),
+        catchError((err: unknown) => {
+          this.lecturerStudentsError.set(toUserError(err));
+          return throwError(() => err);
+        }),
+      );
+    },
+  });
+
   private readonly studentSearchSubject$ = new Subject<string>();
   private readonly runsReload$ = new Subject<string | null>();
 
@@ -761,7 +884,7 @@ export class AnalyticsPageComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(() => {
-        this.studentPage.set(0);
+        this.columnPage.set(0);
         if (this.dimension() === 'STUDENT' && this.canSubmitQuery()) {
           this.analyze();
         }
@@ -820,7 +943,7 @@ export class AnalyticsPageComponent implements OnInit {
     this.runsReload$.next(pvId);
     this.reconcileLevel();
     this.reconcileSelectedRun();
-    this.studentPage.set(0);
+    this.columnPage.set(0);
   }
 
   onCourseChange(courseId: string | null): void {
@@ -832,7 +955,7 @@ export class AnalyticsPageComponent implements OnInit {
     this.clearLecturerStudentCache();
     this.reconcileLevel();
     this.reconcileSelectedRun();
-    this.studentPage.set(0);
+    this.columnPage.set(0);
   }
 
   onTermIdsChange(termIds: string[]): void {
@@ -873,7 +996,7 @@ export class AnalyticsPageComponent implements OnInit {
     }
     this.clearLecturerStudentCache();
     this.reconcileSelectedRun();
-    this.studentPage.set(0);
+    this.columnPage.set(0);
   }
 
   onTermSelectionChange(sel: IAcademicYearTermSelection): void {
@@ -888,7 +1011,7 @@ export class AnalyticsPageComponent implements OnInit {
     this.clearLecturerStudentCache();
     this.reconcileLevel();
     this.reconcileSelectedRun();
-    this.studentPage.set(0);
+    this.columnPage.set(0);
   }
 
   onRunIdChange(runId: string | null): void {
@@ -926,41 +1049,54 @@ export class AnalyticsPageComponent implements OnInit {
     this.sectionSelect.syncSelected(this.sectionIds());
     this.clearLecturerStudentCache();
     this.reconcileLevel();
-    this.studentPage.set(0);
+    this.columnPage.set(0);
   }
 
   private clearLecturerStudentCache(): void {
+    this.resolvedLecturerSectionIds = null;
     this.selectedStudentIds.set([]);
-    this.lecturerStudentOptions.set([]);
+    this.lecturerStudentsError.set(null);
+    this.lecturerStudentSelect.syncSelected([]);
+    invalidatePaginatedSelect(this.lecturerStudentSelect);
+  }
+
+  onSelectedStudentIdsChange(ids: string[] | null): void {
+    const nextIds = ids ?? [];
+    this.selectedStudentIds.set(nextIds);
+    this.lecturerStudentSelect.syncSelected(nextIds);
+    this.columnPage.set(0);
   }
 
   onCohortsChange(text: string): void {
     this.cohortsText.set(text);
     this.reconcileSelectedRun();
+    this.columnPage.set(0);
   }
 
   onStudentSearchChange(keyword: string): void {
     this.studentSearch.set(keyword);
+    this.columnPage.set(0);
     this.studentSearchSubject$.next(keyword);
   }
 
-  onStudentPageChange(page1Indexed: number): void {
-    this.studentPage.set(Math.max(0, page1Indexed - 1));
+  onColumnPageChange(page1Indexed: number): void {
+    this.columnPage.set(Math.max(0, page1Indexed - 1));
     this.analyze();
   }
 
-  onStudentSizeChange(newSize: number): void {
-    this.studentSize.set(newSize);
-    this.studentPage.set(0);
+  onColumnSizeChange(newSize: number): void {
+    const clamped = Math.min(100, Math.max(1, newSize));
+    this.columnSize.set(clamped);
+    this.columnPage.set(0);
     this.analyze();
   }
 
-  onStudentPaginateChange(cfg: Paginate<unknown>): void {
-    if (cfg.limit !== this.studentSize()) {
-      this.onStudentSizeChange(cfg.limit);
+  onColumnPaginateChange(cfg: Paginate<unknown>): void {
+    if (cfg.limit !== this.columnSize()) {
+      this.onColumnSizeChange(cfg.limit);
       return;
     }
-    this.onStudentPageChange(cfg.currentPage);
+    this.onColumnPageChange(cfg.currentPage);
   }
 
   private reconcileLevel(): void {
@@ -1001,7 +1137,7 @@ export class AnalyticsPageComponent implements OnInit {
     this.syncFilterSelectsOnContextChange(prevShowPv, prevShowCourse, prevShowTerm);
     this.reconcileLevel();
     this.reconcileSelectedRun();
-    this.studentPage.set(0);
+    this.columnPage.set(0);
     this.result.set(null);
     this.error.set(null);
   }
@@ -1028,7 +1164,7 @@ export class AnalyticsPageComponent implements OnInit {
     this.studentIdsText.set('');
     this.clearLecturerStudentCache();
     this.studentSearch.set('');
-    this.studentPage.set(0);
+    this.columnPage.set(0);
     this.subjectIdsText.set('');
     this.passedFilter.set('ALL');
     this.error.set(null);
@@ -1081,12 +1217,14 @@ export class AnalyticsPageComponent implements OnInit {
       query.studentIds = this.isLecturerOnly
         ? this.selectedStudentIds()
         : splitList(this.studentIdsText());
-      query.page = this.studentPage();
-      query.size = this.studentSize();
       const search = this.studentSearch().trim();
       if (search) {
         query.search = search;
       }
+    }
+    if (this.isPaginatedColumnDimension(dimension)) {
+      query.page = this.columnPage();
+      query.size = this.columnSize();
     }
     const passedVal = this.passedFilter();
     if (passedVal === 'true' || passedVal === 'false') {
@@ -1123,12 +1261,12 @@ export class AnalyticsPageComponent implements OnInit {
             this.ensureLecturersLoaded();
           }
         }
-        if (res.dimension === 'STUDENT') {
+        if (this.isPaginatedColumnDimension(res.dimension)) {
           if (res.page !== undefined) {
-            this.studentPage.set(res.page);
+            this.columnPage.set(res.page);
           }
           if (res.size !== undefined) {
-            this.studentSize.set(res.size);
+            this.columnSize.set(Math.min(100, Math.max(1, res.size)));
           }
         }
       },
@@ -1220,89 +1358,12 @@ export class AnalyticsPageComponent implements OnInit {
     }
   }
 
-  onLecturerStudentDropdownOpen(open: boolean): void {
-    if (
-      !open
-      || !this.isLecturerOnly
-      || this.loadingLecturerStudents()
-      || this.lecturerStudentOptions().length > 0
-      || typeof this.enrollmentSvc?.getEnrollmentsBySections !== 'function'
-    ) {
-      return;
-    }
-    const chosenSectionIds = this.sectionIds();
-    this.loadingLecturerStudents.set(true);
-    this.lecturerStudentsError.set(null);
-    const selectedTerms = this.termIds();
-    const run = this.selectedRun();
-    const runSectionIds = run?.scopeRef?.sectionIds ?? [];
-    const runCourseIds = run?.scopeRef?.courseIds ?? [];
-    const singleTermId = selectedTerms.length === 1
-      ? selectedTerms[0]
-      : (selectedTerms.length === 0 ? run?.scopeRef?.termId : undefined);
-    const academicYear = singleTermId ? undefined : (this.selectedAcademicYear() ?? undefined);
+  isPaginatedColumnDimension(dimension: AnalyticsDimension): boolean {
+    return PAGINATED_COLUMN_DIMENSIONS.includes(dimension);
+  }
 
-    const sectionsReq$ = academicYear
-      ? this.sectionSvc.getSections(singleTermId, this.courseId() ?? undefined, undefined, 0, 100, undefined, academicYear)
-      : this.sectionSvc.getSections(singleTermId, this.courseId() ?? undefined, undefined, 0, 100);
-
-    const sectionIds$ = chosenSectionIds.length > 0
-      ? of(chosenSectionIds)
-      : sectionsReq$.pipe(
-        map(res => {
-          let list = filterLecturerSections(res.content ?? [], this.currentUserId);
-          if (runSectionIds.length > 0) {
-            list = list.filter(s => runSectionIds.includes(s.id));
-          }
-          if (runCourseIds.length > 0) {
-            list = list.filter(s => runCourseIds.includes(s.courseId));
-          }
-          if (selectedTerms.length > 1) {
-            list = list.filter(s => selectedTerms.includes(s.termId));
-          }
-          return list.map(s => s.id);
-        }),
-        catchError(() => of([] as string[])),
-      );
-
-    sectionIds$.pipe(
-      switchMap(ids => {
-        if (ids.length === 0) {
-          return of([]);
-        }
-        // Batch endpoint: tối đa 100 sectionIds/lần; >100 thì chia chunk, KHÔNG âm thầm cắt.
-        // Backend đã khử trùng theo studentId; lỗi 403/404 hiện rõ, không fallback về vòng lặp cũ.
-        const chunks: string[][] = [];
-        for (let i = 0; i < ids.length; i += 100) {
-          chunks.push(ids.slice(i, i + 100));
-        }
-        return forkJoin(
-          chunks.map(chunk => this.enrollmentSvc.getEnrollmentsBySections(chunk, 'ENROLLED')),
-        ).pipe(map(groups => groups.flat()));
-      }),
-      finalize(() => this.loadingLecturerStudents.set(false)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe({
-      next: enrollments => {
-        const options: ILecturerStudentOption[] = [];
-        for (const e of enrollments) {
-          const studentId = e.studentId?.trim();
-          if (!studentId) {
-            continue;
-          }
-          options.push({
-            studentId,
-            studentCode: e.studentCode?.trim() ?? studentId,
-            studentName: trimmedNonEmpty(e.studentName),
-          });
-        }
-        this.lecturerStudentOptions.set(options);
-      },
-      error: err => {
-        this.lecturerStudentOptions.set([]);
-        this.lecturerStudentsError.set(toUserError(err));
-      },
-    });
+  columnPaginationUnit(dimension: AnalyticsDimension): string {
+    return COLUMN_PAGINATION_UNIT[dimension] ?? 'cột';
   }
 
   protected lecturerOptionLabel(user: IUser): string {

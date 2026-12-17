@@ -1,6 +1,7 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { UrlConstant } from '@constants/url.constant';
+import { SKIP_SPINNER } from '@interceptors/http-context.token';
 import { IPagedResults } from '@models/common/response-data.model';
 import {
   IAggregateResultResponse,
@@ -65,8 +66,12 @@ export class CalculationService {
     return this.http.get<IDashboardSummaryResponse>(UrlConstant.API.CALCULATION_DASHBOARD_SUMMARY);
   }
 
-  getCalculationRun(id: string): Observable<ICalculationRunResponse> {
-    return this.http.get<ICalculationRunResponse>(UrlConstant.API.CALCULATION_RUN_DETAIL(id));
+  getCalculationRun(id: string, options?: { silent?: boolean; }): Observable<ICalculationRunResponse> {
+    const context = options?.silent ? new HttpContext().set(SKIP_SPINNER, true) : undefined;
+    return this.http.get<ICalculationRunResponse>(
+      UrlConstant.API.CALCULATION_RUN_DETAIL(id),
+      context ? { context } : undefined,
+    );
   }
 
   getStudentResults(

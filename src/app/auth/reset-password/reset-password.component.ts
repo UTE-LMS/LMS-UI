@@ -16,6 +16,7 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzFormModule } from 'ng-zorro-antd/form';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
+import { finalize } from 'rxjs';
 
 @Component({
   selector: 'app-reset-password',
@@ -79,6 +80,7 @@ export class ResetPasswordComponent implements OnInit, OnDestroy {
     if (this.form.valid) {
       this.spinner.show();
       this.authSvc.doResetPasswordUpdate('STUDENT', this.form.value, this.resetPassToken)
+        .pipe(finalize(() => { void this.spinner.hide(); }))
         .subscribe({
           next: res => {
             if (res.message === 'Success') {

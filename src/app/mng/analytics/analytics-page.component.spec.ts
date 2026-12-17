@@ -140,12 +140,19 @@ describe('AnalyticsPageComponent', () => {
         totalPages: 1,
         last: true,
       })),
-      // DỮ LIỆU THỬ NGHIỆM: backend đã khử trùng; st-3 có studentCode null để kiểm tra fallback studentId.
-      getEnrollmentsBySections: vi.fn(() => of([
-        { studentId: 'st-1', studentCode: 'SV001', studentName: 'Nguyễn Văn A', sectionIds: ['sec-1'] },
-        { studentId: 'st-2', studentCode: 'SV002', studentName: null, sectionIds: ['sec-1'] },
-        { studentId: 'st-3', studentCode: null, studentName: 'Trần Thị B', sectionIds: ['sec-1', 'sec-2'] },
-      ])),
+      // DỮ LIỆU THỬ NGHIỆM: backend đã khử trùng & phân trang; st-3 có studentCode null để kiểm tra fallback studentId.
+      getEnrollmentsBySections: vi.fn(() => of({
+        content: [
+          { studentId: 'st-1', studentCode: 'SV001', studentName: 'Nguyễn Văn A', sectionIds: ['sec-1'] },
+          { studentId: 'st-2', studentCode: 'SV002', studentName: null, sectionIds: ['sec-1'] },
+          { studentId: 'st-3', studentCode: null, studentName: 'Trần Thị B', sectionIds: ['sec-1', 'sec-2'] },
+        ],
+        page: 0,
+        size: 20,
+        totalElements: 3,
+        totalPages: 1,
+        last: true,
+      })),
     };
     termSvc = {
       getGroupedTerms: vi.fn(() => of([
@@ -338,19 +345,19 @@ describe('AnalyticsPageComponent', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('#f-lecturer')).toBeNull();
     expect(component.buildQuery().lecturerIds).toEqual(['lec-1']);
 
-    // Chiều STUDENT nạp danh sách sinh viên từ lớp của giảng viên
+    // Chiều STUDENT nạp danh sách sinh viên phân trang từ lớp của giảng viên
     component.selectDimension('STUDENT');
     component.onSectionIdsChange(['sec-1']);
-    component.onLecturerStudentDropdownOpen(true);
+    component.lecturerStudentSelect.onOpenChange(true);
     expect(enrollmentSvc.getEnrollmentsBySections).toHaveBeenCalledTimes(1);
-    expect(enrollmentSvc.getEnrollmentsBySections).toHaveBeenCalledWith(['sec-1'], 'ENROLLED');
+    expect(enrollmentSvc.getEnrollmentsBySections).toHaveBeenCalledWith(['sec-1'], 'ENROLLED', undefined, 0, 20);
     expect(enrollmentSvc.getEnrollments).not.toHaveBeenCalled();
-    expect(component.lecturerStudentOptions()).toEqual([
+    expect(component.lecturerStudentSelect.options()).toEqual([
       { studentId: 'st-1', studentCode: 'SV001', studentName: 'Nguyễn Văn A' },
       { studentId: 'st-2', studentCode: 'SV002', studentName: null },
       { studentId: 'st-3', studentCode: 'st-3', studentName: 'Trần Thị B' },
     ]);
-    component.selectedStudentIds.set(['st-1']);
+    component.onSelectedStudentIdsChange(['st-1']);
     expect(component.buildQuery().studentIds).toEqual(['st-1']);
   });
 
@@ -455,7 +462,7 @@ describe('AnalyticsPageComponent', () => {
     expect(component.runId()).toBeNull();
     expect(component.studentIdsText()).toBe('');
     expect(component.studentSearch()).toBe('');
-    expect(component.studentPage()).toBe(0);
+    expect(component.columnPage()).toBe(0);
     expect(component.subjectIdsText()).toBe('');
     expect(component.passedFilter()).toBe('ALL');
   });
@@ -480,7 +487,7 @@ describe('AnalyticsPageComponent', () => {
     component.selectDimension('STUDENT');
     component.onCourseChange('c1');
     component.studentSearch.set('2011');
-    component.onStudentPageChange(2);
+    component.onColumnPageChange(2);
 
     expect(analyticsSvc.getMatrix).toHaveBeenCalledWith(expect.objectContaining({
       dimension: 'STUDENT',
@@ -489,6 +496,46 @@ describe('AnalyticsPageComponent', () => {
       search: '2011',
     }));
     expect(component.result()?.totalElements).toBe(35);
+  });
+
+  it('chiều COURSE_SECTIONS và COURSE_LECTURER hỗ trợ phân trang cột và reset page = 0 khi đổi chiều/lọc', () => {
+    analyticsSvc.getMatrix.mockReturnValue(of({
+      dimension: 'COURSE_SECTIONS',
+      level: 'CLO',
+      runId: 'r1',
+      isOfficial: true,
+      isStale: false,
+      columns: [{ id: 'sec-1', code: 'CS101-01', name: 'CS101-01' }],
+      rows: [{ id: 'c1', code: 'CLO1' }],
+      matrix: [[{ enrolled: 30, evaluated: 30, passed: 25, failed: 5, insufficientData: 0, mean: 0.8, passRate: 0.83, passRateOfEnrolled: 0.83, isOfficial: true, isStale: false }]],
+      page: 1,
+      size: 20,
+      totalElements: 45,
+      totalPages: 3,
+      last: false,
+    }));
+
+    component.selectDimension('COURSE_SECTIONS');
+    component.onCourseChange('c1');
+    component.onColumnPageChange(2);
+    fixture.detectChanges();
+
+    expect(analyticsSvc.getMatrix).toHaveBeenCalledWith(expect.objectContaining({
+      dimension: 'COURSE_SECTIONS',
+      page: 1,
+      size: 20,
+    }));
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Hiển thị 1 / 45 lớp học phần');
+
+    component.selectDimension('COURSE_LECTURER');
+    expect(component.columnPage()).toBe(0);
+    component.onCourseChange('c2');
+    component.onColumnPageChange(3);
+    expect(analyticsSvc.getMatrix).toHaveBeenLastCalledWith(expect.objectContaining({
+      dimension: 'COURSE_LECTURER',
+      page: 2,
+      size: 20,
+    }));
   });
 
   it('runOptions hiển thị ngữ cảnh trực tiếp từ DTO và lọc liên hoàn theo bộ lọc đang chọn', () => {
@@ -888,7 +935,7 @@ describe('AnalyticsPageComponent', () => {
     expect(component.sectionSelect.options().map(s => s.id)).toEqual(['sec-2']);
   });
 
-  it('onLecturerStudentDropdownOpen truyền academicYear và lọc đúng termIds khi chưa chọn lớp', async () => {
+  it('lecturerStudentSelect truyền academicYear và lọc đúng termIds khi chưa chọn lớp, hỗ trợ giữ nhãn đã chọn khi tìm kiếm', async () => {
     await setupWithRoles(['LECTURER'], undefined, 'lec-1');
     const sections = [
       {
@@ -908,12 +955,30 @@ describe('AnalyticsPageComponent', () => {
 
     component.selectDimension('STUDENT');
     component.onTermSelectionChange({ academicYear: '2025-2026', termId: null, termIds: ['term-1', 'term-2'] });
-    component.onLecturerStudentDropdownOpen(true);
+    component.lecturerStudentSelect.onOpenChange(true);
 
     expect(sectionSvc.getSections).toHaveBeenCalledWith(undefined, undefined, undefined, 0, 100, undefined, '2025-2026');
     expect(enrollmentSvc.getEnrollmentsBySections).toHaveBeenCalledTimes(1);
-    expect(enrollmentSvc.getEnrollmentsBySections).toHaveBeenCalledWith(['sec-1', 'sec-2'], 'ENROLLED');
+    expect(enrollmentSvc.getEnrollmentsBySections).toHaveBeenCalledWith(['sec-1', 'sec-2'], 'ENROLLED', undefined, 0, 20);
     expect(enrollmentSvc.getEnrollments).not.toHaveBeenCalled();
+
+    // Chọn st-1 rồi tìm kiếm từ khóa mới trả về tập khác: nhãn st-1 vẫn được giữ trong options()
+    component.onSelectedStudentIdsChange(['st-1']);
+    enrollmentSvc.getEnrollmentsBySections.mockReturnValue(of({
+      content: [{ studentId: 'st-9', studentCode: 'SV009', studentName: 'Phạm Văn C', sectionIds: ['sec-1'] }],
+      page: 0,
+      size: 20,
+      totalElements: 1,
+      totalPages: 1,
+      last: true,
+    }));
+    vi.useFakeTimers();
+    component.lecturerStudentSelect.onSearch('SV009');
+    vi.advanceTimersByTime(350);
+    vi.useRealTimers();
+    expect(enrollmentSvc.getEnrollmentsBySections).toHaveBeenLastCalledWith(['sec-1', 'sec-2'], 'ENROLLED', 'SV009', 0, 20);
+    expect(component.lecturerStudentSelect.options().map(o => o.studentId)).toContain('st-1');
+    expect(component.lecturerStudentSelect.options().map(o => o.studentId)).toContain('st-9');
   });
 
   it('batch enrollments lỗi 403: hiện thông báo lỗi rõ ràng, dropdown rỗng, màn analytics không vỡ', async () => {
@@ -925,11 +990,11 @@ describe('AnalyticsPageComponent', () => {
 
     component.selectDimension('STUDENT');
     component.onSectionIdsChange(['sec-1']);
-    component.onLecturerStudentDropdownOpen(true);
+    component.lecturerStudentSelect.onOpenChange(true);
     fixture.detectChanges();
 
     expect(enrollmentSvc.getEnrollments).not.toHaveBeenCalled();
-    expect(component.lecturerStudentOptions()).toEqual([]);
+    expect(component.lecturerStudentSelect.options()).toEqual([]);
     expect(component.lecturerStudentsError()?.kind).toBe('FORBIDDEN');
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Không tải được danh sách sinh viên');

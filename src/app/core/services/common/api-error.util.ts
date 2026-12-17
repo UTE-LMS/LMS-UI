@@ -59,6 +59,12 @@ export function toApiError(err: unknown): IApiError | null {
   if (typeof candidate.status !== 'number' || typeof candidate.message !== 'string') {
     return null;
   }
+  const totalErrorCount = typeof candidate.totalErrorCount === 'number' && Number.isFinite(candidate.totalErrorCount)
+    ? candidate.totalErrorCount
+    : undefined;
+  const errorsTruncated = typeof candidate.errorsTruncated === 'boolean'
+    ? candidate.errorsTruncated
+    : undefined;
   return {
     timestamp: typeof candidate.timestamp === 'string' ? candidate.timestamp : '',
     status: candidate.status,
@@ -66,6 +72,8 @@ export function toApiError(err: unknown): IApiError | null {
     message: candidate.message,
     path: typeof candidate.path === 'string' ? candidate.path : '',
     fieldErrors: toFieldErrors(candidate.fieldErrors),
+    ...(totalErrorCount !== undefined ? { totalErrorCount } : {}),
+    ...(errorsTruncated !== undefined ? { errorsTruncated } : {}),
   };
 }
 
@@ -139,6 +147,8 @@ export function toUserError(err: unknown): IUserError {
     serverMessage,
     hint,
     fieldErrors,
+    totalErrorCount: api?.totalErrorCount ?? null,
+    errorsTruncated: api?.errorsTruncated ?? false,
     correlationId: correlationIdOf(err),
     retryable: RETRYABLE_KINDS.includes(kind),
     suggestReload: kind === 'CONFLICT',
@@ -162,6 +172,8 @@ export function buildReadError(
     serverMessage: options.serverMessage ?? null,
     hint: options.hint ?? null,
     fieldErrors: options.fieldErrors ?? [],
+    totalErrorCount: options.totalErrorCount ?? null,
+    errorsTruncated: options.errorsTruncated ?? false,
     correlationId: options.correlationId ?? null,
     retryable: options.retryable ?? true,
     suggestReload: options.suggestReload ?? false,

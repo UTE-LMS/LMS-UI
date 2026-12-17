@@ -145,6 +145,13 @@ export class CloPiMatrixTableComponent {
 
   readonly matrixClos = computed(() => this.matrix()?.clos ?? []);
   readonly matrixPis = computed(() => this.matrix()?.pis ?? []);
+  readonly matrixLinkMap = computed(() => {
+    const map = new Map<string, ICloPiLinkCell>();
+    for (const link of this.matrix()?.links ?? []) {
+      map.set(`${link.cloId}::${link.piId}`, link);
+    }
+    return map;
+  });
 
   constructor() {
     effect(() => {
@@ -227,7 +234,7 @@ export class CloPiMatrixTableComponent {
   protected readonly linkCellFn = (cloId: string, piId: string): ICloPiLinkCell | undefined => this.getLinkCell(cloId, piId);
 
   getLinkCell(cloId: string, piId: string): ICloPiLinkCell | undefined {
-    return this.matrix()?.links?.find(l => l.cloId === cloId && l.piId === piId);
+    return this.matrixLinkMap().get(`${cloId}::${piId}`);
   }
 
   openImportLinksModal(): void {

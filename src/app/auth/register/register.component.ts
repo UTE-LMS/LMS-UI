@@ -22,7 +22,7 @@ import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { NzTooltipModule } from 'ng-zorro-antd/tooltip';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { timer } from 'rxjs';
+import { finalize, timer } from 'rxjs';
 
 @Component({
   selector: 'app-register',
@@ -99,6 +99,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
         this.alert.error(this.langData.TAI_KHOAN_KHONG_HO_TRO);
       } else {
         this.authSvc.doRegisterForm('STUDENT', this.form.value)
+          .pipe(finalize(() => { void this.spinner.hide(); }))
           .subscribe({
             next: res => {
               if (res.message === 'Success') {
@@ -112,7 +113,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
                     email: this.form.get('email')?.value,
                     password: this.form.get('password')?.value,
                     remember: true,
-                  }).subscribe({
+                  }).pipe(finalize(() => { void this.spinner.hide(); })).subscribe({
                     next: resLogin => {
                       this.authSvc.setToken(resLogin?.token ?? '');
                       delete resLogin.token;
@@ -135,6 +136,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
       if (accessToken) {
         this.spinner.show();
         this.authSvc.doLoginGoogle(accessToken)
+          .pipe(finalize(() => { void this.spinner.hide(); }))
           .subscribe({
             next: res => {
               this.authSvc.setToken(res?.token ?? '');

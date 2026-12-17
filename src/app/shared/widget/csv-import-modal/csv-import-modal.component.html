@@ -50,6 +50,8 @@
           <app-import-error-table
             [errors]="result.errors"
             [failureCount]="result.failureCount"
+            [totalErrorCount]="result.totalErrorCount ?? null"
+            [errorsTruncated]="result.errorsTruncated ?? false"
             [keyColumnLabel]="keyColumnLabel()"
           />
         } @else {
