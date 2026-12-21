@@ -170,6 +170,8 @@ export const UrlConstant = {
     AUDIT_LOGS: environment.serverUrl + 'api/v1/audit-logs',
     AUDIT_LOG_SCORE_DIFFS: (id: string) => `${environment.serverUrl}api/v1/audit-logs/${id}/score-diffs`,
 
+    NOTIFICATIONS: environment.serverUrl + 'api/v1/notifications',
+
     // Categories
     DEMO_API: environment.serverUrl + 'rest/demo',
   },
@@ -222,6 +224,7 @@ export const UrlConstant = {
       REPORTS: '/mng/reports',
       ANALYTICS: '/mng/analytics',
       AUDIT_LOGS: '/mng/audit-logs',
+      NOTIFICATIONS: '/mng/notifications',
 
       CATEGORIES: '/mng/categories',
       ACADEMIC_RANKS: '/mng/categories/academic-ranks',

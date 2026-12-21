@@ -146,6 +146,12 @@ export const mngRoutes: Routes = [
         title: `Phân tích đa chiều | ${SystemConstant.WEB_NAME}`,
       },
       {
+        path: 'notifications',
+        canActivate: [canActiveGuard],
+        data: { listRoles: [SystemConstant.MNG_ROLE.ADMIN, SystemConstant.MNG_ROLE.DEAN, SystemConstant.MNG_ROLE.VICE_DEAN], breadcrumb: 'Thông báo' },
+        loadComponent: () => import('./notifications/notifications.component').then(m => m.NotificationsComponent),
+      },
+      {
         path: 'audit-logs',
         canActivate: [canActiveGuard],
         data: {

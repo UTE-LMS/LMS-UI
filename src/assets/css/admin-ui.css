@@ -198,6 +198,27 @@
   align-items: center !important;
 }
 
+/* Bộ lọc thông báo: phần danh sách được Ng-Zorro gắn vào overlay ngoài component. */
+.notification-filter-select.ant-select:not(.ant-select-customize-input) .ant-select-selector {
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  background-color: #f8fafc;
+  border-color: #94a3b8;
+  border-radius: 6px;
+  color: #1e293b;
+}
+
+.notification-filter-dropdown .ant-select-dropdown {
+  background-color: #fff;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 8px 20px rgb(15 23 42 / 18%);
+}
+
+.notification-filter-dropdown .ant-select-item { color: #1e293b; }
+.notification-filter-dropdown .ant-select-item-option-active:not(.ant-select-item-option-disabled) { background-color: #eff6ff; }
+.notification-filter-dropdown .ant-select-item-option-selected:not(.ant-select-item-option-disabled) { background-color: #dbeafe; color: #1e40af; }
+
 .modal-cancel-btn {
   border-radius: 8px;
   height: 36px;

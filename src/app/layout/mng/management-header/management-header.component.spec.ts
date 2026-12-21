@@ -3,13 +3,16 @@ import { provideRouter, Router } from '@angular/router';
 import { SystemConstant } from '@constants/system.constant';
 import { UrlConstant } from '@constants/url.constant';
 import { AuthService } from '@services/auth/auth.service';
-import { of } from 'rxjs';
+import { NotificationService } from '@services/notification/notification.service';
+import { of, Subject } from 'rxjs';
 import { ManagementHeaderComponent } from './management-header.component';
 
 describe('ManagementHeaderComponent (Header Admin Layout)', () => {
   let fixture: ComponentFixture<ManagementHeaderComponent>;
   let component: ManagementHeaderComponent;
   let router: Router;
+  const changed = new Subject<void>();
+  const notificationSvc = { changed$: changed.asObservable(), unreadCount: vi.fn(() => of({ count: 3 })) };
 
   const authSvc = {
     getUsername: vi.fn(() => 'admin'),
@@ -30,6 +33,7 @@ describe('ManagementHeaderComponent (Header Admin Layout)', () => {
       providers: [
         provideRouter([]),
         { provide: AuthService, useValue: authSvc },
+        { provide: NotificationService, useValue: notificationSvc },
       ],
     }).compileComponents();
 
@@ -43,6 +47,18 @@ describe('ManagementHeaderComponent (Header Admin Layout)', () => {
 
   it('khởi tạo thành công', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('AC chỉ ADMIN, DEAN, VICE_DEAN thấy thông báo và cập nhật số chưa đọc', () => {
+    for (const role of [SystemConstant.ROLE.ADMIN, SystemConstant.ROLE.DEAN, SystemConstant.ROLE.VICE_DEAN]) {
+      component.roles.set([role]);
+      expect(component.canSeeNotifications()).toBe(true);
+    }
+    component.roles.set([SystemConstant.ROLE.LECTURER]);
+    expect(component.canSeeNotifications()).toBe(false);
+    notificationSvc.unreadCount.mockReturnValueOnce(of({ count: 1 }));
+    changed.next();
+    expect(component.unreadCount()).toBe(1);
   });
 
   it('hiển thị thương hiệu LOMS và sidebar điều hướng theo UI.pdf', () => {

@@ -68,6 +68,7 @@ export class AuthService {
     localStorage.removeItem(SystemConstant.CURRENT_INFO);
     localStorage.removeItem(SystemConstant.CURRENT_INFO_DATA);
     localStorage.removeItem(SystemConstant.CURRENT_INFO_SKEY);
+    window.dispatchEvent(new Event('lms-session-changed'));
   }
 
   doLogout(redirectTo?: string, forceRedirectIfSamePath?: boolean): boolean {
@@ -311,6 +312,7 @@ export class AuthService {
     const hash = sha256(rawData + environment.keyGoogle);
     localStorage.setItem(SystemConstant.CURRENT_INFO_SKEY, hash);
     localStorage.setItem(SystemConstant.CURRENT_INFO_DATA, rawData);
+    window.dispatchEvent(new Event('lms-session-changed'));
   }
 
   getToken(): string {

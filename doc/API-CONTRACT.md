@@ -883,3 +883,7 @@ Phản hồi `200`:
 
 ### 6.8. F08: Kế Hoạch Cải Tiến Chất Lượng Liên Tục (Continuous Quality Improvement - CQI)
 - `GET /api/v1/cqi-plans`, `POST /api/v1/cqi-plans`, `PUT /api/v1/cqi-plans/{id}`, `GET /api/v1/cqi-plans/{id}/history` — Quản lý và theo dõi kế hoạch cải tiến chất lượng.
+
+### Thông báo thiếu liên kết CLO–PI (backend worktree feat/clo-pi-notifications)
+
+Hợp đồng dưới đây đối chiếu mã worktree, chưa xác nhận đã triển khai trên môi trường đang chạy. ADMIN, DEAN và VICE_DEAN gọi `GET /api/v1/notifications?page=&size=&unread=&resolved=`, `GET /api/v1/notifications/unread-count`, `PUT /api/v1/notifications/{id}/read` và `GET /api/v1/notifications/{id}/students?page=&size=`. Backend giới hạn phạm vi khoa và người nhận. `readAt` và `resolvedAt` độc lập; danh sách sinh viên phản ánh ghi danh hiện tại, không phải lịch sử. Một lớp có thể có nhiều thông báo theo phiên bản CTĐT. API trả ID lớp, đề cương và phiên bản CTĐT; giao diện tra cứu nhãn qua API hiện có và hiển thị ID khi không tra cứu được. Rà soát dữ liệu cũ bằng `POST /api/v1/notifications/reconcile` là thao tác vận hành ADMIN theo ADR 0025 của backend, không tự chạy từ giao diện.
