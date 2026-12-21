@@ -287,29 +287,4 @@ export class ListCurriculumVersionsComponent implements OnInit {
       },
     });
   }
-
-  confirmActivateVersion(version: IProgramVersion): void {
-    if (!this.canManage()) {
-      this.alert.error('Chỉ Quản trị viên hoặc Trưởng khoa / Phó trưởng khoa mới có quyền phê duyệt đưa phiên bản CTĐT vào áp dụng.');
-      return;
-    }
-
-    this.modal.confirm({
-      nzTitle: 'Phê duyệt áp dụng phiên bản CTĐT',
-      nzContent: `Bạn có chắc chắn muốn phê duyệt áp dụng phiên bản [${version.version}]? Sau khi áp dụng, phiên bản sẽ có hiệu lực chính thức và bị khóa không thể sửa đè.`,
-      nzOkText: 'Phê duyệt áp dụng',
-      nzOkType: 'primary',
-      nzOnOk: () => {
-        this.versionSvc.updateProgramVersionStatus(version.id, { status: 'ACTIVE' }).subscribe({
-          next: () => {
-            this.alert.success(`Phiên bản ${version.version} đã chuyển sang trạng thái Đang áp dụng chính thức.`);
-            this.loadVersions();
-          },
-          error: err => {
-            this.alert.error(toUserError(err).message);
-          },
-        });
-      },
-    });
-  }
 }

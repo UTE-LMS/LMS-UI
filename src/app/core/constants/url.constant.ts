@@ -55,7 +55,6 @@ export const UrlConstant = {
     PROGRAM_VERSION_IMPORT_PREVIEW: environment.serverUrl + 'api/v1/program-versions/import/preview',
     PROGRAM_VERSION_LOCK: (id: string) => `${environment.serverUrl}api/v1/program-versions/${id}/lock`,
     PROGRAM_VERSION_DETAIL: (id: string) => `${environment.serverUrl}api/v1/program-versions/${id}`,
-    PROGRAM_VERSION_STATUS: (id: string) => `${environment.serverUrl}api/v1/program-versions/${id}/status`,
     PROGRAM_VERSION_SYLLABI: (pvId: string) => `${environment.serverUrl}api/v1/program-versions/${pvId}/syllabi`,
     PLOS: (pvId: string) => `${environment.serverUrl}api/v1/program-versions/${pvId}/plos`,
     PLO_DETAIL: (pvId: string, id: string) => `${environment.serverUrl}api/v1/program-versions/${pvId}/plos/${id}`,
@@ -87,7 +86,6 @@ export const UrlConstant = {
     SYLLABUS_LOCK: (id: string) => `${environment.serverUrl}api/v1/syllabi/${id}/lock`,
     SYLLABUS_DETAIL: (id: string) => `${environment.serverUrl}api/v1/syllabi/${id}`,
     SYLLABUS_DETAIL_COMPOSITE: (id: string) => `${environment.serverUrl}api/v1/syllabi/${id}/detail`,
-    SYLLABUS_STATUS: (id: string) => `${environment.serverUrl}api/v1/syllabi/${id}/status`,
 
     SYLLABUS_CLOS: (syllabusId: string) => `${environment.serverUrl}api/v1/syllabi/${syllabusId}/clos`,
     SYLLABUS_CHAPTERS: (syllabusId: string) => `${environment.serverUrl}api/v1/syllabi/${syllabusId}/chapters`,

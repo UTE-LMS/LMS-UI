@@ -173,15 +173,6 @@ describe('SyllabusService (F03 Import CSV, Status & Lock)', () => {
     req.flush({});
   });
 
-  it('updateSyllabusStatus gửi PUT /api/v1/syllabi/{id}/status', () => {
-    service.updateSyllabusStatus(syllabusId, 'CONFIRMED').subscribe();
-    const req = http.expectOne(UrlConstant.API.SYLLABUS_STATUS(syllabusId));
-    expect(req.request.method).toBe('PUT');
-    expect(req.request.body).toEqual({ status: 'CONFIRMED' });
-    expect(req.request.context.get(INLINE_ERRORS)).toBe(true);
-    req.flush({});
-  });
-
   it('getChapters gọi GET /api/v1/syllabi/{syllabusId}/chapters', () => {
     service.getChapters(syllabusId).subscribe(res => {
       expect(res).toHaveLength(1);
