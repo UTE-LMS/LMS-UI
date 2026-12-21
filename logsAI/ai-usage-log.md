@@ -2052,3 +2052,15 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Kiểm chứng:** Kiểm tra trên bản sao nội dung đã stage: `npm run lint` và `npm run build` đạt; `npm test -- --no-watch` với localStorage đạt 151 file, 1.413 test (jsdom có cảnh báo điều hướng và lỗi kết nối); 13/13 test Playwright với API giả lập đạt. Bản sao ban đầu ở ổ C không build được vì đường dẫn font qua junction khác ổ; bản sao cùng ổ D chạy thành công. Backend thật chưa được kiểm thử đầu-cuối.
 - **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_.
 - **Commit:** Commit chứa mục này; cập nhật mã commit sau khi tạo.
+
+---
+
+## Phiên ngày 2026-12-21 — Đưa thay đổi CTĐT và đề cương sang PR riêng
+
+- **Sinh viên yêu cầu:** `minhat5` (theo cấu hình Git; chờ xác nhận).
+- **Công cụ / mô hình:** Codex / GPT-6.
+- **Yêu cầu:** Giữ các thay đổi chưa commit, tạo nhánh và PR riêng, sau đó chuyển workspace về `main`.
+- **Phạm vi:** Nhóm thay đổi có sẵn loại bỏ client đổi trạng thái CTĐT/đề cương và mã phê duyệt không còn được gọi; các endpoint backend vẫn tồn tại. AI chuyển thay đổi sang nhánh dựa trên `origin/main`, sửa định dạng `program-version.service.spec.ts` và bổ sung mục nhật ký này; không nhận là tác giả của các thay đổi đã có sẵn.
+- **Kiểm chứng:** `npm run lint` và `npm run build` thành công; `npm test -- --no-watch` với localStorage cho Node: 151 file, 1.411 test đạt, jsdom in cảnh báo không hỗ trợ điều hướng. Chưa kiểm thử backend đầu-cuối trong phiên này.
+- **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_.
+- **Commit:** Commit chứa mục này; cập nhật mã commit sau khi tạo.

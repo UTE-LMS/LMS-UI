@@ -7,7 +7,6 @@ import {
   ISyllabusChapter,
   ISyllabusCsvImportResponse,
   ISyllabusDetailResponse,
-  ISyllabusStatusUpdateRequest,
   SyllabusStatus,
   SyllabusTemplatePart,
 } from '@models/course/syllabus.model';
@@ -161,13 +160,6 @@ export class SyllabusService {
 
   lockSyllabus(id: string): Observable<ISyllabus> {
     return this.http.put<ISyllabus>(UrlConstant.API.SYLLABUS_LOCK(id), {}, {
-      context: this.inlineErrors(),
-    });
-  }
-
-  updateSyllabusStatus(id: string, status: SyllabusStatus): Observable<ISyllabus> {
-    const body: ISyllabusStatusUpdateRequest = { status };
-    return this.http.put<ISyllabus>(UrlConstant.API.SYLLABUS_STATUS(id), body, {
       context: this.inlineErrors(),
     });
   }

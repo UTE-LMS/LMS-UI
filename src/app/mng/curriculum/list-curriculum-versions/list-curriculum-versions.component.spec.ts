@@ -98,7 +98,6 @@ describe('ListCurriculumVersionsComponent (F02 US-05, M4 2-Step CSV Import & Loc
     importProgramCsv: vi.fn(() => of(mockImportResponse)),
     lockProgramVersion: vi.fn(() => of({ ...mockVersions[0], status: 'ARCHIVED' as const })),
     downloadImportTemplate: vi.fn(() => of(new Blob(['template']))),
-    updateProgramVersionStatus: vi.fn(() => of(mockVersions[0])),
   };
 
   const ploPiSvc = {
@@ -257,15 +256,9 @@ describe('ListCurriculumVersionsComponent (F02 US-05, M4 2-Step CSV Import & Loc
     expect(component.formatCohorts('2026-HK1')).toBe('2026-HK1');
   });
 
-  it('Người dùng không có quyền canManage thì không được tự áp dụng hoặc khóa phiên bản', () => {
+  it('Người dùng không có quyền canManage thì không được khóa phiên bản', () => {
     component.userRoles.set([SystemConstant.ROLE.LECTURER]);
     expect(component.canManage()).toBe(false);
-    component.confirmActivateVersion(mockVersions[1]);
-    expect(alertSvc.error).toHaveBeenCalledWith(
-      expect.stringContaining('Chỉ Quản trị viên hoặc Trưởng khoa / Phó trưởng khoa mới có quyền phê duyệt đưa phiên bản CTĐT vào áp dụng'),
-    );
-
-    alertSvc.error.mockClear();
     component.confirmLockVersion(mockVersions[0]);
     expect(alertSvc.error).toHaveBeenCalledWith(
       expect.stringContaining('Bạn không có quyền khóa phiên bản chương trình đào tạo này'),

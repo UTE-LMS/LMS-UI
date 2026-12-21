@@ -48,10 +48,6 @@ export interface IProgramVersionUpdateRequest {
   applicableCohort?: string;
 }
 
-export interface IProgramVersionStatusUpdateRequest {
-  status: ProgramVersionStatus;
-}
-
 export interface IProgramCsvImportResponse {
   programVersionId: string | null;
   programId: string;

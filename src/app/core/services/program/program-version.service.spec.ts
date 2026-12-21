@@ -3,10 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { UrlConstant } from '@constants/url.constant';
 import { INLINE_ERRORS } from '@interceptors/http-context.token';
-import {
-  IProgramVersion,
-  IProgramVersionStatusUpdateRequest,
-} from '@models/program/program-version.model';
+import { IProgramVersion } from '@models/program/program-version.model';
 import { ProgramVersionService } from './program-version.service';
 
 describe('ProgramVersionService (F02 Import CSV, Status & Lock)', () => {
@@ -131,20 +128,5 @@ describe('ProgramVersionService (F02 Import CSV, Status & Lock)', () => {
     expect(body.get('durationYears')).toBe('4.5');
     expect(body.get('applicableCohort')).toBe('K2025');
     req.flush({ programVersionId: 'ver_new', programId: 'prog_123', version: '2026-v1', status: 'ACTIVE' });
-  });
-
-  it('cập nhật trạng thái phiên bản gửi PUT tới endpoint status', () => {
-    const payload: IProgramVersionStatusUpdateRequest = {
-      status: 'ACTIVE',
-    };
-
-    service.updateProgramVersionStatus('ver_1', payload).subscribe(res => {
-      expect(res.status).toBe('ACTIVE');
-    });
-
-    const req = httpMock.expectOne(UrlConstant.API.PROGRAM_VERSION_STATUS('ver_1'));
-    expect(req.request.method).toBe('PUT');
-    expect(req.request.body).toEqual(payload);
-    req.flush({ id: 'ver_1', status: 'ACTIVE' });
   });
 });

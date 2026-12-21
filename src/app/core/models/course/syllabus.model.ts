@@ -27,10 +27,6 @@ export interface ISyllabusRequest {
   extra?: Record<string, unknown>;
 }
 
-export interface ISyllabusStatusUpdateRequest {
-  status: SyllabusStatus;
-}
-
 export interface ISyllabusChapterCloBrief {
   id: string;
   code: string;

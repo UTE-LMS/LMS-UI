@@ -6,7 +6,6 @@ import { IPagedResults } from '@models/common/response-data.model';
 import {
   IProgramCsvImportResponse,
   IProgramVersion,
-  IProgramVersionStatusUpdateRequest,
   ProgramVersionStatus,
 } from '@models/program/program-version.model';
 import { Observable } from 'rxjs';
@@ -125,15 +124,6 @@ export class ProgramVersionService {
 
   lockProgramVersion(id: string): Observable<IProgramVersion> {
     return this.http.put<IProgramVersion>(UrlConstant.API.PROGRAM_VERSION_LOCK(id), {}, {
-      context: this.inlineErrors(),
-    });
-  }
-
-  updateProgramVersionStatus(
-    id: string,
-    model: IProgramVersionStatusUpdateRequest,
-  ): Observable<IProgramVersion> {
-    return this.http.put<IProgramVersion>(UrlConstant.API.PROGRAM_VERSION_STATUS(id), model, {
       context: this.inlineErrors(),
     });
   }
