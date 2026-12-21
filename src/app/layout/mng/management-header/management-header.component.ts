@@ -1,5 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { SystemConstant } from '@constants/system.constant';
 import { UrlConstant } from '@constants/url.constant';
@@ -17,6 +18,8 @@ import { auditLogsMngMenu } from '@mng/audit-logs/audit-logs.menu';
 import { studentsMngMenu } from '@mng/students/students.menu';
 import { usersMngMenu } from '@mng/users/users.menu';
 import { AuthService } from '@services/auth/auth.service';
+import { NotificationService } from '@services/notification/notification.service';
+import { catchError, fromEvent, merge, of, startWith, switchMap } from 'rxjs';
 import { NzDropdownModule } from 'ng-zorro-antd/dropdown';
 import { NzMenuModule } from 'ng-zorro-antd/menu';
 
@@ -46,6 +49,8 @@ const dashboardMenu: ISiderMenu[] = [
 export class ManagementHeaderComponent implements OnInit {
   private readonly authSvc = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly notificationSvc = inject(NotificationService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly urlConst = UrlConstant;
 
@@ -53,6 +58,8 @@ export class ManagementHeaderComponent implements OnInit {
   readonly fullName = signal('');
   readonly roles = signal<string[]>([]);
   readonly mobileMenuOpen = signal(false);
+  readonly unreadCount = signal<number | null>(null);
+  readonly canSeeNotifications = computed(() => this.roles().some(role => [SystemConstant.ROLE.ADMIN, SystemConstant.ROLE.DEAN, SystemConstant.ROLE.VICE_DEAN].some(allowed => allowed === role)));
 
   /**
    * Danh sách mục điều hướng trên sidebar được tổng hợp từ menu của từng chức năng.
@@ -153,6 +160,20 @@ export class ManagementHeaderComponent implements OnInit {
 
   ngOnInit(): void {
     this.refreshUserInfo();
+    merge(
+      this.notificationSvc.changed$,
+      fromEvent(window, 'storage'),
+      fromEvent(window, 'lms-session-changed'),
+      fromEvent(window, 'focus'),
+    ).pipe(
+      startWith(null),
+      switchMap(() => {
+        this.unreadCount.set(null);
+        this.refreshUserInfo();
+        return this.canSeeNotifications() ? this.notificationSvc.unreadCount().pipe(catchError(() => of(null))) : of(null);
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(result => this.unreadCount.set(result?.count ?? null));
   }
 
   refreshUserInfo(): void {

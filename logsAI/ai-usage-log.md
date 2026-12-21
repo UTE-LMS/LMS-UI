@@ -1876,6 +1876,7 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_
 - **Commit:** _chưa commit_
 
+
 ---
 
 ## Phiên ngày 2026-12-16 — Cố định cột định danh khi cuộn ngang ở Ma trận CLO × PI và Bảng điểm sinh viên
@@ -1986,3 +1987,68 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
   - `npx ng test --no-watch --include src/app/core/interceptors/auth.interceptor.spec.ts` (kèm `NODE_OPTIONS=--localstorage-file=...`): **14/14 tests pass** trên `vite@7.3.8`.
 - **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_
 - **Commit:** _chưa commit_
+
+---
+
+## Phiên ngày 2026-12-21 — Giao diện thông báo thiếu liên kết CLO–PI
+
+- **Sinh viên yêu cầu:** `minhat5` (theo cấu hình Git; chờ xác nhận).
+- **Công cụ / mô hình:** Codex / GPT-6.
+- **Prompt chính:** Triển khai thông báo thiếu liên kết CLO–PI, đối chiếu backend worktree, phân quyền, lọc, phân trang, đánh dấu đọc và danh sách sinh viên hiện tại; không commit/push.
+- **File AI sinh/sửa:** `src/app/core/models/notification/notification.model.ts`, `src/app/core/services/notification/notification.service.ts`, `notification.service.spec.ts`, `src/app/mng/notifications/notifications.component.ts`, `.html`, `.spec.ts`, `src/app/core/constants/url.constant.ts`, `src/app/core/services/auth/auth.service.ts`, `src/app/layout/mng/management-header/management-header.component.ts`, `.html`, `.spec.ts`, `src/app/mng/mng.routes.ts`, `doc/API-CONTRACT.md`, nhật ký này.
+- **Lỗi AI tự phát hiện:** Build đầu báo sai kiểu `includes` do vai trò là chuỗi tổng quát; sửa bằng so sánh từng vai trò. Lần test toàn bộ đầu thiếu cấu hình Node localStorage, đã dừng và chạy lại với `NODE_OPTIONS`.
+- **Kiểm chứng:** Đã đối chiếu controller, DTO và service trong backend worktree. `npm run build` và `npm run build:dev` thành công; lint các file liên quan thành công. `npm run lint` toàn repo báo hai lỗi định dạng trong `program-version.service.spec.ts` và `list-curriculum-versions.component.ts` đã có thay đổi trước phiên. `npm test -- --no-watch` với `NODE_OPTIONS` cấu hình localStorage: 151 file, 1.409 test đạt; jsdom in cảnh báo điều hướng. Chạy riêng ba file thông báo/header sau khi bổ sung test: 15 test đạt. Môi trường `localhost:8090` trả 401 khi chưa đăng nhập, chưa xác nhận bản backend đang chạy chứa API mới; chưa kiểm thử đầu-cuối hoặc responsive.
+- **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_.
+- **Commit:** _chưa commit_; cập nhật mã commit sau khi commit.
+
+
+---
+
+## Phiên ngày 2026-12-21 — Kiểm thử trình duyệt thông báo CLO–PI
+
+- **Sinh viên yêu cầu:** `minhat5` (theo cấu hình Git; chờ xác nhận).
+- **Công cụ / mô hình:** Codex / GPT-6.
+- **Prompt chính:** Kiểm thử giao diện thông báo đã triển khai.
+- **File AI sinh/sửa:** `e2e/notifications.e2e.ts` và nhật ký này. Test dùng API giả lập và dữ liệu gắn nhãn DỮ LIỆU THỬ NGHIỆM.
+- **Kiểm chứng:** `npx playwright test -c e2e/playwright.config.ts e2e/notifications.e2e.ts --workers=1`: 13/13 đạt trong Chromium; bao gồm quyền, lọc, đánh dấu đọc, cả hai loại phân trang, tải/rỗng/lỗi, 403, đổi phiên giữa các tab, ba độ rộng 375/768/1440 và axe mức serious/critical. `npx tsc -p e2e/tsconfig.json --noEmit`: thành công. Endpoint health của API cục bộ trả 200; API docs và hai endpoint thông báo trả 401 khi chưa xác thực, chưa xác định bản backend đang chạy và chưa kiểm thử đầu-cuối với backend thật.
+- **Lỗi AI tự phát hiện:** Kiểm tra TypeScript ban đầu phát hiện kiểu dữ liệu fixture quá hẹp khi chuyển trạng thái đọc; dùng interface phản hồi thông báo thực tế và kiểm tra lại thành công. ESLint bỏ qua thư mục e2e theo cấu hình hiện tại, nên không coi lệnh ESLint file này là kiểm tra đạt.
+- **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_.
+- **Commit:** _chưa commit_; cập nhật mã commit sau khi commit.
+
+---
+
+## Phiên ngày 2026-12-21 — Cải thiện màu nền thông báo
+
+- **Sinh viên yêu cầu:** `minhat5` (theo cấu hình Git; chờ xác nhận).
+- **Công cụ / mô hình:** Codex / GPT-6.
+- **Prompt chính:** Sửa các component thông báo có nền trong suốt và khó nhìn, đồng bộ màu với trang khác.
+- **File AI sinh/sửa:** `src/app/mng/notifications/notifications.component.html`, `notifications.component.css`, `notifications.component.ts`, `e2e/notifications.e2e.ts`, nhật ký này.
+- **Kiểm chứng:** `npm run build` thành công; `npm test -- --no-watch` với cấu hình localStorage cho Node: 151 file, 1.411 test đạt, jsdom in cảnh báo điều hướng. Playwright với máy chủ riêng cổng 4299: 13/13 đạt, gồm kiểm tra nền thực tế, axe và ba độ rộng 375/768/1440; đã xem ảnh desktop và điện thoại với dữ liệu giả. ESLint file component và TypeScript E2E thành công. Lint toàn repo vẫn báo hai lỗi định dạng đã có từ trước trong `program-version.service.spec.ts` và `list-curriculum-versions.component.ts`.
+- **Lỗi AI tự phát hiện:** Lần Playwright đầu tái sử dụng máy chủ cũ trong lúc tệp template được thay, gây overlay Vite và hiển thị bản cũ; chạy lại trên máy chủ mới sau khi build, 13/13 đạt.
+- **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_.
+- **Commit:** _chưa commit_; cập nhật mã commit sau khi commit.
+
+---
+
+## Phiên ngày 2026-12-21 — Sửa nền danh sách chọn thông báo
+
+- **Sinh viên yêu cầu:** `minhat5` (theo cấu hình Git; chờ xác nhận).
+- **Công cụ / mô hình:** Codex / GPT-6.
+- **Prompt chính:** Combobox vẫn trong suốt, cần có màu nền.
+- **File AI sinh/sửa:** `src/app/mng/notifications/notifications.component.html`, `notifications.component.ts`, `notifications.component.css`, `src/assets/css/admin-ui.css`, `e2e/notifications.e2e.ts`, nhật ký này.
+- **Kiểm chứng:** `npm run build` thành công; `npm test -- --no-watch` với localStorage: 151 file, 1.411 test đạt, jsdom in cảnh báo điều hướng. Playwright chạy trên máy chủ cổng 4299: 13/13 đạt, kiểm tra màu nền ô chọn và danh sách đang mở tại 375/768/1440 px, axe và chức năng lọc; đã xem ảnh danh sách đang mở. ESLint component và TypeScript E2E thành công. `npm run lint` toàn repo vẫn báo hai lỗi định dạng sẵn có trong `program-version.service.spec.ts` và `list-curriculum-versions.component.ts`.
+- **Lỗi AI tự phát hiện:** Lần trước chỉ kiểm tra nền ô chọn đóng. Khi chuyển sang Ng-Zorro, test ban đầu chọn nhầm vai trò và vùng click; sửa test theo nhãn và vùng điều khiển thực tế, chạy lại thành công.
+- **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_.
+- **Commit:** _chưa commit_; cập nhật mã commit sau khi commit.
+
+---
+
+## Phiên ngày 2026-12-21 — Đưa giao diện thông báo lên PR
+
+- **Sinh viên yêu cầu:** `minhat5` (theo cấu hình Git; chờ xác nhận).
+- **Công cụ / mô hình:** Codex / GPT-6.
+- **Prompt chính:** Push mã và tạo PR về `main`.
+- **Phạm vi:** Chỉ stage tính năng thông báo và tài liệu liên quan; giữ ngoài commit các thay đổi CTĐT và đề cương có sẵn.
+- **Kiểm chứng:** Kiểm tra trên bản sao nội dung đã stage: `npm run lint` và `npm run build` đạt; `npm test -- --no-watch` với localStorage đạt 151 file, 1.413 test (jsdom có cảnh báo điều hướng và lỗi kết nối); 13/13 test Playwright với API giả lập đạt. Bản sao ban đầu ở ổ C không build được vì đường dẫn font qua junction khác ổ; bản sao cùng ổ D chạy thành công. Backend thật chưa được kiểm thử đầu-cuối.
+- **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_.
+- **Commit:** Commit chứa mục này; cập nhật mã commit sau khi tạo.

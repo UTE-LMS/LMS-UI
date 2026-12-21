@@ -1,0 +1,75 @@
+<app-page-header title="Thông báo thiếu liên kết CLO–PI" subtitle="Theo dõi các đề cương chưa có liên kết với phiên bản CTĐT." [showUnderline]="true" />
+
+<section class="notification-filters" aria-label="Bộ lọc thông báo">
+  <div class="filter-field">
+    <label for="notification-read-filter">Trạng thái đọc</label>
+    <nz-select nzId="notification-read-filter" class="notification-filter-select" nzDropdownClassName="notification-filter-dropdown"
+      [(ngModel)]="readFilter" (ngModelChange)="applyFilters()">
+      <nz-option nzValue="" nzLabel="Tất cả" /><nz-option nzValue="unread" nzLabel="Chưa đọc" /><nz-option nzValue="read" nzLabel="Đã đọc" />
+    </nz-select>
+  </div>
+  <div class="filter-field">
+    <label for="notification-resolved-filter">Trạng thái xử lý</label>
+    <nz-select nzId="notification-resolved-filter" class="notification-filter-select" nzDropdownClassName="notification-filter-dropdown"
+      [(ngModel)]="resolvedFilter" (ngModelChange)="applyFilters()">
+      <nz-option nzValue="" nzLabel="Tất cả" /><nz-option nzValue="open" nzLabel="Đang xử lý" /><nz-option nzValue="resolved" nzLabel="Đã xử lý" />
+    </nz-select>
+  </div>
+</section>
+
+@if (loading()) { <p class="notification-state" role="status">Đang tải thông báo…</p> }
+@if (error(); as problem) { <div class="notification-state"><app-error-state [error]="problem" (retry)="load()" /></div> }
+@if (actionError(); as problem) { <div class="notification-state"><app-error-state [error]="problem" [allowRetry]="false" /></div> }
+@if (!loading() && !error()) {
+  @if (items().length === 0) {
+    <div class="notification-state"><app-empty-state title="Không có thông báo" description="Thử thay đổi bộ lọc hoặc quay lại sau." /></div>
+  }
+  <div class="notification-list">
+    @for (item of items(); track item.id) {
+      <article class="notification-card" [class.is-unread]="!item.readAt">
+        <div class="notification-card-heading">
+          <h2>{{ item.title }}</h2>
+          <div class="notification-badges">
+            <span class="notification-badge" [class.badge-unread]="!item.readAt" [class.badge-read]="item.readAt">{{ item.readAt ? 'Đã đọc' : 'Chưa đọc' }}</span>
+            <span class="notification-badge" [class.badge-resolved]="item.resolvedAt" [class.badge-open]="!item.resolvedAt">{{ item.resolvedAt ? 'Đã xử lý' : 'Đang xử lý' }}</span>
+          </div>
+        </div>
+        <p class="notification-message">{{ item.message }}</p>
+        <div class="notification-context">
+          <span><strong>Lớp:</strong> {{ item.sectionLabel }}</span>
+          <span><strong>Đề cương:</strong> {{ item.syllabusLabel }}</span>
+          <span><strong>Phiên bản CTĐT:</strong> {{ item.programLabel }}</span>
+        </div>
+        <p class="notification-meta">{{ item.affectedStudentCount }} sinh viên ảnh hưởng · {{ item.createdAt | date:'dd/MM/yyyy HH:mm' }}</p>
+        <div class="notification-actions">
+          @if (!item.readAt) { <button nz-button type="button" [disabled]="marking() !== null" (click)="markRead(item)">Đánh dấu đã đọc</button> }
+          <button nz-button nzType="primary" type="button" (click)="showStudents(item)">Xem sinh viên ảnh hưởng</button>
+        </div>
+      </article>
+    }
+  </div>
+  @if (total() > size) { <div class="notification-pagination"><nz-pagination [nzPageIndex]="page()" [nzPageSize]="size" [nzTotal]="total()" (nzPageIndexChange)="changePage($event)" /></div> }
+}
+
+@if (selected(); as item) {
+  <section class="notification-detail" aria-labelledby="affected-title">
+    <div class="notification-detail-heading">
+      <div>
+        <h2 id="affected-title">Sinh viên ảnh hưởng · {{ item.sectionLabel }} · {{ item.programLabel }}</h2>
+        <p>Danh sách theo ghi danh hiện tại, kể cả khi thông báo đã xử lý; không phải danh sách lịch sử.</p>
+      </div>
+      <button nz-button type="button" (click)="closeStudents()">Đóng chi tiết</button>
+    </div>
+    @if (studentsLoading()) { <p class="detail-loading" role="status">Đang tải sinh viên…</p> }
+    @if (studentError(); as problem) { <app-error-state [error]="problem" (retry)="loadStudents()" /> }
+    @if (students(); as result) {
+      @if (result.content.length === 0) { <app-empty-state title="Không có sinh viên trong danh sách hiện tại" /> }
+      @if (result.content.length > 0) {
+        <div class="student-table-wrapper"><table class="student-table"><thead><tr><th scope="col">Mã sinh viên</th><th scope="col">Họ tên</th></tr></thead>
+          <tbody>@for (student of result.content; track student.id) { <tr><td>{{ student.studentCode }}</td><td>{{ student.fullName }}</td></tr> }</tbody>
+        </table></div>
+      }
+      @if (result.totalElements > size) { <div class="notification-pagination"><nz-pagination [nzPageIndex]="studentPage()" [nzPageSize]="size" [nzTotal]="result.totalElements" (nzPageIndexChange)="changeStudentPage($event)" /></div> }
+    }
+  </section>
+}
