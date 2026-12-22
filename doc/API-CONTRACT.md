@@ -754,7 +754,8 @@ Phản hồi `200`:
 - `PUT /syllabi/{id}/lock`, `PUT /syllabi/{id}/status` — Khóa / chuyển trạng thái đề cương (`ADMIN`, `DEAN`/`VICE_DEAN` cùng Khoa; **chặn `LECTURER`**).
 - `GET /syllabi/{syllabusId}/chapters` — Danh sách chương đề cương (sắp theo `code ASC`). Đã gỡ bỏ hoàn toàn chức năng import chương riêng lẻ theo ADR 0019.
 - `GET /syllabi/{syllabusId}/clo-pi-links?programVersionId=`, `GET /syllabi/{syllabusId}/clo-pi-matrix?programVersionId=` — Đọc liên kết và ma trận `CLO–PI`.
-- `GET /syllabi/{syllabusId}/clo-pi-links/import-template?format=csv|xlsx`, `POST /syllabi/{syllabusId}/clo-pi-links/import/preview?programVersionId=`, `POST /syllabi/{syllabusId}/clo-pi-links/import?programVersionId=` — Import liên kết `CLO–PI` liên khoa theo riêng `programVersionId` (`ADMIN` hoặc `DEAN`/`VICE_DEAN` Khoa sở hữu CTĐT; không mở API CRUD gán tay từng liên kết).
+- `GET /syllabi/{syllabusId}/clo-pi-links/import-template?programVersionId={id}&format=csv|xlsx`, `POST /syllabi/{syllabusId}/clo-pi-links/import/preview?programVersionId=`, `POST /syllabi/{syllabusId}/clo-pi-links/import?programVersionId=` — Import liên kết `CLO–PI` liên khoa theo riêng `programVersionId` (`ADMIN` hoặc `DEAN`/`VICE_DEAN` Khoa sở hữu CTĐT; không mở API CRUD gán tay từng liên kết). `programVersionId` là bắt buộc khi tải mẫu; `format` mặc định là CSV khi bỏ qua.
+- Mẫu điền sẵn `cloCode`; người dùng điền `piCode` và `linkWeight`. PI hợp lệ theo học phần của đề cương và phiên bản CTĐT được backend cung cấp trong sheet Excel `PI tham khao - khong sua` (được khóa) hoặc cột CSV `PI_hop_le_tham_khao`. Không cần sửa thông tin tham khảo; backend xác thực lại PI khi xem trước và import, không tin dữ liệu tham khảo trong tệp.
 
 ### 6.3. F04: Bài Đánh Giá & Khóa Ma Trận Đề Thi (OBE v0.7 / ADR 0017)
 

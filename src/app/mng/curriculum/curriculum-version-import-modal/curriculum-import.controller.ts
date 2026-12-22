@@ -30,6 +30,8 @@ export interface ICurriculumImportController {
   readonly importApplicableCohort: WritableSignal<string>;
   readonly importDurationYears: WritableSignal<number | null>;
   readonly importTotalCredits: WritableSignal<number | null>;
+  readonly importMode: WritableSignal<ImportTemplateFormat>;
+  readonly fileError: WritableSignal<string | null>;
   readonly selectedFile: WritableSignal<File | null>;
   readonly isImporting: WritableSignal<boolean>;
   readonly importResult: WritableSignal<IProgramCsvImportResponse | null>;
@@ -38,6 +40,7 @@ export interface ICurriculumImportController {
   readonly isImportingCourses: WritableSignal<boolean>;
   readonly coursesImportResult: WritableSignal<IProgramCourseCsvImportResponse | null>;
   readonly previewRows: Signal<ICurriculumPreviewRow[]>;
+  setImportMode(mode: ImportTemplateFormat): void;
   openImportModal(): void;
   closeImportModal(): void;
   downloadImportTemplate(format?: ImportTemplateFormat): void;
@@ -63,6 +66,8 @@ export function createCurriculumImportController(
   const importApplicableCohort = signal('');
   const importDurationYears = signal<number | null>(null);
   const importTotalCredits = signal<number | null>(null);
+  const importMode = signal<ImportTemplateFormat>('xlsx');
+  const fileError = signal<string | null>(null);
   const selectedFile = signal<File | null>(null);
   const isImporting = signal(false);
   const importResult = signal<IProgramCsvImportResponse | null>(null);
@@ -143,6 +148,8 @@ export function createCurriculumImportController(
     importApplicableCohort,
     importDurationYears,
     importTotalCredits,
+    importMode,
+    fileError,
     selectedFile,
     isImporting,
     importResult,
@@ -152,8 +159,18 @@ export function createCurriculumImportController(
     coursesImportResult,
     previewRows,
 
+    setImportMode(mode: ImportTemplateFormat): void {
+      if (importMode() !== mode) {
+        importMode.set(mode);
+        fileError.set(null);
+        selectedFile.set(null);
+      }
+    },
+
     openImportModal(): void {
       importStep.set(0);
+      importMode.set('xlsx');
+      fileError.set(null);
       importVersion.set('');
       importApplicableCohort.set('');
       importDurationYears.set(null);
@@ -193,7 +210,7 @@ export function createCurriculumImportController(
       const ver = importVersion().trim();
       const file = selectedFile();
       if (!ver || !file) {
-        deps.alert.warning('Vui lòng nhập tên phiên bản và chọn tệp CSV');
+        deps.alert.warning('Vui lòng nhập tên phiên bản và chọn tệp import');
         return;
       }
       const metadata = buildImportMetadata();

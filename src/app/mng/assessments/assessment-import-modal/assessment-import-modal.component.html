@@ -8,25 +8,53 @@
 >
   <ng-container *nzModalContent>
     @if (step() === 1) {
+      <div class="mb-4">
+        <span class="block text-xs font-semibold text-slate-700 mb-1.5">Hình thức nạp tệp <span class="text-rose-500">*</span></span>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Hình thức nạp tệp bài kiểm tra">
+          <button id="btn-assessment-mode-xlsx" type="button" role="radio"
+            [attr.aria-checked]="importFormat() === 'xlsx'" (click)="setImportFormat('xlsx')"
+            [disabled]="isPreviewing() || isSaving()" class="text-left rounded-xl border p-3 transition cursor-pointer"
+            [class.border-blue-600]="importFormat() === 'xlsx'" [class.bg-blue-50]="importFormat() === 'xlsx'"
+            [class.border-slate-200]="importFormat() !== 'xlsx'" [class.bg-white]="importFormat() !== 'xlsx'">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold text-xs text-slate-900"><i class="fa-solid fa-file-excel text-emerald-700 mr-1.5" aria-hidden="true"></i>Excel (.xlsx)</span>
+              <span class="rounded-full bg-emerald-700 text-white px-2 py-0.5 text-[10px] font-semibold">Khuyến nghị</span>
+            </div>
+            <p class="m-0 mt-1 text-[11px] text-slate-600">1 tệp gồm 2 sheet: <code>Items</code> và <code>CloWeights</code>.</p>
+          </button>
+          <button id="btn-assessment-mode-csv" type="button" role="radio"
+            [attr.aria-checked]="importFormat() === 'csv'" (click)="setImportFormat('csv')"
+            [disabled]="isPreviewing() || isSaving()" class="text-left rounded-xl border p-3 transition cursor-pointer"
+            [class.border-blue-600]="importFormat() === 'csv'" [class.bg-blue-50]="importFormat() === 'csv'"
+            [class.border-slate-200]="importFormat() !== 'csv'" [class.bg-white]="importFormat() !== 'csv'">
+            <span class="font-semibold text-xs text-slate-900"><i class="fa-solid fa-file-csv text-blue-700 mr-1.5" aria-hidden="true"></i>CSV (.csv)</span>
+            <p class="m-0 mt-1 text-[11px] text-slate-600">Tệp câu hỏi bắt buộc và tệp trọng số CLO tùy chọn.</p>
+          </button>
+        </div>
+      </div>
       <div class="bg-blue-50/70 border border-blue-200 rounded-lg p-3.5 mb-4 text-xs text-blue-900 leading-relaxed">
         <div class="flex flex-col gap-2.5">
           <div class="font-semibold text-blue-950 flex items-center gap-1.5">
             <i class="fa-solid fa-circle-info text-blue-600" aria-hidden="true"></i>
-            <span>Quy cách tệp ma trận bài đánh giá (.xlsx 2 sheet hoặc .csv)</span>
+            <span>Tệp mẫu &amp; quy cách ma trận bài đánh giá</span>
           </div>
           <div class="text-blue-800 space-y-1">
+            @if (!isCsvMode()) {
             <p class="m-0">
               <strong>Excel (.xlsx - khuyến nghị):</strong> 1 tệp gồm 2 sheet <code>Items</code> (<code>itemCode</code>, <code>bloomLevel</code>, <code>cloCode</code>, <code>maxScore</code>)
               và <code>CloWeights</code> (<code>cloCode</code>, <code>cloWeight</code>).
             </p>
+            } @else {
             <p class="m-0">
               <strong>CSV:</strong> Tải lên tệp <code>Items</code> (<code>itemCode</code>, <code>bloomLevel</code>, <code>cloCode</code>, <code>maxScore</code>) và tùy chọn gửi kèm tệp <code>CloWeights</code> (<code>cloCode</code>, <code>cloWeight</code>).
             </p>
+            }
             <p class="m-0 text-blue-700 italic">
-              Chọn các chương liên quan trước khi tải tệp mẫu để hệ thống điền sẵn các CLO của chương vào sheet <code>CloWeights</code>.
+              Chọn các chương liên quan trước khi tải tệp mẫu để hệ thống điền sẵn các CLO của chương vào mẫu <code>CloWeights</code>.
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2 pt-0.5">
+            @if (!isCsvMode()) {
             <button
               id="btnDownloadAssessmentXlsxTemplate"
               type="button"
@@ -36,6 +64,7 @@
               <i class="fa-solid fa-file-excel" aria-hidden="true"></i>
               <span>Mẫu Excel (.xlsx - 2 sheet)</span>
             </button>
+            } @else {
             <button
               id="btnDownloadAssessmentItemsCsvTemplate"
               type="button"
@@ -54,6 +83,7 @@
               <i class="fa-solid fa-download" aria-hidden="true"></i>
               <span>Mẫu CSV CloWeights</span>
             </button>
+            }
           </div>
         </div>
       </div>
@@ -70,17 +100,35 @@
           [showEmptyChaptersHint]="true"
         >
           <div extraAfterFields class="md:col-span-2">
+            @if (!isCsvMode()) {
             <app-import-file-picker
               variant="compact"
               inputId="impFile"
-              label="Tệp ma trận bài kiểm tra (.xlsx 2 sheet hoặc .csv Items)"
+              label="Tệp ma trận bài kiểm tra Excel (.xlsx)"
               [required]="true"
+              accept=".xlsx"
+              expectedFormat="xlsx"
               [file]="selectedFile()"
               [disabled]="isPreviewing() || isSaving()"
-              [validateClient]="false"
               (fileSelected)="onFilePicked($event)"
               (fileCleared)="onFileCleared()"
+              (validationError)="onFileValidationError($event)"
             />
+            } @else {
+            <app-import-file-picker
+              variant="compact"
+              inputId="impItemsCsvFile"
+              label="Tệp câu hỏi Items (.csv)"
+              [required]="true"
+              [accept]="csvAccept"
+              expectedFormat="csv"
+              [file]="selectedFile()"
+              [disabled]="isPreviewing() || isSaving()"
+              (fileSelected)="onFilePicked($event)"
+              (fileCleared)="onFileCleared()"
+              (validationError)="onFileValidationError($event)"
+            />
+            }
             <div class="mt-2">
               <app-import-file-preview
                 [file]="selectedFile()"

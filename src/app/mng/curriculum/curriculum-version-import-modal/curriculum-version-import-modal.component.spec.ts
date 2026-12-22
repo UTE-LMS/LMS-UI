@@ -44,4 +44,31 @@ describe('CurriculumVersionImportModalComponent', () => {
     xlsxBtn?.click();
     expect(versionSvc.downloadImportTemplate).toHaveBeenCalledWith('xlsx');
   });
+  it('chuyển định dạng, xóa tệp cũ và tải đúng mẫu', () => {
+    const versionSvc = {
+      downloadImportTemplate: vi.fn(() => of(new Blob(['ploCode'], { type: 'text/csv' }))),
+    } as unknown as ProgramVersionService;
+    const ctrl = createCurriculumImportController({
+      versionSvc,
+      courseSvc: {} as CourseService,
+      alert: { error: vi.fn(), warning: vi.fn(), success: vi.fn() } as unknown as ToastrService,
+      getProgramId: () => 'prog-1',
+      onImported: vi.fn(),
+    });
+    ctrl.openImportModal();
+    ctrl.onProgramFilePicked(new File(['data'], 'version.xlsx'));
+    fixture.componentRef.setInput('ctrl', ctrl);
+    fixture.detectChanges();
+
+    document.querySelector<HTMLButtonElement>('#btn-mode-pv-csv')?.click();
+    fixture.detectChanges();
+    expect(ctrl.selectedFile()).toBeNull();
+    expect(document.querySelector<HTMLInputElement>('#programCsvFile')?.accept).toBe('.csv');
+    expect(document.querySelector('#programXlsxFile')).toBeNull();
+    document.querySelector<HTMLButtonElement>('#btnDownloadPvCsvTemplate')?.click();
+    expect(versionSvc.downloadImportTemplate).toHaveBeenCalledWith('csv');
+
+    ctrl.openImportModal();
+    expect(ctrl.importMode()).toBe('xlsx');
+  });
 });

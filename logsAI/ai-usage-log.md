@@ -2055,6 +2055,39 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 
 ---
 
+## Phiên ngày 2026-12-22 — đồng bộ giao diện import và chuẩn bị PR
+
+- **Sinh viên yêu cầu:** minhat5 (theo cấu hình Git; chờ xác nhận). **Công cụ / mô hình:** Codex / GPT-6.
+- **Yêu cầu:** chọn Excel/CSV rõ ràng ở import phiên bản CTĐT và bài kiểm tra, sửa lỗi tiếng Việt, kết hợp sửa CLO–PI trong nhánh từ main và tạo PR.
+- **Phạm vi:** modal và controller import phiên bản CTĐT; modal import bài kiểm tra; kiểm thử các modal và service CLO–PI; tài liệu API và nhật ký này. Thay đổi CLO–PI được mang từ worktree `fix/clo-pi-import` sang `fix/clo-pi-import-current`.
+- **Kiểm chứng:** 4 spec liên quan đạt 21/21, không bỏ qua; lint và build production đạt. Test có cảnh báo jsdom không hỗ trợ điều hướng khi tải mẫu; lint có cảnh báo Node về cấu hình module. Không đo coverage và chưa kiểm thử trình duyệt với backend thật.
+- **Lỗi AI đã phát hiện:** nội dung tiếng Việt mới bị thay bằng dấu hỏi do ghi qua đường truyền sai mã hóa; người dùng phát hiện, đã sửa lại UTF-8. Test mới lúc đầu có lỗi cú pháp `of`, trình biên dịch phát hiện và đã sửa; test chạy lại đạt. Lint phát hiện dòng trống thừa cuối khối test, đã xóa. **Commit sửa:** trong commit của thay đổi này.
+- **Sinh viên cần rà soát:** nội dung hướng dẫn, dữ liệu import và hành vi với backend thật. **Sinh viên đã sửa/rà soát:** chờ sinh viên rà soát. **Commit:** xem commit chứa mục nhật ký này.
+
+---
+
+## Phiên ngày 2026-12-22 — hoàn thiện tích hợp mẫu CLO–PI
+
+- **Sinh viên yêu cầu:** minhat5 (theo cấu hình Git; chờ xác nhận). **Công cụ / mô hình:** Codex / GPT-6.
+- **Yêu cầu:** kiểm tra bản sửa sẵn trên nhánh `fix/clo-pi-import`, hoàn thiện tích hợp backend, thông báo lỗi, kiểm thử, tài liệu và rulebook.
+- **Phạm vi:** giữ thay đổi `CloService` và hướng dẫn trong modal có sẵn; bổ sung xử lý lỗi tải mẫu dạng Blob trong `clo-pi-links-import-modal.component.ts`, mở rộng hai file spec và cập nhật `doc/API-CONTRACT.md`.
+- **Kiểm chứng:** test hai spec liên quan 15/15 đạt (0 lỗi, 0 bỏ qua; không đo coverage); `npm run lint` và `npm run build` production đạt sau khi sửa lint. Test in cảnh báo jsdom không hỗ trợ điều hướng khi tải tệp; lint in cảnh báo cấu hình module của Node. Chưa kiểm thử trình duyệt với backend thật.
+- **Lỗi/ảo giác AI đã phát hiện:** lần lint đầu báo chuyển `FileReader.result` sang chuỗi không an toàn và dùng `statusText` đã deprecated; nguyên nhân là chưa kiểm tra kiểu và sao chép trường HTTP cũ. Đã kiểm tra kiểu chuỗi và bỏ trường deprecated; chạy lại test, lint, build. **Commit sửa:** chưa commit.
+- **Sinh viên cần rà soát:** đối chiếu hợp đồng, luồng hiển thị lỗi và hướng dẫn với backend đang triển khai; cập nhật mã commit sau khi commit. **Sinh viên đã sửa/rà soát:** chờ sinh viên rà soát. **Commit:** chưa commit.
+
+---
+
+## Phiên ngày 2026-12-22 — mẫu ánh xạ CLO–PI
+
+- **Sinh viên yêu cầu:** minhat5 (IT). **Công cụ / mô hình:** Codex / GPT-6.
+- **Yêu cầu:** truyền phiên bản chương trình khi tải mẫu và hướng dẫn vị trí danh sách PI hợp lệ.
+- **Phạm vi:** `CloService`, modal import, kiểm thử tương ứng; thay đổi trong worktree `fix/clo-pi-import`, backend và ADR ở repo LMS-API.
+- **Kiểm chứng:** 11 test liên quan, `npm run build:dev` và `npm run lint` thành công; jsdom cảnh báo chức năng điều hướng chưa được triển khai. Chưa kiểm thử trình duyệt với backend thật.
+- **Lỗi AI:** dùng `.set` trên object tham số làm build thất bại; đã sửa và chạy lại thành công.
+- **Sinh viên đã sửa/rà soát:** chờ sinh viên rà soát. **Commit:** chưa commit.
+
+---
+
 ## Phiên ngày 2026-12-21 — Đưa thay đổi CTĐT và đề cương sang PR riêng
 
 - **Sinh viên yêu cầu:** `minhat5` (theo cấu hình Git; chờ xác nhận).
