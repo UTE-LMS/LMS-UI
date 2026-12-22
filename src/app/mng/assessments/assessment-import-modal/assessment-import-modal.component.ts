@@ -65,12 +65,10 @@ export class AssessmentImportModalComponent {
   protected readonly formatWeightPercent = formatWeightPercent;
 
   readonly step = signal<1 | 2>(1);
+  readonly importFormat = signal<ImportTemplateFormat>('xlsx');
   readonly selectedFile = signal<File | null>(null);
   readonly selectedCloWeightsFile = signal<File | null>(null);
-  readonly isCsvMode = computed(() => {
-    const f = this.selectedFile();
-    return !!f && isCsvFileName(f.name);
-  });
+  readonly isCsvMode = computed(() => this.importFormat() === 'csv');
   readonly preview = signal<IAssessmentImportPreview | null>(null);
   readonly isPreviewing = signal(false);
   readonly isSaving = signal(false);
@@ -119,6 +117,7 @@ export class AssessmentImportModalComponent {
         const presetChapters = this.presetChapterIds();
         untracked(() => {
           this.step.set(1);
+          this.importFormat.set('xlsx');
           this.selectedFile.set(null);
           this.selectedCloWeightsFile.set(null);
           this.preview.set(null);
@@ -138,6 +137,22 @@ export class AssessmentImportModalComponent {
 
   chapterOptionLabel(ch: ISyllabusChapter): string {
     return chapterOptionLabel(ch, true);
+  }
+
+  setImportFormat(format: ImportTemplateFormat): void {
+    if (this.importFormat() !== format) {
+      this.importFormat.set(format);
+      this.selectedFile.set(null);
+      this.selectedCloWeightsFile.set(null);
+      this.errorMessage.set(null);
+    }
+  }
+
+  onFileValidationError(err: string | null): void {
+    this.errorMessage.set(err);
+    if (err) {
+      this.selectedFile.set(null);
+    }
   }
 
   downloadTemplate(format: ImportTemplateFormat = 'xlsx', part?: AssessmentTemplateCsvPart): void {

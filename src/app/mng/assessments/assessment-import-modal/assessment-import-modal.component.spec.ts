@@ -148,10 +148,13 @@ describe('AssessmentImportModalComponent', () => {
     const cwCsv = new File(['cloCode,cloWeight\nCLO1,0.5'], 'clo-weights.csv', { type: 'text/csv' });
     component.form.patchValue({ code: 'KT1', name: 'Kiểm tra chương 1', chapterIds: ['ch1'] });
 
-    component.onFilePicked(itemsCsv);
+    document.body.querySelector<HTMLButtonElement>('#btn-assessment-mode-csv')?.click();
     fixture.detectChanges();
     expect(component.isCsvMode()).toBe(true);
     expect(document.body.querySelector('[data-testid="clo-weights-csv-section"]')).toBeTruthy();
+    expect(document.body.querySelector('#impItemsCsvFile')).toBeTruthy();
+    expect(document.body.querySelector('#btnDownloadAssessmentXlsxTemplate')).toBeNull();
+    component.onFilePicked(itemsCsv);
 
     component.onCloWeightsFilePicked(cwCsv);
     fixture.detectChanges();
@@ -177,6 +180,10 @@ describe('AssessmentImportModalComponent', () => {
     const xlsxFile = new File(['xlsx'], 'matrix.xlsx', {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     });
+    component.step.set(1);
+    component.setImportFormat('xlsx');
+    expect(component.selectedFile()).toBeNull();
+    expect(component.selectedCloWeightsFile()).toBeNull();
     component.onFilePicked(xlsxFile);
     fixture.detectChanges();
     expect(component.isCsvMode()).toBe(false);

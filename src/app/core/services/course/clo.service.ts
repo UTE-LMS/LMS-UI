@@ -44,11 +44,12 @@ export class CloService {
 
   downloadCloPiLinksImportTemplate(
     syllabusId: string,
+    programVersionId: string,
     format: ImportTemplateFormat = 'csv',
   ): Observable<Blob> {
     return this.http.get(UrlConstant.API.SYLLABUS_CLO_PI_LINKS_IMPORT_TEMPLATE(syllabusId), {
       responseType: 'blob',
-      params: templateRequestParams(format),
+      params: { ...templateRequestParams(format), programVersionId },
       context: this.inlineErrors(),
     });
   }

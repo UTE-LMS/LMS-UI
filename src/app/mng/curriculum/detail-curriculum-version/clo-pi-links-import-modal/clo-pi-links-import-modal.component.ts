@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -100,15 +101,43 @@ export class CloPiLinksImportModalComponent {
 
   downloadTemplate(format: ImportTemplateFormat = 'csv'): void {
     const sylId = this.syllabusId();
-    if (!sylId) {
+    const programVersionId = this.programVersionId();
+    if (!sylId || !programVersionId) {
+      this.errorMessage.set('Thiếu đề cương hoặc phiên bản CTĐT để tải tệp mẫu.');
       return;
     }
-    this.cloSvc.downloadCloPiLinksImportTemplate(sylId, format).subscribe({
+    this.errorMessage.set(null);
+    this.cloSvc.downloadCloPiLinksImportTemplate(sylId, programVersionId, format).subscribe({
       next: blob => saveBlobAs(blob, templateFileNameFor('clo-pi-links-template.csv', format)),
-      error: err => {
-        this.alert?.error(toUserError(err).message);
-      },
+      error: err => this.showTemplateError(err),
     });
+  }
+
+  private showTemplateError(err: unknown): void {
+    const show = (error: unknown): void => {
+      const message = this.extractApiErrorMessage(error, 'Không thể tải tệp mẫu.');
+      this.errorMessage.set(message);
+      this.alert?.error(message);
+    };
+    if (!(err instanceof HttpErrorResponse) || !(err.error instanceof Blob) || err.error.size > 65536) {
+      show(err);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== 'string') {
+        show(err);
+        return;
+      }
+      try {
+        const body: unknown = JSON.parse(reader.result);
+        show(new HttpErrorResponse({ error: body, status: err.status, headers: err.headers }));
+      } catch {
+        show(err);
+      }
+    };
+    reader.onerror = () => show(err);
+    reader.readAsText(err.error);
   }
 
   onFileSelected(event: Event): void {

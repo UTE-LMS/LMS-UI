@@ -75,10 +75,51 @@ describe('CloPiLinksImportModalComponent (ADR 0017: Import liên kết CLO-PI li
 
   it('tải tệp mẫu theo cả hai định dạng csv và xlsx', () => {
     component.downloadTemplate('csv');
-    expect(cloSvc.downloadCloPiLinksImportTemplate).toHaveBeenCalledWith('syl_1', 'csv');
+    expect(cloSvc.downloadCloPiLinksImportTemplate).toHaveBeenCalledWith('syl_1', 'pv_1', 'csv');
 
     component.downloadTemplate('xlsx');
-    expect(cloSvc.downloadCloPiLinksImportTemplate).toHaveBeenCalledWith('syl_1', 'xlsx');
+    expect(cloSvc.downloadCloPiLinksImportTemplate).toHaveBeenCalledWith('syl_1', 'pv_1', 'xlsx');
+  });
+
+  it('báo lỗi khi thiếu phiên bản CTĐT và không gọi tải mẫu', () => {
+    fixture.componentRef.setInput('programVersionId', '');
+    fixture.detectChanges();
+    component.downloadTemplate('csv');
+    expect(cloSvc.downloadCloPiLinksImportTemplate).not.toHaveBeenCalled();
+    expect(component.errorMessage()).toContain('phiên bản CTĐT');
+  });
+
+  it('hiển thị lỗi backend dạng Blob khi tải mẫu cho phiên bản không phù hợp', async () => {
+    const message = 'Học phần của đề cương không thuộc phiên bản CTĐT';
+    const body = new Blob([JSON.stringify({ status: 422, message })], { type: 'application/json' });
+    cloSvc.downloadCloPiLinksImportTemplate.mockReturnValueOnce(
+      throwError(() => new HttpErrorResponse({ status: 422, error: body })),
+    );
+    component.downloadTemplate('xlsx');
+    await vi.waitFor(() => expect(component.errorMessage()).toBe(message));
+    expect(alertSvc.error).toHaveBeenCalledWith(message);
+  });
+
+  it('hiển thị hướng dẫn PI tham khảo và các cột cần điền', () => {
+    const text = document.body.textContent ?? '';
+    expect(text).toContain('PI tham khao - khong sua');
+    expect(text).toContain('PI_hop_le_tham_khao');
+    expect(text).toContain('piCode');
+    expect(text).toContain('linkWeight');
+  });
+
+  it('hiển thị lỗi PI không hợp lệ khi xem trước và khi xác nhận import', () => {
+    const message = 'PI PI1.1 không được khai báo cho học phần trong phiên bản CTĐT';
+    const error = new HttpErrorResponse({ status: 422, error: { status: 422, message } });
+    component.selectedFile.set(new File(['test'], 'links.csv'));
+    cloSvc.previewImportCloPiLinks.mockReturnValueOnce(throwError(() => error));
+    component.previewLinks();
+    expect(component.errorMessage()).toBe(message);
+    expect(component.step()).toBe(1);
+    cloSvc.importCloPiLinks.mockReturnValueOnce(throwError(() => error));
+    component.submitImport();
+    expect(component.errorMessage()).toBe(message);
+    expect(component.isImporting()).toBe(false);
   });
 
   it('kiểm tra định dạng tệp hợp lệ (.csv/.xlsx) và từ chối .pdf/.xls', () => {

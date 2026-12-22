@@ -49,15 +49,19 @@ describe('CloService (CLO & Import CLO-PI liên khoa)', () => {
   });
 
   it('downloadCloPiLinksImportTemplate gọi GET /clo-pi-links/import-template với format csv/xlsx', () => {
-    service.downloadCloPiLinksImportTemplate(syllabusId, 'csv').subscribe();
-    const csvReq = http.expectOne(UrlConstant.API.SYLLABUS_CLO_PI_LINKS_IMPORT_TEMPLATE(syllabusId));
+    service.downloadCloPiLinksImportTemplate(syllabusId, pvId, 'csv').subscribe();
+    const csvReq = http.expectOne(r => r.url === UrlConstant.API.SYLLABUS_CLO_PI_LINKS_IMPORT_TEMPLATE(syllabusId));
     expect(csvReq.request.method).toBe('GET');
     expect(csvReq.request.responseType).toBe('blob');
     expect(csvReq.request.params.has('format')).toBe(false);
+    expect(csvReq.request.params.get('programVersionId')).toBe(pvId);
     csvReq.flush(new Blob(['cloCode,piCode,linkWeight\n']));
 
-    service.downloadCloPiLinksImportTemplate(syllabusId, 'xlsx').subscribe();
+    service.downloadCloPiLinksImportTemplate(syllabusId, pvId, 'xlsx').subscribe();
     const xlsxReq = http.expectOne(r => r.url === UrlConstant.API.SYLLABUS_CLO_PI_LINKS_IMPORT_TEMPLATE(syllabusId));
+    expect(xlsxReq.request.method).toBe('GET');
+    expect(xlsxReq.request.responseType).toBe('blob');
+    expect(xlsxReq.request.params.get('programVersionId')).toBe(pvId);
     expect(xlsxReq.request.params.get('format')).toBe('xlsx');
     xlsxReq.flush(new Blob(['PK']));
   });
