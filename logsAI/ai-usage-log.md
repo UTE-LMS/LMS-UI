@@ -2055,6 +2055,16 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 
 ---
 
+## Phiên ngày 2026-12-22 — vá dependency parse5
+
+- **Sinh viên yêu cầu:** minhat5 (theo cấu hình Git; chờ xác nhận). **Công cụ / mô hình:** Codex / GPT-6.
+- **Yêu cầu:** xử lý cảnh báo high GHSA-wp8c-jm64-5g84 trong kiểm tra audit production của PR.
+- **Phạm vi:** `package-lock.json` cập nhật dependency gián tiếp `parse5` từ 8.0.1 lên 8.1.1 cùng `entities` theo yêu cầu của gói; không thêm thư viện trực tiếp hoặc đổi major parse5.
+- **Kiểm chứng:** `npm audit --omit=dev --audit-level=high` báo 0 lỗ hổng; build production, lint và 21/21 test trong 4 spec liên quan đạt. Test có cảnh báo jsdom về điều hướng; lint có cảnh báo Node về cấu hình module. Không đo coverage. Lệnh cập nhật báo audit toàn bộ còn 20 cảnh báo (17 moderate, 3 high), không thuộc kết quả audit chỉ production.
+- **Sinh viên cần rà soát:** thay đổi lockfile và kết quả CI. **Sinh viên đã sửa/rà soát:** chờ sinh viên rà soát. **Commit:** xem commit chứa mục nhật ký này.
+
+---
+
 ## Phiên ngày 2026-12-22 — đồng bộ giao diện import và chuẩn bị PR
 
 - **Sinh viên yêu cầu:** minhat5 (theo cấu hình Git; chờ xác nhận). **Công cụ / mô hình:** Codex / GPT-6.
