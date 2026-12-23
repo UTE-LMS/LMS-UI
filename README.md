@@ -17,6 +17,7 @@ không truy cập MongoDB và không tự tính công thức đo lường chính
 
 | Màn | Ảnh |
 |---|---|
+| Trang giới thiệu (`/`, công khai) | ![Trang giới thiệu](doc/screenshots/00-trang-gioi-thieu.png) |
 | Đăng nhập | ![Đăng nhập](doc/screenshots/01-dang-nhap.png) |
 | Tổng quan: số lớp trong phạm vi, lần tính gần nhất, mức đạt PI/PLO kèm mẫu số | ![Tổng quan](doc/screenshots/02-tong-quan.png) |
 

@@ -1,0 +1,27 @@
+<div class="landing">
+  <header class="bar">
+    <a routerLink="/" class="brand" aria-label="LOMS, về đầu trang">
+      <img src="assets/img/logo/ute_logo.png" alt="" width="36" height="42">
+      <span>LOMS</span>
+    </a>
+    <a class="cta cta-small" [routerLink]="cta.link">{{ cta.shortLabel }}</a>
+  </header>
+
+  <main>
+    <app-dot-story [ctaLabel]="cta.label" [ctaLink]="cta.link" />
+  </main>
+
+  <footer class="closing">
+    <div class="closing-copy">
+      <h2>Bắt đầu từ chương trình của bạn</h2>
+      <p>Dành cho giảng viên, lãnh đạo khoa và quản trị viên. Tài khoản do quản trị viên cấp.</p>
+      <a class="cta cta-light" [routerLink]="cta.link">{{ cta.label }}
+        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+    </div>
+    <div class="legal">
+      <span>© {{ year }} Trường Đại học Công nghệ Kỹ thuật TP. Hồ Chí Minh</span>
+      <span>01 Võ Văn Ngân, Thủ Đức</span>
+      <a href="mailto:hcmute@hcmute.edu.vn">hcmute@hcmute.edu.vn</a>
+    </div>
+  </footer>
+</div>

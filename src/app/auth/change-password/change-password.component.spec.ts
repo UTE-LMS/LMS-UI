@@ -47,10 +47,10 @@ describe('ChangePasswordComponent (F01 trang đổi mật khẩu lần đầu)',
     expect(el().querySelector('app-change-password-form')).toBeNull();
   });
 
-  it('không còn cờ đổi mật khẩu: chuyển thẳng vào trang quản lý và không hiện form', async () => {
+  it('không còn cờ đổi mật khẩu: chuyển thẳng vào trang chọn CTĐT và không hiện form', async () => {
     authStub.mustChangePassword.mockReturnValue(false);
     await setup();
-    expect(navigate).toHaveBeenCalledWith(UrlConstant.ROUTE.MANAGEMENT.DASHBOARD);
+    expect(navigate).toHaveBeenCalledWith(UrlConstant.ROUTE.MAIN.PROGRAMS);
     expect(el().querySelector('app-change-password-form')).toBeNull();
   });
 
@@ -60,10 +60,10 @@ describe('ChangePasswordComponent (F01 trang đổi mật khẩu lần đầu)',
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  it('đổi mật khẩu xong (form phát changed): vào trang quản lý', async () => {
+  it('đổi mật khẩu xong (form phát changed): vào trang chọn CTĐT', async () => {
     await setup();
     component.onChanged();
-    expect(navigate).toHaveBeenCalledWith(UrlConstant.ROUTE.MANAGEMENT.DASHBOARD);
+    expect(navigate).toHaveBeenCalledWith(UrlConstant.ROUTE.MAIN.PROGRAMS);
   });
 
   it('đăng xuất: gọi logout rồi về trang đăng nhập', async () => {
