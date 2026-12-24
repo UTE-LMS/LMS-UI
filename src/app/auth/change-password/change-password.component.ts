@@ -31,14 +31,14 @@ export class ChangePasswordComponent implements OnInit {
       return;
     }
     if (!this.authSvc.mustChangePassword()) {
-      void this.router.navigateByUrl(UrlConstant.ROUTE.MAIN.PROGRAMS);
+      void this.router.navigateByUrl(UrlConstant.ROUTE.MANAGEMENT.DASHBOARD);
       return;
     }
     this.ready.set(true);
   }
 
   onChanged(): void {
-    void this.router.navigateByUrl(UrlConstant.ROUTE.MAIN.PROGRAMS);
+    void this.router.navigateByUrl(UrlConstant.ROUTE.MANAGEMENT.DASHBOARD);
   }
 
   /** Thoát khi không muốn đổi ngay: xóa phiên và về trang đăng nhập. */

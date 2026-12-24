@@ -61,12 +61,16 @@ describe('ManagementHeaderComponent (Header Admin Layout)', () => {
     expect(component.unreadCount()).toBe(1);
   });
 
-  it('hiển thị thương hiệu LOMS và sidebar điều hướng theo UI.pdf', () => {
+  it('hiển thị thương hiệu LOMS, sidebar điều hướng và nút Về trang chủ', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('aside.loms-sidebar')).toBeTruthy();
 
     const brand = el.querySelector('.brand-title');
     expect(brand?.textContent?.trim()).toBe('LOMS');
+
+    const backToMain = el.querySelector('[data-testid="mng-back-to-main"]');
+    expect(backToMain?.textContent?.trim()).toBe('Về trang chủ');
+    expect(backToMain?.getAttribute('href')).toBe('/');
   });
 
   it('chỉ hiển thị các chức năng đang có trong hệ thống từ menu chức năng', () => {
