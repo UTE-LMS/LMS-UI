@@ -1,0 +1,273 @@
+<div class="p-2 sm:p-4 space-y-4">
+  <app-breadcrumb [breadcrumb]="breadcrumb()" />
+
+  <!-- Thông tin học phần & chọn phiên bản đề cương -->
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 space-y-3">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-[#15803d] flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-file-lines text-base" aria-hidden="true"></i>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold text-[#003b64] m-0">
+              {{ course()?.code ? course()?.code + ' - ' : '' }}{{ course()?.name ?? 'Đề cương học phần' }}
+            </h1>
+            <span
+              data-testid="syllabi-total-badge"
+              class="px-2 py-0.5 rounded-full bg-emerald-50 text-[#15803d] border border-emerald-200 text-xs font-bold"
+            >
+              {{ pagedSyllabi().length }}/{{ syllabi().length }} đề cương
+            </span>
+          </div>
+          <p class="text-xs text-slate-600 m-0 mt-0.5">
+            @if (version()) {
+              <span>Thuộc phiên bản CTĐT <strong>{{ version()?.version }}</strong> · </span>
+            }
+            <span>Chọn đề cương bên dưới để xem Danh mục Chuẩn đầu ra Học phần (CLO) và Danh mục Chương.</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Bộ lọc theo từ khóa và trạng thái đề cương -->
+      <div class="flex flex-wrap items-center gap-2">
+        <app-search-input
+          placeholder="Tìm phiên bản đề cương..."
+          ariaLabel="Tìm kiếm phiên bản đề cương"
+          widthClass="w-full sm:w-52"
+          [value]="syllabusSearch()"
+          (valueChange)="onSyllabusSearchChange($event)"
+        />
+        <nz-select
+          class="w-40"
+          aria-label="Lọc theo trạng thái đề cương"
+          nzAllowClear
+          nzPlaceHolder="Trạng thái"
+          [ngModel]="syllabusStatus()"
+          (ngModelChange)="onSyllabusStatusChange($event)"
+        >
+          <nz-option nzValue="CONFIRMED" nzLabel="Đã xác nhận" />
+          <nz-option nzValue="ARCHIVED" nzLabel="Lưu trữ" />
+        </nz-select>
+        @if (hasActiveSyllabusFilters()) {
+        <button
+          type="button"
+          data-testid="btn-clear-syllabus-filters"
+          (click)="clearSyllabusFilters()"
+          class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+        >
+          Đặt lại
+        </button>
+        }
+      </div>
+    </div>
+
+    @if (hasSyllabiError()) {
+    <app-error-state [error]="syllabiReadError" (retry)="loadSyllabi()" />
+    } @else if (loadingSyllabi()) {
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5" aria-busy="true">
+      @for (item of [1, 2, 3, 4]; track item) {
+      <div class="h-14 rounded-xl bg-slate-100 animate-pulse"></div>
+      }
+    </div>
+    } @else {
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-1">
+      @for (syl of pagedSyllabi(); track syl.id) {
+      <button
+        type="button"
+        data-testid="syllabus-chip-btn"
+        [attr.aria-pressed]="selectedSyllabusId() === syl.id"
+        (click)="selectSyllabus(syl.id)"
+        class="px-3.5 py-2.5 rounded-xl border text-left cursor-pointer transition-all flex items-center justify-between gap-2"
+        [class.bg-[#15803d]]="selectedSyllabusId() === syl.id"
+        [class.text-white]="selectedSyllabusId() === syl.id"
+        [class.border-[#15803d]]="selectedSyllabusId() === syl.id"
+        [class.bg-slate-50]="selectedSyllabusId() !== syl.id"
+        [class.text-slate-800]="selectedSyllabusId() !== syl.id"
+        [class.border-slate-200]="selectedSyllabusId() !== syl.id"
+      >
+        <div class="min-w-0">
+          <div class="text-xs font-bold truncate">Đề cương {{ syl.version }}</div>
+          @if (syl.effectiveFromTermCode) {
+          <div class="text-[11px] opacity-85 truncate">Từ {{ syl.effectiveFromTermCode }}</div>
+          }
+        </div>
+        <app-display-chip [display]="syllabusStatusDisplay[syl.status === 'CONFIRMED' ? 'CONFIRMED' : 'ARCHIVED']" />
+      </button>
+      } @empty {
+      <div class="col-span-full">
+        <app-empty-state
+          variant="dashed"
+          icon="fa-file-lines"
+          [title]="hasActiveSyllabusFilters() ? 'Không tìm thấy đề cương phù hợp bộ lọc.' : 'Học phần này chưa có đề cương nào.'"
+        />
+      </div>
+      }
+    </div>
+
+    @if (syllabi().length > syllabusPageSize() || syllabusPageIndex() > 1) {
+    <div class="flex justify-center pt-2 border-t border-slate-100" data-testid="syllabi-pagination">
+      <nz-pagination
+        [nzPageIndex]="syllabusPageIndex()"
+        [nzPageSize]="syllabusPageSize()"
+        [nzTotal]="syllabi().length"
+        [nzShowSizeChanger]="true"
+        [nzPageSizeOptions]="[8, 16, 24]"
+        (nzPageIndexChange)="onSyllabusPageIndexChange($event)"
+        (nzPageSizeChange)="onSyllabusPageSizeChange($event)"
+      />
+    </div>
+    }
+    }
+  </div>
+
+  <!-- Chi tiết đề cương đang chọn: Danh mục CLO và Danh mục Chương -->
+  @if (selectedSyllabus(); as syl) {
+    @if (hasDetailError()) {
+    <app-error-state [error]="detailReadError" (retry)="retryLoadDetails()" />
+    } @else {
+    <!-- 1. Danh mục Chuẩn đầu ra Học phần (CLO) -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3" data-testid="catalog-syllabus-clos">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-slate-900 m-0">
+            Danh mục Chuẩn đầu ra Học phần (CLO)
+          </h2>
+          <p class="text-xs text-slate-500 m-0 mt-0.5">
+            Mã CLO gắn với đề cương học phần. Mức Bloom (1-6) biểu thị bậc nhận thức, không quy đổi thành điểm số.
+          </p>
+        </div>
+        <span class="text-xs font-medium text-slate-600">
+          Tổng cộng: <strong>{{ sortedClos().length }}</strong> CLO
+        </span>
+      </div>
+
+      <nz-table
+        nzSize="middle"
+        [nzData]="sortedClos()"
+        [nzLoading]="loadingDetail()"
+        [nzShowPagination]="false"
+        [nzFrontPagination]="false"
+        [nzNoResult]="cloEmptyTpl"
+        [nzScroll]="{ x: '800px' }"
+      >
+        <thead>
+          <tr>
+            <th nzWidth="140px">Mã CLO</th>
+            <th nzWidth="340px">Nội dung nguyên văn từ Đề cương</th>
+            <th nzWidth="180px" nzAlign="center">Mức nhận thức Bloom (1-6)</th>
+            <th nzWidth="180px">Cấu hình đo lường mặc định</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (clo of sortedClos(); track clo.id) {
+          <tr>
+            <td>
+              <div class="flex flex-col gap-0.5">
+                <span class="font-bold text-blue-900 text-sm">{{ clo.code }}</span>
+                <span class="text-xs text-slate-500">{{ course()?.code ?? '-' }} · {{ syl.version }}</span>
+              </div>
+            </td>
+            <td>
+              @if (clo.contentOriginal) {
+              <div class="text-slate-800 text-sm leading-relaxed">{{ clo.contentOriginal }}</div>
+              } @else {
+              <span class="text-slate-400 text-xs italic">- (Chưa có nội dung nguyên văn)</span>
+              }
+            </td>
+            <td nzAlign="center">
+              <div class="inline-flex flex-col items-center gap-1">
+                <app-bloom-level-label [level]="clo.bloomLevel" />
+                @if (clo.bloomNote) {
+                <span class="text-xs text-slate-500 italic">{{ clo.bloomNote }}</span>
+                }
+              </div>
+            </td>
+            <td>
+              <div class="text-xs text-slate-700">
+                <span class="text-slate-500">Ngưỡng đạt:</span>
+                <strong class="ml-1">{{ formatRatio(clo.measurement?.defaultPassThreshold) }}</strong>
+              </div>
+            </td>
+          </tr>
+          }
+        </tbody>
+      </nz-table>
+    </section>
+
+    <!-- 2. Danh mục Chương & Phân bổ CLO theo từng chương -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3" data-testid="catalog-syllabus-chapters">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-slate-900 m-0">
+            Danh mục Chương &amp; Phân bổ CLO theo từng chương
+          </h2>
+          <p class="text-xs text-slate-500 m-0 mt-0.5">
+            Danh sách các chương trong đề cương và chuẩn đầu ra (CLO) tương ứng với từng chương.
+          </p>
+        </div>
+        <span class="text-xs font-medium text-slate-600">
+          Tổng cộng: <strong>{{ sortedChapters().length }}</strong> chương
+        </span>
+      </div>
+
+      <nz-table
+        nzSize="middle"
+        [nzData]="sortedChapters()"
+        [nzLoading]="loadingDetail()"
+        [nzShowPagination]="false"
+        [nzFrontPagination]="false"
+        [nzNoResult]="chapterEmptyTpl"
+        [nzScroll]="{ x: '760px' }"
+      >
+        <thead>
+          <tr>
+            <th nzWidth="64px" nzAlign="center">STT</th>
+            <th nzWidth="120px">Mã chương</th>
+            <th>Tên chương</th>
+            <th nzWidth="200px">CLO được gán</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (ch of sortedChapters(); track ch.id; let i = $index) {
+          <tr>
+            <td nzAlign="center" class="font-semibold text-slate-600">{{ i + 1 }}</td>
+            <td class="font-bold text-blue-900 text-sm">{{ ch.code }}</td>
+            <td>
+              <div class="font-medium text-slate-900 text-sm">{{ ch.title }}</div>
+              @if (ch.description) {
+              <div class="text-xs text-slate-500 mt-0.5">{{ ch.description }}</div>
+              }
+            </td>
+            <td>
+              @if (ch.clos && ch.clos.length > 0) {
+              <div class="flex flex-wrap gap-1.5">
+                @for (clo of ch.clos; track clo.id) {
+                <span
+                  class="inline-flex items-center gap-1 rounded bg-blue-50 border border-blue-200 px-2 py-0.5 text-xs font-semibold text-blue-800"
+                  [title]="clo.contentOriginal ?? clo.code"
+                >
+                  {{ clo.code }}
+                </span>
+                }
+              </div>
+              } @else {
+              <span class="text-xs text-slate-400 italic">Chưa gán CLO</span>
+              }
+            </td>
+          </tr>
+          }
+        </tbody>
+      </nz-table>
+    </section>
+    }
+  }
+</div>
+
+<ng-template #cloEmptyTpl>
+  <p class="text-xs text-slate-500 py-4 m-0">Đề cương này chưa có chuẩn đầu ra (CLO) nào.</p>
+</ng-template>
+
+<ng-template #chapterEmptyTpl>
+  <p class="text-xs text-slate-500 py-4 m-0">Đề cương này chưa có danh mục chương nào.</p>
+</ng-template>

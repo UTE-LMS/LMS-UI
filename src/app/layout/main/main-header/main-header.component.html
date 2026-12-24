@@ -1,5 +1,7 @@
 <header
-  class="youth-main-header [border-bottom-style:solid] bg-white-dark mt-1.25 mb-5 pl-2.5 pr-2.5 pt-2.5 pb-2.5 border-b-lightgray-dark border-b before:absolute before:content-[''] before:w-full before:h-1 before:bg-[url('assets/img/bg/top-strip.jpg')] before:bg-repeat-x before:left-0 before:top-0">
+  class="youth-main-header [border-bottom-style:solid] bg-white-dark mt-1.25 pl-2.5 pr-2.5 pt-2.5 pb-2.5 border-b-lightgray-dark border-b before:absolute before:content-[''] before:w-full before:h-1 before:bg-[url('assets/img/bg/top-strip.jpg')] before:bg-repeat-x before:left-0 before:top-0"
+  [class.mb-0]="isLanding()"
+  [class.mb-5]="!isLanding()">
   <div nz-row nzAlign="middle">
     <div nz-col nzSpan="6" nzSm="8" nzMd="6">
       <a [routerLink]="['/']" [queryParams]="{}"><img alt="HCM-UTE Full Logo" class="w-full max-w-58.5 max-[768px]:hidden"
@@ -10,55 +12,62 @@
     </div>
     <div nz-col nzSpan="18" nzSm="16" nzMd="18" class="text-right m-auto">
       <!-- View Mobile -->
-      <div class="hidden max-sm:inline-block">
-        <button nz-button nzSize="large" type="button" class="mb-auto pl-2 pr-2 pt-1 pb-1 mt-2.5"
+      <div class="inline-flex sm:hidden items-center justify-end gap-1.5">
+        <button nz-button nzType="default" type="button" class="youth-mobile-menu-btn"
           aria-label="Mở menu điều hướng"
-          nz-dropdown [nzDropdownMenu]="menuUser">
-          <ng-container *ngTemplateOutlet="avatarImgTpl; context: { imgClass: '' }" />
+          nz-dropdown [nzDropdownMenu]="menuMobileNav" [nzTrigger]="'click'" [nzPlacement]="'bottomRight'">
+          <i class="fa-solid fa-bars" aria-hidden="true"></i>
         </button>
+        @if (isLogin()) {
+          <button nz-button nzType="default" type="button"
+            nz-dropdown [nzDropdownMenu]="menuUser" [nzTrigger]="'click'" [nzPlacement]="'bottomRight'"
+            class="header-user-btn"
+            [attr.aria-label]="'Tài khoản ' + userName()">
+            <ng-container *ngTemplateOutlet="avatarImgTpl; context: { imgClass: 'inline-block shrink-0' }" />
+          </button>
+        } @else {
+          <a class="youth-login-pill" [routerLink]="[urlConst.ROUTE.AUTH.LOGIN]">
+            <i class="fa-solid fa-circle-user" aria-hidden="true"></i>
+            <span>{{ langData.DANG_NHAP }}</span>
+          </a>
+        }
       </div>
+
       <!-- View PC -->
-      <div class="hidden sm:inline-flex items-center flex-wrap justify-end gap-y-1.5">
-        <button nz-button nzType="default" type="button"
-          class="nz-btn-red youth-help-btn ml-1.25 pl-2.5 pr-2.5 pt-1 pb-1" nz-dropdown [nzDropdownMenu]="menuHelp">
-          <i class="fa-solid fa-book mr-1.25" aria-hidden="true"></i><span>{{ langData.HUONG_DAN }}</span>
-        </button>
+      <nav class="hidden sm:inline-flex items-center flex-wrap justify-end gap-1.5" aria-label="Điều hướng chính">
+        <a class="youth-nav-item"
+          [class.is-active]="isLanding()"
+          data-testid="header-tab-home"
+          [routerLink]="['/']">
+          <i class="fa-solid fa-house" aria-hidden="true"></i>
+          <span>Trang chủ</span>
+        </a>
+
+        @for (tab of navTabs; track tab.key) {
+          <a class="youth-nav-item"
+            [class.is-active]="(tab.key === 'programs' && isFacultiesCatalogPage()) || (tab.key === 'syllabi' && isCoursesCatalogPage())"
+            [attr.data-testid]="tab.testId"
+            [routerLink]="[tab.routerLink]">
+            <i [class]="'fa-solid ' + tab.icon" aria-hidden="true"></i>
+            <span>{{ tab.label }}</span>
+          </a>
+        }
 
         @if (isLogin()) {
-        <button nz-button nzType="default" type="button" nz-dropdown [nzDropdownMenu]="menuUserPc"
-          class="ml-1.25 pl-2.5 pr-2.5 pt-1 pb-1">
-          <ng-container *ngTemplateOutlet="avatarImgTpl; context: { imgClass: 'mr-1 inline-block' }" />
-          <span>{{userName()}}</span>
-        </button>
+          <button nz-button nzType="default" type="button"
+            nz-dropdown [nzDropdownMenu]="menuUser" [nzTrigger]="'click'" [nzPlacement]="'bottomRight'"
+            class="header-user-btn"
+            [attr.aria-label]="'Tài khoản ' + userName()">
+            <ng-container *ngTemplateOutlet="avatarImgTpl; context: { imgClass: 'inline-block shrink-0' }" />
+            <span class="ml-1.5">{{ userName() }}</span>
+          </button>
         } @else {
-        <a nz-button nzType="default"
-          data-testid="header-btn-login"
-          class="ml-1.25 pl-2.5 pr-2.5 pt-1 pb-1 no-underline!"
-          [routerLink]="[urlConst.ROUTE.AUTH.LOGIN]">
-          <i class="fa-solid fa-user-circle mr-1.25" aria-hidden="true"></i><span>{{ langData.DANG_NHAP }}</span>
-        </a>
+          <a class="youth-login-pill" data-testid="header-btn-login" [routerLink]="[urlConst.ROUTE.AUTH.LOGIN]">
+            <i class="fa-solid fa-circle-user" aria-hidden="true"></i>
+            <span>{{ langData.DANG_NHAP }}</span>
+          </a>
         }
-
-        @if (langCode === 'vi') {
-        <button nz-button nzType="default" type="button" class="ml-1.25 p-1.25"
-          aria-label="Chuyển sang tiếng Anh"
-          (click)="switchLang('en')">
-          <div class="inline-flex items-center gap-1">
-            <img class="w-4.5 object-cover" src="assets/img/lang/vi.svg" alt="Vietnamese">
-            <span class="uppercase">{{langCode}}</span>
-          </div>
-        </button>
-        } @else {
-        <button nz-button nzType="default" type="button" class="ml-1.25 p-1.25"
-          aria-label="Switch to Vietnamese"
-          (click)="switchLang('vi')">
-          <div class="inline-flex items-center gap-1">
-            <img class="w-4.5 object-cover" src="assets/img/lang/en.svg" alt="English">
-            <span class="uppercase">{{langCode}}</span>
-          </div>
-        </button>
-        }
-      </div>
+      </nav>
     </div>
   </div>
 </header>
@@ -68,70 +77,33 @@
     [class]="imgClass" onerror="this.src='assets/img/logo/ute_logo_c.png'">
 </ng-template>
 
+<nz-dropdown-menu #menuMobileNav="nzDropdownMenu">
+  <ul nz-menu>
+    <li nz-menu-item [routerLink]="['/']">
+      <i class="fa-solid fa-house mr-1.5" aria-hidden="true"></i>Trang chủ
+    </li>
+    @for (tab of navTabs; track tab.key) {
+      <li nz-menu-item [routerLink]="[tab.routerLink]">
+        <i [class]="'fa-solid ' + tab.icon + ' mr-1.5'" aria-hidden="true"></i>{{ tab.label }}
+      </li>
+    }
+  </ul>
+</nz-dropdown-menu>
+
 <nz-dropdown-menu #menuUser="nzDropdownMenu">
   <ul nz-menu>
-    @for (item of helpLinks; track item.href) {
-      <li nz-menu-item>
-        <a class="text-red" [href]="item.href" target="_blank">
-          <i class="fa-solid {{ item.icon }} mr-1" aria-hidden="true"></i>{{langData[item.labelKey]}}
-        </a>
+    @if (isAdmin()) {
+      <li nz-menu-item [routerLink]="[urlConst.ROUTE.MANAGEMENT.DASHBOARD]">
+        <i class="fa-solid fa-user-shield mr-1" aria-hidden="true"></i>{{ langData.QUAN_TRI }}
+      </li>
+    } @else {
+      <li nz-menu-item [routerLink]="[urlConst.ROUTE.MAIN.MY_ACCOUNT]">
+        <i class="fa-solid fa-user-cog mr-1" aria-hidden="true"></i>{{ langData.TAI_KHOAN }}
       </li>
     }
     <li nz-menu-divider></li>
-    @if (!isLogin()) {
-      <li nz-menu-item [routerLink]="[urlConst.ROUTE.AUTH.LOGIN]">
-        <i class="fa-solid fa-user mr-1" aria-hidden="true"></i>{{langData.DANG_NHAP}}
-      </li>
-    } @else {
-      @if (isAdmin()) {
-        <li nz-menu-item [routerLink]="[urlConst.ROUTE.MANAGEMENT.DASHBOARD]">
-          <i class="fa-solid fa-user-shield mr-1" aria-hidden="true"></i>{{langData.QUAN_TRI}}
-        </li>
-      } @else {
-        <li nz-menu-item [routerLink]="[urlConst.ROUTE.MAIN.MY_ACCOUNT]">
-          <i class="fa-solid fa-user-cog mr-1" aria-hidden="true"></i>{{langData.TAI_KHOAN}}
-        </li>
-      }
-      <li nz-menu-divider></li>
-      <li nz-menu-item class="text-red" (click)="onLogOut()">
-        <i class="fa-solid fa-power-off mr-1" aria-hidden="true"></i>{{langData.DANG_XUAT}}
-      </li>
-    }
-  </ul>
-</nz-dropdown-menu>
-
-<nz-dropdown-menu #menuUserPc="nzDropdownMenu">
-  <ul nz-menu>
-    @if (!isLogin()) {
-      <li nz-menu-item [routerLink]="[urlConst.ROUTE.AUTH.LOGIN]">
-        <i class="fa-solid fa-user mr-1" aria-hidden="true"></i>{{langData.DANG_NHAP}}
-      </li>
-    } @else {
-      @if (isAdmin()) {
-        <li nz-menu-item [routerLink]="[urlConst.ROUTE.MANAGEMENT.DASHBOARD]">
-          <i class="fa-solid fa-user-shield mr-1" aria-hidden="true"></i>{{langData.QUAN_TRI}}
-        </li>
-      } @else {
-        <li nz-menu-item [routerLink]="[urlConst.ROUTE.MAIN.MY_ACCOUNT]">
-          <i class="fa-solid fa-user-cog mr-1" aria-hidden="true"></i>{{langData.TAI_KHOAN}}
-        </li>
-      }
-      <li nz-menu-divider></li>
-      <li nz-menu-item class="text-red" (click)="onLogOut()">
-        <i class="fa-solid fa-power-off mr-1" aria-hidden="true"></i>{{langData.DANG_XUAT}}
-      </li>
-    }
-  </ul>
-</nz-dropdown-menu>
-
-<nz-dropdown-menu #menuHelp="nzDropdownMenu">
-  <ul nz-menu>
-    @for (item of helpLinks; track item.href) {
-      <li nz-menu-item>
-        <a class="text-primary" [href]="item.href" target="_blank">
-          <i class="fa-solid {{ item.icon }} mr-1" aria-hidden="true"></i>{{langData[item.labelKey]}}
-        </a>
-      </li>
-    }
+    <li nz-menu-item class="text-red" (click)="onLogOut()">
+      <i class="fa-solid fa-power-off mr-1" aria-hidden="true"></i>{{ langData.DANG_XUAT }}
+    </li>
   </ul>
 </nz-dropdown-menu>

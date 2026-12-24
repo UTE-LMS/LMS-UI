@@ -30,6 +30,7 @@ export class MainLayoutComponent implements OnInit {
   readonly isShowSider = signal(true);
   readonly isShowDrawer = signal(false);
   readonly isPubPage = signal(this.checkIsPublicPage(this.router.url));
+  readonly isLandingPage = signal(this.checkIsLandingPage(this.router.url));
 
   @HostListener('window:resize', [])
   onResize(): void {
@@ -79,6 +80,12 @@ export class MainLayoutComponent implements OnInit {
     const isPublic = this.checkIsPublicPage(url);
     this.isPubPage.set(isPublic);
     this.isShowSider.set(!isPublic);
+    this.isLandingPage.set(this.checkIsLandingPage(url));
+  }
+
+  private checkIsLandingPage(url: string): boolean {
+    const path = url.split(/[?#]/)[0];
+    return path === '' || path === '/';
   }
 
   checkIsPublicPage(_url: string): boolean {

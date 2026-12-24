@@ -1,3 +1,7 @@
 .a-box:not(:last-child) {
   margin-right: 5px;
 }
+
+.landing-shell app-main-footer ::ng-deep .footer-part {
+  margin-top: 0;
+}

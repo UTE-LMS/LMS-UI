@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ApplicationRef, ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { ApplicationRef, ChangeDetectionStrategy, Component, DestroyRef, inject, input, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { SystemConstant } from '@constants/system.constant';
@@ -31,34 +31,52 @@ export class MainHeaderComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
+  readonly isLanding = input(false);
+
   readonly urlConst = UrlConstant;
 
   readonly isLogin = signal(false);
   readonly isAdmin = signal(false);
+  readonly isFacultiesCatalogPage = signal(this.checkIsFacultiesCatalogPage(this.router.url));
+  readonly isCoursesCatalogPage = signal(this.checkIsCoursesCatalogPage(this.router.url));
 
   readonly userName = signal('Menu');
   readonly userAvatarLink = signal('');
 
   // Language ///////////////////
-  langCode: 'en' | 'vi' = localStorage.getItem('language') as 'en' | 'vi' ?? 'vi';
   langData: Record<string, string> = (localStorage.getItem('language') === 'en' ? langDataEn : langDataVi).LAYOUT.MAIN.HEADER;
 
-  protected readonly helpLinks = [
-    { href: 'assets/files/huong-dan.pdf', icon: 'fa-book', labelKey: 'FILE_HUONG_DAN' },
-    { href: 'https://youtu.be/', icon: 'fa-video', labelKey: 'VIDEO_HUONG_DAN' },
+  protected readonly navTabs = [
+    {
+      key: 'programs',
+      label: 'Chương trình đào tạo',
+      icon: 'fa-graduation-cap',
+      testId: 'header-tab-programs',
+      routerLink: UrlConstant.ROUTE.MAIN.CATALOG_FACULTIES,
+    },
+    {
+      key: 'syllabi',
+      label: 'Đề cương',
+      icon: 'fa-file-lines',
+      testId: 'header-tab-syllabi',
+      routerLink: UrlConstant.ROUTE.MAIN.CATALOG_COURSES,
+    },
   ] as const;
 
   ngOnInit(): void {
-    localStorage.setItem('language', this.langCode);
     this.checkLogin();
+    this.isFacultiesCatalogPage.set(this.checkIsFacultiesCatalogPage(this.router.url));
+    this.isCoursesCatalogPage.set(this.checkIsCoursesCatalogPage(this.router.url));
 
     this.router.events
       .pipe(
         filter((e): e is NavigationEnd => e instanceof NavigationEnd),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(() => {
+      .subscribe(event => {
         this.checkLogin();
+        this.isFacultiesCatalogPage.set(this.checkIsFacultiesCatalogPage(event.urlAfterRedirects));
+        this.isCoursesCatalogPage.set(this.checkIsCoursesCatalogPage(event.urlAfterRedirects));
       });
 
     concat(this.appRef.isStable.pipe(first(isStable => isStable)), timer(0, 1000))
@@ -87,8 +105,15 @@ export class MainHeaderComponent implements OnInit {
     this.isLogin.set(false);
   }
 
-  switchLang(lang: string): void {
-    localStorage.setItem('language', lang);
-    window.location.reload();
+  private checkIsFacultiesCatalogPage(url: string): boolean {
+    const path = url.split(/[?#]/)[0];
+    return path === UrlConstant.ROUTE.MAIN.CATALOG_FACULTIES
+      || path.startsWith(`${UrlConstant.ROUTE.MAIN.CATALOG_FACULTIES}/`);
+  }
+
+  private checkIsCoursesCatalogPage(url: string): boolean {
+    const path = url.split(/[?#]/)[0];
+    return path === UrlConstant.ROUTE.MAIN.CATALOG_COURSES
+      || path.startsWith(`${UrlConstant.ROUTE.MAIN.CATALOG_COURSES}/`);
   }
 }

@@ -1,0 +1,351 @@
+<div class="p-2 sm:p-4 space-y-4">
+  <app-breadcrumb [breadcrumb]="breadcrumb()" />
+
+  <!-- Chọn phiên bản CTĐT -->
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 space-y-3">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-[#edf4ff] border border-[#c7ddf7] text-[#005a94] flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-layer-group text-base" aria-hidden="true"></i>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold text-[#003b64] m-0">
+              {{ program()?.name ?? 'Phiên bản chương trình đào tạo' }}
+              @if (program()?.code) {
+                <span class="font-mono text-sm font-semibold text-slate-600">({{ program()?.code }})</span>
+              }
+            </h1>
+            <span
+              data-testid="versions-total-badge"
+              class="px-2 py-0.5 rounded-full bg-[#edf4ff] text-[#003b64] border border-[#c7ddf7] text-xs font-bold"
+            >
+              {{ versions().length }}/{{ versionTotalElements() }} phiên bản
+            </span>
+          </div>
+          <p class="text-xs text-slate-600 m-0 mt-0.5">
+            Chọn một phiên bản bên dưới để xem <strong>Chuẩn đầu ra (PLO/PI)</strong> hoặc <strong>Học phần &amp; Đề cương</strong>.
+          </p>
+        </div>
+      </div>
+
+      <!-- Bộ lọc server-side theo search, cohort, status -->
+      <div class="flex flex-wrap items-center gap-2">
+        <app-search-input
+          placeholder="Tìm phiên bản..."
+          ariaLabel="Tìm kiếm phiên bản chương trình đào tạo"
+          widthClass="w-full sm:w-48"
+          [value]="versionSearch()"
+          (valueChange)="onVersionSearchChange($event)"
+        />
+        <input
+          type="text"
+          aria-label="Lọc theo khóa áp dụng"
+          data-testid="version-cohort-input"
+          placeholder="Khóa (VD: 2024)"
+          class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs w-36 focus:outline-none focus:border-[#005a94]"
+          [ngModel]="versionCohort()"
+          (ngModelChange)="onVersionCohortChange($event)"
+        />
+        <nz-select
+          class="w-36"
+          aria-label="Lọc theo trạng thái phiên bản"
+          nzAllowClear
+          nzPlaceHolder="Trạng thái"
+          [ngModel]="versionStatus()"
+          (ngModelChange)="onVersionStatusChange($event)"
+        >
+          <nz-option nzValue="ACTIVE" nzLabel="Đang áp dụng" />
+          <nz-option nzValue="ARCHIVED" nzLabel="Lưu trữ" />
+        </nz-select>
+        @if (hasActiveVersionFilters()) {
+        <button
+          type="button"
+          data-testid="btn-clear-version-filters"
+          (click)="clearVersionFilters()"
+          class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+        >
+          Đặt lại
+        </button>
+        }
+      </div>
+    </div>
+
+    @if (hasVersionsError()) {
+    <app-error-state [error]="versionsReadError" (retry)="loadVersions()" />
+    } @else if (loadingVersions()) {
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5" aria-busy="true">
+      @for (item of [1, 2, 3, 4]; track item) {
+      <div class="h-14 rounded-xl bg-slate-100 animate-pulse"></div>
+      }
+    </div>
+    } @else {
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-1">
+      @for (ver of versions(); track ver.id) {
+      <button
+        type="button"
+        data-testid="version-card-btn"
+        [attr.aria-pressed]="selectedVersionId() === ver.id"
+        (click)="selectVersion(ver.id)"
+        class="px-3.5 py-2.5 rounded-xl border text-left cursor-pointer transition-all flex items-center justify-between gap-2"
+        [class.bg-[#005a94]]="selectedVersionId() === ver.id"
+        [class.text-white]="selectedVersionId() === ver.id"
+        [class.border-[#005a94]]="selectedVersionId() === ver.id"
+        [class.bg-slate-50]="selectedVersionId() !== ver.id"
+        [class.text-slate-800]="selectedVersionId() !== ver.id"
+        [class.border-slate-200]="selectedVersionId() !== ver.id"
+      >
+        <div class="min-w-0">
+          <div class="text-xs font-bold truncate">Phiên bản {{ ver.version }}</div>
+          @if (ver.applicableCohort) {
+          <div class="text-[11px] opacity-85 truncate">Khóa {{ ver.applicableCohort }}</div>
+          }
+        </div>
+        <app-display-chip [display]="versionStatusDisplay[ver.status === 'ACTIVE' ? 'ACTIVE' : 'ARCHIVED']" />
+      </button>
+      } @empty {
+      <div class="col-span-full">
+        <app-empty-state
+          variant="dashed"
+          icon="fa-layer-group"
+          [title]="hasActiveVersionFilters() ? 'Không tìm thấy phiên bản phù hợp bộ lọc.' : 'Chương trình đào tạo này chưa có phiên bản nào.'"
+        />
+      </div>
+      }
+    </div>
+
+    @if (versionTotalElements() > versionPageSize() || versionPageIndex() > 1) {
+    <div class="flex justify-center pt-2 border-t border-slate-100" data-testid="versions-pagination">
+      <nz-pagination
+        [nzPageIndex]="versionPageIndex()"
+        [nzPageSize]="versionPageSize()"
+        [nzTotal]="versionTotalElements()"
+        [nzShowSizeChanger]="true"
+        [nzPageSizeOptions]="[8, 16, 24]"
+        (nzPageIndexChange)="onVersionPageIndexChange($event)"
+        (nzPageSizeChange)="onVersionPageSizeChange($event)"
+      />
+    </div>
+    }
+    }
+  </div>
+
+  <!-- Nội dung phiên bản đang chọn -->
+  @if (selectedVersion(); as ver) {
+  <div class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-xs">
+    <div class="text-xs text-slate-600 flex flex-wrap items-center gap-3">
+      <span>Phiên bản: <strong class="text-slate-900">{{ ver.version }}</strong></span>
+      <span>·</span>
+      <span>Tổng tín chỉ: <strong class="text-slate-900">{{ ver.totalCredits ?? totalCredits() }}</strong></span>
+      <span>·</span>
+      <span>Thời gian: <strong class="text-slate-900">{{ ver.durationYears ?? '-' }} năm</strong></span>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        data-testid="catalog-tab-plo"
+        (click)="activeTab.set('PLO_PI')"
+        class="px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer border transition-colors"
+        [class.bg-[#005a94]]="activeTab() === 'PLO_PI'"
+        [class.text-white]="activeTab() === 'PLO_PI'"
+        [class.border-[#005a94]]="activeTab() === 'PLO_PI'"
+        [class.bg-white]="activeTab() !== 'PLO_PI'"
+        [class.text-slate-700]="activeTab() !== 'PLO_PI'"
+        [class.border-slate-300]="activeTab() !== 'PLO_PI'"
+      >
+        <i class="fa-solid fa-sitemap mr-1.5" aria-hidden="true"></i>
+        <span>Chuẩn đầu ra ({{ plos().length }} PLO · {{ pis().length }} PI)</span>
+      </button>
+
+      <button
+        type="button"
+        data-testid="catalog-tab-courses"
+        (click)="activeTab.set('COURSES')"
+        class="px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer border transition-colors"
+        [class.bg-[#005a94]]="activeTab() === 'COURSES'"
+        [class.text-white]="activeTab() === 'COURSES'"
+        [class.border-[#005a94]]="activeTab() === 'COURSES'"
+        [class.bg-white]="activeTab() !== 'COURSES'"
+        [class.text-slate-700]="activeTab() !== 'COURSES'"
+        [class.border-slate-300]="activeTab() !== 'COURSES'"
+      >
+        <i class="fa-solid fa-book-bookmark mr-1.5" aria-hidden="true"></i>
+        <span>Học phần &amp; Đề cương ({{ programCourses().length }} môn)</span>
+      </button>
+    </div>
+  </div>
+
+  @if (hasDetailsError()) {
+  <app-error-state [error]="detailsReadError" (retry)="retryLoadDetails()" />
+  } @else if (loadingDetails()) {
+  <div class="space-y-3" aria-busy="true">
+    @for (item of [1, 2, 3]; track item) {
+    <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2 animate-pulse">
+      <div class="h-5 w-32 rounded bg-slate-200"></div>
+      <div class="h-4 w-3/4 rounded bg-slate-100"></div>
+    </div>
+    }
+  </div>
+  } @else if (activeTab() === 'PLO_PI') {
+  <div class="space-y-3">
+    @for (plo of ploGroups(); track plo.id) {
+    <article class="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden">
+      <div class="bg-[#f4faff] border-b border-slate-200 p-4 flex flex-col lg:flex-row lg:items-start justify-between gap-3">
+        <div class="space-y-1 flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-md bg-[#005a94] text-white text-xs font-bold">{{ plo.code }}</span>
+            @if (plo.categoryLabel) {
+            <span class="text-xs px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700 font-semibold">
+              {{ plo.categoryLabel }}
+            </span>
+            }
+            <span class="text-xs text-slate-600">{{ plo.pis.length }} chỉ số PI</span>
+          </div>
+          <div class="text-sm font-semibold text-slate-900 leading-relaxed">{{ plo.content }}</div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          @if (plo.capabilityLevel !== undefined && plo.capabilityLevel !== null) {
+          <app-bloom-level-label [level]="plo.capabilityLevel" />
+          }
+          @if (plo.passThreshold !== undefined && plo.passThreshold !== null) {
+          <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold">
+            Ngưỡng đạt: {{ formatPercent(plo.passThreshold) }}
+          </span>
+          }
+        </div>
+      </div>
+
+      @if (plo.pis.length > 0) {
+      <div class="divide-y divide-slate-100">
+        @for (pi of plo.pis; track pi.id) {
+        <div class="px-4 py-3 hover:bg-slate-50/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex items-start gap-2.5 flex-1">
+            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-xs font-bold shrink-0">
+              {{ pi.code }}
+            </span>
+            <span class="text-xs sm:text-sm text-slate-700 leading-relaxed">{{ pi.content }}</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            @if (pi.capabilityLevel !== undefined && pi.capabilityLevel !== null) {
+            <app-bloom-level-label [level]="pi.capabilityLevel" />
+            }
+            @if (pi.weight !== undefined && pi.weight !== null) {
+            <span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200 text-xs font-semibold">
+              Trọng số: {{ formatPercent(pi.weight) }}
+            </span>
+            }
+            @if (pi.passThreshold !== undefined && pi.passThreshold !== null) {
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold">
+              Ngưỡng đạt: {{ formatPercent(pi.passThreshold) }}
+            </span>
+            }
+          </div>
+        </div>
+        }
+      </div>
+      }
+    </article>
+    } @empty {
+    <app-empty-state variant="dashed" icon="fa-sitemap" title="Phiên bản này chưa có dữ liệu chuẩn đầu ra (PLO/PI)." />
+    }
+  </div>
+  } @else {
+  <!-- Tab Học phần & Đề cương -->
+  <div class="space-y-4">
+    <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-xs">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          (click)="filterSemester.set(null)"
+          class="text-xs px-2.5 py-1 rounded-full border cursor-pointer font-medium"
+          [class.bg-[#005a94]]="filterSemester() === null"
+          [class.text-white]="filterSemester() === null"
+          [class.border-[#005a94]]="filterSemester() === null"
+          [class.bg-slate-50]="filterSemester() !== null"
+          [class.text-slate-700]="filterSemester() !== null"
+          [class.border-slate-200]="filterSemester() !== null"
+        >
+          Tất cả học kỳ
+        </button>
+        @for (sem of availableSemesters(); track sem) {
+        <button
+          type="button"
+          (click)="filterSemester.set(sem)"
+          class="text-xs px-2.5 py-1 rounded-full border cursor-pointer font-medium"
+          [class.bg-[#005a94]]="filterSemester() === sem"
+          [class.text-white]="filterSemester() === sem"
+          [class.border-[#005a94]]="filterSemester() === sem"
+          [class.bg-slate-50]="filterSemester() !== sem"
+          [class.text-slate-700]="filterSemester() !== sem"
+          [class.border-slate-200]="filterSemester() !== sem"
+        >
+          HK {{ sem }}
+        </button>
+        }
+      </div>
+
+      <app-search-input
+        placeholder="Tìm mã hoặc tên học phần..."
+        ariaLabel="Tìm kiếm học phần trong phiên bản"
+        widthClass="w-full md:w-64"
+        [(value)]="courseSearchQuery"
+      />
+    </div>
+
+    @for (group of groupedCourses(); track group.semesterKey) {
+    <section class="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden">
+      <div class="bg-[#f4faff] border-b border-slate-200 px-4 py-3 flex items-center justify-between gap-2">
+        <span class="px-2.5 py-1 rounded-lg bg-[#005a94] text-white text-xs font-bold">{{ group.semesterLabel }}</span>
+        <span class="text-xs text-slate-600 font-medium">{{ group.courses.length }} môn · {{ group.totalCredits }} TC</span>
+      </div>
+
+      <div class="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+        @for (pc of group.courses; track pc.id) {
+        <article class="rounded-xl border border-slate-200 bg-white shadow-xs hover:border-[#005a94]/50 transition-all p-4 flex flex-col gap-3">
+          <div class="flex items-start justify-between gap-2">
+            <span class="font-mono text-xs font-bold px-2.5 py-0.5 rounded-md bg-[#edf4ff] text-[#003b64] border border-[#c7ddf7]">
+              {{ pc.course?.code ?? pc.courseId }}
+            </span>
+            <span class="px-2 py-0.5 rounded bg-blue-50 text-blue-900 border border-blue-200 text-[11px] font-bold">
+              {{ pc.credits ?? pc.course?.credits ?? '-' }} TC
+            </span>
+          </div>
+
+          <h3 class="text-sm font-bold text-slate-900 leading-snug m-0">
+            {{ pc.course?.name ?? '-' }}
+          </h3>
+
+          <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+            @if (pc.type === 'COMPULSORY') {
+            <span class="px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 font-medium">Bắt buộc</span>
+            } @else if (pc.type === 'ELECTIVE') {
+            <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-medium">Tự chọn</span>
+            }
+            @if (pc.category) {
+            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">{{ getCategoryLabel(pc.category) }}</span>
+            }
+          </div>
+
+          <div class="mt-auto pt-2 flex justify-end">
+            <button
+              type="button"
+              data-testid="btn-open-course-syllabi"
+              (click)="openCourseSyllabi(pc.courseId)"
+              class="w-full sm:w-auto px-3 py-1.5 rounded-lg bg-[#15803d] hover:bg-[#166534] text-white text-xs font-semibold border-0 cursor-pointer transition-colors inline-flex items-center justify-center gap-1.5"
+            >
+              <i class="fa-solid fa-file-lines" aria-hidden="true"></i>
+              <span>Xem đề cương</span>
+            </button>
+          </div>
+        </article>
+        }
+      </div>
+    </section>
+    } @empty {
+    <app-empty-state variant="dashed" icon="fa-book-open" title="Không có học phần nào phù hợp." />
+    }
+  </div>
+  }
+  }
+</div>

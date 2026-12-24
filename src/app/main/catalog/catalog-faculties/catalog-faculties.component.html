@@ -1,0 +1,135 @@
+<div class="p-2 sm:p-4 space-y-4">
+  <!-- Thanh tiêu đề & tìm kiếm Khoa -->
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 space-y-3">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-[#edf4ff] border border-[#c7ddf7] text-[#005a94] flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-building-columns text-base" aria-hidden="true"></i>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold text-[#003b64] m-0">
+              Danh sách Khoa đào tạo
+            </h1>
+            <span
+              data-testid="faculties-total-badge"
+              class="px-2 py-0.5 rounded-full bg-[#edf4ff] text-[#003b64] border border-[#c7ddf7] text-xs font-bold"
+            >
+              {{ faculties().length }}/{{ totalElements() }} khoa
+            </span>
+          </div>
+          <p class="text-xs text-slate-600 m-0 mt-0.5">
+            Chọn một Khoa bên dưới để xem danh sách <strong>Chương trình đào tạo</strong>, <strong>Phiên bản CTĐT</strong> và <strong>Đề cương học phần</strong>.
+          </p>
+        </div>
+      </div>
+
+      <app-search-input
+        placeholder="Tìm theo mã khoa, tên khoa..."
+        ariaLabel="Tìm kiếm khoa đào tạo"
+        widthClass="w-full lg:w-80"
+        [value]="searchQuery()"
+        (valueChange)="onSearchChange($event)"
+      />
+    </div>
+  </div>
+
+  @if (hasError()) {
+  <app-error-state [error]="readError" (retry)="loadFaculties()" />
+  } @else if (loading()) {
+  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" aria-busy="true">
+    @for (item of [1, 2, 3, 4, 5, 6]; track item) {
+    <div class="rounded-xl border border-slate-200 bg-white p-4 space-y-3 animate-pulse">
+      <div class="flex items-center justify-between">
+        <div class="h-5 w-24 rounded bg-slate-200"></div>
+        <div class="h-5 w-20 rounded-full bg-slate-200"></div>
+      </div>
+      <div class="h-5 w-4/5 rounded bg-slate-200"></div>
+      <div class="h-4 w-2/3 rounded bg-slate-100"></div>
+      <div class="pt-3 border-t border-slate-100">
+        <div class="h-8 rounded-lg bg-slate-200"></div>
+      </div>
+    </div>
+    }
+  </div>
+  } @else {
+  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+    @for (faculty of faculties(); track faculty.id) {
+    <article
+      data-testid="faculty-card"
+      class="group rounded-xl border border-slate-200 bg-white shadow-xs hover:shadow-md hover:border-[#005a94]/50 transition-all duration-200 flex flex-col overflow-hidden"
+    >
+      <div class="h-1 w-full bg-gradient-to-r from-[#005a94] to-[#3d91d7]"></div>
+
+      <div class="p-4 flex-1 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-mono text-xs font-bold px-2.5 py-0.5 rounded-md bg-[#edf4ff] text-[#003b64] border border-[#c7ddf7]">
+            {{ faculty.code }}
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold text-[11px]">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-600" aria-hidden="true"></span>
+            <span>Đang hoạt động</span>
+          </span>
+        </div>
+
+        <h2 class="text-base font-bold text-slate-900 leading-snug m-0 line-clamp-2" [title]="faculty.name">
+          {{ faculty.name }}
+        </h2>
+
+        @if (faculty.description) {
+        <p class="text-xs text-slate-600 m-0 line-clamp-2">
+          {{ faculty.description }}
+        </p>
+        }
+      </div>
+
+      <div class="px-4 py-3 bg-slate-50/80 border-t border-slate-100">
+        <button
+          type="button"
+          data-testid="btn-open-faculty-programs"
+          (click)="openFacultyPrograms(faculty)"
+          class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#005a94] hover:bg-[#003b64] text-white text-xs font-semibold border-0 cursor-pointer transition-colors"
+        >
+          <i class="fa-solid fa-graduation-cap" aria-hidden="true"></i>
+          <span>Xem chương trình đào tạo</span>
+        </button>
+      </div>
+    </article>
+    } @empty {
+    <div class="col-span-full">
+      <app-empty-state
+        variant="dashed"
+        icon="fa-building-columns"
+        [title]="hasActiveSearch() ? 'Không tìm thấy khoa đào tạo phù hợp' : 'Hiện chưa có khoa đào tạo nào.'"
+        [description]="hasActiveSearch() ? 'Thử thay đổi từ khóa tìm kiếm.' : null"
+      >
+        @if (hasActiveSearch()) {
+        <button
+          type="button"
+          data-testid="btn-clear-faculty-search"
+          (click)="clearSearch()"
+          class="mt-2 px-3.5 py-1.5 rounded-lg bg-[#005a94] hover:bg-[#003b64] text-white text-xs font-semibold border-0 cursor-pointer"
+        >
+          Xóa từ khóa
+        </button>
+        }
+      </app-empty-state>
+    </div>
+    }
+  </div>
+
+  @if (totalElements() > pageSize() || pageIndex() > 1) {
+  <div class="flex justify-center pt-2" data-testid="faculties-pagination">
+    <nz-pagination
+      [nzPageIndex]="pageIndex()"
+      [nzPageSize]="pageSize()"
+      [nzTotal]="totalElements()"
+      [nzShowSizeChanger]="true"
+      [nzPageSizeOptions]="[12, 24, 48]"
+      (nzPageIndexChange)="onPageIndexChange($event)"
+      (nzPageSizeChange)="onPageSizeChange($event)"
+    />
+  </div>
+  }
+  }
+</div>
