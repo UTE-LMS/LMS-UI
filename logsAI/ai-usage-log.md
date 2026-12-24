@@ -2134,7 +2134,7 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Lỗi / ảo giác AI đã phát hiện trong phiên:**
   - Lượt chạy đầu dùng `provideNoopAnimations()` trong `dashboard.component.spec.ts` làm test fail (`Cannot find package '@angular/animations'`) và vi phạm ESLint `@typescript-eslint/no-deprecated` (dự án Angular 21 không cài `@angular/animations`); đồng thời sinh một số toán tử `||` và ngắt dòng arrow function vi phạm `@typescript-eslint/prefer-nullish-coalescing` và `@stylistic/*`. Đã sửa triệt để và chạy lại test/lint/build đều xanh.
 - **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_.
-- **Commit:** _chưa commit_ (cập nhật mã commit sau khi commit).
+- **Commit:** `76ef11c` (PR #102, nhánh `feat/dashboard-table-pi-courses-fix-matrix-freeze`).
 
 
 ---
@@ -2160,7 +2160,7 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
   - `npx ng build`: Application bundle generation complete (0 lỗi).
   - **Chưa kiểm chứng:** chạy trực tiếp với backend `LMS-API` đang sống trên trình duyệt.
 - **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_.
-- **Commit:** _chưa commit_.
+- **Commit:** `76ef11c` (PR #102, nhánh `feat/dashboard-table-pi-courses-fix-matrix-freeze`).
 
 
 ---
@@ -2178,4 +2178,4 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
   - `logsAI/ai-usage-log.md`
 - **Kiểm chứng đã làm:** chạy unit test cho `paginated-select.builder.spec.ts`, `clo-pi-matrix-table.component.spec.ts`, `detail-curriculum-version.component.spec.ts`, `npm run lint` và `npx ng build`.
 - **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_.
-- **Commit:** _chưa commit_.
+- **Commit:** `76ef11c` (PR #102, nhánh `feat/dashboard-table-pi-courses-fix-matrix-freeze`).
