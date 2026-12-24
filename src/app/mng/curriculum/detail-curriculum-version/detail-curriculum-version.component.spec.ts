@@ -77,6 +77,10 @@ describe('DetailCurriculumVersionComponent (F02 US-06, US-07, US-08 UI.pdf Trang
       capabilityLevelRaw: 3,
       weight: 0.4,
       passThreshold: 0.7,
+      courseIds: ['course_1'],
+      courses: [
+        { id: 'course_1', code: 'OOPR230279', name: 'Lập trình hướng đối tượng' },
+      ],
     },
     {
       id: 'pi_6_1',
@@ -85,6 +89,8 @@ describe('DetailCurriculumVersionComponent (F02 US-06, US-07, US-08 UI.pdf Trang
       code: 'PI6.1',
       contentShort: 'Giao tiếp',
       capabilityLevelRaw: 4,
+      courseIds: [],
+      courses: [],
     },
   ];
 
@@ -277,5 +283,21 @@ describe('DetailCurriculumVersionComponent (F02 US-06, US-07, US-08 UI.pdf Trang
     expect(component.isPloPiLocked()).toBe(true);
     notice = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="plo-pi-locked-notice"]');
     expect(notice).toBeTruthy();
+  });
+
+  it('hiển thị danh sách học phần gắn với từng PI (code - name) và cho phép bấm mở ma trận CLO × PI theo học phần', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const piCells = el.querySelectorAll('[data-testid="pi-courses-cell"]');
+    expect(piCells.length).toBe(2);
+    expect(piCells[0].textContent).toContain('OOPR230279');
+    expect(piCells[0].textContent).toContain('Lập trình hướng đối tượng');
+    expect(piCells[1].textContent?.trim()).toBe('-');
+
+    const courseBtn = piCells[0].querySelector<HTMLButtonElement>('button');
+    expect(courseBtn).toBeTruthy();
+    courseBtn?.click();
+    fixture.detectChanges();
+    expect(component.activeTab()).toBe('CLO_PI_MATRIX');
+    expect(component.selectedMatrixCourseId()).toBe('course_1');
   });
 });

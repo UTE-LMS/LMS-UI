@@ -22,12 +22,22 @@ export interface IPloRequest {
   reviewNote?: string;
 }
 
+export interface IPiCourseSummary {
+  id: string;
+  code: string;
+  name: string;
+}
+
 export interface IPi {
   id: string;
   programVersionId: string;
   ploId: string;
   /** Mã PLO cha do backend enrich (có thể thiếu ở backend cũ). */
   ploCode?: string | null;
+  /** Danh sách ID học phần gắn với PI (từ pis.courseIds). */
+  courseIds?: string[] | null;
+  /** Thông tin tóm tắt các học phần gắn với PI (id, code, name). */
+  courses?: IPiCourseSummary[] | null;
   code: string;
   nameOriginalTerm?: string;
   contentOriginal?: string;

@@ -96,6 +96,7 @@ export class CloPiMatrixTableComponent {
   readonly isLoading = signal(false);
   readonly hasError = signal(false);
   readonly isImportModalVisible = signal(false);
+  private lastAppliedInitialCourseId: string | null = null;
 
   readonly selectedSyllabus = computed(
     () => this.syllabi().find(s => s.id === this.selectedSyllabusId()) ?? null,
@@ -165,12 +166,10 @@ export class CloPiMatrixTableComponent {
       const pcs = this.courseOptions();
       const preferred = this.initialCourseId();
       untracked(() => {
-        if (preferred) {
-          this.courseSelect.syncSelected(preferred);
-          if (this.selectedCourseId() !== preferred) {
-            this.onSelectCourse(preferred);
-          }
-        } else if (!this.selectedCourseId() && pcs.length > 0) {
+        if (preferred && preferred !== this.lastAppliedInitialCourseId) {
+          this.lastAppliedInitialCourseId = preferred;
+          this.onSelectCourse(preferred);
+        } else if (!preferred && !this.selectedCourseId() && pcs.length > 0) {
           this.onSelectCourse(pcs[0].courseId);
         }
       });

@@ -50,6 +50,18 @@ export interface PaginatedSelect<T> {
   reset: () => void;
 }
 
+function sameItems<T>(a: readonly T[], b: readonly T[]): boolean {
+  if (a.length !== b.length) {
+    return false;
+  }
+  for (let i = 0; i < a.length; i += 1) {
+    if (!Object.is(a[i], b[i])) {
+      return false;
+    }
+  }
+  return true;
+}
+
 function dedupeById<T>(list: readonly T[], getId: (item: T) => string): T[] {
   const seen = new Set<string>();
   const result: T[] = [];
@@ -124,7 +136,8 @@ export function createPaginatedSelect<T>(config: PaginatedSelectConfig<T>): Pagi
           nextMap.set(id, found);
         }
       }
-      return Array.from(nextMap.values());
+      const next = Array.from(nextMap.values());
+      return sameItems(curr, next) ? curr : next;
     });
   };
 
@@ -263,7 +276,9 @@ export function createPaginatedSelect<T>(config: PaginatedSelectConfig<T>): Pagi
       selectedIdSet = new Set(ids);
 
       if (ids.length === 0) {
-        pinned.set([]);
+        if (pinned().length > 0) {
+          pinned.set([]);
+        }
         return;
       }
 
@@ -280,7 +295,10 @@ export function createPaginatedSelect<T>(config: PaginatedSelectConfig<T>): Pagi
           known.set(id, item);
         }
       }
-      pinned.set(Array.from(known.values()));
+      const nextPinned = Array.from(known.values());
+      if (!sameItems(pinned(), nextPinned)) {
+        pinned.set(nextPinned);
+      }
 
       if (!config.fetchById) {
         return;

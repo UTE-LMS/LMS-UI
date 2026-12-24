@@ -2111,3 +2111,71 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Kiểm chứng:** `npm run lint` và `npm run build` thành công; `npm test -- --no-watch` với localStorage cho Node: 151 file, 1.411 test đạt, jsdom in cảnh báo không hỗ trợ điều hướng. Chưa kiểm thử backend đầu-cuối trong phiên này.
 - **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_.
 - **Commit:** Commit chứa mục này; cập nhật mã commit sau khi tạo.
+
+
+---
+
+## Phiên ngày 2026-12-24 — Cập nhật trang Dashboard quản lý (Khoa/Ngành CTĐT & hiển thị mức đạt dạng bảng)
+
+- **Sinh viên yêu cầu:** `minhat5` (theo `git config user.name`).
+- **Công cụ / mô hình:** Antigravity / Gemini Neon (Medium).
+- **Yêu cầu:** Đảm bảo tuân thủ rulebook trước khi code; cập nhật trang Tổng quan (`DashboardComponent`) để hiển thị rõ lần tính toán thuộc Khoa nào, Ngành (Chương trình đào tạo) nào; cho phép chọn Khoa và Ngành để lọc hiển thị; đồng thời chuyển toàn bộ hiển thị mức đạt (CLO/PI/PLO) từ dạng thanh biểu đồ sang dạng bảng dữ liệu chi tiết để thấy rõ các số liệu đo được.
+- **Phạm vi & file AI sửa:**
+  - `src/app/mng/dashboard/dashboard.component.ts`
+  - `src/app/mng/dashboard/dashboard.component.html`
+  - `src/app/mng/dashboard/dashboard.component.css`
+  - `src/app/mng/dashboard/dashboard.component.spec.ts`
+  - `logsAI/ai-usage-log.md`
+- **Kiểm chứng đã làm:**
+  - `npx ng test --no-watch --include=src/app/mng/dashboard/dashboard.component.spec.ts`: 1 file, 13/13 tests pass.
+  - `npm run lint`: All files pass linting (0 lỗi, 0 cảnh báo).
+  - `npx ng build`: Application bundle generation complete (0 lỗi).
+  - **Chưa kiểm chứng:** chạy trực tiếp với backend `LMS-API` đang hoạt động và kiểm tra bằng mắt trên trình duyệt ở 3 độ rộng màn hình.
+- **Lỗi / ảo giác AI đã phát hiện trong phiên:**
+  - Lượt chạy đầu dùng `provideNoopAnimations()` trong `dashboard.component.spec.ts` làm test fail (`Cannot find package '@angular/animations'`) và vi phạm ESLint `@typescript-eslint/no-deprecated` (dự án Angular 21 không cài `@angular/animations`); đồng thời sinh một số toán tử `||` và ngắt dòng arrow function vi phạm `@typescript-eslint/prefer-nullish-coalescing` và `@stylistic/*`. Đã sửa triệt để và chạy lại test/lint/build đều xanh.
+- **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_.
+- **Commit:** `76ef11c` (PR #102, nhánh `feat/dashboard-table-pi-courses-fix-matrix-freeze`).
+
+
+---
+
+## Phiên ngày 2026-12-24 — Bổ sung hiển thị `courseIds` và `courses` của PI trên trang Chương trình đào tạo
+
+- **Sinh viên yêu cầu:** `minhat5` (theo `git config user.name`).
+- **Công cụ / mô hình:** Antigravity / Gemini Neon (Medium).
+- **Yêu cầu:** Đồng bộ UI với backend `PiResponse` vừa bổ sung `courseIds` và `courses` (`id`, `code`, `name`) cho API `GET /api/v1/program-versions/{programVersionId}/pis` và `GET /api/v1/program-versions/{programVersionId}/pis/{id}` lên trang chương trình đào tạo.
+- **Phạm vi & file AI sửa:**
+  - `src/app/core/models/program/plo-pi.model.ts`
+  - `src/app/mng/curriculum/detail-curriculum-version/detail-curriculum-version.component.ts`
+  - `src/app/mng/curriculum/detail-curriculum-version/detail-curriculum-version.component.html`
+  - `src/app/mng/curriculum/detail-curriculum-version/detail-curriculum-version.component.spec.ts`
+  - `src/app/main/catalog/catalog-program-versions/catalog-program-versions.component.ts`
+  - `src/app/main/catalog/catalog-program-versions/catalog-program-versions.component.html`
+  - `src/app/main/catalog/catalog-program-versions/catalog-program-versions.component.spec.ts`
+  - `logsAI/ai-usage-log.md`
+- **Kiểm chứng đã làm:**
+  - Đối chiếu trực tiếp `PiResponse.java` trong `LMS-API`.
+  - Unit tests (`plo-pi.service.spec.ts`, `detail-curriculum-version.component.spec.ts`, `catalog-program-versions.component.spec.ts`): 3 files, 12/12 tests pass.
+  - `npm run lint`: All files pass linting (sau khi sửa 1 lỗi `@typescript-eslint/no-unnecessary-type-assertion` trên `querySelector<HTMLButtonElement>`).
+  - `npx ng build`: Application bundle generation complete (0 lỗi).
+  - **Chưa kiểm chứng:** chạy trực tiếp với backend `LMS-API` đang sống trên trình duyệt.
+- **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_.
+- **Commit:** `76ef11c` (PR #102, nhánh `feat/dashboard-table-pi-courses-fix-matrix-freeze`).
+
+
+---
+
+## Phiên ngày 2026-12-24 — Sửa lỗi đơ UI khi bấm vào học phần để chuyển sang Ma trận liên kết CLO × PI
+
+- **Sinh viên yêu cầu:** `minhat5` (theo `git config user.name`).
+- **Công cụ / mô hình:** Antigravity / Gemini Neon (Medium).
+- **Nguyên nhân lỗi:** `effect()` trong `CloPiMatrixTableComponent` theo dõi `courseOptions()` (phụ thuộc `courseSelect.options()` -> `pinned()`) và gọi vô điều kiện `courseSelect.syncSelected(preferred)` mỗi khi có `initialCourseId`. Trong `createPaginatedSelect`, `syncSelected` luôn gọi `pinned.set(Array.from(known.values()))` tạo mảng tham chiếu mới kể cả khi danh sách không đổi -> kích hoạt `effect()` chạy vòng lặp vô hạn làm treo trình duyệt.
+- **Phạm vi & file AI sửa:**
+  - `src/app/core/builder/paginated-select.builder.ts` (so sánh `sameItems` trước khi gọi `pinned.set`/`update`)
+  - `src/app/core/builder/paginated-select.builder.spec.ts` (regression test `syncSelected` giữ nguyên tham chiếu `options()`)
+  - `src/app/mng/curriculum/detail-curriculum-version/clo-pi-matrix-table/clo-pi-matrix-table.component.ts` (chỉ áp dụng `initialCourseId` 1 lần qua `lastAppliedInitialCourseId`)
+  - `src/app/mng/curriculum/detail-curriculum-version/clo-pi-matrix-table/clo-pi-matrix-table.component.spec.ts` (regression test không lặp vô hạn và vẫn cho đổi học phần)
+  - `logsAI/ai-usage-log.md`
+- **Kiểm chứng đã làm:** chạy unit test cho `paginated-select.builder.spec.ts`, `clo-pi-matrix-table.component.spec.ts`, `detail-curriculum-version.component.spec.ts`, `npm run lint` và `npx ng build`.
+- **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_.
+- **Commit:** `76ef11c` (PR #102, nhánh `feat/dashboard-table-pi-courses-fix-matrix-freeze`).
