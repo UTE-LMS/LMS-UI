@@ -183,6 +183,13 @@ export const UrlConstant = {
     MAIN: {
       HOMEPAGE: '/',
       PROGRAMS: '/programs',
+      CATALOG: '/catalog',
+      CATALOG_FACULTIES: '/catalog/faculties',
+      CATALOG_COURSES: '/catalog/courses',
+      CATALOG_FACULTY_PROGRAMS: (facultyId: string) => `/catalog/faculties/${facultyId}/programs`,
+      CATALOG_PROGRAM_VERSIONS: (facultyId: string, programId: string) => `/catalog/faculties/${facultyId}/programs/${programId}/versions`,
+      CATALOG_COURSE_SYLLABI: (facultyId: string, programId: string, versionId: string, courseId: string) => `/catalog/faculties/${facultyId}/programs/${programId}/versions/${versionId}/courses/${courseId}/syllabi`,
+      CATALOG_DIRECT_COURSE_SYLLABI: (courseId: string) => `/catalog/courses/${courseId}/syllabi`,
       WORKSPACE: '/work',
       MY_ACCOUNT: '/me',
     },

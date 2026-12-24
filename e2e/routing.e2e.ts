@@ -36,19 +36,21 @@ test.describe('Định tuyến cơ bản', () => {
     });
   }
 
-  test('trang giới thiệu gồm 3 màn: mở đầu, truy vết, màn kết có nút đăng nhập', async ({ page }) => {
+  test('trang giới thiệu gồm 3 màn: mở đầu, truy vết, màn kết có nút đăng nhập và chân trang chính ở dưới', async ({ page }) => {
     await blockUnmockedApi(page);
     await page.goto('/');
     const current = page.locator('.panel.is-on');
     await expect(current).toContainText(LANDING_HEADING);
-    expect(await page.evaluate(() => document.documentElement.scrollHeight / window.innerHeight)).toBeCloseTo(3, 1);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight / window.innerHeight)).toBeGreaterThanOrEqual(3);
     await page.mouse.move(300, 400);
     await page.mouse.wheel(0, 300);
     await expect(current).toContainText('truy được về điểm gốc');
     await page.waitForTimeout(1200); // chờ chữ hiện rõ rồi mới đo tương phản
     await expectNoBlockingA11yViolations(page);
-    await page.mouse.wheel(0, 3000);
-    await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Đăng nhập' })).toBeInViewport({ ratio: 1 });
+    const closingSection = page.locator('section.closing');
+    await closingSection.scrollIntoViewIfNeeded();
+    await expect(closingSection.getByRole('link', { name: 'Đăng nhập' })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('contentinfo')).toHaveCount(1);
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     await expect(current).toContainText(LANDING_HEADING);
   });

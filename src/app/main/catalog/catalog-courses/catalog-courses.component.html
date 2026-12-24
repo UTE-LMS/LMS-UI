@@ -1,0 +1,163 @@
+<div class="p-2 sm:p-4 space-y-4">
+  <!-- Thanh tiêu đề & bộ lọc học phần -->
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 space-y-3">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-[#15803d] flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-file-lines text-base" aria-hidden="true"></i>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold text-[#003b64] m-0">
+              Danh mục Học phần &amp; Đề cương
+            </h1>
+            <span
+              data-testid="courses-total-badge"
+              class="px-2 py-0.5 rounded-full bg-emerald-50 text-[#15803d] border border-emerald-200 text-xs font-bold"
+            >
+              {{ courses().length }}/{{ totalElements() }} học phần
+            </span>
+          </div>
+          <p class="text-xs text-slate-600 m-0 mt-0.5">
+            Chọn một học phần bên dưới để xem toàn bộ <strong>Phiên bản đề cương</strong>, <strong>Chuẩn đầu ra (CLO)</strong> và <strong>Danh mục Chương</strong>.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <nz-select
+          class="w-full sm:w-56"
+          aria-label="Lọc học phần theo khoa"
+          nzShowSearch
+          nzAllowClear
+          [nzDropdownMatchSelectWidth]="false"
+          nzPlaceHolder="Tất cả các khoa"
+          [ngModel]="selectedFacultyId()"
+          (ngModelChange)="onFacultyChange($event)"
+        >
+          @for (fac of faculties(); track fac.id) {
+          <nz-option [nzValue]="fac.id" [nzLabel]="fac.code + ' - ' + fac.name" />
+          }
+        </nz-select>
+
+        <app-search-input
+          placeholder="Tìm theo mã, tên học phần..."
+          ariaLabel="Tìm kiếm học phần"
+          widthClass="w-full sm:w-64"
+          [value]="searchQuery()"
+          (valueChange)="onSearchChange($event)"
+        />
+
+        @if (hasActiveFilters()) {
+        <button
+          type="button"
+          data-testid="btn-clear-course-filters"
+          (click)="clearFilters()"
+          class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+        >
+          Đặt lại
+        </button>
+        }
+      </div>
+    </div>
+  </div>
+
+  @if (hasError()) {
+  <app-error-state [error]="readError" (retry)="loadCourses()" />
+  } @else if (loading()) {
+  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" aria-busy="true">
+    @for (item of [1, 2, 3, 4, 5, 6]; track item) {
+    <div class="rounded-xl border border-slate-200 bg-white p-4 space-y-3 animate-pulse">
+      <div class="flex items-center justify-between">
+        <div class="h-5 w-24 rounded bg-slate-200"></div>
+        <div class="h-5 w-16 rounded-full bg-slate-200"></div>
+      </div>
+      <div class="h-5 w-4/5 rounded bg-slate-200"></div>
+      <div class="h-4 w-2/3 rounded bg-slate-100"></div>
+      <div class="pt-3 border-t border-slate-100">
+        <div class="h-8 rounded-lg bg-slate-200"></div>
+      </div>
+    </div>
+    }
+  </div>
+  } @else {
+  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+    @for (course of courses(); track course.id) {
+    <article
+      data-testid="catalog-course-card"
+      class="group rounded-xl border border-slate-200 bg-white shadow-xs hover:shadow-md hover:border-[#15803d]/50 transition-all duration-200 flex flex-col overflow-hidden"
+    >
+      <div class="h-1 w-full bg-gradient-to-r from-[#15803d] to-[#22c55e]"></div>
+
+      <div class="p-4 flex-1 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-mono text-xs font-bold px-2.5 py-0.5 rounded-md bg-[#edf4ff] text-[#003b64] border border-[#c7ddf7]">
+            {{ course.code }}
+          </span>
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-900 border border-blue-200 font-bold text-[11px]">
+            {{ course.credits }} TC
+          </span>
+        </div>
+
+        <h2 class="text-base font-bold text-slate-900 leading-snug m-0 line-clamp-2" [title]="course.name">
+          {{ course.name }}
+        </h2>
+
+        <div class="mt-auto space-y-1.5 text-xs text-slate-600 pt-1">
+          <div class="flex items-start gap-2">
+            <i class="fa-solid fa-building-columns text-[#15803d] mt-0.5 shrink-0" aria-hidden="true"></i>
+            <span class="font-medium text-slate-700">{{ getFacultyLabel(course) }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-4 py-3 bg-slate-50/80 border-t border-slate-100">
+        <button
+          type="button"
+          data-testid="btn-open-direct-course-syllabi"
+          (click)="openCourseSyllabi(course)"
+          class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#15803d] hover:bg-[#166534] text-white text-xs font-semibold border-0 cursor-pointer transition-colors"
+        >
+          <i class="fa-solid fa-file-lines" aria-hidden="true"></i>
+          <span>Xem đề cương</span>
+        </button>
+      </div>
+    </article>
+    } @empty {
+    <div class="col-span-full">
+      <app-empty-state
+        variant="dashed"
+        icon="fa-book-open"
+        [title]="hasActiveFilters() ? 'Không tìm thấy học phần phù hợp' : 'Hiện chưa có học phần nào.'"
+        [description]="hasActiveFilters() ? 'Thử thay đổi từ khóa tìm kiếm hoặc chọn lại khoa.' : null"
+      >
+        @if (hasActiveFilters()) {
+        <button
+          type="button"
+          data-testid="btn-empty-clear-course-filters"
+          (click)="clearFilters()"
+          class="mt-2 px-3.5 py-1.5 rounded-lg bg-[#15803d] hover:bg-[#166534] text-white text-xs font-semibold border-0 cursor-pointer"
+        >
+          Xóa bộ lọc
+        </button>
+        }
+      </app-empty-state>
+    </div>
+    }
+  </div>
+
+  @if (totalElements() > pageSize() || pageIndex() > 1) {
+  <div class="flex justify-center pt-2" data-testid="courses-pagination">
+    <nz-pagination
+      [nzPageIndex]="pageIndex()"
+      [nzPageSize]="pageSize()"
+      [nzTotal]="totalElements()"
+      [nzShowSizeChanger]="true"
+      [nzPageSizeOptions]="[12, 24, 48]"
+      (nzPageIndexChange)="onPageIndexChange($event)"
+      (nzPageSizeChange)="onPageSizeChange($event)"
+    />
+  </div>
+  }
+  }
+</div>
