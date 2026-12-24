@@ -11,6 +11,7 @@ import {
   IAssessmentItemsRequest,
   IAssessmentRequest,
   IAssessmentScorePageResponse,
+  IAssessmentScoreSummaryResponse,
   IAssessmentUpdateRequest,
   ICoverage,
 } from '@models/assessment/assessment.model';
@@ -251,6 +252,22 @@ export class AssessmentService {
         params: this.scorePageParams(search, page, size),
         context: this.inlineErrors(),
       },
+    );
+  }
+
+  getScoreSummary(id: string): Observable<IAssessmentScoreSummaryResponse> {
+    return this.http.get<IAssessmentScoreSummaryResponse>(UrlConstant.API.ASSESSMENT_SCORES_SUMMARY(id), {
+      context: this.inlineErrors(),
+    });
+  }
+
+  getSectionAssessmentScoreSummary(
+    sectionId: string,
+    assessmentId: string,
+  ): Observable<IAssessmentScoreSummaryResponse> {
+    return this.http.get<IAssessmentScoreSummaryResponse>(
+      UrlConstant.API.SECTION_ASSESSMENT_SCORES_SUMMARY(sectionId, assessmentId),
+      { context: this.inlineErrors() },
     );
   }
 

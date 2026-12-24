@@ -2179,3 +2179,27 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Kiểm chứng đã làm:** chạy unit test cho `paginated-select.builder.spec.ts`, `clo-pi-matrix-table.component.spec.ts`, `detail-curriculum-version.component.spec.ts`, `npm run lint` và `npx ng build`.
 - **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_.
 - **Commit:** `76ef11c` (PR #102, nhánh `feat/dashboard-table-pi-courses-fix-matrix-freeze`).
+
+
+---
+
+## Phiên ngày 2026-12-24 — Bổ sung biểu đồ Đạt / Chưa đạt và Phổ điểm trên trang Điểm bài kiểm tra
+
+- **Sinh viên yêu cầu:** `minhat5` (theo `git config user.name`).
+- **Công cụ / mô hình:** Antigravity / Gemini Neon (Medium).
+- **Yêu cầu:** Nối API backend mới (`GET /api/v1/assessments/{id}/scores/summary` và `GET /api/v1/sections/{sectionId}/assessments/{assessmentId}/scores/summary`) để hiển thị biểu đồ Đạt / Không đạt (kèm mẫu số, tách riêng Thiếu dữ liệu, phân rã theo CLO) và biểu đồ Phổ điểm (5 khoảng tỷ lệ %) trên trang `AssessmentScoresComponent`.
+- **Phạm vi & file AI sinh/sửa:**
+  - `src/app/core/constants/url.constant.ts`
+  - `src/app/core/models/assessment/assessment.model.ts`
+  - `src/app/core/services/assessment/assessment.service.ts`
+  - `src/app/core/services/assessment/assessment.service.spec.ts`
+  - `src/app/mng/assessments/shared/assessment-score-charts/assessment-score-charts.component.ts`
+  - `src/app/mng/assessments/shared/assessment-score-charts/assessment-score-charts.component.html`
+  - `src/app/mng/assessments/shared/assessment-score-charts/assessment-score-charts.component.spec.ts`
+  - `src/app/mng/assessments/assessment-scores/assessment-scores.component.ts`
+  - `src/app/mng/assessments/assessment-scores/assessment-scores.component.html`
+  - `src/app/mng/assessments/assessment-scores/assessment-scores.component.spec.ts`
+  - `logsAI/ai-usage-log.md`
+- **Kiểm chứng đã làm:** chạy unit test (`assessment.service.spec.ts`, `assessment-score-charts.component.spec.ts`, `assessment-scores.component.spec.ts`), `npm run lint` và `npx ng build`. Chưa kiểm chứng trực tiếp với backend đang sống trên trình duyệt.
+- **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_.
+- **Commit:** _chưa commit_.

@@ -245,4 +245,35 @@ describe('AssessmentService (F04 US-15, US-16, NEW-01, ADR 0014)', () => {
       studentResults: { content: [], page: 0, size: 20, totalElements: 0, totalPages: 0, last: true },
     });
   });
+
+  it('getScoreSummary và getSectionAssessmentScoreSummary gọi đúng URL GET summary kèm INLINE_ERRORS', () => {
+    const mockSummary = {
+      assessmentId: id,
+      sectionId,
+      passFail: {
+        enrolled: 10, evaluated: 9, passed: 7, failed: 2, insufficientData: 1,
+        passRate: 7 / 9, passRateOfEnrolled: 0.7, byClo: [],
+      },
+      scoreDistribution: {
+        maxTotalScore: 10, scoredCount: 9, unscoredCount: 1, mean: 7.2, min: 3, max: 9.5, buckets: [],
+      },
+    };
+
+    service.getScoreSummary(id).subscribe(res => {
+      expect(res.passFail.passed).toBe(7);
+      expect(res.scoreDistribution.scoredCount).toBe(9);
+    });
+    const req1 = http.expectOne(UrlConstant.API.ASSESSMENT_SCORES_SUMMARY(id));
+    expect(req1.request.method).toBe('GET');
+    expect(req1.request.context.get(INLINE_ERRORS)).toBe(true);
+    req1.flush(mockSummary);
+
+    service.getSectionAssessmentScoreSummary(sectionId, id).subscribe(res => {
+      expect(res.sectionId).toBe(sectionId);
+    });
+    const req2 = http.expectOne(UrlConstant.API.SECTION_ASSESSMENT_SCORES_SUMMARY(sectionId, id));
+    expect(req2.request.method).toBe('GET');
+    expect(req2.request.context.get(INLINE_ERRORS)).toBe(true);
+    req2.flush(mockSummary);
+  });
 });

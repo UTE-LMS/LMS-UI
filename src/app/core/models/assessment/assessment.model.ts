@@ -261,6 +261,59 @@ export interface IAssessmentScorePageResponse extends IPagedResults<IAssessmentS
   studentCloAttainments?: Record<string, Record<string, IStudentCloAttainmentCell>> | null;
 }
 
+/** Thống kê Đạt / Không đạt / Thiếu dữ liệu của một CLO trong bài kiểm tra. */
+export interface IAssessmentCloPassFailSummary {
+  cloId: string;
+  cloCode: string | null;
+  passThreshold: number | null;
+  evaluated: number;
+  passed: number;
+  failed: number;
+  insufficientData: number;
+  passRate: number | null;
+  passRateOfEnrolled: number | null;
+}
+
+/** Tổng hợp Đạt / Không đạt / Thiếu dữ liệu cho toàn bài và theo từng CLO. */
+export interface IAssessmentPassFailSummary {
+  enrolled: number;
+  evaluated: number;
+  passed: number;
+  failed: number;
+  insufficientData: number;
+  passRate: number | null;
+  passRateOfEnrolled: number | null;
+  byClo: IAssessmentCloPassFailSummary[];
+}
+
+/** Một khoảng (bucket) trong biểu đồ phổ điểm theo tỷ lệ % điểm đạt trên maxTotalScore. */
+export interface IAssessmentScoreBucket {
+  label: string;
+  minRatio: number;
+  maxRatio: number;
+  inclusiveMax: boolean;
+  count: number;
+}
+
+/** Phổ điểm tổng của toàn bộ sinh viên đã có điểm trong bài kiểm tra. */
+export interface IAssessmentScoreDistributionSummary {
+  maxTotalScore: number | null;
+  scoredCount: number;
+  unscoredCount: number;
+  mean: number | null;
+  min: number | null;
+  max: number | null;
+  buckets: IAssessmentScoreBucket[];
+}
+
+/** Thống kê tóm tắt toàn bài kiểm tra (GET /api/v1/assessments/{id}/scores/summary). */
+export interface IAssessmentScoreSummaryResponse {
+  assessmentId: string;
+  sectionId: string;
+  passFail: IAssessmentPassFailSummary;
+  scoreDistribution: IAssessmentScoreDistributionSummary;
+}
+
 /** Chi tiết điểm của từng sinh viên theo câu hỏi và CLO (GET /api/v1/assessments/{id}/scores). */
 export interface IAssessmentScoreItem {
   id: string;
