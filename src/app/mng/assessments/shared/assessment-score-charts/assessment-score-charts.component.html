@@ -1,0 +1,263 @@
+@if (loading() && !summary()) {
+  <div class="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600" role="status">
+    <i class="fa-solid fa-spinner fa-spin mr-1.5" aria-hidden="true"></i>Đang tải biểu đồ thống kê điểm…
+  </div>
+} @else if (error()) {
+  <div
+    class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 flex flex-wrap items-center justify-between gap-2"
+    role="alert"
+    data-testid="score-charts-error"
+  >
+    <span>Không tải được dữ liệu biểu đồ Đạt/Chưa đạt và Phổ điểm.</span>
+    <button nz-button nzSize="small" type="button" (click)="retry.emit()">Thử lại</button>
+  </div>
+} @else if (summary()) {
+  <div class="grid gap-4 lg:grid-cols-2" data-testid="score-charts-grid">
+    <!-- Biểu đồ 1: Đạt / Chưa đạt / Thiếu dữ liệu -->
+    @if (passFail(); as pf) {
+      <section
+        class="rounded-lg border border-slate-200 bg-white p-4"
+        aria-labelledby="pass-fail-chart-heading"
+        data-testid="pass-fail-chart-card"
+      >
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="pass-fail-chart-heading" class="text-base font-semibold text-slate-900 m-0">
+            Biểu đồ Đạt / Chưa đạt
+          </h2>
+          <span class="text-xs text-slate-600 tabular-nums">
+            Mẫu số: {{ pf.evaluated }} đủ DL / {{ pf.enrolled }} ghi danh
+          </span>
+        </div>
+
+        @if (pf.enrolled === 0 && pf.evaluated === 0 && pf.insufficientData === 0) {
+          <p class="mt-4 text-sm text-slate-600">Chưa có sinh viên ghi danh trong lớp để thống kê Đạt / Chưa đạt.</p>
+        } @else {
+          <div class="mt-4 flex flex-col sm:flex-row items-center gap-6">
+            <div class="relative h-36 w-36 shrink-0">
+              <svg
+                viewBox="0 0 140 140"
+                class="h-full w-full -rotate-90"
+                role="img"
+                [attr.aria-label]="'Biểu đồ Đạt ' + pf.passed + ', Chưa đạt ' + pf.failed + ', Thiếu dữ liệu ' + pf.insufficientData"
+              >
+                <circle
+                  cx="70"
+                  cy="70"
+                  [attr.r]="donutRadius"
+                  fill="none"
+                  stroke="#e2e8f0"
+                  stroke-width="16"
+                />
+                @for (seg of donutSegments(); track seg.key) {
+                  <circle
+                    cx="70"
+                    cy="70"
+                    [attr.r]="donutRadius"
+                    fill="none"
+                    [attr.stroke]="seg.color"
+                    stroke-width="16"
+                    [attr.stroke-dasharray]="seg.dashArray"
+                    [attr.stroke-dashoffset]="seg.dashOffset"
+                  />
+                }
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-2">
+                @if (pf.passRate !== null && pf.passRate !== undefined) {
+                  <span class="text-lg font-bold text-slate-900 tabular-nums">
+                    {{ (pf.passRate * 100) | number: '1.1-1' }}%
+                  </span>
+                  <span class="text-[11px] text-slate-500 leading-tight">Đạt / đủ DL</span>
+                } @else {
+                  <span class="text-xs font-medium text-slate-600 leading-tight">{{ placeholder.INSUFFICIENT }}</span>
+                }
+              </div>
+            </div>
+
+            <div class="flex-1 w-full space-y-2 text-sm">
+              <div class="flex items-center justify-between">
+                <span class="inline-flex items-center gap-2 text-slate-700">
+                  <span class="inline-block h-2.5 w-2.5 rounded-full bg-emerald-500" aria-hidden="true"></span>
+                  Đạt
+                </span>
+                <strong class="tabular-nums text-emerald-700" data-testid="pass-count">{{ pf.passed }} SV</strong>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="inline-flex items-center gap-2 text-slate-700">
+                  <span class="inline-block h-2.5 w-2.5 rounded-full bg-rose-500" aria-hidden="true"></span>
+                  Chưa đạt
+                </span>
+                <strong class="tabular-nums text-rose-700" data-testid="fail-count">{{ pf.failed }} SV</strong>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="inline-flex items-center gap-2 text-slate-700">
+                  <span class="inline-block h-2.5 w-2.5 rounded-full bg-amber-500" aria-hidden="true"></span>
+                  Thiếu dữ liệu
+                </span>
+                <strong class="tabular-nums text-amber-700" data-testid="insufficient-count">
+                  {{ pf.insufficientData }} SV
+                </strong>
+              </div>
+
+              <div class="border-t border-slate-100 pt-2 mt-2 space-y-1 text-xs text-slate-600">
+                <div class="flex items-center justify-between">
+                  <span>Tỷ lệ đạt (đủ dữ liệu):</span>
+                  <strong class="tabular-nums text-slate-900">
+                    @if (pf.passRate !== null && pf.passRate !== undefined) {
+                      {{ (pf.passRate * 100) | number: '1.1-1' }}%
+                    } @else {
+                      {{ placeholder.INSUFFICIENT }}
+                    }
+                  </strong>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span>Tỷ lệ đạt / Ghi danh:</span>
+                  <strong class="tabular-nums text-slate-900">
+                    @if (pf.passRateOfEnrolled !== null && pf.passRateOfEnrolled !== undefined) {
+                      {{ (pf.passRateOfEnrolled * 100) | number: '1.1-1' }}%
+                    } @else {
+                      {{ placeholder.INSUFFICIENT }}
+                    }
+                  </strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          @if (cloBars().length > 0) {
+            <div class="mt-4 border-t border-slate-100 pt-3">
+              <div class="text-xs font-semibold text-slate-600 mb-2">Đạt / Chưa đạt theo từng CLO</div>
+              <div class="space-y-2">
+                @for (clo of cloBars(); track clo.cloId) {
+                  <div class="text-xs" data-testid="clo-pass-fail-row">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                      <span class="font-semibold text-slate-800">
+                        {{ clo.cloCode }}
+                        @if (clo.passThreshold !== null && clo.passThreshold !== undefined) {
+                          <span class="font-normal text-slate-500">
+                            (Ngưỡng {{ (clo.passThreshold * 100) | number: '1.0-0' }}%)
+                          </span>
+                        }
+                      </span>
+                      <span class="tabular-nums text-slate-600">
+                        {{ clo.passed }} đạt · {{ clo.failed }} chưa đạt · {{ clo.insufficientData }} thiếu DL
+                        @if (clo.passRate !== null && clo.passRate !== undefined) {
+                          <strong class="text-slate-900 ml-1">({{ (clo.passRate * 100) | number: '1.1-1' }}%)</strong>
+                        } @else {
+                          <span class="ml-1">({{ placeholder.INSUFFICIENT }})</span>
+                        }
+                      </span>
+                    </div>
+                    <div
+                      class="flex h-2 w-full overflow-hidden rounded bg-slate-100"
+                      role="img"
+                      [attr.aria-label]="clo.cloCode + ': ' + clo.passed + ' đạt, ' + clo.failed + ' chưa đạt, ' + clo.insufficientData + ' thiếu dữ liệu'"
+                    >
+                      @if (clo.passedWidth > 0) {
+                        <span class="block h-full bg-emerald-500" [style.width.%]="clo.passedWidth"></span>
+                      }
+                      @if (clo.failedWidth > 0) {
+                        <span class="block h-full bg-rose-500" [style.width.%]="clo.failedWidth"></span>
+                      }
+                      @if (clo.insufficientWidth > 0) {
+                        <span class="block h-full bg-amber-400" [style.width.%]="clo.insufficientWidth"></span>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        }
+      </section>
+    }
+
+    <!-- Biểu đồ 2: Phổ điểm -->
+    @if (scoreDistribution(); as dist) {
+      <section
+        class="rounded-lg border border-slate-200 bg-white p-4 flex flex-col"
+        aria-labelledby="score-dist-chart-heading"
+        data-testid="score-distribution-chart-card"
+      >
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="score-dist-chart-heading" class="text-base font-semibold text-slate-900 m-0">
+            Biểu đồ Phổ điểm
+          </h2>
+          <span class="text-xs text-slate-600 tabular-nums">
+            Có điểm: {{ dist.scoredCount }} SV · Chưa có điểm: {{ dist.unscoredCount }} SV
+          </span>
+        </div>
+
+        <dl class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2 rounded-md bg-slate-50 p-2.5 text-xs m-0">
+          <div>
+            <dt class="text-slate-500">Điểm tối đa</dt>
+            <dd class="m-0 mt-0.5 font-semibold text-slate-900 tabular-nums">
+              {{ dist.maxTotalScore !== null && dist.maxTotalScore !== undefined ? formatNumber(dist.maxTotalScore) : placeholder.NONE }}
+            </dd>
+          </div>
+          <div>
+            <dt class="text-slate-500">Điểm TB</dt>
+            <dd class="m-0 mt-0.5 font-semibold text-slate-900 tabular-nums" data-testid="score-mean">
+              {{ dist.mean !== null && dist.mean !== undefined ? (dist.mean | number: '1.2-2') : placeholder.INSUFFICIENT }}
+            </dd>
+          </div>
+          <div>
+            <dt class="text-slate-500">Thấp nhất</dt>
+            <dd class="m-0 mt-0.5 font-semibold text-slate-900 tabular-nums">
+              {{ dist.min !== null && dist.min !== undefined ? formatNumber(dist.min) : placeholder.INSUFFICIENT }}
+            </dd>
+          </div>
+          <div>
+            <dt class="text-slate-500">Cao nhất</dt>
+            <dd class="m-0 mt-0.5 font-semibold text-slate-900 tabular-nums">
+              {{ dist.max !== null && dist.max !== undefined ? formatNumber(dist.max) : placeholder.INSUFFICIENT }}
+            </dd>
+          </div>
+        </dl>
+
+        @if (dist.scoredCount === 0 || bucketBars().length === 0) {
+          <p class="mt-6 text-sm text-slate-600">
+            Chưa có sinh viên nào có điểm hợp lệ để hiển thị phổ điểm.
+          </p>
+        } @else {
+          <div
+            class="mt-5 flex-1 flex items-end gap-3 h-44 pt-4 px-1 border-b border-slate-200"
+            role="img"
+            aria-label="Biểu đồ cột phân bố điểm theo 5 khoảng tỷ lệ phần trăm"
+          >
+            @for (bar of bucketBars(); track bar.label) {
+              <div
+                class="flex-1 h-full flex flex-col items-center justify-end gap-1"
+                [title]="bar.label + ': ' + bar.count + ' sinh viên'"
+                data-testid="score-bucket-bar"
+              >
+                <span class="text-xs font-semibold text-slate-800 tabular-nums">{{ bar.count }}</span>
+                <div class="w-full max-w-14 flex-1 flex items-end">
+                  @if (bar.count > 0) {
+                    <div
+                      class="w-full rounded-t bg-blue-600 transition-all"
+                      [style.height.%]="bar.heightPercent"
+                    ></div>
+                  } @else {
+                    <div class="w-full h-0.5 rounded bg-slate-200"></div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+          <div class="mt-1.5 flex gap-3 px-1">
+            @for (bar of bucketBars(); track bar.label) {
+              <div class="flex-1 text-center text-[11px] font-medium text-slate-600 leading-tight">
+                {{ bar.label }}
+              </div>
+            }
+          </div>
+          @if (dist.unscoredCount > 0) {
+            <p class="mt-3 mb-0 text-xs text-slate-500">
+              Lưu ý: {{ dist.unscoredCount }} sinh viên chưa có điểm / thiếu dữ liệu được tách riêng và không quy đổi thành 0 điểm trên biểu đồ.
+            </p>
+          }
+        }
+      </section>
+    }
+  </div>
+}

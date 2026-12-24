@@ -51,6 +51,15 @@
       <app-stat-card label="Bản ghi điểm (trang hiện tại)" [value]="scores().length" />
     </div>
 
+    <!-- Biểu đồ Đạt / Chưa đạt và Phổ điểm (toàn bộ bài kiểm tra) -->
+    <app-assessment-score-charts
+      class="block mt-6"
+      [summary]="scoreSummary()"
+      [loading]="summaryLoading()"
+      [error]="summaryError()"
+      (retry)="reloadSummary()"
+    />
+
     <!-- Thanh tìm kiếm -->
     <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
       <app-search-input
