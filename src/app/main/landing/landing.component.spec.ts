@@ -30,11 +30,11 @@ describe('LandingComponent - trang giới thiệu công khai', () => {
     expect(cta(el)?.getAttribute('href')).toBe('/auth/login');
   });
 
-  it('đã đăng nhập: nút chính dẫn thẳng tới trang chọn CTĐT', async () => {
+  it('đã đăng nhập: nút chính dẫn thẳng tới trang quản lý', async () => {
     authStub.isAuthenticated.mockReturnValue(true);
     const el = await render();
-    expect(cta(el)?.textContent).toContain('Chọn chương trình đào tạo');
-    expect(cta(el)?.getAttribute('href')).toBe('/programs');
+    expect(cta(el)?.textContent).toContain('Vào trang quản lý');
+    expect(cta(el)?.getAttribute('href')).toBe('/mng/dashboard');
   });
 
   it('màn kết dùng thẻ section, không chứa .legal và không tự tạo header/footer trùng với MainLayout', async () => {

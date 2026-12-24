@@ -55,9 +55,9 @@ test.describe('Định tuyến cơ bản', () => {
     await expect(current).toContainText(LANDING_HEADING);
   });
 
-  test('chưa đăng nhập vào trang chọn CTĐT: chuyển về đăng nhập kèm returnUrl', async ({ page }) => {
+  test('chưa đăng nhập vào trang quản lý tổng quan: chuyển về đăng nhập kèm returnUrl', async ({ page }) => {
     await blockUnmockedApi(page);
-    await page.goto('/programs');
-    await expect(page).toHaveURL(/\/auth\/login\?returnUrl=%2Fprograms$/);
+    await page.goto('/mng/dashboard');
+    await expect(page).toHaveURL(/\/auth\/login\?returnUrl=%2Fmng%2Fdashboard$/);
   });
 });

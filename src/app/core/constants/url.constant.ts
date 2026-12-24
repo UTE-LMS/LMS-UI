@@ -182,7 +182,6 @@ export const UrlConstant = {
     },
     MAIN: {
       HOMEPAGE: '/',
-      PROGRAMS: '/programs',
       CATALOG: '/catalog',
       CATALOG_FACULTIES: '/catalog/faculties',
       CATALOG_COURSES: '/catalog/courses',

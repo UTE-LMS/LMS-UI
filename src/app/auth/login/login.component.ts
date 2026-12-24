@@ -165,6 +165,6 @@ export class LoginComponent implements OnInit {
     if (returnUrl?.startsWith('/') && !returnUrl.startsWith('//') && !returnUrl.startsWith(UrlConstant.ROUTE.AUTH.LOGIN)) {
       return returnUrl;
     }
-    return UrlConstant.ROUTE.MAIN.PROGRAMS;
+    return UrlConstant.ROUTE.MANAGEMENT.DASHBOARD;
   }
 }

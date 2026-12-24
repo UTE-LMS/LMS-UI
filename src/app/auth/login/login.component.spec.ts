@@ -81,12 +81,12 @@ describe('LoginComponent (F01 US-01)', () => {
     expect(component.form.controls.username.hasError('minlength')).toBe(true);
   });
 
-  it('đăng nhập thành công: gửi username đã trim + lowercase và vào trang chọn CTĐT', async () => {
+  it('đăng nhập thành công: gửi username đã trim + lowercase và vào trang quản lý', async () => {
     await setup();
     fill('  Admin ', 'Password123!');
     component.onSubmit();
     expect(authStub.login).toHaveBeenCalledWith({ username: 'admin', password: 'Password123!' });
-    expect(navigate).toHaveBeenCalledWith(UrlConstant.ROUTE.MAIN.PROGRAMS);
+    expect(navigate).toHaveBeenCalledWith(UrlConstant.ROUTE.MANAGEMENT.DASHBOARD);
   });
 
   it('có returnUrl nội bộ thì quay lại đúng trang đó', async () => {
@@ -100,7 +100,7 @@ describe('LoginComponent (F01 US-01)', () => {
     await setup(url);
     fill('admin', 'Password123!');
     component.onSubmit();
-    expect(navigate).toHaveBeenCalledWith(UrlConstant.ROUTE.MAIN.PROGRAMS);
+    expect(navigate).toHaveBeenCalledWith(UrlConstant.ROUTE.MANAGEMENT.DASHBOARD);
   });
 
   it('401: hiện thông báo chung ngay trong form, giữ nguyên dữ liệu, không chuyển trang', async () => {
@@ -171,7 +171,7 @@ describe('LoginComponent (F01 US-01)', () => {
     }).compileComponents();
     const spy = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     TestBed.createComponent(LoginComponent).detectChanges();
-    expect(spy).toHaveBeenCalledWith(UrlConstant.ROUTE.MAIN.PROGRAMS);
+    expect(spy).toHaveBeenCalledWith(UrlConstant.ROUTE.MANAGEMENT.DASHBOARD);
   });
 
   describe('đăng nhập bằng Google (ADR 0016)', () => {
@@ -188,11 +188,11 @@ describe('LoginComponent (F01 US-01)', () => {
       }
     });
 
-    it('nhận ID token từ nút Google: đổi lấy phiên rồi vào trang chọn CTĐT và xóa người dùng Google đã lưu', async () => {
+    it('nhận ID token từ nút Google: đổi lấy phiên rồi vào trang quản lý và xóa người dùng Google đã lưu', async () => {
       await setup();
       googleUser$.next({ idToken: 'id-token-gia' });
       expect(authStub.loginWithGoogle).toHaveBeenCalledWith('id-token-gia');
-      expect(navigate).toHaveBeenCalledWith('/programs');
+      expect(navigate).toHaveBeenCalledWith('/mng/dashboard');
       expect(socialStub.signOut).toHaveBeenCalled();
       expect(component.isSubmitting()).toBe(false);
     });
@@ -230,7 +230,7 @@ describe('LoginComponent (F01 US-01)', () => {
       await setup();
       googleUser$.next({ idToken: 'id-token-gia' });
       await Promise.resolve();
-      expect(navigate).toHaveBeenCalledWith('/programs');
+      expect(navigate).toHaveBeenCalledWith('/mng/dashboard');
     });
   });
 });
