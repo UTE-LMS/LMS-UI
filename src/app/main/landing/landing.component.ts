@@ -17,6 +17,6 @@ import { DotStoryComponent } from './components/dot-story/dot-story.component';
 })
 export class LandingComponent {
   protected readonly cta = inject(AuthService).isAuthenticated()
-    ? { label: 'Chọn chương trình đào tạo', shortLabel: 'Chọn CTĐT', link: UrlConstant.ROUTE.MAIN.PROGRAMS }
+    ? { label: 'Vào trang quản lý', shortLabel: 'Quản lý', link: UrlConstant.ROUTE.MANAGEMENT.DASHBOARD }
     : { label: 'Đăng nhập', shortLabel: 'Đăng nhập', link: UrlConstant.ROUTE.AUTH.LOGIN };
 }

@@ -1,9 +1,0 @@
-.course-select-card:hover:not([aria-pressed='true']) {
-  border-color: rgba(0, 90, 148, 0.55);
-  background-color: #f8fafc;
-}
-
-.syllabus-select-card:hover:not([aria-pressed='true']) {
-  border-color: rgba(21, 128, 61, 0.55);
-  background-color: #f8fafc;
-}

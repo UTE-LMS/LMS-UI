@@ -67,6 +67,19 @@
     }
   </nav>
 
+  <!-- Nút chuyển ngược về trang chủ công khai (Main) -->
+  <div class="px-3 pt-2 pb-2 border-t border-white/10">
+    <a
+      [routerLink]="urlConst.ROUTE.MAIN.HOMEPAGE"
+      data-testid="mng-back-to-main"
+      class="sidebar-nav-link"
+      (click)="closeMobileMenu()"
+    >
+      <i class="fa-solid fa-house w-[18px] text-center text-sm" aria-hidden="true"></i>
+      <span>Về trang chủ</span>
+    </a>
+  </div>
+
   <!-- Footer tài khoản & đăng xuất -->
   <div class="sidebar-footer">
     <div
