@@ -1,0 +1,25 @@
+<section #story class="story">
+  <div class="scene" [class.is-trace]="stage() === 1">
+    <canvas #canvas class="canvas" aria-hidden="true"></canvas>
+    <div #area class="area" aria-hidden="true"></div>
+
+    <!-- Hai phần chữ chồng cùng một ô lưới; phần của màn hiện tại rõ lên, phần kia ẩn đi. -->
+    <div class="copy">
+      <div class="panel" [class.is-on]="stage() === 0">
+        <h1 class="title">Mỗi chấm là một dòng điểm</h1>
+        <p class="lead">
+          LOMS gom hàng trăm dòng điểm thành CLO, PI, PLO của chương trình đào tạo và luôn giữ đường quay về.
+        </p>
+        <a class="cta" data-testid="landing-cta" [routerLink]="ctaLink()">{{ ctaLabel() }}
+          <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+      </div>
+      <div class="panel" [class.is-on]="stage() === 1">
+        <h2 class="title title-trace">Kết quả nào cũng truy được về điểm gốc</h2>
+        <p class="lead">
+          Từ PLO, qua PI và CLO, tới đúng câu hỏi của đúng sinh viên. Chọn một chấm để xem đường đi của nó.
+          Ô chưa có điểm để rỗng, không tính là 0.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>

@@ -8,7 +8,7 @@ import { AuthPageShellComponent } from '../shared/auth-page-shell/auth-page-shel
 
 /**
  * Trang bắt buộc đổi mật khẩu lần đầu cho tài khoản do Admin tạo (F01). Chỉ vào được khi đã đăng nhập
- * và cờ mustChangePassword còn bật; đổi xong backend trả token mới và người dùng vào thẳng trang quản lý.
+ * và cờ mustChangePassword còn bật; đổi xong backend trả token mới và người dùng vào thẳng trang chọn CTĐT.
  * Form nằm ở ChangePasswordFormComponent (dùng chung với trang Tài khoản của tôi).
  */
 @Component({
@@ -31,14 +31,14 @@ export class ChangePasswordComponent implements OnInit {
       return;
     }
     if (!this.authSvc.mustChangePassword()) {
-      void this.router.navigateByUrl(UrlConstant.ROUTE.MANAGEMENT.DASHBOARD);
+      void this.router.navigateByUrl(UrlConstant.ROUTE.MAIN.PROGRAMS);
       return;
     }
     this.ready.set(true);
   }
 
   onChanged(): void {
-    void this.router.navigateByUrl(UrlConstant.ROUTE.MANAGEMENT.DASHBOARD);
+    void this.router.navigateByUrl(UrlConstant.ROUTE.MAIN.PROGRAMS);
   }
 
   /** Thoát khi không muốn đổi ngay: xóa phiên và về trang đăng nhập. */

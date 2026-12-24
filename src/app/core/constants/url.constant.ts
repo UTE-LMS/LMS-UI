@@ -182,6 +182,7 @@ export const UrlConstant = {
     },
     MAIN: {
       HOMEPAGE: '/',
+      PROGRAMS: '/programs',
       WORKSPACE: '/work',
       MY_ACCOUNT: '/me',
     },

@@ -152,7 +152,7 @@ test.describe('Màn đăng nhập (F01)', () => {
     expect(await hasSession(page)).toBe(false);
   });
 
-  test('đăng nhập thành công (dữ liệu giả): lưu phiên và rời trang đăng nhập', async ({ page }) => {
+  test('đăng nhập thành công (dữ liệu giả): lưu phiên và mở trang chọn CTĐT', async ({ page }) => {
     await openLogin(page);
     await page.route(LOGIN_API, route => route.fulfill({
       status: 200, contentType: 'application/json', body: loginResponse('ADMIN'),
@@ -160,7 +160,8 @@ test.describe('Màn đăng nhập (F01)', () => {
 
     await submitCredentials(page, 'nguoi.thu.nghiem', 'mat-khau-gia');
 
-    await expect(page).not.toHaveURL(LOGIN_URL);
+    await expect(page).toHaveURL(/\/programs$/);
+    await expect(page.getByRole('heading', { name: /HỆ THỐNG QUẢN LÝ & ĐO LƯỜNG CHUẨN ĐẦU RA/ })).toBeVisible();
     expect(await page.evaluate(key => localStorage.getItem(key), TOKEN_KEY)).not.toBeNull();
   });
 });

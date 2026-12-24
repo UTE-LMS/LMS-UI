@@ -1,35 +1,25 @@
 import { Routes } from '@angular/router';
+import { SystemConstant } from '@constants/system.constant';
+import { canActiveGuard } from '@guards/can-active.guard';
 
 export const mainRoutes: Routes = [
-  // {
-  //   path: '',
-  //   loadChildren: () => import('./homepage/homepage.module').then(m => m.HomePageModule),
-  //   title: `Home | ${SystemConstant.WEB_NAME}`
-  // },
+  {
+    // Trang giới thiệu, ai cũng xem được. Đứng ngoài MainLayout vì cần tràn toàn màn hình.
+    path: '',
+    pathMatch: 'full',
+    loadComponent: () => import('./landing/landing.component').then(m => m.LandingComponent),
+  },
   {
     path: '',
     loadComponent: () => import('@layouts/main/main-layout/main-layout.component').then(m => m.MainLayoutComponent),
     children: [
       {
-        path: '',
+        // Trang chọn CTĐT: chỉ cần đã đăng nhập, không giới hạn vai trò
+        path: 'programs',
+        canActivate: [canActiveGuard],
         loadComponent: () => import('./home/homepage/homepage.component').then(m => m.HomepageComponent),
+        title: `Chương trình đào tạo | ${SystemConstant.WEB_NAME}`,
       },
-      // {
-      //   path: '',
-      //   redirectTo: '',
-      //   pathMatch: 'full'
-      // },
-      // {
-      //   path: 'hv',
-      //   children: hocVienThsRoutes,
-      //   title: `Học viên | ${SystemConstant.WEB_NAME}`,
-      //   canActivate: [canActiveGuard],
-      //   data: {
-      //     listRoles: [SystemConstant.ROLE.STUDENT],
-      //     rolesRelation: 'OR',
-      //     fallbackUrl: UrlConstant.ROUTE.AUTH.LOGIN
-      //   },
-      // },
     ],
   },
 ];

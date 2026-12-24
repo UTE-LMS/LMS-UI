@@ -1,0 +1,73 @@
+.landing {
+  --bar-h: 64px;
+  --gutter: clamp(16px, 5vw, 120px);
+  background: #fff;
+  color: #33475a;
+}
+/* Toàn hệ thống đặt letter-spacing -0.9px cho mọi thẻ; ở trang này tính theo cỡ chữ để đoạn văn dễ đọc. */
+.landing, .landing ::ng-deep :where(*) { letter-spacing: -0.012em; }
+
+/* Thanh trên: vẫn dải bảy màu của các trang khác, các chấm rơi ra từ đây. */
+.bar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--bar-h);
+  padding: 4px var(--gutter) 0;
+  background: url("/assets/img/bg/top-strip.jpg") repeat-x 0 0 / auto 4px, #fff;
+}
+.brand { display: inline-flex; align-items: center; gap: 10px; margin-right: auto; color: #003b64; font-size: 1.25rem; font-weight: 750; text-decoration: none; }
+.brand img { width: auto; height: 40px; }
+
+.landing ::ng-deep .cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 28px;
+  border-radius: 26px;
+  background: #0072bc;
+  color: #fff;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 180ms ease-out;
+}
+.landing ::ng-deep .cta:hover { background: #003b64; }
+.landing ::ng-deep .cta i { transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1); }
+.landing ::ng-deep .cta:hover i { transform: translateX(5px); }
+.landing .cta-small { min-height: 44px; padding: 0 20px; font-size: 0.9375rem; }
+.landing ::ng-deep :is(a, button):focus-visible { outline: 3px solid #fb8c00; outline-offset: 3px; }
+
+.landing .cta-light { margin-top: clamp(14px, 4svh, 44px); background: #fff; color: #003b64; }
+.landing .cta-light:hover { background: #ffd54f; }
+
+/* Màn kết: ảnh trường dưới lớp phủ xanh, đậm ở phía chữ. */
+.closing {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-height: 100vh;
+  min-height: 100svh;
+  background:
+    linear-gradient(90deg, rgb(0 59 100 / 94%), rgb(0 90 148 / 62%)),
+    url("/assets/img/other/fbcover-220524.jpg") center / cover;
+  color: #fff;
+}
+.closing-copy { align-self: center; padding: calc(var(--bar-h) + 2svh) var(--gutter) 2svh; }
+.closing h2 {
+  max-width: 12em;
+  margin: 0;
+  color: #fff;
+  font-size: clamp(1.75rem, min(9.5vw, 10svh), 6.5rem);
+  font-weight: 750;
+  line-height: 1.06;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.closing p { max-width: 38ch; margin: 1em 0 0; color: #e3f0fc; font-size: clamp(1rem, 1.25vw, 1.6rem); line-height: 1.55; }
+.legal { display: flex; flex-wrap: wrap; gap: 6px 28px; padding: 10px 64px 14px var(--gutter); color: #e3f0fc; font-size: 0.875rem; }
+.legal a { color: #fff; text-underline-offset: 4px; }
