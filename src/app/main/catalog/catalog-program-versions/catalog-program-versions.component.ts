@@ -11,7 +11,7 @@ import { UrlConstant } from '@constants/url.constant';
 import { IPagedResults } from '@models/common/response-data.model';
 import { IProgramCourse } from '@models/course/course.model';
 import { IFaculty } from '@models/faculty/faculty.model';
-import { IPi, IPlo } from '@models/program/plo-pi.model';
+import { IPi, IPiCourseSummary, IPlo } from '@models/program/plo-pi.model';
 import { IProgramVersion, ProgramVersionStatus } from '@models/program/program-version.model';
 import { IProgram } from '@models/program/program.model';
 import { buildReadError } from '@services/common/api-error.util';
@@ -47,6 +47,7 @@ export interface ICatalogPloGroup {
     capabilityLevel?: number;
     weight?: number;
     passThreshold?: number;
+    courses: readonly IPiCourseSummary[];
   }[];
 }
 
@@ -163,6 +164,7 @@ export class CatalogProgramVersionsComponent implements OnInit {
           capabilityLevel: pi.capabilityLevelRaw,
           weight: pi.weight,
           passThreshold: pi.passThreshold,
+          courses: pi.courses ?? [],
         })),
       };
     });

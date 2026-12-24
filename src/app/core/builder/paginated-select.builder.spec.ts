@@ -213,4 +213,18 @@ describe('createPaginatedSelect', () => {
     expect(select.loading()).toBe(false);
     expect(select.error()).toBe(true);
   });
+
+  it('syncSelected lặp lại cùng ID không phát tín hiệu options mới (tránh vòng lặp effect)', () => {
+    const select = TestBed.runInInjectionContext(() => createPaginatedSelect<OptionItem>({
+      fetchPage: () => of(pagedOptions([{ id: '1', label: 'Mục 1' }], 0, 20, 1)),
+      getId: x => x.id,
+    }));
+
+    select.loadInitial();
+    select.syncSelected('1');
+    const firstSnapshot = select.options();
+
+    select.syncSelected('1');
+    expect(select.options()).toBe(firstSnapshot);
+  });
 });

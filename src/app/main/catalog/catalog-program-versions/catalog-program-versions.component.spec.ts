@@ -30,7 +30,15 @@ const MOCK_PLOS: IPlo[] = [
   { id: 'plo-1', programVersionId: 'ver-1', code: 'PLO1', contentSummary: 'Áp dụng kiến thức nền tảng (DỮ LIỆU THỬ NGHIỆM)' },
 ];
 const MOCK_PIS: IPi[] = [
-  { id: 'pi-1', programVersionId: 'ver-1', ploId: 'plo-1', code: 'PI1.1', contentShort: 'Vận dụng toán rời rạc' },
+  {
+    id: 'pi-1',
+    programVersionId: 'ver-1',
+    ploId: 'plo-1',
+    code: 'PI1.1',
+    contentShort: 'Vận dụng toán rời rạc',
+    courseIds: ['course-1'],
+    courses: [{ id: 'course-1', code: 'IT101', name: 'Nhập môn lập trình' }],
+  },
 ];
 const MOCK_COURSES: IPagedResults<IProgramCourse> = {
   content: [
@@ -101,6 +109,9 @@ describe('CatalogProgramVersionsComponent', () => {
     expect(el.querySelector('[data-testid="versions-pagination"]')).not.toBeNull();
     expect(el.textContent).toContain('PLO1');
     expect(el.textContent).toContain('PI1.1');
+    const piCourses = el.querySelector('[data-testid="catalog-pi-courses"]');
+    expect(piCourses?.textContent).toContain('IT101');
+    expect(piCourses?.textContent).toContain('Nhập môn lập trình');
 
     (el.querySelector('[data-testid="catalog-tab-courses"]') as HTMLButtonElement).click();
     fixture.detectChanges();

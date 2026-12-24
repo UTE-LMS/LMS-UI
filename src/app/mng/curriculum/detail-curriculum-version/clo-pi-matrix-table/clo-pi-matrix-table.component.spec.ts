@@ -163,4 +163,22 @@ describe('CloPiMatrixTableComponent (F03 US-12, TD-27, TD-28, Q22)', () => {
     btn = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('#btnOpenImportCloPiLinks');
     expect(btn?.disabled).toBe(true);
   });
+
+  it('truyền initialCourseId chọn đúng học phần 1 lần không lặp vô hạn effect và vẫn cho đổi học phần khác', () => {
+    const syncSpy = vi.spyOn(component.courseSelect, 'syncSelected');
+    syllabusSvc.getSyllabiByCourse.mockClear();
+
+    fixture.componentRef.setInput('initialCourseId', courseId);
+    fixture.detectChanges();
+    fixture.detectChanges();
+
+    expect(component.selectedCourseId()).toBe(courseId);
+    expect(syncSpy).toHaveBeenCalledTimes(1);
+    expect(syllabusSvc.getSyllabiByCourse).toHaveBeenCalledTimes(1);
+
+    // Đổi sang học phần khác không bị effect kéo ngược lại initialCourseId
+    component.onSelectCourse('other-course-id');
+    fixture.detectChanges();
+    expect(component.selectedCourseId()).toBe('other-course-id');
+  });
 });

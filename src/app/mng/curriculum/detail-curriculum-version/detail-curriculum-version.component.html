@@ -158,16 +158,17 @@
       [nzLoading]="isLoading()"
       [nzShowPagination]="false"
       [nzFrontPagination]="false"
-      [nzScroll]="{ x: '800px' }"
+      [nzScroll]="{ x: '980px' }"
       class="plo-tree-table"
     >
       <thead>
         <tr>
-          <th nzWidth="16%">Mã CĐR</th>
-          <th nzWidth="40%">Nội dung mô tả</th>
-          <th nzWidth="14%" nzAlign="center">Trình độ năng lực</th>
-          <th nzWidth="15%" nzAlign="center">Trọng số (PI/PLO)</th>
-          <th nzWidth="15%" nzAlign="center">Ngưỡng đạt</th>
+          <th nzWidth="14%">Mã CĐR</th>
+          <th nzWidth="32%">Nội dung mô tả</th>
+          <th nzWidth="10%" nzAlign="center">Trình độ năng lực</th>
+          <th nzWidth="11%" nzAlign="center">Trọng số (PI/PLO)</th>
+          <th nzWidth="11%" nzAlign="center">Ngưỡng đạt</th>
+          <th nzWidth="22%">Học phần gắn kết</th>
         </tr>
       </thead>
       <tbody>
@@ -216,6 +217,9 @@
               <span class="text-slate-400 text-xs">-</span>
               }
             </td>
+            <td>
+              <span class="text-slate-400 text-xs">-</span>
+            </td>
           </tr>
           } @else {
           <tr class="pi-row">
@@ -253,11 +257,32 @@
               <span class="text-slate-400 text-xs">-</span>
               }
             </td>
+            <td data-testid="pi-courses-cell">
+              @if (row.courses && row.courses.length > 0) {
+              <div class="flex flex-wrap gap-1.5">
+                @for (course of row.courses; track course.id) {
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 transition-colors cursor-pointer text-left"
+                  [title]="course.code + ' - ' + course.name + ' (Xem ma trận CLO × PI)'"
+                  (click)="openCloPiMatrixForCourse(course.id)"
+                >
+                  <span class="font-mono font-semibold">{{ course.code }}</span>
+                  @if (course.name) {
+                  <span class="text-slate-600">- {{ course.name }}</span>
+                  }
+                </button>
+                }
+              </div>
+              } @else {
+              <span class="text-slate-400 text-xs">-</span>
+              }
+            </td>
           </tr>
           }
         } @empty {
         <tr>
-          <td colspan="5" class="text-center py-8 text-slate-400">
+          <td colspan="6" class="text-center py-8 text-slate-400">
             Chưa có Chuẩn đầu ra (PLO) nào được thiết lập cho phiên bản này
           </td>
         </tr>

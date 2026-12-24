@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { PLO_CATEGORY_LABELS, PROGRAM_VERSION_STATUS_DISPLAY } from '@constants/academic-display.constant';
 import { SystemConstant } from '@constants/system.constant';
-import { IPi, IPlo, IProgramCourse } from '@models/program/plo-pi.model';
+import { IPi, IPiCourseSummary, IPlo, IProgramCourse } from '@models/program/plo-pi.model';
 import { IProgramVersion } from '@models/program/program-version.model';
 import { AuthService } from '@services/auth/auth.service';
 import { toUserError } from '@services/common/api-error.util';
@@ -28,6 +28,7 @@ export interface ITreeRow {
   capabilityLevel?: number;
   weight?: number;
   passThreshold?: number;
+  courses?: readonly IPiCourseSummary[];
 }
 
 @Component({
@@ -148,6 +149,7 @@ export class DetailCurriculumVersionComponent implements OnInit {
           capabilityLevel: pi.capabilityLevelRaw,
           weight: pi.weight,
           passThreshold: pi.passThreshold,
+          courses: pi.courses ?? [],
         });
       });
     });
