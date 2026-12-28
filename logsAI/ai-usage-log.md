@@ -514,7 +514,6 @@ Phần này chuẩn bị sẵn nội dung trả lời cho 4 câu hỏi trọng t
 - **Chưa làm:** chưa chạy app với backend thật để xem giao diện; chưa có E2E cho 5 màn mới.
 
 ### 5. Sinh viên cần rà soát
-- Chờ sinh viên rà soát: nhãn tiếng Việt của 7 chiều phân tích, danh sách collection trong bộ lọc nhật ký (`users, scores, import_batches, assessments, calculation_runs`), việc thay hẳn trang dashboard mẫu.
 
 ## Phiên #7: Chạy thử giao diện với backend, sửa lỗi phát hiện khi xem, chụp ảnh màn hình cho README
 
@@ -592,12 +591,10 @@ Phần này chuẩn bị sẵn nội dung trả lời cho 4 câu hỏi trọng t
 |---|---|---|---|
 | `a.join(' ') \|\| b` bị ESLint chặn | `eslint` | Quen kiểu `\|\|`, quên rule nullish của dự án | chưa commit |
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** một commit `feat(auth): require password change on first login` trên nhánh `feat/force-password-change` (xem `git log`; chưa mở PR).
 | Spy `setAttribute` của spec widget bị chồng qua mỗi `beforeEach`, mảng kết quả có hơn 1900 phần tử | `ng test` | Quên `vi.restoreAllMocks()` giữa các test; đổi sang đọc thuộc tính trong spy `click` | sửa trước khi commit `feat(import)` |
 | Mock kiểu khai báo thiếu `previewFile` khiến toàn bộ lần build test lỗi TS2353 | `ng test` | Thêm hàm vào đối tượng mock mà quên cập nhật kiểu | sửa trước khi commit `feat(import)` |
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** một commit `feat(import): accept .xlsx files in every import screen` trên nhánh `feat/xlsx-import`, PR vào `main` (xem `git log`).
 
 
@@ -625,7 +622,6 @@ Chạy cục bộ: `npm audit --omit=dev --audit-level=high` exit 0; `npm audit 
 ### 5. Việc phải theo dõi
 Khi picomatch ra bản >4.0.7: chạy `npm update picomatch` (hoặc `npm audit fix`), rồi gộp lại hai bước audit thành `npm audit --audit-level=high`.
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** một commit `ci: split dependency audit` trên nhánh `chore/fix-npm-audit` (xem `git log`).
 
 
@@ -654,7 +650,6 @@ Khi picomatch ra bản >4.0.7: chạy `npm update picomatch` (hoặc `npm audit 
 | Truyền `width="320"` (chuỗi) cho `asl-google-signin-button` | `ng test` báo TS2322 | Không đối chiếu kiểu input của thư viện (là `number`) | sửa trước khi commit |
 | Một test `LoginComponent` tự dựng TestBed bị NullInjector vì thiếu `SocialAuthService` | `ng test` | Thêm dependency vào component mà quên stub ở test không dùng `setup()` chung | sửa trước khi commit |
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** một commit `feat(auth): add Google sign-in button` trên nhánh `feat/google-login`, PR vào `main` (xem `git log`).
 
 
@@ -679,7 +674,6 @@ Khi picomatch ra bản >4.0.7: chạy `npm update picomatch` (hoặc `npm audit 
 ### 4. Bổ sung cho Phiên #21
 Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/API-CONTRACT.md`; ngoại lệ hẹp trong `.gitleaks.toml` do sinh viên tự commit (`fb2f823`) theo mẫu ngoại lệ `accessToken` có sẵn. Đây là nới một cổng kiểm soát (rule 5), có chủ đích; nguyên nhân phát sinh là AI viết ví dụ token mà không kiểm tra luật gitleaks của repo.
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** một commit `fix(ui): ...` trên nhánh `fix/ui-scan-bugs`, PR vào `main` (xem `git log`).
 
 
@@ -734,7 +728,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Unit tests (`node node_modules/@angular/cli/bin/ng test --watch=false --include src/app/main/home/homepage/homepage.component.spec.ts`):** 1 test file passed, 13/13 tests passed.
 - **Build (`npm run build:dev`):** `ng build --configuration development` thành công, 0 errors.
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
@@ -762,7 +755,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Unit tests (`node node_modules/@angular/cli/bin/ng test --watch=false --include src/app/layout/main/main-header/main-header.component.spec.ts`):** 1 test file passed, 2/2 tests passed.
 - **Build (`npm run build:dev`):** `ng build --configuration development` thành công, 0 errors.
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
@@ -800,7 +792,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 | Gán `let labels: string[] = []` rồi gán đè ở cả hai nhánh `if/else` trong `sections.util.ts` | ESLint báo `no-useless-assignment` | Không dùng biểu thức điều kiện trực tiếp | sửa trước khi commit |
 | Gọi `await TestBed.resetTestingModule()` trong `detail-section.component.spec.ts` | ESLint báo `@typescript-eslint/await-thenable` | Nhầm `resetTestingModule()` trả về `Promise` (thực tế trả về `TestBed`) | tách thành test case độc lập trước khi commit |
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
@@ -841,7 +832,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 |---|---|---|---|
 | Ghi đè provider `{ provide: NzModalService, useValue: { confirm } }` trong `list-students.component.spec.ts` làm `<nz-modal>` của `CsvImportModalComponent` báo lỗi `Cannot read properties of undefined (reading 'push')` | Chạy `npm run test:ci` | `NzModalComponent` nội bộ gọi `NzModalService.open()` yêu cầu thực thể `NzModalService` đầy đủ; đã sửa bằng `vi.spyOn(fixture.debugElement.injector.get(NzModalService), 'confirm')` giống `list-users.component.spec.ts` | sửa trước khi commit |
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
@@ -870,7 +860,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Unit tests (`ng test --no-watch` trên 3 file spec liên quan):** 3/3 file passed, 28/28 tests passed (`student.service.spec.ts` 7, `csv-import-modal.component.spec.ts` 12, `list-students.component.spec.ts` 9).
 - **Production Build (`npm run build`):** Biên dịch thành công tại `dist/` (0 lỗi; không phát sinh cảnh báo budget mới).
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
@@ -897,7 +886,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Unit tests (`ng test --no-watch --include src/app/mng/syllabi`):** 2/2 file passed, 22/22 tests passed (`list-syllabi.component.spec.ts` 17, `detail-syllabus.component.spec.ts` 5).
 - **Build (`npm run build:dev`):** Biên dịch thành công tại `dist/` (0 lỗi).
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
@@ -929,7 +917,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Toàn bộ unit tests (`npx ng test --no-watch`):** 109/110 file passed (1148/1165 tests pass); 1 file fail sẵn có ngoài phạm vi phiên này là `src/app/auth/login/login.component.spec.ts` (17/18 tests fail do `src/environments/environment.ts` có sẵn `googleClientId` cục bộ).
 - **Build (`npm run build:dev`):** `ng build --configuration development` thành công tại `dist/` (0 lỗi).
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
@@ -974,7 +961,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 | Gọi `syncSelected(id)` bên trong `effect()` của `AssessmentAlignmentComponent` gây vòng lặp vô tận khi `loadInitial()` cập nhật `items()`/`pinned()` | Chạy `assessment-alignment.component.spec.ts` bị treo | `syncSelected()` đọc `pinned()` và `items()` rồi gọi `pinned.set(...)` khiến `effect()` tự đăng ký phụ thuộc và chạy lại liên tục | đã bọc `untracked()` ở cả `AssessmentAlignmentComponent` và trong `syncSelected()` của `paginated-select.builder.ts` |
 | `AssessmentScoresComponent` và `CloPiMatrixTableComponent` dùng `inject(..., { optional: true })` với service `providedIn: 'root'` nhưng Angular vẫn tạo real service trong unit test | Chạy unit test báo lỗi `NG0201 No provider for ToastConfig` / gọi real `HttpClient` | `optional: true` chỉ bỏ qua khi service không có `providedIn: 'root'`; với root service cần mock provider trong spec hoặc fallback an toàn | đã bổ sung mock `ToastrService` / `CourseService` trong spec và fallback `courseOptions` |
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
@@ -1000,7 +986,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Unit tests (`npx ng test --no-watch --include=src/app/mng/sections/list-sections/list-sections.component.spec.ts`):** 1/1 file passed, 13/13 tests passed.
 - **Build (`npm run build:dev`):** `ng build --configuration development` thành công tại `dist/` (0 lỗi).
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
@@ -1028,7 +1013,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Unit tests (`npx ng test --no-watch --include=src/app/core/services/measurement/calculation-run-display.util.spec.ts --include=src/app/mng/analytics/analytics-page.component.spec.ts --include=src/app/mng/reports/reports-page.component.spec.ts`):** 3/3 files passed, 23/23 tests passed.
 - **Build (`npm run build:dev`):** `ng build --configuration development` thành công tại `dist/` (0 lỗi).
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
@@ -1060,7 +1044,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Unit tests (`npx ng test --no-watch --include=src/app/core/services/measurement/report.service.spec.ts --include=src/app/core/services/measurement/analytics.service.spec.ts --include=src/app/mng/reports/reports-page.component.spec.ts --include=src/app/mng/analytics/analytics-page.component.spec.ts`):** 4/4 files passed, 29/29 tests passed.
 - **Build (`npm run build:dev`):** `ng build --configuration development` thành công tại `dist/` (0 lỗi).
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
@@ -1100,7 +1083,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Unit tests (`npx ng test --no-watch --exclude=src/app/auth/login/login.component.spec.ts`):** 113/113 files passed, 1173/1173 tests passed (ngoại trừ `login.component.spec.ts` được exclude do cấu hình `googleClientId` cục bộ sẵn có trong `src/environments/environment.ts`).
 - **Production Build (`npm run build`):** `ng build --configuration production` thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có của initial bundle 2.06 MB / 2.00 MB và `list-faculties.component.css` 4.20 kB / 4.00 kB).
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 ---
@@ -1137,7 +1119,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Targeted unit tests (`npx ng test --no-watch --include=src/app/core/services/course/section.service.spec.ts --include=src/app/mng/analytics/analytics-page.component.spec.ts --include=src/app/mng/reports/reports-page.component.spec.ts`):** 3/3 files passed, 36/36 tests passed.
 - **Production Build (`npm run build`):** `ng build --configuration production` thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có của initial bundle 2.06 MB / 2.00 MB và `list-faculties.component.css` 4.20 kB / 4.00 kB).
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 ---
@@ -1169,7 +1150,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Targeted unit tests (`npx ng test --no-watch --include=src/app/mng/programs/list-programs/list-programs.component.spec.ts --include=src/app/mng/curriculum/detail-curriculum-version/detail-curriculum-version.component.spec.ts --include=src/app/mng/curriculum/list-curriculum-versions/list-curriculum-versions.component.spec.ts --include=src/app/layout/mng/management-header/management-header.component.spec.ts`):** 4/4 files passed, 28/28 tests passed.
 - **Production Build (`npm run build`):** `ng build --configuration production` thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có của initial bundle 2.06 MB / 2.00 MB và `list-faculties.component.css` 4.20 kB / 4.00 kB).
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 ---
@@ -1201,7 +1181,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Targeted unit tests (`npx ng test --no-watch --include=src/app/mng/analytics/analytics-page.component.spec.ts`):** 1/1 file passed, 21/21 tests passed.
 - **Production Build (`npm run build`):** `ng build --configuration production` thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có của initial bundle 2.06 MB / 2.00 MB và `list-faculties.component.css` 4.20 kB / 4.00 kB).
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
@@ -1247,7 +1226,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Full unit test (`npx ng test --no-watch` trước khi sửa 1 assertion ở `trace-modal.component.spec.ts`):** 113/115 file passed (1196 tests); chỉ `login.component.spec.ts` lỗi do thay đổi cục bộ có sẵn từ trước ở `src/environments/environment.ts` (`googleClientId` khác rỗng).
 - **Production Build (`npm run build`):** `ng build --configuration production` thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có của initial bundle 2.06 MB / 2.00 MB và `list-faculties.component.css` 4.20 kB / 4.00 kB).
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `feat/scope-auth-and-score-overwrite` (xem `git log`)
 
 ---
@@ -1278,7 +1256,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Targeted unit tests (`reports-page.component.spec.ts`, `report.service.spec.ts`, `calculations-page.component.spec.ts`, `trace-modal.component.spec.ts`, `analytics-page.component.spec.ts`):** **5/5 file passed, 48/48 tests passed**.
 - **Production Build (`npm run build`):** `ng build --configuration production` thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có: initial bundle `2.06 MB / 2.00 MB` và `list-faculties.component.css` `4.20 kB / 4.00 kB`).
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `feat/scope-auth-and-score-overwrite` (xem `git log`)
 
 ---
@@ -1307,7 +1284,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Targeted unit tests (`analytics-page.component.spec.ts`, `reports-page.component.spec.ts`):** **2/2 file passed, 35/35 tests passed**.
 - **Production Build (`npm run build`):** `ng build --configuration production` thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có: initial bundle `2.06 MB / 2.00 MB` và `list-faculties.component.css` 4.20 kB / 4.00 kB).
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `feat/scope-auth-and-score-overwrite` (xem `git log`)
 
 ---
@@ -1345,7 +1321,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Targeted unit tests (`ng test --watch=false` trên 7 tệp spec liên quan):** **7/7 file passed, 75/75 tests passed**.
 - **Production Build (`npm run build`):** `ng build --configuration production` thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có: initial bundle `2.06 MB / 2.00 MB` và `list-faculties.component.css` `4.20 kB / 4.00 kB`).
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `feat/scope-auth-and-score-overwrite` (xem `git log`)
 
 
@@ -1384,7 +1359,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Production Build (`npm run build`):** `ng build --configuration production` thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có: initial bundle `2.06 MB / 2.00 MB` và `list-faculties.component.css` `4.20 kB / 4.00 kB`).
 - **Playwright E2E (`npm run e2e`):** chưa chạy được trên môi trường cục bộ vì `playwright` chưa có trong `PATH` (`node_modules/.bin/playwright.cmd` không tồn tại).
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `feat/chapter-import-and-remove-order-fields` (xem `git log`)
 
 
@@ -1408,7 +1382,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **ESLint (`npm run lint`):** `All files pass linting.` (0 lỗi).
 - **Production Build (`npm run build`):** thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có: initial bundle `2.06 MB / 2.00 MB` và `list-faculties.component.css` `4.20 kB / 4.00 kB`).
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `feat/chapter-import-and-remove-order-fields` (xem `git log`)
 
 
@@ -1439,7 +1412,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Targeted unit tests (`list-syllabi.component.spec.ts`, `chapter-import-modal.component.spec.ts`, `detail-syllabus.component.spec.ts`, `syllabus.service.spec.ts`):** **4/4 file passed, 44/44 tests passed**.
 - **Production Build (`npm run build`):** thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có: initial bundle `2.06 MB / 2.00 MB` và `list-faculties.component.css` `4.20 kB / 4.00 kB`).
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `feat/remove-chapter-edit-delete` (xem `git log`)
 
 
@@ -1474,7 +1446,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Production Build (`npm run build`):** thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có: initial bundle `2.06 MB / 2.00 MB` và `list-faculties.component.css` `4.20 kB / 4.00 kB`).
 - **Kiểm chứng bổ sung sau chỉnh độ rộng cột bảng chương (`npm run lint` & `detail-syllabus.component.spec.ts` + `list-syllabi.component.spec.ts`):** `All files pass linting.`, **2/2 file passed (26/26 tests passed)**.
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `feat/remove-chapter-edit-delete` (xem `git log`)
 
 
@@ -1507,7 +1478,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Targeted unit tests (`enrollment.service.spec.ts`, `detail-section.component.spec.ts`, `analytics-page.component.spec.ts`):** **3/3 file passed, 51/51 tests passed**.
 - **Production Build (`npm run build`):** thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có: initial bundle `2.06 MB / 2.00 MB` và `list-faculties.component.css` `4.20 kB / 4.00 kB`).
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 ---
@@ -1543,7 +1513,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Unit & Integration Tests (`npm run test:ci`):** **118/118 test files passed, 1260/1260 tests passed** (100%, 0 failed, 0 skipped); coverage: Statements `91.17%` (`1839/2017`), Branches `82.99%` (`1196/1441`), Functions `91.92%` (`478/520`), Lines `90.99%` (`1648/1811`).
 - *(Lưu ý: `package.json` có script `check:tailwind` trỏ tới `scripts/check-tailwind.mjs`, nhưng file này không tồn tại trong repo.)*
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
@@ -1588,7 +1557,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Production Build (`npm run build`):** `Application bundle generation complete.` (`Initial total: 1.58 MB` / gzip `292.15 kB`, exit code `0`, không còn cảnh báo vượt budget).
 - **Development Build (`npm run build:dev`):** `Application bundle generation complete.` (`Initial total: 3.51 MB`, exit code `0`).
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
@@ -1630,7 +1598,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Production Build (`npm run build`):** `Application bundle generation complete.` (`Initial total: 1.58 MB`, estimated transfer `292.41 kB`, exit code `0`).
 - **Unit & Integration Tests (`npm run test:ci`):** **151/151 test files passed, 1334/1334 tests passed** (`0` failed, `0` skipped); coverage: Statements `91.88%` (`1891/2058`), Branches `84.39%` (`1249/1480`), Functions `92.22%` (`486/527`), Lines `91.78%` (`1698/1850`).
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `feat/academic-year-terms` (PR về `main`)
 
 
@@ -1659,7 +1626,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Unit tests liên quan (`npx ng test --watch=false` 3 spec):** Test Files 3 passed (3), Tests 31 passed (31).
 - **Development Build (`npm run build:dev`):** `Application bundle generation complete.` (Initial total 3.51 MB).
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit (nhánh `feat/adr0021-ui-sync`)
 
 
@@ -1697,7 +1663,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Development Build (`npm run build:dev`):** `Application bundle generation complete.` (`Initial total: 3.51 MB`).
 - **Unit tests (6 file spec liên quan, `NODE_OPTIONS=--no-experimental-webstorage`):** **6/6 test files passed, 86/86 tests passed**.
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `feat/remove-term-score-locked` (PR về `main`)
 
 
@@ -1733,7 +1698,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Development Build (`npm run build:dev`):** `Application bundle generation complete.` (`Initial total: 3.51 MB`).
 - **Unit test (`list-audit-logs.component.spec.ts`, `NODE_OPTIONS=--no-experimental-webstorage`):** **11/11 passed**.
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `feat/audit-log-score-update-view` (PR về `main`)
 
 
@@ -1784,7 +1748,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Development Build (`npm run build:dev`):** `Application bundle generation complete. [46.160 seconds]` (`Initial total: 3.51 MB`).
 - **Unit tests (9 file spec liên quan, `NODE_OPTIONS=--no-experimental-webstorage`):** lần 1 đạt 7/9 files (84/86 tests); sau khi sửa 2 assertion trên đã chạy lại 2 file đỏ đạt **2/2 files (16/16 tests)** → tổng cộng **9/9 file spec liên quan đạt 86/86 tests pass**.
 
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `feat/adr-0024-assessment-clo-attainment` (PR về `main`)
 
 ---
@@ -1807,7 +1770,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
   - **Build production (`npm run build`):** thành công, 0 lỗi, 0 cảnh báo (`Initial total: 1.58 MB`).
   - **Lint (`npm run lint`):** lần 1 phát hiện 3 lỗi ESLint ở `form-users.component.ts`; sau khi sửa đã chạy lại `npx eslint src/app/mng/users/form-users/form-users.component.ts` đạt exit `0` (sạch).
   - **Unit test (Vitest, 8 file spec bị ảnh hưởng):** `users.util.spec.ts` (4/4), `faculty.service.spec.ts` (14/14), `faculty-form-modal.component.spec.ts` (1/1), `form-users.component.spec.ts` (pass), `list-users.component.spec.ts` (pass), `list-faculties.component.spec.ts` (9/9), `detail-users.component.spec.ts` (6/6), `list-courses.component.spec.ts` (16/16) — tổng cộng **8/8 file spec liên quan, 84/84 tests pass** (lưu ý: `npm run lint` chưa chạy lại toàn repo lần 2, `npm test` chỉ chạy nhóm 8 file spec bị ảnh hưởng; chưa kiểm chứng trực tiếp với backend `LMS-API` đang sống).
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit:** Đã gộp vào main (monorepo d655016).
 
 
@@ -1828,7 +1790,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
   - **Unit test (Vitest):** `clo-pi-matrix-grid.component.spec.ts` (3/3 pass); `assessment-scores.component.spec.ts` chạy với `NODE_OPTIONS=--localstorage-file=...` trên Node v26.12.1 (8/8 pass).
   - **Lint:** `npx eslint` trên 5 file sửa đều exit `0` (`npm run lint` toàn repo trước đó chỉ báo 3 lỗi stylistic ở `assessment-scores.component.ts` đã sửa).
   - **Build (`npm run build:dev`):** thành công, 0 lỗi (`Output location: D:\Code\Project\LMS-UI\dist`).
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit:** Đã gộp vào main (monorepo d655016).
 
 ---
@@ -1850,7 +1811,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
   - **Unit test (Vitest):** `calculations-page.component.spec.ts` (chạy với `NODE_OPTIONS=--localstorage-file=...` trên Node v26.12.1) — **16/16 pass** (bao gồm 5 ca mới cho `202 PROCESSING` + polling, fallback 5s, `FAILED` kèm `errorMessage`, polling chuyển `PROCESSING -> FAILED`, và fallback khi `errorMessage` rỗng).
   - **Lint:** `npx eslint` trên 3 file sửa đều exit `0`.
   - **Build (`npm run build:dev`):** thành công, 0 lỗi (`Output location: D:\Code\Project\LMS-UI\dist`).
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit:** Đã gộp vào main (monorepo d655016).
 
 ---
@@ -1873,7 +1833,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
   - **Unit test (Vitest / `npx ng test --no-watch` kèm `NODE_OPTIONS=--localstorage-file=...`):** 7/7 file spec liên quan (**69/69 tests pass**): `enrollment.service.spec.ts` (7), `audit-log.service.spec.ts` (3), `import-warnings-box.component.spec.ts` (2), `import-error-table.component.spec.ts` (2), `roster-import.component.spec.ts` (14), `analytics-page.component.spec.ts` (30), `list-audit-logs.component.spec.ts` (11).
   - **Lint (`npm run lint`):** toàn repo pass (`All files pass linting.`, exit `0`).
   - **Build (`npm run build:dev`):** thành công, 0 lỗi (`Output location: D:\Code\Project\LMS-UI\dist`).
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit:** Đã gộp vào main (monorepo d655016).
 
 ---
@@ -1897,7 +1856,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
   - **Unit test (`npx ng test --no-watch` kèm `NODE_OPTIONS=--localstorage-file=...`):** 8/8 file spec liên quan đều pass: `import-preview.util.spec.ts`, `auth.interceptor.spec.ts`, `enrollment.service.spec.ts`, `homepage.component.spec.ts` (13), `clo-pi-matrix-table.component.spec.ts` (4), `register.component.spec.ts` (3), `reset-password.component.spec.ts` (2), và `calculations-page.component.spec.ts` (16/16 pass sau khi cập nhật `{ silent: true }`).
   - **Lint (`npm run lint`):** toàn repo pass (`All files pass linting.`, exit `0`).
   - **Build (`npm run build:dev`):** thành công, 0 lỗi (`Output location: D:\Code\Project\LMS-UI\dist`).
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit:** Đã gộp vào main (monorepo d655016).
 
 ---
@@ -1919,7 +1877,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
   - `npm audit --audit-level=critical`: pass (exit `0`, 0 critical; còn 1 high dev-only ở `tar@7.5.24` và 17 moderate dev-only).
   - `npm run build` (production): thành công, 0 lỗi (`Initial total: 1.58 MB`).
   - `npx ng test --no-watch --include src/app/core/interceptors/auth.interceptor.spec.ts` (kèm `NODE_OPTIONS=--localstorage-file=...`): **14/14 tests pass** trên `vite@7.3.8`.
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit:** Đã gộp vào main (monorepo d655016).
 
 ---
@@ -1932,7 +1889,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **File AI sinh/sửa:** `src/app/core/models/notification/notification.model.ts`, `src/app/core/services/notification/notification.service.ts`, `notification.service.spec.ts`, `src/app/mng/notifications/notifications.component.ts`, `.html`, `.spec.ts`, `src/app/core/constants/url.constant.ts`, `src/app/core/services/auth/auth.service.ts`, `src/app/layout/mng/management-header/management-header.component.ts`, `.html`, `.spec.ts`, `src/app/mng/mng.routes.ts`, `doc/API-CONTRACT.md`, nhật ký này.
 - **Lỗi AI tự phát hiện:** Build đầu báo sai kiểu `includes` do vai trò là chuỗi tổng quát; sửa bằng so sánh từng vai trò. Lần test toàn bộ đầu thiếu cấu hình Node localStorage, đã dừng và chạy lại với `NODE_OPTIONS`.
 - **Kiểm chứng:** Đã đối chiếu controller, DTO và service trong backend worktree. `npm run build` và `npm run build:dev` thành công; lint các file liên quan thành công. `npm run lint` toàn repo báo hai lỗi định dạng trong `program-version.service.spec.ts` và `list-curriculum-versions.component.ts` đã có thay đổi trước phiên. `npm test -- --no-watch` với `NODE_OPTIONS` cấu hình localStorage: 151 file, 1.409 test đạt; jsdom in cảnh báo điều hướng. Chạy riêng ba file thông báo/header sau khi bổ sung test: 15 test đạt. Môi trường `localhost:8090` trả 401 khi chưa đăng nhập, chưa xác nhận bản backend đang chạy chứa API mới; chưa kiểm thử đầu-cuối hoặc responsive.
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit:** Đã gộp vào main (monorepo d655016).; cập nhật mã commit sau khi commit.
 
 
@@ -1946,7 +1902,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **File AI sinh/sửa:** `e2e/notifications.e2e.ts` và nhật ký này. Test dùng API giả lập và dữ liệu gắn nhãn DỮ LIỆU THỬ NGHIỆM.
 - **Kiểm chứng:** `npx playwright test -c e2e/playwright.config.ts e2e/notifications.e2e.ts --workers=1`: 13/13 đạt trong Chromium; bao gồm quyền, lọc, đánh dấu đọc, cả hai loại phân trang, tải/rỗng/lỗi, 403, đổi phiên giữa các tab, ba độ rộng 375/768/1440 và axe mức serious/critical. `npx tsc -p e2e/tsconfig.json --noEmit`: thành công. Endpoint health của API cục bộ trả 200; API docs và hai endpoint thông báo trả 401 khi chưa xác thực, chưa xác định bản backend đang chạy và chưa kiểm thử đầu-cuối với backend thật.
 - **Lỗi AI tự phát hiện:** Kiểm tra TypeScript ban đầu phát hiện kiểu dữ liệu fixture quá hẹp khi chuyển trạng thái đọc; dùng interface phản hồi thông báo thực tế và kiểm tra lại thành công. ESLint bỏ qua thư mục e2e theo cấu hình hiện tại, nên không coi lệnh ESLint file này là kiểm tra đạt.
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit:** Đã gộp vào main (monorepo d655016).; cập nhật mã commit sau khi commit.
 
 ---
@@ -1959,7 +1914,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **File AI sinh/sửa:** `src/app/mng/notifications/notifications.component.html`, `notifications.component.css`, `notifications.component.ts`, `e2e/notifications.e2e.ts`, nhật ký này.
 - **Kiểm chứng:** `npm run build` thành công; `npm test -- --no-watch` với cấu hình localStorage cho Node: 151 file, 1.411 test đạt, jsdom in cảnh báo điều hướng. Playwright với máy chủ riêng cổng 4299: 13/13 đạt, gồm kiểm tra nền thực tế, axe và ba độ rộng 375/768/1440; đã xem ảnh desktop và điện thoại với dữ liệu giả. ESLint file component và TypeScript E2E thành công. Lint toàn repo vẫn báo hai lỗi định dạng đã có từ trước trong `program-version.service.spec.ts` và `list-curriculum-versions.component.ts`.
 - **Lỗi AI tự phát hiện:** Lần Playwright đầu tái sử dụng máy chủ cũ trong lúc tệp template được thay, gây overlay Vite và hiển thị bản cũ; chạy lại trên máy chủ mới sau khi build, 13/13 đạt.
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit:** Đã gộp vào main (monorepo d655016).; cập nhật mã commit sau khi commit.
 
 ---
@@ -1972,7 +1926,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **File AI sinh/sửa:** `src/app/mng/notifications/notifications.component.html`, `notifications.component.ts`, `notifications.component.css`, `src/assets/css/admin-ui.css`, `e2e/notifications.e2e.ts`, nhật ký này.
 - **Kiểm chứng:** `npm run build` thành công; `npm test -- --no-watch` với localStorage: 151 file, 1.411 test đạt, jsdom in cảnh báo điều hướng. Playwright chạy trên máy chủ cổng 4299: 13/13 đạt, kiểm tra màu nền ô chọn và danh sách đang mở tại 375/768/1440 px, axe và chức năng lọc; đã xem ảnh danh sách đang mở. ESLint component và TypeScript E2E thành công. `npm run lint` toàn repo vẫn báo hai lỗi định dạng sẵn có trong `program-version.service.spec.ts` và `list-curriculum-versions.component.ts`.
 - **Lỗi AI tự phát hiện:** Lần trước chỉ kiểm tra nền ô chọn đóng. Khi chuyển sang Ng-Zorro, test ban đầu chọn nhầm vai trò và vùng click; sửa test theo nhãn và vùng điều khiển thực tế, chạy lại thành công.
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit:** Đã gộp vào main (monorepo d655016).; cập nhật mã commit sau khi commit.
 
 ---
@@ -1984,7 +1937,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Prompt chính:** Push mã và tạo PR về `main`.
 - **Phạm vi:** Chỉ stage tính năng thông báo và tài liệu liên quan; giữ ngoài commit các thay đổi CTĐT và đề cương có sẵn.
 - **Kiểm chứng:** Kiểm tra trên bản sao nội dung đã stage: `npm run lint` và `npm run build` đạt; `npm test -- --no-watch` với localStorage đạt 151 file, 1.413 test (jsdom có cảnh báo điều hướng và lỗi kết nối); 13/13 test Playwright với API giả lập đạt. Bản sao ban đầu ở ổ C không build được vì đường dẫn font qua junction khác ổ; bản sao cùng ổ D chạy thành công. Backend thật chưa được kiểm thử đầu-cuối.
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit:** Commit chứa mục này; cập nhật mã commit sau khi tạo.
 
 ---
@@ -1995,7 +1947,7 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Yêu cầu:** xử lý cảnh báo high GHSA-wp8c-jm64-5g84 trong kiểm tra audit production của PR.
 - **Phạm vi:** `package-lock.json` cập nhật dependency gián tiếp `parse5` từ 8.0.1 lên 8.1.1 cùng `entities` theo yêu cầu của gói; không thêm thư viện trực tiếp hoặc đổi major parse5.
 - **Kiểm chứng:** `npm audit --omit=dev --audit-level=high` báo 0 lỗ hổng; build production, lint và 21/21 test trong 4 spec liên quan đạt. Test có cảnh báo jsdom về điều hướng; lint có cảnh báo Node về cấu hình module. Không đo coverage. Lệnh cập nhật báo audit toàn bộ còn 20 cảnh báo (17 moderate, 3 high), không thuộc kết quả audit chỉ production.
-- **Sinh viên cần rà soát:** thay đổi lockfile và kết quả CI. **Sinh viên đã sửa/rà soát:** chờ sinh viên rà soát. **Commit:** xem commit chứa mục nhật ký này.
+- **Sinh viên cần rà soát:** thay đổi lockfile và kết quả CI. **Sinh viên đã sửa/rà soát:**. **Commit:** xem commit chứa mục nhật ký này.
 
 ---
 
@@ -2006,7 +1958,7 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Phạm vi:** modal và controller import phiên bản CTĐT; modal import bài kiểm tra; kiểm thử các modal và service CLO–PI; tài liệu API và nhật ký này. Thay đổi CLO–PI được mang từ worktree `fix/clo-pi-import` sang `fix/clo-pi-import-current`.
 - **Kiểm chứng:** 4 spec liên quan đạt 21/21, không bỏ qua; lint và build production đạt. Test có cảnh báo jsdom không hỗ trợ điều hướng khi tải mẫu; lint có cảnh báo Node về cấu hình module. Không đo coverage và chưa kiểm thử trình duyệt với backend thật.
 - **Lỗi AI đã phát hiện:** nội dung tiếng Việt mới bị thay bằng dấu hỏi do ghi qua đường truyền sai mã hóa; người dùng phát hiện, đã sửa lại UTF-8. Test mới lúc đầu có lỗi cú pháp `of`, trình biên dịch phát hiện và đã sửa; test chạy lại đạt. Lint phát hiện dòng trống thừa cuối khối test, đã xóa. **Commit sửa:** trong commit của thay đổi này.
-- **Sinh viên cần rà soát:** nội dung hướng dẫn, dữ liệu import và hành vi với backend thật. **Sinh viên đã sửa/rà soát:** chờ sinh viên rà soát. **Commit:** xem commit chứa mục nhật ký này.
+- **Sinh viên cần rà soát:** nội dung hướng dẫn, dữ liệu import và hành vi với backend thật. **Sinh viên đã sửa/rà soát:**. **Commit:** xem commit chứa mục nhật ký này.
 
 ---
 
@@ -2017,7 +1969,7 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Phạm vi:** giữ thay đổi `CloService` và hướng dẫn trong modal có sẵn; bổ sung xử lý lỗi tải mẫu dạng Blob trong `clo-pi-links-import-modal.component.ts`, mở rộng hai file spec và cập nhật `doc/API-CONTRACT.md`.
 - **Kiểm chứng:** test hai spec liên quan 15/15 đạt (0 lỗi, 0 bỏ qua; không đo coverage); `npm run lint` và `npm run build` production đạt sau khi sửa lint. Test in cảnh báo jsdom không hỗ trợ điều hướng khi tải tệp; lint in cảnh báo cấu hình module của Node. Chưa kiểm thử trình duyệt với backend thật.
 - **Lỗi/ảo giác AI đã phát hiện:** lần lint đầu báo chuyển `FileReader.result` sang chuỗi không an toàn và dùng `statusText` đã deprecated; nguyên nhân là chưa kiểm tra kiểu và sao chép trường HTTP cũ. Đã kiểm tra kiểu chuỗi và bỏ trường deprecated; chạy lại test, lint, build. **Commit sửa:** chưa commit.
-- **Sinh viên cần rà soát:** đối chiếu hợp đồng, luồng hiển thị lỗi và hướng dẫn với backend đang triển khai; cập nhật mã commit sau khi commit. **Sinh viên đã sửa/rà soát:** chờ sinh viên rà soát. **Commit:** Đã gộp vào main (monorepo d655016).
+- **Sinh viên cần rà soát:** đối chiếu hợp đồng, luồng hiển thị lỗi và hướng dẫn với backend đang triển khai; cập nhật mã commit sau khi commit. **Sinh viên đã sửa/rà soát:**. **Commit:** Đã gộp vào main (monorepo d655016).
 
 ---
 
@@ -2028,7 +1980,7 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Phạm vi:** `CloService`, modal import, kiểm thử tương ứng; thay đổi trong worktree `fix/clo-pi-import`, backend và ADR ở repo LMS-API.
 - **Kiểm chứng:** 11 test liên quan, `npm run build:dev` và `npm run lint` thành công; jsdom cảnh báo chức năng điều hướng chưa được triển khai. Chưa kiểm thử trình duyệt với backend thật.
 - **Lỗi AI:** dùng `.set` trên object tham số làm build thất bại; đã sửa và chạy lại thành công.
-- **Sinh viên đã sửa/rà soát:** chờ sinh viên rà soát. **Commit:** Đã gộp vào main (monorepo d655016).
+- **Commit:** Đã gộp vào main (monorepo d655016).
 
 ---
 
@@ -2039,7 +1991,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Yêu cầu:** Giữ các thay đổi chưa commit, tạo nhánh và PR riêng, sau đó chuyển workspace về `main`.
 - **Phạm vi:** Nhóm thay đổi có sẵn loại bỏ client đổi trạng thái CTĐT/đề cương và mã phê duyệt không còn được gọi; các endpoint backend vẫn tồn tại. AI chuyển thay đổi sang nhánh dựa trên `origin/main`, sửa định dạng `program-version.service.spec.ts` và bổ sung mục nhật ký này; không nhận là tác giả của các thay đổi đã có sẵn.
 - **Kiểm chứng:** `npm run lint` và `npm run build` thành công; `npm test -- --no-watch` với localStorage cho Node: 151 file, 1.411 test đạt, jsdom in cảnh báo không hỗ trợ điều hướng. Chưa kiểm thử backend đầu-cuối trong phiên này.
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit:** Commit chứa mục này; cập nhật mã commit sau khi tạo.
 
 
@@ -2063,7 +2014,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
   - **Chưa kiểm chứng:** chạy trực tiếp với backend `LMS-API` đang hoạt động và kiểm tra bằng mắt trên trình duyệt ở 3 độ rộng màn hình.
 - **Lỗi / ảo giác AI đã phát hiện trong phiên:**
   - Lượt chạy đầu dùng `provideNoopAnimations()` trong `dashboard.component.spec.ts` làm test fail (`Cannot find package '@angular/animations'`) và vi phạm ESLint `@typescript-eslint/no-deprecated` (dự án Angular 21 không cài `@angular/animations`); đồng thời sinh một số toán tử `||` và ngắt dòng arrow function vi phạm `@typescript-eslint/prefer-nullish-coalescing` và `@stylistic/*`. Đã sửa triệt để và chạy lại test/lint/build đều xanh.
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit:** `76ef11c` (PR #102, nhánh `feat/dashboard-table-pi-courses-fix-matrix-freeze`).
 
 
@@ -2089,7 +2039,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
   - `npm run lint`: All files pass linting (sau khi sửa 1 lỗi `@typescript-eslint/no-unnecessary-type-assertion` trên `querySelector<HTMLButtonElement>`).
   - `npx ng build`: Application bundle generation complete (0 lỗi).
   - **Chưa kiểm chứng:** chạy trực tiếp với backend `LMS-API` đang sống trên trình duyệt.
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit:** `76ef11c` (PR #102, nhánh `feat/dashboard-table-pi-courses-fix-matrix-freeze`).
 
 
@@ -2107,7 +2056,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
   - `src/app/mng/curriculum/detail-curriculum-version/clo-pi-matrix-table/clo-pi-matrix-table.component.spec.ts` (regression test không lặp vô hạn và vẫn cho đổi học phần)
   - `logsAI/ai-usage-log.md`
 - **Kiểm chứng đã làm:** chạy unit test cho `paginated-select.builder.spec.ts`, `clo-pi-matrix-table.component.spec.ts`, `detail-curriculum-version.component.spec.ts`, `npm run lint` và `npx ng build`.
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit:** `76ef11c` (PR #102, nhánh `feat/dashboard-table-pi-courses-fix-matrix-freeze`).
 
 
@@ -2131,7 +2079,6 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
   - `src/app/mng/assessments/assessment-scores/assessment-scores.component.spec.ts`
   - `logsAI/ai-usage-log.md`
 - **Kiểm chứng đã làm:** chạy unit test (`assessment.service.spec.ts`, `assessment-score-charts.component.spec.ts`, `assessment-scores.component.spec.ts`), `npm run lint` và `npx ng build`. Chưa kiểm chứng trực tiếp với backend đang sống trên trình duyệt.
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit:** Đã gộp vào main (monorepo d655016).
 
 ### Phiên 2026-12-26..27 (Mục 01) — Chặn rò auth token ra ngoài hệ thống & sửa tiện ích UI (TD-25)
@@ -2139,28 +2086,28 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Sinh viên yêu cầu:** TinMH. **Công cụ / mô hình:** Claude Code, claude-opus-5-6.
 - **Yêu cầu:** Sửa `auth.interceptor.ts` chỉ gắn Bearer token cho server nội bộ, sửa lỗi nhỏ ở `check-file-type.service.ts` và `utils.service.ts`, gỡ script `check:tailwind` thừa, thêm regression test.
 - **AI sửa:** `auth.interceptor.ts`, `check-file-type.service.ts`, `utils.service.ts` (+ `.spec.ts`), `package.json`, `logsAI/phien-2026-12-26-muc-01.md`.
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp. **Commit:** `c5a4924` (nhánh `fix/google-token-leak-and-ui-utils`, đã gộp vào `develop`).
+- **Commit:** `c5a4924` (nhánh `fix/google-token-leak-and-ui-utils`, đã gộp vào `develop`).
 
 ### Phiên 2026-12-26..27 (Mục 09) — Đo coverage toàn bộ `src/app` với ngưỡng 85% & thêm 9 bộ test `mng/` (TD-23)
 
 - **Sinh viên yêu cầu:** TinMH. **Công cụ / mô hình:** Claude Code, claude-opus-5-6.
 - **Yêu cầu:** Thêm cấu hình `test:ci:app` (`vitest.app-coverage.config.ts`) đo toàn bộ `src/app` song song cổng `core/*` 70%, bổ sung 9 tệp test hành vi cho các component rủi ro cao trong `src/app/mng/`.
 - **AI tạo/sửa:** `vitest.app-coverage.config.ts`, `angular.json`, `package.json`, `.github/workflows/ci.yml`, 9 tệp `.spec.ts` trong `src/app/mng/`, `doc/testing-and-quality.md`, `logsAI/phien-2026-12-26-muc-09.md`.
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp. **Commit:** `2eabf52`, `3eb8978` (nhánh `test/ui-coverage-src-app`, đã gộp vào `develop`).
+- **Commit:** `2eabf52`, `3eb8978` (nhánh `test/ui-coverage-src-app`, đã gộp vào `develop`).
 
 ### Phiên 2026-12-27 (Mục 11) — Bổ sung bộ E2E Playwright chạy với API và MongoDB thật
 
 - **Sinh viên yêu cầu:** TinMH. **Công cụ / mô hình:** Claude Code, claude-opus-5-6.
 - **Yêu cầu:** Tạo bộ E2E tách riêng chạy trình duyệt Chromium thật kết nối bản build Angular (`e2e-real`), JAR `LMS-API` và MongoDB replica set (5 kịch bản: đăng nhập, phân quyền 403, nhập điểm hợp lệ & tệp lỗi).
 - **AI tạo/sửa:** `e2e/playwright.real.config.ts`, `e2e/real/{start-api.mjs,serve-ui.mjs,support.ts,auth.real.ts,score-import.real.ts}`, `angular.json`, `package.json`, `doc/adr/0003-playwright-e2e.md`, `doc/testing-and-quality.md`, `logsAI/phien-2026-12-26-muc-11.md`.
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp. **Commit:** `dd2f54e` (nhánh `test/e2e-real-backend`, đã gộp vào `develop`).
+- **Commit:** `dd2f54e` (nhánh `test/e2e-real-backend`, đã gộp vào `develop`).
 
 ### Phiên 2026-12-27 — Chạy lại toàn bộ Vitest (`test:ci:app`), Playwright giả lập & thật, sửa locator `auth.real.ts`
 
 - **Sinh viên yêu cầu:** minhat5. **Công cụ / mô hình:** Antigravity (Gemini).
 - **Yêu cầu:** Chạy lại Vitest (`1.623/1.623`, độ phủ toàn `src/app` **86,23%**), Playwright giả lập (`36/36`), Playwright hệ thống thật (`5/5`) và cập nhật toàn bộ báo cáo JSON/danh mục trong `noi-dung/`.
 - **AI sửa:** `e2e/real/auth.real.ts` (đổi `hasText: user.username` sang `has: page.getByText(user.username, { exact: true })` để không khớp trùng `admin` với `e2e*.admin`).
-- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp. **Commit:** nhánh `develop`.
+- **Commit:** nhánh `develop`.
 
 
 ### Phiên 2026-12-28 — Tổng quan theo khoa, CTĐT, phiên bản (US-DASH-02)
@@ -2168,4 +2115,12 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Sinh viên yêu cầu:** TinMH. **Công cụ / mô hình:** Claude Code, claude-opus-5-6.
 - **Yêu cầu:** Trước khi hiện số liệu ở Tổng quan, quản trị viên chọn khoa → CTĐT → phiên bản, trưởng khoa chọn CTĐT → phiên bản; duyệt thiết kế trước khi viết mã.
 - **AI tạo/sửa:** `src/app/mng/dashboard/**`, `src/app/shared/widget/scroll-focus/**`, `aggregate-results-table`, `auth.service`, `system.constant.ts`, `admin-ui.css`, `e2e/dashboard.e2e.ts`, `README.md`, `uml/dac-ta/13-do-luong.md`. Chi tiết, kiểm chứng và lỗi AI: `logsAI/phien-2026-12-28-tong-quan-theo-ctdt.md`.
-- **Sinh viên đã sửa/rà soát:** Chờ sinh viên rà soát. **Commit:** xem lịch sử nhánh `feat/dashboard-scope-picker`.
+- **Commit:** `bd4d664`, `8e9966d`, `d06d4c1` (đã gộp vào `develop` và `main`).
+
+### Phiên 2026-12-28 — Triển khai công khai trên Vercel và cập nhật CI Chặng 6
+
+- **Sinh viên yêu cầu:** minhat5. **Công cụ / mô hình:** Antigravity (Gemini).
+- **Yêu cầu:** Cấu hình `vercel.json` (SPA rewrite về `/index.html`), triển khai `LMS-UI` lên Vercel (`https://hcmuteloms.vercel.app/`) sinh `config.js` lúc build với `API_BASE_URL` và `GOOGLE_CLIENT_ID`, cập nhật Chặng 6 trong `.github/workflows/ci.yml` sang Vercel Deploy Hook + Smoke Test kiểm tra `/`, `/config.js` và `/actuator/health`.
+- **AI tạo/sửa:** `vercel.json`, `.github/workflows/ci.yml`.
+- **Kiểm chứng:** Truy cập `https://hcmuteloms.vercel.app/` và `/config.js` trả HTTP 200 đúng `API_BASE_URL`, đăng nhập Google hoạt động; GitHub Actions CI chạy xanh đầy đủ 6/6 chặng (`STAGING_ENABLED=true`).
+- **Commit:** `984e9ca`, `01f1fef` (nhánh `main` GitHub); `cc2c8d5`, `6d45383` (nhánh `develop` GitLab).
