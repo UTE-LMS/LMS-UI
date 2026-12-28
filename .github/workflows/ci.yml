@@ -249,75 +249,69 @@ jobs:
             docker push "${tag}"
           done
 
-  # Chặng 6: triển khai staging. KHUNG chờ nền tảng: chỉ chạy ở main và khi biến repository STAGING_ENABLED=true.
-  # Host, URL và khóa lấy từ GitHub Environment "staging" (variables và secrets); không có giá trị cố định trong mã.
+  # Chặng 6: triển khai & kiểm tra khói trên Vercel (chỉ chạy ở main khi biến repository STAGING_ENABLED=true).
+  # Vercel tự động deploy khi push main, hoặc kích hoạt chủ động qua secret VERCEL_DEPLOY_HOOK_URL.
   deploy-staging:
+    name: 6 · Deploy & smoke test staging
     needs: [docker]
     if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.STAGING_ENABLED == 'true' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 15
     environment:
       name: staging
-      url: ${{ vars.STAGING_URL }}
+      url: ${{ vars.STAGING_URL || 'https://hcmuteloms.vercel.app' }}
     concurrency:
       group: deploy-staging
       cancel-in-progress: false
     permissions:
       contents: read
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Setup Node and install dependencies
-        uses: ./.github/actions/setup-node-npm
-
-      - name: Configure SSH
+      - name: Trigger Vercel deploy hook
         env:
-          SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
-          KNOWN_HOSTS: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
+          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
         run: |
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "${SSH_KEY}" > ~/.ssh/id_staging
-          chmod 600 ~/.ssh/id_staging
-          printf '%s\n' "${KNOWN_HOSTS}" > ~/.ssh/known_hosts
-          printf 'IdentityFile ~/.ssh/id_staging\n' >> ~/.ssh/config
+          if [ -n "${VERCEL_DEPLOY_HOOK_URL}" ]; then
+            curl -fsS -X POST "${VERCEL_DEPLOY_HOOK_URL}" > /dev/null
+            echo "Đã kích hoạt Vercel Deploy Hook."
+          else
+            echo "Chưa đặt VERCEL_DEPLOY_HOOK_URL; sử dụng cơ chế auto-deploy sẵn có của Vercel."
+          fi
 
-      - name: Deploy image to staging
+      - name: Smoke test UI and API health
         env:
-          LMS_UI_IMAGE: ${{ needs.docker.outputs.image }}
-          STAGING_SSH_HOST: ${{ vars.STAGING_SSH_HOST }}
-          STAGING_SSH_USER: ${{ vars.STAGING_SSH_USER }}
-          STAGING_SSH_PORT: ${{ vars.STAGING_SSH_PORT }}
-          STAGING_DEPLOY_DIR: ${{ vars.STAGING_DEPLOY_DIR }}
-          API_BASE_URL: ${{ vars.STAGING_API_BASE_URL }}
-          FILE_BASE_URL: ${{ vars.STAGING_FILE_BASE_URL }}
-          GHCR_PULL_USER: ${{ vars.STAGING_GHCR_PULL_USER }}
-          GHCR_PULL_TOKEN: ${{ secrets.STAGING_GHCR_PULL_TOKEN }}
-        run: bash deploy/deploy-staging.sh
+          STAGING_URL: ${{ vars.STAGING_URL || 'https://hcmuteloms.vercel.app' }}
+          API_BASE_URL: ${{ vars.STAGING_API_BASE_URL || 'https://lms-api-ocb7.onrender.com' }}
+        run: |
+          set -euo pipefail
+          ui="${STAGING_URL%/}"
+          api="${API_BASE_URL%/}"
 
-      - name: Health check after deploy
-        env:
-          STAGING_URL: ${{ vars.STAGING_URL }}
-          EXPECTED_VERSION: ${{ github.sha }}
-          API_BASE_URL: ${{ vars.STAGING_API_BASE_URL }}
-          STAGING_API_HEALTH_URL: ${{ vars.STAGING_API_HEALTH_URL }}
-        run: bash deploy/health-check.sh
+          echo "Kiểm tra trang chủ UI: ${ui}/"
+          for i in $(seq 1 12); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "${ui}/" || true)"
+            if [ "$code" = "200" ]; then
+              echo "OK  UI ${ui}/ -> HTTP 200"
+              break
+            fi
+            echo "... chờ UI (${i}/12, HTTP ${code:-000})"
+            [ "$i" -lt 12 ] || { echo "::error::UI không trả 200"; exit 1; }
+            sleep 10
+          done
 
-      - name: Install Chromium for Playwright
-        run: npx playwright install --with-deps chromium
+          echo "Kiểm tra cấu hình runtime: ${ui}/config.js"
+          cfg="$(curl -fsS --max-time 10 "${ui}/config.js")"
+          printf '%s' "$cfg" | grep -q 'APP_CONFIG' || { echo "::error::config.js thiếu APP_CONFIG"; exit 1; }
+          printf '%s' "$cfg" | grep -q "${api}" || { echo "::error::config.js không chứa ${api}"; exit 1; }
+          echo "OK  config.js khớp ${api}"
 
-      - name: E2E smoke against staging
-        env:
-          E2E_BASE_URL: ${{ vars.STAGING_URL }}
-        run: npm run e2e
-
-      - name: Upload Playwright report
-        if: ${{ failure() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: playwright-report-staging
-          path: |
-            playwright-report/
-            test-results/
-          if-no-files-found: ignore
-          retention-days: 14
+          echo "Kiểm tra sức khỏe API: ${api}/actuator/health"
+          for i in $(seq 1 18); do
+            body="$(curl -s --max-time 10 "${api}/actuator/health" || true)"
+            if printf '%s' "$body" | grep -q '"status":"UP"'; then
+              echo "OK  API UP: ${body}"
+              break
+            fi
+            echo "... chờ API thức dậy (${i}/18)"
+            [ "$i" -lt 18 ] || { echo "::error::API không UP sau 18 lần thử"; exit 1; }
+            sleep 10
+          done
