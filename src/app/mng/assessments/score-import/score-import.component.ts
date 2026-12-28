@@ -26,6 +26,7 @@ import { AlertBannerComponent } from '@widget/alert-banner/alert-banner.componen
 import { ImportFilePickerComponent } from '@widget/import-file-picker/import-file-picker.component';
 import { ImportFilePreviewComponent } from '@widget/import-file-preview/import-file-preview.component';
 import { StatCardComponent } from '@widget/stat-card/stat-card.component';
+import { ImportAttainmentPreviewComponent } from '../shared/import-attainment-preview/import-attainment-preview.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzTableModule } from 'ng-zorro-antd/table';
@@ -49,6 +50,7 @@ export const OVERWRITE_REASON_MAX_LENGTH = 500;
     NzTableModule,
     ActionDockComponent,
     AlertBannerComponent,
+    ImportAttainmentPreviewComponent,
     ImportFilePickerComponent,
     ImportFilePreviewComponent,
     StatCardComponent,

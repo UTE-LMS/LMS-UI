@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { UrlConstant } from '@constants/url.constant';
 import {
+  IImportAttainmentPreview,
   IImportBatch,
   IImportColumnMapping,
   IImportFilePreview,
@@ -78,6 +79,11 @@ export class ScoreImportService {
     );
   }
 
+  /** Mức đạt CLO dự kiến nếu xác nhận lô VALIDATED; backend chỉ tính, không ghi (ADR 0028). */
+  getAttainmentPreview(id: string): Observable<IImportAttainmentPreview> {
+    return this.http.get<IImportAttainmentPreview>(UrlConstant.API.IMPORT_BATCH_ATTAINMENT_PREVIEW(id));
+  }
+
   validateBatch(id: string): Observable<IImportBatch> {
     return this.http.post<IImportBatch>(UrlConstant.API.IMPORT_BATCH_VALIDATE(id), {});
   }
@@ -86,8 +92,9 @@ export class ScoreImportService {
     return this.http.post<IImportBatch>(UrlConstant.API.IMPORT_BATCH_CONFIRM(id), {});
   }
 
-  rollbackBatch(id: string): Observable<IImportBatch> {
-    return this.http.post<IImportBatch>(UrlConstant.API.IMPORT_BATCH_ROLLBACK(id), {});
+  /** Hủy lần nhập chưa lưu (không cần lý do) hoặc gỡ lần nhập đã lưu (bắt buộc `reason`, ADR 0027). */
+  rollbackBatch(id: string, reason?: string): Observable<IImportBatch> {
+    return this.http.post<IImportBatch>(UrlConstant.API.IMPORT_BATCH_ROLLBACK(id), reason ? { reason } : {});
   }
 
   downloadTemplateCsv(assessmentId: string, format: ImportTemplateFormat = 'csv'): Observable<Blob> {

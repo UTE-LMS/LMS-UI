@@ -48,9 +48,16 @@ describe('NT-UI/AC-6: CheckFileTypeService (nhận diện loại tệp theo ch�
     expect(await firstValueFrom(service.checkTypeOfBlob(pdf, 'image'))).toBe('pdf');
   });
 
-  it('đặc tính hiện tại: bộ đệm ngắn hơn chữ ký dài nhất (12 byte) ném lỗi thay vì trả về rỗng', () => {
-    const service = TestBed.inject(CheckFileTypeService);
-    const tooShort = bufferWithSignature([0x89, 0x50, 0x4e, 0x47], 8);
-    expect(() => service.checkTypeOfBlob(tooShort)).toThrow(/Source Array length/);
+  describe('TD-25: tệp ngắn hơn chữ ký dài nhất (12 byte) không ném lỗi', () => {
+    it.each([
+      ['tệp rỗng', [], ''],
+      ['1 byte', [0x89], ''],
+      ['chỉ có 4 byte đầu của chữ ký PNG', [0x89, 0x50, 0x4e, 0x47], ''],
+      ['11 byte đầu của chữ ký JPEG/JFIF 12 byte', [0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00], ''],
+      ['đủ 5 byte chữ ký PDF', [0x25, 0x50, 0x44, 0x46, 0x2d], 'pdf'],
+      ['đủ 8 byte chữ ký PNG', [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 'png'],
+    ])('%s', async (_name, bytes, expected) => {
+      expect(await detect(bufferWithSignature(bytes, bytes.length))).toBe(expected);
+    });
   });
 });

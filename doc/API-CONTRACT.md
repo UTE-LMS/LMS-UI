@@ -770,7 +770,7 @@ Phản hồi `200`:
 | GET | `/assessments/{id}` | đọc được lớp/đề cương của bài | `AssessmentResponse` |
 | PUT | `/assessments/{id}` | `ADMIN`, `DEAN`/`VICE_DEAN` cùng Khoa, `LECTURER` của lớp (bản lớp) hoặc thuộc `assignedLecturerIds` (khung) | `AssessmentResponse` |
 | PUT | `/assessments/{id}/items` | như cập nhật | `AssessmentResponse` (thay toàn bộ `items[]`) |
-| GET | `/assessments/{id}/coverage` | như đọc | `CoverageResponse` |
+| GET | `/assessments/{id}/coverage` | như đọc | `CoverageResponse`. Bài lớp còn `DRAFT` có thêm `cloWeightSuggestions[]: { cloId, cloCode, otherWeight, suggestedWeight }`; `suggestedWeight = null` khi các bài khác đã dùng hết 100% (ADR 0028) |
 | POST | `/assessments/{id}/lock` | **chỉ `ADMIN` và `LECTURER` của lớp** (bản lớp; chặn `DEAN`/`VICE_DEAN`) | `AssessmentResponse` (`DRAFT` → `LOCKED`) |
 | POST | `/assessments/{id}/unlock` | **chỉ `ADMIN` và `LECTURER` của lớp** (bản lớp, chưa có điểm; chặn `DEAN`/`VICE_DEAN`) | `AssessmentResponse` (`LOCKED` → `DRAFT`) |
 | DELETE | `/assessments/{id}` | `ADMIN`, `DEAN`/`VICE_DEAN` cùng Khoa, hoặc `LECTURER` trong phạm vi (khi ở `DRAFT`) | 204 No Content |
@@ -849,9 +849,35 @@ Phản hồi `200`:
 | GET | `/sections/{sectionId}/assessments/{assessmentId}/import-batches` | đọc được lớp | `ImportBatchResponse[]` (mới nhất trước). |
 | GET | `/import-batches/{id}` | đọc được lớp của lô | `ImportBatchResponse`. |
 | GET | `/import-batches/{id}/errors?page=0&size=20` | đọc được lớp của lô | `PageResponse<ImportRowErrorResponse>` sắp theo `rowNumber`. |
+| GET | `/import-batches/{id}/attainment-preview` | đọc được lớp của lô | Mức đạt CLO dự kiến nếu xác nhận lô `VALIDATED`, không ghi gì (ADR 0028). 422 nếu lô không `VALIDATED`, lớp khóa, dữ liệu đã đổi hoặc CLO thiếu ngưỡng đạt. |
 | POST | `/import-batches/{id}/validate` | `ADMIN` hoặc `LECTURER` của lớp | Kiểm tra từng dòng/ô điểm, trả về `VALIDATED` hoặc `HAS_ERRORS` kèm `stats`. |
 | POST | `/import-batches/{id}/confirm` | `ADMIN` hoặc `LECTURER` của lớp | Xác nhận ghi điểm vào bảng `scores`, cập nhật bài sang `SCORE_ENTERED`, **tự động tính mức đạt CLO của bài kiểm tra** (`assessment_clo_results` + `assessments.attainmentSummary`), trả `CONFIRMED`. |
-| POST | `/import-batches/{id}/rollback` | `ADMIN` hoặc `LECTURER` của lớp | Hủy lô chưa xác nhận (`UPLOADED`/`VALIDATED`/`HAS_ERRORS`) sang `ROLLED_BACK`. |
+| POST | `/import-batches/{id}/rollback` | `ADMIN` hoặc `LECTURER` của lớp | Thân JSON tùy chọn `{ "reason": "..." }`. Lô chưa xác nhận (`UPLOADED`/`VALIDATED`/`HAS_ERRORS`): chuyển `ROLLED_BACK`, không cần `reason`. Lô `CONFIRMED` (ADR 0027): bắt buộc `reason` 1–500 ký tự (thiếu/quá dài → 400 `VALIDATION_ERROR`); xóa điểm lô đã thêm, trả điểm lô đã ghi đè về giá trị trước đó, tính lại mức đạt CLO, trả `ROLLED_BACK`. Lô đã `ROLLED_BACK` → 422; xung đột đồng thời → 409. |
+
+**Lý do từ chối gỡ lô `CONFIRMED`** (HTTP 422, `code = BUSINESS_RULE_VIOLATION`, `message` bắt đầu bằng `[MÃ]`): `SECTION_SCORE_LOCKED` (lớp khóa sổ điểm), `CALCULATION_RUNNING` (lớp đang có lượt đo lường chạy), `SCORES_USED_IN_OFFICIAL_RUN` (điểm đã dùng trong lượt chính thức), `SCORES_CHANGED_LATER` (lô sau đã ghi đè; gỡ lô sau trước), `PREVIOUS_SCORES_UNKNOWN` (lô `OVERWRITE` lưu trước khi có ADR 0027), `SCORES_INCONSISTENT`/`SCORE_COUNT_UNKNOWN` (số điểm không khớp thống kê).
+
+`ImportBatchResponse.stats` có thêm `insertedCount`, `overwrittenCount` sau khi lô được xác nhận; thiếu ở lô xác nhận trước ADR 0027.
+
+**`ImportBatchAttainmentPreviewResponse` (ADR 0028; số liệu là ví dụ minh họa):** `current = null` khi bài chưa có kết quả; `passRate`/`mean = null` khi không có sinh viên đủ dữ liệu.
+```json
+{
+  "batchId": "671dcba5f123456789abc001",
+  "assessmentId": "671dcba5f123456789abc002",
+  "reimportPolicy": "REJECT_ON_CONFLICT",
+  "newScoreCount": 4,
+  "overwrittenScoreCount": 0,
+  "changedScoreCount": 0,
+  "current": null,
+  "expected": {
+    "calculatedAt": "2026-12-26T08:00:00Z",
+    "enrolledCount": 3,
+    "byClo": [
+      { "cloId": "671dcba5f123456789abc022", "cloCode": "CLO1", "passed": 1, "failed": 1, "insufficientData": 1,
+        "mean": 0.4, "passRate": 0.5, "passThreshold": 0.5, "dataCompleteness": 0.6666666666666666 }
+    ]
+  }
+}
+```
 
 **`ImportColumnMappingDto` (chuỗi JSON gửi qua `columnMapping`):**
 ```json

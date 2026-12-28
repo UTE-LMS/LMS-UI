@@ -46,6 +46,7 @@
   left: 12px;
   top: 50%;
   transform: translateY(-50%);
+  z-index: 1;
   color: #94a3b8;
   font-size: 13px;
   pointer-events: none;
@@ -128,7 +129,8 @@
 }
 
 .custom-admin-table .ant-table-tbody > tr > td,
-.ui-pdf-table-wrapper .ant-table-tbody > tr > td {
+/* Bỏ qua dòng đo bề rộng ẩn của nz-table, nếu không nó hiện thành một dòng trống. */
+.ui-pdf-table-wrapper .ant-table-tbody > tr:not(.ant-table-measure-now) > td {
   padding: 16px 18px !important;
   border: none !important;
   border-bottom: 1px solid #f1f5f9 !important;

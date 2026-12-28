@@ -200,7 +200,7 @@
    - Cập nhật ~26 file unit test `*.spec.ts` và các spec E2E trong `src/app/testing/e2e/*` (`test-helpers.ts`, `tier2-admin-faculty.spec.ts`, `tier3-pm-scoping.spec.ts`, `tier3-cross-feature-combinations.spec.ts`, `tier4-workflow-qa.spec.ts`), đồng thời bổ sung test cho các màn hình/tính năng mới (`CloPiLinksImportModalComponent`, phân công GV soạn đề cương, modal 2 sheet CTĐT, quyền `DEAN`/`VICE_DEAN` trên Audit Logs & Students).
 
 ### 6.2. Kiểm chứng bắt buộc (tại `D:\Code\Project\LMS-UI`)
-- Lint & Style: `npm run lint` và `npm run check:tailwind`
+- Lint & Style: `npm run lint`
 - Biên dịch dev & production: `npm run build:dev` và `npm run build`
 - Unit & Component Tests (Vitest): `npm run test:ci` (mục tiêu 100% pass, không `.skip`/relax assertion)
 - E2E Playwright (khi có BE `LMS-API` + MongoDB `rs0` chạy kèm): `npm run e2e`

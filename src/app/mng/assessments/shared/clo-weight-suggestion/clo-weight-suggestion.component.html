@@ -1,0 +1,13 @@
+<div class="mt-1 text-[11px] text-slate-600">
+  @let suggested = suggestion().suggestedWeight;
+  @if (suggested === null) {
+    Không có gợi ý: các bài khác đã dùng {{ formatWeightPercent(suggestion().otherWeight) }}
+  } @else if (suggested === currentWeight()) {
+    Bằng phần còn lại của lớp ({{ formatWeightPercent(suggested) }})
+  } @else {
+    Gợi ý phần còn lại: {{ formatWeightPercent(suggested) }}
+    <button nz-button nzType="link" nzSize="small" type="button"
+      [attr.aria-label]="'Áp dụng trọng số gợi ý ' + formatWeightPercent(suggested) + ' cho ' + cloLabel()"
+      (click)="apply.emit(suggested)">Áp dụng</button>
+  }
+</div>

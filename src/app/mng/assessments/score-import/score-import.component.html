@@ -185,6 +185,10 @@
         </div>
       }
 
+      @if (batch.status === 'VALIDATED') {
+        <app-import-attainment-preview class="block" [batchId]="batch.id" />
+      }
+
       <!-- Danh sách lỗi chi tiết nếu có -->
       @if (errors().length > 0) {
         <div class="rounded-lg border border-red-200 bg-white p-5 shadow-sm">

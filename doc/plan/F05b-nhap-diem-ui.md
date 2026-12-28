@@ -42,7 +42,8 @@ flowchart LR
    - Ngay sau khi `createBatch` trả về `201 UPLOADED`, UI có thể tự động (hoặc cho bấm nút) gọi `POST /import-batches/{id}/validate`.
    - Hiển thị `stats`: Tổng số dòng (`totalRows`), số dòng hợp lệ (`validRows`), số dòng lỗi (`errorRows`), tổng số điểm sẽ ghi (`scoreCount`).
    - Nếu `status === 'HAS_ERRORS'`: Gọi `GET /import-batches/{id}/errors?page=0&size=20` hiển thị bảng lỗi phân trang theo `rowNumber`, `column`, `errorType` (`SCORE_OUT_OF_RANGE`, `MISSING_FIELD`, `DUPLICATE_RECORD`, `INVALID_STUDENT_CODE`), `rawValue`, `message`. Khóa nút "Xác nhận", chỉ cho phép "Hủy lô (`rollback`)" để sửa tệp và tải lại.
-4. **Xác nhận (`confirm`) & Hủy lô (`rollback`):**
+   - Nếu `status === 'VALIDATED'`: `ImportAttainmentPreviewComponent` gọi `GET /import-batches/{id}/attainment-preview` và hiển thị mức đạt CLO với nhãn "Dự kiến, chưa lưu", kèm mẫu số, số sinh viên thiếu dữ liệu và kết quả đang lưu (nếu có). Lỗi tải không chặn nút xác nhận (ADR 0028).
+4. **Xác nhận (`confirm`) & Hủy/gỡ lô (`rollback`; lô đã xác nhận: hộp thoại bắt buộc lý do, ADR 0027):**
    - Chỉ kích hoạt nút **"Xác nhận nhập điểm"** khi `status === 'VALIDATED'`.
    - Khi xác nhận thành công (`200 CONFIRMED`), cập nhật lại trạng thái bài đánh giá thành `SCORE_ENTERED`, hiển thị banner thành công và làm mới danh sách lịch sử lô nhập.
 

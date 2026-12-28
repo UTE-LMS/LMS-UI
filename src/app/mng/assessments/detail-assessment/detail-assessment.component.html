@@ -185,7 +185,7 @@
             <app-alert-banner tone="warning" icon="fa-circle-exclamation" role="status">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <span>Không tải được tổng trọng số CLO toàn lớp.</span>
-                <button nz-button nzSize="small" type="button" (click)="retrySectionTotals()">Thử lại</button>
+                <button nz-button nzSize="small" type="button" (click)="reloadSectionTotals()">Thử lại</button>
               </div>
             </app-alert-banner>
           </div>
@@ -260,6 +260,10 @@
                     [value]="w.weight"
                     (input)="updateCloWeight(w.cloId, +$any($event.target).value)"
                     (change)="updateCloWeight(w.cloId, +$any($event.target).value)" />
+                  @if (editable() && cloWeightSuggestionsByClo().get(w.cloId); as suggestion) {
+                    <app-clo-weight-suggestion [suggestion]="suggestion" [currentWeight]="w.weight" [cloLabel]="cloCode"
+                      (apply)="updateCloWeight(w.cloId, $event)" />
+                  }
                 </td>
                 <td class="py-2 px-3 text-right font-medium text-slate-700 tabular-nums">
                   {{ formatWeightPercent(w.weight) }}

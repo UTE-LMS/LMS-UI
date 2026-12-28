@@ -36,6 +36,7 @@ describe('ScoreImportComponent', () => {
     getErrors: ReturnType<typeof vi.fn>;
     downloadTemplateCsv: ReturnType<typeof vi.fn>;
     previewFile: ReturnType<typeof vi.fn>;
+    getAttainmentPreview: ReturnType<typeof vi.fn>;
   };
   let router: Router;
   let toastr: {
@@ -108,6 +109,11 @@ describe('ScoreImportComponent', () => {
       getErrors: vi.fn(() => of({ content: [], page: 0, size: 50, totalElements: 0, totalPages: 0, last: true })),
       downloadTemplateCsv: vi.fn(() => of(new Blob(['MaSV,HoTen\r\n'], { type: 'text/csv' }))),
       previewFile: vi.fn(() => of({ headers: ['MSSV', 'Q1', 'Q2'], rowCount: 1 })),
+      getAttainmentPreview: vi.fn(() => of({
+        batchId: 'batch_1', assessmentId: 'ass_1', reimportPolicy: 'REJECT_ON_CONFLICT',
+        newScoreCount: 80, overwrittenScoreCount: 0, changedScoreCount: 0, current: null,
+        expected: { calculatedAt: '2026-11-13T00:00:00Z', enrolledCount: 40, byClo: [] },
+      })),
     };
     toastr = {
       success: vi.fn(),
@@ -133,6 +139,19 @@ describe('ScoreImportComponent', () => {
     router = TestBed.inject(Router);
     vi.spyOn(router, 'navigate').mockResolvedValue(true);
     fixture.detectChanges();
+  });
+
+  it('ADR 0028: lô VALIDATED hiện mức đạt dự kiến trước khi xác nhận; lô HAS_ERRORS thì không', () => {
+    component.currentBatch.set(mockBatch);
+    component.step.set('PREVIEW');
+    fixture.detectChanges();
+    expect(scoreImportSvc.getAttainmentPreview).toHaveBeenCalledWith('batch_1');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Dự kiến, chưa lưu');
+    expect(scoreImportSvc.confirmBatch).not.toHaveBeenCalled();
+
+    component.currentBatch.set({ ...mockBatch, status: 'HAS_ERRORS' });
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Dự kiến, chưa lưu');
   });
 
   it('khởi tạo và nạp thông tin bài đánh giá, không hiển thị phần ánh xạ cột thủ công', () => {

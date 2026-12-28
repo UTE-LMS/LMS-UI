@@ -226,6 +226,12 @@ describe('AuthService (F01 US-01 & M01 Faculty Scope)', () => {
     expect(done).toBe(true);
   });
 
+  it('US-DASH-02/AC-5: xóa phiên thì quên phạm vi đang xem ở Tổng quan', () => {
+    sessionStorage.setItem(SystemConstant.DASHBOARD_SCOPE, '{"facultyId":"f1"}');
+    service.logout().subscribe();
+    expect(sessionStorage.getItem(SystemConstant.DASHBOARD_SCOPE)).toBeNull();
+  });
+
   it('hasAnyRole: danh sách rỗng nghĩa là không đòi hỏi vai trò', () => {
     expect(service.hasAnyRole([])).toBe(true);
     expect(service.hasAnyRole(['ADMIN'])).toBe(false);

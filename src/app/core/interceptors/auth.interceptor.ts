@@ -17,6 +17,15 @@ import { catchError, finalize } from 'rxjs/operators';
 /** Đếm số request đang dùng spinner theo từng instance để tránh tắt sớm hoặc kẹt khi chạy song song. */
 const activeSpinnerRequests = new WeakMap<NgxSpinnerService, number>();
 
+/**
+ * Token chỉ được gửi tới máy chủ của hệ thống: cùng nguồn gốc với giao diện, API hoặc dịch vụ tệp đã cấu hình.
+ * So khớp origin (giao thức + tên miền + cổng) thay vì tiền tố chuỗi để "https://api.example.org.example.com" không lọt.
+ */
+function isOwnServer(url: string): boolean {
+  const originOf = (value: string) => new URL(value, window.location.origin).origin;
+  return ['', environment.serverUrl, environment.serverFileUrl].some(base => originOf(base) === originOf(url));
+}
+
 export const authInterceptor: HttpInterceptorFn = (request: HttpRequest<unknown>, next: HttpHandlerFn) => {
   const handleErrSvc = inject(HandlerErrorService);
   const authSvc = inject(AuthService);
@@ -91,7 +100,7 @@ export const authInterceptor: HttpInterceptorFn = (request: HttpRequest<unknown>
       new RegExp(x.regex).test(request.url),
   )) {
     // go to return
-  } else if (authSvc.getAuthData() && authSvc.getToken()) {
+  } else if (isOwnServer(request.url) && authSvc.getAuthData() && authSvc.getToken()) {
     newRequest = addHeaderData(newRequest, { addToken: true });
   }
 

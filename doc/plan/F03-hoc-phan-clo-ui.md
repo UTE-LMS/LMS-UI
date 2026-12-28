@@ -2,9 +2,12 @@
 
 > **Tài liệu Kế hoạch Kỹ thuật UI Angular**  
 > **Dự án Frontend:** `LMS-UI` (Angular 21, TypeScript, Ng-Zorro-Antd)  
-> **Dự án Backend:** `LMS-API` (Java 25, Spring Boot 4.1.2, MongoDB)  
-> **Căn cứ kiến trúc:** [ADR 0010](file:///D:/Code/Project/LMS-API/doc/adr/0010-phan-quyen-de-cuong-theo-bo-mon-va-giang-vien.md), [ADR 0004](file:///D:/Code/Project/LMS-API/doc/adr/0004-qa-xac-nhan-ctdt-plo.md), [F03-hoc-phan-clo.md](file:///D:/Code/Project/LMS-API/doc/plan/F03-hoc-phan-clo.md), [F05a-hoc-ky-lop-sinh-vien.md](file:///D:/Code/Project/LMS-API/doc/plan/F05a-hoc-ky-lop-sinh-vien.md)  
-> **Giao diện tham khảo:** [`doc/UI.pdf`](file:///D:/Code/Project/LMS-UI/doc/UI.pdf) (Trang 5, 6, 7, 8, 11, 12)
+> **Dự án Backend:** `LMS-API` (Java 25, Spring Boot 4.1.3, MongoDB)  
+> **Lưu ý:** kế hoạch viết trước ADR 0017 và ADR 0022: 4 vai trò hiện tại là `ADMIN`, `DEAN`, `VICE_DEAN`, `LECTURER`; bước xác nhận nội dung đã bỏ.  
+> **Căn cứ kiến trúc:** [ADR 0010](../../../LMS-API/doc/adr/0010-phan-quyen-de-cuong-theo-bo-mon-va-giang-vien.md), [ADR 0004](../../../LMS-API/doc/adr/0004-qa-xac-nhan-ctdt-plo.md), [F03-hoc-phan-clo.md](../../../LMS-API/doc/plan/F03-hoc-phan-clo.md), [F05a-hoc-ky-lop-sinh-vien.md](../../../LMS-API/doc/plan/F05a-hoc-ky-lop-sinh-vien.md)  
+> **Giao diện tham khảo:** `doc/UI.pdf` (không có trong repo) (Trang 5, 6, 7, 8, 11, 12)
+
+> **Cập nhật 2026-12-26 (trạng thái đề cương và khóa CLO):** Đề cương chỉ còn `CONFIRMED` và `ARCHIVED` (ADR 0022 của `LMS-API`, mục Bối cảnh); không còn `DRAFT` và bước duyệt `DRAFT → CONFIRMED`. Backend chỉ khóa CLO khi `ARCHIVED`. API chỉ có `GET` cho CLO nên giao diện hiển thị CLO dạng chỉ đọc; thay đổi CLO bằng import lại đề cương. Các mô tả `DRAFT`, nút duyệt và modal Thêm/Sửa CLO ở §1, §3, §4.2, §6 là kế hoạch ban đầu, giữ làm lịch sử.
 
 ---
 
@@ -69,7 +72,7 @@ flowchart LR
 | **Dữ liệu thiếu ≠ 0** | Khi tỷ trọng (`defaultWeight`), ngưỡng đạt (`defaultPassThreshold`), trọng số liên kết (`weight`), hoặc học kỳ kết thúc (`effectiveToTermId`) là `null`/`undefined`, hiển thị dấu gạch `—` ("Chưa cấu hình" / "Còn hiệu lực"). Tuyệt đối không hiển thị `0` hay `0%` mặc định (Q12, Q22). |
 | **Mức Bloom (1–6) ≠ Điểm số** | `bloomLevel` ∈ `{1..6}` biểu thị bậc nhận thức Bloom sửa đổi (Nhớ, Hiểu, Áp dụng, Phân tích, Đánh giá, Sáng tạo). Hiển thị qua widget `app-level-label`, tuyệt đối không có ô quy đổi ra thang điểm. |
 | **Mã CLO chỉ duy nhất trong 1 Đề cương** | Nhận diện CLO bằng `id` (ObjectId); hai đề cương khác nhau được phép có cùng mã `CLO1`. Validate mã CLO theo regex `^CLO[0-9]+$`. |
-| **Đóng băng Đề cương `CONFIRMED` / `ARCHIVED` (TD-27)** | Khi `syllabus.status !== 'DRAFT'`, khóa cứng 100% thao tác thêm/sửa/xóa CLO và thêm/xóa liên kết CLO–PI trên giao diện (ẩn hoặc `disabled` các nút chỉnh sửa). Muốn cập nhật phải bấm **"Tạo phiên bản đề cương mới"**. |
+| **Khóa theo trạng thái Đề cương (TD-27)** | `ARCHIVED`: CLO, chương và liên kết CLO–PI chỉ xem, có banner thông báo; muốn thay đổi phải import phiên bản đề cương mới. `CONFIRMED`: CLO vẫn thay đổi được qua import lại đề cương; liên kết CLO–PI chỉ import được **lần đầu** cho mỗi phiên bản CTĐT, sau đó nút Import bị `disabled`. |
 | **Ràng buộc Tiên quyết & Học trước** | Trên form `program_courses`: (1) Loại bỏ chính học phần đang xét khỏi dropdown chọn tiên quyết/học trước (chặn self-reference); (2) Không cho phép một học phần xuất hiện đồng thời ở cả `prerequisiteCourseIds` và `previousCourseIds` (`PREREQUISITE_AND_PREVIOUS_CONFLICT`). |
 | **Môn học phải thuộc CTĐT trước khi nối CLO–PI (TD-28)** | Trên màn hình liên kết CLO–PI của một phiên bản CTĐT, chỉ liệt kê các học phần đã được gán vào `program_courses` của phiên bản CTĐT đó. |
 | **Hiệu lực thời gian Đề cương** | Khi chọn `effectiveFromTermId` và `effectiveToTermId`, kiểm tra học kỳ kết thúc không được có ngày bắt đầu trước học kỳ bắt đầu hiệu lực (US-10/AC-2). |
@@ -170,7 +173,7 @@ flowchart TD
 #### Màn hình 2: Chi tiết Đề cương & Soạn thảo CLO (`/mng/syllabi/:syllabusId`)
 - **Header thông tin Đề cương:**
   - Hiển thị Mã & Tên học phần, Phiên bản đề cương, Học kỳ hiệu lực, Trạng thái `status`, và Thông tin phê duyệt (`verification.verifiedBy`, `verifiedAt`).
-  - **Cảnh báo khóa (Banner):** Nếu `status !== 'DRAFT'`, hiển thị `nz-alert` thông báo: *"Đề cương đã được phê duyệt chính thức (CONFIRMED) hoặc lưu trữ. Danh sách CLO đã bị khóa để bảo toàn dữ liệu đo lường lịch sử."*
+  - **Cảnh báo khóa (Banner):** Nếu `status === 'ARCHIVED'`, hiển thị thông báo: *"Đề cương đã khóa lưu trữ: mọi dữ liệu CLO, chương và liên kết CLO-PI chỉ xem, không thể chỉnh sửa hoặc import đè."*
   - **Nút hành động trên Header:**
     - Với `PROGRAM_MANAGER` (trong scope):
       - Khi `status === 'DRAFT'`: Nút **`Phê duyệt Đề cương (CONFIRMED)`** (gọi `PUT /api/v1/syllabi/{id}/status` với `{ status: 'CONFIRMED' }`).
@@ -334,7 +337,7 @@ src/app/
    - `list-courses.component.spec.ts`: Kiểm tra nút Thêm/Sửa/Xóa học phần chỉ hiển thị với `ADMIN`.
    - `ProgramCourseModal`: Kiểm tra validator chặn chọn 1 môn vừa làm học phần tiên quyết vừa làm học phần học trước.
    - `detail-syllabus.component.spec.ts`:
-     - Kiểm tra khi `syllabus.status === 'CONFIRMED'`, toàn bộ nút Thêm/Sửa/Xóa CLO bị ẩn/vô hiệu hóa (bất biến TD-27).
+     - Kiểm tra khi `syllabus.status === 'ARCHIVED'`, hiển thị thông báo đề cương đã khóa lưu trữ (TD-27).
      - Kiểm tra nút "Phê duyệt Đề cương (CONFIRMED)" chỉ hiển thị cho `PROGRAM_MANAGER` (trong scope), ẩn với `LECTURER` và `ADMIN`.
      - Kiểm tra regex mã CLO (`^CLO[0-9]+$`) và giới hạn `bloomLevel` (1–6).
    - `clo-pi-matrix-table.component.spec.ts`:
@@ -356,6 +359,6 @@ src/app/
 2. **Vì sao có trong đề tài?**
    - Là mắt xích trung gian bắt buộc nối giữa **Chuẩn đầu ra cấp Chương trình (PLO/PI ở F02)** với **Bài đánh giá & Câu hỏi thi (F04–F06)**. Nếu không có đề cương phiên bản hóa và bảng liên kết `clo_pi_links` đã được QA xác nhận (`VERIFIED`), hệ thống đo lường sẽ không biết điểm câu hỏi của một môn học đóng góp hợp lệ vào chỉ số PI nào của CTĐT.
 3. **Các tham số, ràng buộc và thư viện đến từ đâu?**
-   - Toàn bộ quy tắc biểu thức chính quy mã CLO (`^CLO[0-9]+$`), thang nhận thức Bloom 1–6, trọng số `weight` ∈ `(0, 1]`, khóa đề cương `CONFIRMED` (TD-27), kiểm tra môn thuộc CTĐT (TD-28) và phân quyền tinh gọn 4 vai trò đều bám sát 100% thiết kế CSDL v0.7 (`GiaiThich_CoSoDuLieu.md`), `F03-hoc-phan-clo.md`, ADR 0010 và ADR 0014.
+   - Toàn bộ quy tắc biểu thức chính quy mã CLO (`^CLO[0-9]+$`), thang nhận thức Bloom 1–6, trọng số `weight` ∈ `(0, 1]`, khóa đề cương `ARCHIVED` (TD-27), kiểm tra môn thuộc CTĐT (TD-28) và phân quyền tinh gọn 4 vai trò đều bám sát 100% thiết kế CSDL v0.7 (`GiaiThich_CoSoDuLieu.md`), `F03-hoc-phan-clo.md`, ADR 0010 và ADR 0014.
 4. **Nếu bỏ mô-đun này đi thì hệ thống bị ảnh hưởng gì?**
    - Hệ thống sẽ đứt gãy hoàn toàn đường ống truy vết chuẩn đầu ra (Outcome Traceability Pipeline): Giảng viên ở F04 không có danh mục CLO để gắn vào câu hỏi thi, hoặc có thể gán tùy tiện một câu hỏi vào bất kỳ PI nào không liên quan đến môn học, làm sai lệch hoàn toàn kết quả đo lường chuẩn đầu ra chương trình đào tạo ở F06.

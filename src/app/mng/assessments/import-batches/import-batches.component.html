@@ -83,8 +83,16 @@
           <i class="fa-solid fa-ban mr-1.25" aria-hidden="true"></i>Hủy lần nhập
         </button>
       }
+      @if (canUndo(b)) {
+        <button nz-button nzDanger type="button" id="btnUndoBatch" [disabled]="sectionLocked()" (click)="openUndo(b)">
+          <i class="fa-solid fa-rotate-left mr-1.25" aria-hidden="true"></i>Gỡ lần nhập
+        </button>
+      }
     </div>
     <p class="text-sm text-slate-600 mt-1">{{ statusDisplay[b.status].description }}</p>
+    @if (canUndo(b) && sectionLocked()) {
+      <p class="text-sm text-amber-700 mt-1">Lớp đã khóa sổ điểm nên không gỡ được lần nhập này.</p>
+    }
 
     <dl class="grid gap-x-6 gap-y-2 text-sm mt-4 sm:grid-cols-[180px_1fr_180px_1fr]">
       <dt class="text-slate-600">Dòng trong tệp</dt><dd class="tabular-nums">{{ b.stats?.totalRows ?? '-' }}</dd>
@@ -158,3 +166,65 @@
     }
   </section>
 }
+
+<nz-modal
+  [nzVisible]="undoTarget() !== null"
+  nzTitle="Gỡ lần nhập điểm đã lưu"
+  [nzWidth]="560"
+  [nzMaskClosable]="false"
+  [nzFooter]="undoFooter"
+  (nzOnCancel)="closeUndo()"
+>
+  <ng-container *nzModalContent>
+    @if (undoTarget(); as b) {
+      <p class="mt-0 mb-3 text-sm text-slate-700">Tệp <b class="break-all">{{ b.fileName }}</b></p>
+      <app-alert-banner tone="warning" role="note">
+        <ul class="m-0 list-disc pl-4">
+          @if (b.stats?.insertedCount !== undefined) {
+            <li>{{ b.stats?.insertedCount }} điểm do lần nhập này thêm mới sẽ bị xóa.</li>
+            <li>{{ b.stats?.overwrittenCount }} điểm bị lần nhập này ghi đè sẽ trở về giá trị ngay trước đó.</li>
+          } @else {
+            <li>Điểm do lần nhập này thêm mới sẽ bị xóa; điểm bị ghi đè sẽ trở về giá trị ngay trước đó.</li>
+          }
+          <li>Mức đạt CLO của bài được tính lại; bài không còn điểm nào thì trở về trạng thái Đã khóa ma trận.</li>
+          <li>Kết quả đo lường đã có của lớp bị đánh dấu là dữ liệu cũ, cần chạy lại.</li>
+          <li>Không khôi phục được lần nhập đã gỡ; muốn dùng lại phải nhập lại tệp.</li>
+        </ul>
+      </app-alert-banner>
+
+      <div class="mt-4">
+        <div class="mb-1 flex items-center justify-between">
+          <label for="undoReason" class="block text-xs font-semibold text-slate-700">
+            Lý do gỡ <span class="text-red-500">*</span>
+          </label>
+          <span class="text-xs tabular-nums text-slate-500">{{ undoReason().trim().length }} / {{ undoReasonMaxLength }}</span>
+        </div>
+        <textarea
+          id="undoReason"
+          rows="3"
+          class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-blue-500 focus:outline-none disabled:bg-slate-100"
+          placeholder="VD: Nhập nhầm tệp điểm của lớp khác"
+          aria-describedby="undoReasonHint"
+          [ngModel]="undoReason()"
+          (ngModelChange)="undoReason.set($event)"
+          [disabled]="rollingBack()"
+        ></textarea>
+        <p id="undoReasonHint" class="m-0 mt-1 text-xs text-slate-600">
+          Bắt buộc, tối đa {{ undoReasonMaxLength }} ký tự; được ghi vào nhật ký kiểm toán.
+        </p>
+      </div>
+
+      @if (undoError(); as e) {
+        <div class="mt-4">
+          <app-alert-banner tone="error" [title]="e.title" [message]="e.hint ? e.message + ' ' + e.hint : e.message" />
+        </div>
+      }
+    }
+  </ng-container>
+
+  <ng-template #undoFooter>
+    <button nz-button type="button" [disabled]="rollingBack()" (click)="closeUndo()">Giữ lại</button>
+    <button nz-button nzType="primary" nzDanger type="button" id="btnSubmitUndo" [nzLoading]="rollingBack()"
+      [disabled]="!isUndoReasonValid() || rollingBack()" (click)="submitUndo()">Gỡ lần nhập</button>
+  </ng-template>
+</nz-modal>

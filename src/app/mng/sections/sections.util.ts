@@ -1,6 +1,6 @@
 import { IApiFieldError } from '@models/common/response-data.model';
 import { ISection } from '@models/course/section.model';
-import { importFileNameError } from '@services/common/import-file.util';
+import { IMPORT_MAX_BYTES, importFileNameError } from '@services/common/import-file.util';
 
 /** Dấu hiển thị cho dữ liệu chưa có (không bao giờ hiện 0 thay cho thiếu). */
 export const NOT_AVAILABLE = '-';
@@ -59,9 +59,6 @@ export function buildRosterErrorCsv(errors: readonly IRosterRowError[]): string 
 /** Tệp mẫu: chỉ hai cột hệ thống đọc; mã số sinh viên trong mẫu là mã giả. */
 export const ROSTER_TEMPLATE_CSV = UTF8_BOM + 'studentCode,cohort\nSV-0001,2023\nSV-0002,2023\n';
 
-/** Backend không cấu hình riêng giới hạn tệp nên áp mặc định 1 MB của Spring (5000 dòng CSV chỉ cỡ vài trăm KB). */
-export const MAX_ROSTER_FILE_BYTES = 1024 * 1024;
-
 /** Kiểm tra nhanh phía client để báo lỗi sớm; backend vẫn kiểm lại và quyết định (US-20/AC-3). */
 export function validateRosterFile(file: { name: string; size: number; }): string | null {
   const nameError = importFileNameError(file.name);
@@ -71,8 +68,8 @@ export function validateRosterFile(file: { name: string; size: number; }): strin
   if (file.size === 0) {
     return 'Tệp rỗng, không có dòng nào để ghi danh.';
   }
-  if (file.size > MAX_ROSTER_FILE_BYTES) {
-    return 'Tệp quá lớn (tối đa 1 MB).';
+  if (file.size > IMPORT_MAX_BYTES) {
+    return `Tệp quá lớn (tối đa ${IMPORT_MAX_BYTES / (1024 * 1024)} MB).`;
   }
   return null;
 }

@@ -47,6 +47,8 @@
 
 Cấu trúc câu hỏi được **sửa trong bộ nhớ** rồi ghi một lần bằng `PUT /assessments/{id}/items` (backend thay toàn bộ `items`); `orderIndex` được đánh lại `1..n` theo vị trí. `id` của phần tử được giữ khi sửa. Lưu thông tin bài & `cloWeights` (`PUT /assessments/{id}`) tách riêng.
 
+Bên dưới ô trọng số của từng CLO, `CloWeightSuggestionComponent` hiển thị phần còn lại do backend tính (`cloWeightSuggestions` của `GET .../coverage`). Bấm "Áp dụng" chỉ điền vào form; giảng viên vẫn sửa được và phải bấm "Lưu trọng số" (ADR 0028).
+
 ---
 
 ## 4. Trạng thái màn hình và xử lý lỗi

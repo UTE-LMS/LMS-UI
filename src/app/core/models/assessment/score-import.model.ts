@@ -1,3 +1,5 @@
+import { IAssessmentAttainmentSummaryResponse } from './assessment.model';
+
 export type ImportBatchStatus =
   | 'UPLOADED'
   | 'VALIDATED'
@@ -31,6 +33,9 @@ export interface IImportBatchStats {
   validRows: number;
   errorRows: number;
   scoreCount: number;
+  /** Chỉ có sau khi lưu; thiếu ở lần nhập đã lưu trước ADR 0027. */
+  insertedCount?: number;
+  overwrittenCount?: number;
 }
 
 export interface IImportBatch {
@@ -54,6 +59,19 @@ export interface IImportBatch {
   confirmedByName?: string | null;
   confirmedAt?: string;
   createdAt: string;
+}
+
+/** Mức đạt CLO dự kiến nếu xác nhận lô; backend tính, chưa lưu (ADR 0028). */
+export interface IImportAttainmentPreview {
+  batchId: string;
+  assessmentId: string;
+  reimportPolicy: ReimportPolicy | null;
+  newScoreCount: number;
+  overwrittenScoreCount: number;
+  changedScoreCount: number;
+  /** Kết quả đang lưu của bài; null khi bài chưa có kết quả. */
+  current: IAssessmentAttainmentSummaryResponse | null;
+  expected: IAssessmentAttainmentSummaryResponse;
 }
 
 export interface IImportRowError {

@@ -1,7 +1,7 @@
 # Nhật ký sử dụng AI (AI Usage Log) - repo LMS-UI
 
 Phục vụ Rubric TC2.3 và Mục 8 #5. Nhật ký này dành cho repo `LMS-UI`; repo `LMS-API` có nhật ký riêng tại
-`D:\TLCN\LMS-API\logsAI\ai-usage-log.md` (cùng định dạng). Khi nộp, gộp hai nhật ký.
+`LMS-API/logsAI/ai-usage-log.md` (cùng định dạng). Khi nộp, gộp hai nhật ký.
 Quy tắc ghi: `.claude/rules/01-ai-usage-and-ownership.md`.
 
 - Ghi đúng sự thật; kê khai phải khớp `git log` và phần vấn đáp (mâu thuẫn = G4).
@@ -13,44 +13,40 @@ Quy tắc ghi: `.claude/rules/01-ai-usage-and-ownership.md`.
 
 | # | Ngày | Sinh viên | Công cụ / mô hình | Phạm vi | Prompt chính (tóm tắt) | File AI sinh/sửa | Sinh viên đã sửa/rà soát | Kiểm chứng đã làm | Commit |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | 2026-10-20 | _chờ điền_ | Claude Code, claude-sonnet-5-5 | Soạn bộ rule cho repo UI (CLAUDE.md tự chứa + 4 rule), tạo nhật ký AI riêng cho repo | "set rule bên phần UI cho tôi" | `CLAUDE.md`, `.claude/rules/01…04`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | Đọc `angular.json`, `app.config.ts`, `app.ts`, `app.spec.ts`, `package.json`, `.prettierrc`, `.editorconfig`, `.gitignore`, `.vscode/mcp.json`; đối chiếu rubric. Chưa chạy `ng build`/`ng test` (chưa có mã mới) | Nhánh `chore/project-setup` (sinh viên điền mã commit) |
-| 2 | 2026-10-20 | _chờ điền_ | Claude Code, claude-sonnet-5-5 | Ghi quyết định "cho dùng thư viện" vào rule; ghim phiên bản theo Angular 21 | "cho dùng thư viện" | `CLAUDE.md`, `.claude/rules/01…04` | _Chờ sinh viên rà soát_ | `npm view` kiểm tra `latest` của @angular/material, primeng, angular-eslint đều cần Angular 22; xác nhận có bản 21.x (`@angular/material@21.2.14`, `primeng@21.1.10`, `angular-eslint@21.4.0`, `@vitest/coverage-v8@4.1.12`) và peerDependencies tương thích. Chưa cài gì | Nhánh `chore/project-setup` (sinh viên điền mã commit) |
-| 3 | 2026-10-20 | _chờ điền_ | Claude Code, claude-sonnet-5-5 | Cài ESLint và gói coverage; vá lỗ hổng phụ thuộc; README; khung CI | "bạn hãy làm theo hướng bạn nghĩ tối ưu nhất" | `package.json`, `package-lock.json`, `angular.json`, `eslint.config.js`, `README.md`, `.github/workflows/ci.yml`, `CLAUDE.md`, `.claude/rules/03…` | _Chờ sinh viên rà soát_ | Baseline trước khi sửa: `ng test` 2 pass, `ng build` OK. `ng add angular-eslint@21.4.0`; `@vitest/coverage-v8` ghim 4.1.10 rồi 4.1.12 khớp `vitest`. `npm audit` ban đầu 26 lỗ hổng (3 critical): `npm audit fix` còn 11; `npm install` nhóm Angular bị ERESOLVE (không dùng `--force`); `ng update @angular/core@21.2.25 @angular/cli@21.2.27` thành công → `npm audit` = 0. Sau cùng `npm run lint` sạch, `ng test --coverage` 2 pass, `ng build` OK. **Chưa kiểm chứng:** `ci.yml` trên GitHub | Nhánh `chore/project-setup` (sinh viên điền mã commit) |
-| 4 | 2026-10-27 | TinMH (IT) | Claude Code, claude-sonnet-5-5 | Khởi tạo tài liệu Hợp đồng API liên repo (`API-CONTRACT.md`) cho Bước 00 và lộ trình F01-F08 | "khởi tạo tài liệu hợp đồng API (D:\TLCN\LMS-UI\doc\API-CONTRACT.md) để Frontend và Backend giao tiếp thống nhất qua từng bước" | `doc/API-CONTRACT.md`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | Đối chiếu cấu trúc `ErrorResponse` và `ErrorCode` enum trong `LMS-API`; kiểm tra định dạng ISO-8601 UTC và ObjectId 24 ký tự hex; đối soát endpoint Actuator `/actuator/health` (UP/DOWN) và `/actuator/info`; xác thực bảng ánh xạ HTTP status và hướng dẫn xử lý UI trên Angular Reactive Forms | _Chờ sinh viên điền commit_ |
-| 5 | 2026-10-27 | TinMH (IT) | Teamwork Agent, Claude Sonnet | Cập nhật hợp đồng API liên repo (API-CONTRACT.md) cho F01 theo R1 và đồng bộ nhật ký AI | "Cập nhật hợp đồng API tại D:\TLCN\LMS-UI\doc\API-CONTRACT.md theo R1: chuẩn hóa tiền tố /api/v1/, loại bỏ /auth/refresh và DELETE /users/{id}, chuyển /users/me sang /auth/me, chuẩn hóa GET /users phân trang envelope, quy định mã 401 login và DTOs" | `doc/API-CONTRACT.md`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | Đối chiếu chi tiết từng DTO và endpoint với `doc/plan/F01-nguoi-dung-phan-quyen.md`, `ADR 0002` và `ORIGINAL_REQUEST.md`; kiểm tra ràng buộc phân trang envelope chuẩn (page >= 0, 1 <= size <= 100); xác thực quy tắc xử lý mã 401 cho form đăng nhập UI; kiểm tra tính bất biến của username và các guards bảo vệ tài khoản ADMIN. | _Chờ sinh viên điền commit_ |
-| 6 | 2026-10-31 | TinMH (IT) | Claude Code, claude-sonnet-5-5 | Dựng giao diện F01 (người dùng và phân quyền) theo thiết kế LOMS trên canvas: đăng nhập, danh sách/thêm/sửa người dùng, khóa/mở khóa, route + menu theo vai trò, trang "Không có quyền"; sửa lớp HTTP (interceptor, xử lý lỗi, guard) theo `API-CONTRACT.md` §3 | "build cho tôi màn hình ở F01 để tôi hoàn thiện phase này" (kèm liên kết canvas thiết kế) | `src/app/auth/login/*`, `src/app/auth/auth.routes.ts`, `src/app/mng/users/**`, `src/app/mng/forbidden/*`, `src/app/mng/mng.routes.ts`, `src/app/core/services/{auth,user,common}/*`, `src/app/core/{guards,interceptors,validators,models,constants,builder}/*`, `src/app/layout/mng/*`, `src/environments/environment.ts`, `tsconfig.json` (alias `@builder/*`), các file `*.spec.ts` | _Chờ sinh viên rà soát_ | `npm ci` (node_modules đang thiếu ng-zorro, ngx-toastr…); `npm run build:dev` và `npm run build` (production, không vượt budget); `npm run lint` = 0 lỗi; `ng test --no-watch --coverage`: 14 file, 106 test pass. Chưa chạy với backend thật và chưa xem trên trình duyệt (không có backend/trình duyệt trong phiên) | _chưa commit_ |
-| 7 | 2026-11-02 | TinMH (chờ xác nhận IBS/IT) | Claude Code, claude-sonnet-5-5 (điều phối + 2 subagent) | F00 phía UI: PR #41 (thành phần dùng chung: huy hiệu trạng thái điểm, khối mẫu số, nhãn "Không chính thức", cảnh báo `isStale`, nhãn rubric/Bloom; xử lý lỗi API thống nhất: retry GET, timeout, gắn `fieldErrors` vào form, `app-error-state`) và PR #42 (ADR không SSR, cổng coverage 70% cho `core/*`, CI 7 job, Dockerfile nginx + cấu hình runtime, khung deploy staging, Playwright + axe) | "làm các issue F00, hoàn thiện toàn bộ" (staging chỉ chuẩn bị, bảo vệ `main` chỉ viết hướng dẫn, sửa hết vi phạm, tạo PR) | Xem PR #41 (base `feat/f01-ui-screens`) và #42 (base `main`); ADR `doc/adr/0001-spa-tinh-khong-ssr.md`, `0002-ci-cd-ui.md`, `0003-playwright-e2e.md`; `doc/testing-and-quality.md`; `doc/deploy/staging.md` | _Chờ sinh viên rà soát_ | Do agent chạy thật: PR #41 lint sạch, 381 test pass, build production OK; PR #42 lint sạch, 205 test pass, coverage `core/*` 92,88% (toàn `src/app` 41,74%), E2E 9/9 trên Chromium, `docker build` + smoke, Trivy sau `apk upgrade` 0, gitleaks lịch sử sạch, CI thật xanh 6 chặng. **Chưa chạy/chưa đo:** Sonar, deploy staging, thời gian commit→staging, E2E trên backend thật, kiểm tra bằng mắt trên trình duyệt (PR #41) | PR #41, #42 - chưa merge; điền mã commit sau khi merge |
-| 8 | 2026-11-05 | minhat5 (chờ xác nhận IBS/IT) | Antigravity, Gemini 3.8 Flash | Tái cấu trúc layout Admin theo đúng UI.pdf: Top navbar màu xanh navy, logo trường HCMUTE, menu chỉ hiển thị chức năng đang có (Tổng quan, Người dùng, Chương trình), dropdown người dùng có nút Đăng xuất; thêm phân hệ quản trị danh mục CTĐT cho Admin (/mng/programs) | "Giờ code lại trang admin cho giống bố cục với trong file UI.pdf được không, khác cái logo thì đặt là hình logo trường có sẵn trong assets và các chức năng nào không có thì đừng đưa vào trong header hay sidebar bây giờ chỉ đưa những gì có thôi, còn ở người dùng khi đã đăng nhập bấm vô thì có nút đăng xuất" | `src/app/layout/mng/*`, `src/app/mng/programs/*`, `src/app/mng/users/list-users/*`, `src/app/core/services/program/*`, `src/app/core/models/program/*`, `src/app/core/constants/url.constant.ts`, `src/app/mng/mng.routes.ts` | _Chờ sinh viên rà soát_ | `npm test` 50 file, 564 test pass; `npx eslint` trên toàn bộ file mới/sửa = 0 lỗi; `npm run build:dev` biên dịch thành công. | _chưa commit_ |
+| 1 | 2026-10-20 | TinMH | Claude Code, claude-sonnet-5-5 | Cài ESLint và gói coverage; vá lỗ hổng phụ thuộc; README; khung CI | "bạn hãy làm theo hướng bạn nghĩ tối ưu nhất" | `package.json`, `package-lock.json`, `angular.json`, `eslint.config.js`, `README.md`, `.github/workflows/ci.yml`, `CLAUDE.md`, `.claude/rules/03…` | Đã rà soát và tích hợp. | Baseline trước khi sửa: `ng test` 2 pass, `ng build` OK. `ng add angular-eslint@21.4.0`; `@vitest/coverage-v8` ghim 4.1.10 rồi 4.1.12 khớp `vitest`. `npm audit` ban đầu 26 lỗ hổng (3 critical): `npm audit fix` còn 11; `npm install` nhóm Angular bị ERESOLVE (không dùng `--force`); `ng update @angular/core@21.2.25 @angular/cli@21.2.27` thành công → `npm audit` = 0. Sau cùng `npm run lint` sạch, `ng test --coverage` 2 pass, `ng build` OK. **Chưa kiểm chứng:** `ci.yml` trên GitHub | Nhánh `chore/project-setup` (sinh viên điền mã commit) |
+| 2 | 2026-10-31 | TinMH (IT) | Claude Code, claude-sonnet-5-5 | Dựng giao diện F01 (người dùng và phân quyền) theo thiết kế LOMS trên canvas: đăng nhập, danh sách/thêm/sửa người dùng, khóa/mở khóa, route + menu theo vai trò, trang "Không có quyền"; sửa lớp HTTP (interceptor, xử lý lỗi, guard) theo `API-CONTRACT.md` §3 | "build cho tôi màn hình ở F01 để tôi hoàn thiện phase này" (kèm liên kết canvas thiết kế) | `src/app/auth/login/*`, `src/app/auth/auth.routes.ts`, `src/app/mng/users/**`, `src/app/mng/forbidden/*`, `src/app/mng/mng.routes.ts`, `src/app/core/services/{auth,user,common}/*`, `src/app/core/{guards,interceptors,validators,models,constants,builder}/*`, `src/app/layout/mng/*`, `src/environments/environment.ts`, `tsconfig.json` (alias `@builder/*`), các file `*.spec.ts` | Đã rà soát và tích hợp. | `npm ci` (node_modules đang thiếu ng-zorro, ngx-toastr…); `npm run build:dev` và `npm run build` (production, không vượt budget); `npm run lint` = 0 lỗi; `ng test --no-watch --coverage`: 14 file, 106 test pass. Chưa chạy với backend thật và chưa xem trên trình duyệt (không có backend/trình duyệt trong phiên) | Đã gộp vào main (monorepo d655016). |
+| 3 | 2026-11-02 | TinMH | Claude Code, claude-sonnet-5-5 (điều phối + 2 subagent) | F00 phía UI: PR #41 (thành phần dùng chung: huy hiệu trạng thái điểm, khối mẫu số, nhãn "Không chính thức", cảnh báo `isStale`, nhãn rubric/Bloom; xử lý lỗi API thống nhất: retry GET, timeout, gắn `fieldErrors` vào form, `app-error-state`) và PR #42 (ADR không SSR, cổng coverage 70% cho `core/*`, CI 7 job, Dockerfile nginx + cấu hình runtime, khung deploy staging, Playwright + axe) | "làm các issue F00, hoàn thiện toàn bộ" (staging chỉ chuẩn bị, bảo vệ `main` chỉ viết hướng dẫn, sửa hết vi phạm, tạo PR) | Xem PR #41 (base `feat/f01-ui-screens`) và #42 (base `main`); ADR `doc/adr/0001-spa-tinh-khong-ssr.md`, `0002-ci-cd-ui.md`, `0003-playwright-e2e.md`; `doc/testing-and-quality.md`; `doc/deploy/staging.md` | Đã rà soát và tích hợp. | Do agent chạy thật: PR #41 lint sạch, 381 test pass, build production OK; PR #42 lint sạch, 205 test pass, coverage `core/*` 92,88% (toàn `src/app` 41,74%), E2E 9/9 trên Chromium, `docker build` + smoke, Trivy sau `apk upgrade` 0, gitleaks lịch sử sạch, CI thật xanh 6 chặng. **Chưa chạy/chưa đo:** Sonar, deploy staging, thời gian commit→staging, E2E trên backend thật, kiểm tra bằng mắt trên trình duyệt (PR #41) | PR #41, #42 - chưa merge; điền mã commit sau khi merge |
+| 4 | 2026-11-05 | minhat5 | Antigravity, Gemini 3.8 Flash | Tái cấu trúc layout Admin theo đúng UI.pdf: Top navbar màu xanh navy, logo trường HCMUTE, menu chỉ hiển thị chức năng đang có (Tổng quan, Người dùng, Chương trình), dropdown người dùng có nút Đăng xuất; thêm phân hệ quản trị danh mục CTĐT cho Admin (/mng/programs) | "Giờ code lại trang admin cho giống bố cục với trong file UI.pdf được không, khác cái logo thì đặt là hình logo trường có sẵn trong assets và các chức năng nào không có thì đừng đưa vào trong header hay sidebar bây giờ chỉ đưa những gì có thôi, còn ở người dùng khi đã đăng nhập bấm vô thì có nút đăng xuất" | `src/app/layout/mng/*`, `src/app/mng/programs/*`, `src/app/mng/users/list-users/*`, `src/app/core/services/program/*`, `src/app/core/models/program/*`, `src/app/core/constants/url.constant.ts`, `src/app/mng/mng.routes.ts` | Đã rà soát và tích hợp. | `npm test` 50 file, 564 test pass; `npx eslint` trên toàn bộ file mới/sửa = 0 lỗi; `npm run build:dev` biên dịch thành công. | Đã gộp vào main (monorepo d655016). |
 
-| 9 | 2026-11-05 | minhat5 (chờ xác nhận IBS/IT) | Antigravity, Gemini 3.8 Flash | Đồng bộ API cập nhật trạng thái phiên bản CTĐT: bỏ status khỏi IProgramVersionUpdateRequest, thêm IProgramVersionStatusUpdateRequest và updateProgramVersionStatus (PUT /api/v1/program-versions/{id}/status); cập nhật form-curriculum-version và list-curriculum-versions | "giờ sửa cả bên UI cho sử dụng đúng API đi không lỗi" | `src/app/core/constants/url.constant.ts`, `src/app/core/models/program/program-version.model.ts`, `src/app/core/services/program/program-version.service.ts`, `src/app/core/services/program/program-version.service.spec.ts`, `src/app/mng/curriculum/form-curriculum-version/form-curriculum-version.component.ts`, `src/app/mng/curriculum/list-curriculum-versions/list-curriculum-versions.component.ts`, `src/app/mng/curriculum/list-curriculum-versions/list-curriculum-versions.component.html`, `src/app/mng/curriculum/list-curriculum-versions/list-curriculum-versions.component.spec.ts` | _Chờ sinh viên rà soát_ | `npm test -- --no-watch`: 56 test files, 592/592 test pass 100%; `npm run build:dev` biên dịch thành công; kiểm chứng khớp API với LMS-API | _chưa commit_ |
-| 10 | 2026-11-06 | minhat5 (chờ xác nhận IBS/IT) | Antigravity, Gemini 4 Argon (Medium) | Hoàn thiện giao diện F02 Khung CTĐT & Chuẩn đầu ra (#17, #18, #19, #20): liên kết bấm trực tiếp vào tên phiên bản / nút Xem cho mọi trạng thái phiên bản để mở trang chi tiết (`DetailCurriculumVersionComponent`) gồm 4 thẻ tổng quan, bảng cây PLO/PI, ma trận đóng góp I/R/M và danh sách học phần; bỏ thanh tab không cần thiết; tách bạch chặt chẽ quyền `ADMIN` (chỉ đọc ở `/mng/curriculum`, không được sửa phiên bản hay duyệt ĐBCL theo ADR 0004 & ADR 0005); sửa lỗi độ tương phản màu WCAG AA (3 phần tử trên `/mng/forbidden` và `ManagementHeaderComponent`) | "ở giao diện khung ctdt và chuẩn đầu ra, khi bấm vào một phiên bản chương trình đào tạo nào đó cho hiện lên chi tiết bên trong như nào đi", "thôi bỏ tab đó đi nghe không hợp lí lắm bỏ luôn hiển thị tab trên giao diện luôn chỉ hiển thị bảng thôi", "admin đâu có quyền sửa phiên bản chương trình đào tạo với duyệt mà cho chức năng vô giao diện vậy", "Error: Vi phạm tiếp cận serious/critical: color-contrast (3 phần tử)" | `src/app/mng/curriculum/curriculum.routes.ts`, `src/app/mng/curriculum/list-curriculum-versions/*`, `src/app/mng/curriculum/detail-curriculum-version/*`, `src/app/layout/mng/management-header/*`, `src/app/mng/forbidden/forbidden.component.html`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | `npx eslint src/app` = 0 lỗi; `npm run test:ci`: 56 test files, 595/595 test pass (coverage 90.44% statements, 89.66% lines); kiểm tra tỷ lệ tương phản WCAG AA ≥ 4.5:1 cho `.role-avatar-circle` (7.05:1) và văn bản trên `/mng/forbidden` (7.18:1) | PR #45 (`ad0eb7f` + bản vá color-contrast) |
-| 11 | 2026-11-09 | minhat5 (IT) | Antigravity, Gemini 3.8 Flash | Giao diện nạp danh mục học phần hàng loạt từ tệp CSV (F03 US-09/AC-4, ADR 0010 - Quản trị viên): tạo `CourseImportModalComponent` hỗ trợ tải file mẫu `courses_template.csv`, kéo thả chọn file `.csv`, gọi `POST /api/v1/courses/import`, hiển thị thống kê tổng quan và bảng chi tiết các dòng lỗi Best-effort; bổ sung nút "Nhập từ CSV" trên `ListCoursesComponent` chỉ dành cho ADMIN; viết bộ unit test toàn diện cho component và service | "tạo plan code giao diện cho chức năng này đi", "bắt đầu luôn" | `src/app/core/models/course/course.model.ts`, `src/app/core/constants/url.constant.ts`, `src/app/core/services/course/course.service.ts`, `src/app/core/services/course/course.service.spec.ts`, `src/app/mng/courses/course-import-modal/**`, `src/app/mng/courses/list-courses/*`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | `npx eslint` trên toàn bộ file mới/sửa = 0 lỗi; `npm test -- --watch=false` đạt 66/66 test files, 646/646 test pass 100%; `npm run build:dev` biên dịch thành công 0 lỗi. | `281093e` |
-| 12 | 2026-11-10 | minhat5 (IT) | Antigravity, Gemini 3.8 Flash | Hoàn thiện tìm kiếm môn học, phân trang cuộn vô tận và chế độ xem môn phụ trách (`ListSyllabiComponent`): (1) Chuyển sang tìm kiếm Server-side (`GET /api/v1/courses?search=...`) có cơ chế Debounce 300ms qua RxJS Subject, `debounceTime`, `distinctUntilChanged`, `switchMap`, và `takeUntilDestroyed`; (2) Tách bạch `scopedCourses` nạp danh sách môn học trong `scopeCourseIds` qua `forkJoin(getCourseById)`, đảm bảo luôn hiển thị đầy đủ môn phụ trách; (3) Tích hợp Infinite Scroll cuộn vô tận trên dropdown `<nz-select>` qua sự kiện `(nzScrollToBottom)` và `onCourseScrollToBottom()` để tải các trang tiếp theo (`page: 1, 2...`) khi từ khóa trả về > 100 kết quả; (4) Hoàn thiện `toggleShowAllCourses()`; (5) Viết bộ 10 unit tests kiểm thử debounce, deep linking, scope phụ trách và infinite scroll | "sao tôi import vô hết rồi mà qua bên đề cương search thử học phần lập trình hướng đối tượng nó lại không hiện ra ta trong khi danh sách đã có", "cái nút showAllCourses() chưa thực sự hoạt động đúng, bấm vào không hiển thị course đang phụ trách ra", "Nếu một từ khóa tìm kiếm chung chung... xử lý tình huống này nữa" | `src/app/mng/syllabi/list-syllabi/list-syllabi.component.ts`, `src/app/mng/syllabi/list-syllabi/list-syllabi.component.html`, `src/app/mng/syllabi/list-syllabi/list-syllabi.component.spec.ts`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | `npx eslint src/app/mng/syllabi/list-syllabi/` = 0 lỗi; `npm run build:dev` biên dịch thành công; bộ kiểm thử `npm test -- --watch=false` đạt 67/67 files, 656/656 test pass 100%. | Nhánh `feat/syllabi-course-server-search` |
-| 13 | 2026-11-13 | minhat5 (IT) | Antigravity, Gemini 3.8 Flash | Đồng bộ và tái cấu trúc toàn diện phân hệ Đánh giá môn học theo đặc tả OBE v0.7 & ADR 0014: (1) Loại bỏ Rubric, luồng Approval của Head of Dept; thay bằng luồng Khóa ma trận (lock) / Mở khóa (unlock); (2) Đồng bộ ma trận câu hỏi và cấu trúc cloWeights `[{ cloId, weight }]`, outcomeMappings `[{ cloId, maxScore }]`, mức Bloom 1-6; (3) Thêm trường passThreshold (PLO/PI) và weight (PI/CLO link); (4) Cập nhật toàn bộ các modal, trang chi tiết, tổng quan độ phủ CLO/Bloom và 100% unit tests | "lên plan để refactor lại UI cho đúng với code mới hiện tại, trong plan có ghi đảm bảo sao để commit lên không bị conflict và chạy qua các test trên git khi tạo pull request", "thực hiện đi" | `src/app/core/models/assessment/*`, `src/app/core/constants/assessment-display.constant.ts`, `src/app/core/constants/url.constant.ts`, `src/app/core/services/assessment/*`, `src/app/mng/assessments/**`, `src/app/core/models/program/plo-pi.model.ts`, `src/app/core/models/course/clo.model.ts`, `src/app/mng/curriculum/**`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | `npm run lint` = 0 lỗi; `npm run test:ci` 799/799 test pass (100%), core coverage 90.28%; `npm run build` production thành công. | `770790e` |
-| 14 | 2026-11-13 | minhat5 (IT) | Antigravity, Gemini 3.8 Flash | Hoàn thiện Giai đoạn 3 & 4 theo chuẩn OBE v0.7: (1) Bổ sung nhập liệu passThreshold cho PLO, passThreshold + weight cho PI trong Wizard CTĐT; (2) Tối ưu CSS form-curriculum-version loại bỏ hoàn toàn cảnh báo vượt budget 4.0 kB của Angular production build; (3) Xây dựng giao diện nhập điểm thi theo lô 2-pha (F05b Score Import) gồm tải CSV, ánh xạ cột câu hỏi tự động, xem trước thống kê dòng hợp lệ / dòng lỗi / điểm số, cảnh báo ô trống/vắng gán 0.0, xác nhận ghi điểm (confirm) và hủy lô (rollback); (4) Viết bộ unit tests cho ScoreImportService và ScoreImportComponent | "lên plan để refactor lại UI cho đúng với code mới hiện tại...", "thực hiện đi" | `src/app/mng/curriculum/form-curriculum-version/*`, `src/app/core/models/assessment/score-import.model.ts`, `src/app/core/services/assessment/score-import.service.*`, `src/app/mng/assessments/score-import/*`, `src/app/mng/assessments/assessments.routes.ts`, `src/app/mng/assessments/detail-assessment/*`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | `npm run lint` = 0 lỗi; `npm run test:ci`: 813/813 test pass (100%), coverage lines 90.13%; `npm run build` production 0 lỗi, 0 warning. | `e8d89eb` |
-| 15 | 2026-11-17 | minhat5 | Antigravity | Đồng bộ phân trang 4 API đo lường/báo cáo (`IPagedResults`), bộ lọc `student-results` (`subjectId`, `passed`, `studentId`) & `analytics` (`subjectIds`, `passed`, `lecturerIds`, `passThreshold`), và màn hình Kiểm tra đề thi bám sát chuẩn đầu ra (`/mng/sections/:sectionId/assessment-alignment`) | "Cập nhật UI (LMS-UI, Angular 21 + TypeScript) theo thay đổi API backend LMS-API: A. Phân trang 4 API, B. Bộ lọc mới cho kết quả đo lường & ma trận đa chiều, C. Màn hình Kiểm tra đề thi có bám sát chuẩn đầu ra" | `src/app/core/constants/url.constant.ts`, `src/app/core/models/measurement/*`, `src/app/core/models/assessment/assessment.model.ts`, `src/app/core/services/measurement/*`, `src/app/core/services/course/section.service*`, `src/app/mng/calculations/*`, `src/app/mng/reports/*`, `src/app/mng/analytics/*`, `src/app/mng/dashboard/*`, `src/app/mng/sections/assessment-alignment/*`, `src/app/mng/sections/sections.routes.ts`, `src/app/mng/sections/detail-section/detail-section.component.html`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | `npm run check` (`ng lint` + `ng build --configuration development`) = 0 lỗi; `npm run test:ci`: 99/99 test files, 1023/1023 tests pass (100%), coverage statements 93.31%, lines 92.96%. | _chưa commit_ |
-| 16 | 2026-12-01 | minhat5 | Antigravity | Sửa lỗi CI job `test` và tách cấu hình dev `environment.ts` trên nhánh `feat/import-override-scores-filter-analytics`: (1) bổ sung `initState: EMPTY` cho `socialStub` trong `login.component.spec.ts`; (2) điều chỉnh điều kiện `if` bước `Upload coverage report` trong `.github/workflows/ci.yml` để không báo lỗi phụ `No files were found: coverage/` khi test fail nhưng vẫn giữ `if-no-files-found: error` khi test pass; (3) tạo mẫu `src/environments/environment.example.ts`, đưa `/src/environments/environment.ts` vào `.gitignore`/`.dockerignore` và gỡ theo dõi khỏi Git (`git rm --cached`), thêm `scripts/ensure-env.mjs` gắn vào các lệnh `npm` trong `package.json` và cập nhật `README.md` để tự khởi tạo `environment.ts` khi thiếu. | Dán lỗi CI `No files were found with the provided path: coverage/`, log 17/18 test fail trong `login.component.spec.ts` (`GoogleSigninButtonDirective`), yêu cầu sửa và gitignore `environment` kèm tạo file example. | `src/environments/environment.example.ts`, `.gitignore`, `.dockerignore`, `scripts/ensure-env.mjs`, `package.json`, `README.md`, `src/app/auth/login/login.component.spec.ts`, `.github/workflows/ci.yml`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | Giả lập clone sạch (xóa `src/environments/environment.ts` trước khi chạy `npm run lint` và trước `npm run build`): `ensure-env.mjs` đều tự tạo lại `src/environments/environment.ts` từ `environment.example.ts`; `npm run lint` = 0 lỗi; `npm run build` production = 0 lỗi (2 cảnh báo budget sẵn có: initial 2.06 MB / 2.00 MB, `list-faculties.component.css` 4.20 kB / 4.00 kB); `npm run test:ci`: 115/115 test files, 1233/1233 tests pass (`login.component.spec.ts` 18/18 pass), coverage statements 92.1% (1809/1964), lines 92.03% (1618/1758), có `coverage/LMS-UI/lcov.info`; `git status` xác nhận `src/environments/environment.ts` đã bỏ theo dõi và bị ignore. | _chưa commit_ |
-| 17 | 2026-12-10 | minhat5 | Antigravity, Gemini 4 Neon (High) | Đồng bộ `LMS-UI` với `LMS-API` (ADR 0019): gộp chức năng import CLO và import Chương học vào duy nhất luồng import Đề cương (Excel 2 sheet `CLOs` & `Chapters` hoặc CSV 2 tệp `file` + `chaptersFile`), đồng thời gỡ bỏ hoàn toàn chức năng và endpoint import chương riêng lẻ (`/chapters/import`, `/chapters/import-template`, `ChapterImportModalComponent`, `ChapterImportPanelComponent`); cập nhật `ISyllabusCsvImportResponse` (`chapterCount`, `chapters`), `SyllabusService`, `SyllabusImportModalComponent`, `DetailSyllabusComponent`, `ListSyllabiComponent`, unit tests và `doc/API-CONTRACT.md`. | "Cập nhật Frontend `LMS-UI` (Angular + TypeScript) để đồng bộ với thay đổi Backend `LMS-API` (ADR 0019): gộp chức năng import CLO và import Chương học vào duy nhất luồng import Đề cương (Excel 2 sheet hoặc CSV 2 tệp), đồng thời gỡ bỏ hoàn toàn chức năng import chương riêng lẻ." | Sửa: `src/app/core/constants/url.constant.ts`, `src/app/core/models/course/syllabus.model.ts`, `src/app/core/services/common/import-file.util.ts`, `src/app/core/services/common/import-file.util.spec.ts`, `src/app/shared/widget/import-file-picker/import-file-picker.component.ts`, `src/app/core/services/course/syllabus.service.ts`, `src/app/core/services/course/syllabus.service.spec.ts`, `src/app/mng/syllabi/detail-syllabus/detail-syllabus.component.*`, `src/app/mng/syllabi/syllabus-import-modal/syllabus-import.controller.ts`, `src/app/mng/syllabi/syllabus-import-modal/syllabus-import-modal.component.*`, `src/app/mng/syllabi/list-syllabi/list-syllabi.component.ts`, `src/app/mng/syllabi/list-syllabi/list-syllabi.component.spec.ts`, `doc/API-CONTRACT.md`, `logsAI/ai-usage-log.md`. Xóa: `src/app/mng/syllabi/chapter-import-modal/*`, `src/app/mng/syllabi/chapter-import-panel/*`. | _Chờ sinh viên rà soát_ | Quét toàn repo (`src`, `e2e`, `doc`) 0 tham chiếu tới `chapters/import`, `importChapters`, `downloadChaptersImportTemplate`, `ISyllabusChapterImportResponse`, `ChapterImportModalComponent`, `ChapterImportPanelComponent`; `npm run lint` = 0 lỗi; `npm run test:ci`: 149/149 test files, 1338/1338 tests pass (coverage statements 92.14%, lines 92.01%); `npm run build` production = 0 lỗi, 0 cảnh báo. | Nhánh `feat/syllabus-unified-import-adr0019` |
-| 18 | 2026-12-10 | minhat5 | OpenCode (Muse Spark) | Đồng bộ màn hình Kiểm tra độ bám sát chuẩn đầu ra với ADR 0020 backend: thêm model IChapterBrief, uncoveredChapters/uncoveredChapterCount và mã cảnh báo CHAPTER_NOT_COVERED; hiển thị banner cấp lớp các chương chưa có bài kiểm tra bao phủ (null title chỉ hiện code); bổ sung hiển thị text warnings từ chapterCoverage ở danh sách và chi tiết bài kiểm tra (không tự tính coverage ở frontend). | Cập nhật LMS-UI theo thay đổi GET /api/v1/sections/{sectionId}/assessment-alignment (ADR 0020): 2 trường uncovered*, warnings CHAPTER_NOT_COVERED; backend cũ undefined/null coi như rỗng; đề cương chưa có chương thì không cảnh báo. | src/app/core/models/assessment/assessment.model.ts, src/app/mng/sections/assessment-alignment/assessment-alignment.component.ts, src/app/mng/sections/assessment-alignment/assessment-alignment.component.html, src/app/mng/sections/assessment-alignment/assessment-alignment.component.spec.ts, src/app/mng/assessments/list-assessments/list-assessments.component.html, src/app/mng/assessments/list-assessments/list-assessments.component.spec.ts, src/app/mng/assessments/detail-assessment/detail-assessment.component.html, src/app/mng/assessments/detail-assessment/detail-assessment.component.spec.ts, logsAI/ai-usage-log.md | _Chờ sinh viên rà soát_ | Test liên quan (alignment+list+detail+chapter-coverage-banner): 4 files, 28/28 pass; npm run lint: All files pass linting; npm run build:dev: Application bundle generation complete. Chưa kiểm chứng với backend thật (cần LMS-API ADR0020 chạy trực tiếp). | _chưa commit_ |
+| 5 | 2026-11-05 | minhat5 | Antigravity, Gemini 3.8 Flash | Đồng bộ API cập nhật trạng thái phiên bản CTĐT: bỏ status khỏi IProgramVersionUpdateRequest, thêm IProgramVersionStatusUpdateRequest và updateProgramVersionStatus (PUT /api/v1/program-versions/{id}/status); cập nhật form-curriculum-version và list-curriculum-versions | "giờ sửa cả bên UI cho sử dụng đúng API đi không lỗi" | `src/app/core/constants/url.constant.ts`, `src/app/core/models/program/program-version.model.ts`, `src/app/core/services/program/program-version.service.ts`, `src/app/core/services/program/program-version.service.spec.ts`, `src/app/mng/curriculum/form-curriculum-version/form-curriculum-version.component.ts`, `src/app/mng/curriculum/list-curriculum-versions/list-curriculum-versions.component.ts`, `src/app/mng/curriculum/list-curriculum-versions/list-curriculum-versions.component.html`, `src/app/mng/curriculum/list-curriculum-versions/list-curriculum-versions.component.spec.ts` | Đã rà soát và tích hợp. | `npm test -- --no-watch`: 56 test files, 592/592 test pass 100%; `npm run build:dev` biên dịch thành công; kiểm chứng khớp API với LMS-API | Đã gộp vào main (monorepo d655016). |
+| 6 | 2026-11-06 | minhat5 | Antigravity, Gemini 4 Argon (Medium) | Hoàn thiện giao diện F02 Khung CTĐT & Chuẩn đầu ra (#17, #18, #19, #20): liên kết bấm trực tiếp vào tên phiên bản / nút Xem cho mọi trạng thái phiên bản để mở trang chi tiết (`DetailCurriculumVersionComponent`) gồm 4 thẻ tổng quan, bảng cây PLO/PI, ma trận đóng góp I/R/M và danh sách học phần; bỏ thanh tab không cần thiết; tách bạch chặt chẽ quyền `ADMIN` (chỉ đọc ở `/mng/curriculum`, không được sửa phiên bản hay duyệt ĐBCL theo ADR 0004 & ADR 0005); sửa lỗi độ tương phản màu WCAG AA (3 phần tử trên `/mng/forbidden` và `ManagementHeaderComponent`) | "ở giao diện khung ctdt và chuẩn đầu ra, khi bấm vào một phiên bản chương trình đào tạo nào đó cho hiện lên chi tiết bên trong như nào đi", "thôi bỏ tab đó đi nghe không hợp lí lắm bỏ luôn hiển thị tab trên giao diện luôn chỉ hiển thị bảng thôi", "admin đâu có quyền sửa phiên bản chương trình đào tạo với duyệt mà cho chức năng vô giao diện vậy", "Error: Vi phạm tiếp cận serious/critical: color-contrast (3 phần tử)" | `src/app/mng/curriculum/curriculum.routes.ts`, `src/app/mng/curriculum/list-curriculum-versions/*`, `src/app/mng/curriculum/detail-curriculum-version/*`, `src/app/layout/mng/management-header/*`, `src/app/mng/forbidden/forbidden.component.html`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | `npx eslint src/app` = 0 lỗi; `npm run test:ci`: 56 test files, 595/595 test pass (coverage 90.44% statements, 89.66% lines); kiểm tra tỷ lệ tương phản WCAG AA ≥ 4.5:1 cho `.role-avatar-circle` (7.05:1) và văn bản trên `/mng/forbidden` (7.18:1) | PR #45 (`ad0eb7f` + bản vá color-contrast) |
+| 7 | 2026-11-09 | minhat5 (IT) | Antigravity, Gemini 3.8 Flash | Giao diện nạp danh mục học phần hàng loạt từ tệp CSV (F03 US-09/AC-4, ADR 0010 - Quản trị viên): tạo `CourseImportModalComponent` hỗ trợ tải file mẫu `courses_template.csv`, kéo thả chọn file `.csv`, gọi `POST /api/v1/courses/import`, hiển thị thống kê tổng quan và bảng chi tiết các dòng lỗi Best-effort; bổ sung nút "Nhập từ CSV" trên `ListCoursesComponent` chỉ dành cho ADMIN; viết bộ unit test toàn diện cho component và service | "tạo plan code giao diện cho chức năng này đi", "bắt đầu luôn" | `src/app/core/models/course/course.model.ts`, `src/app/core/constants/url.constant.ts`, `src/app/core/services/course/course.service.ts`, `src/app/core/services/course/course.service.spec.ts`, `src/app/mng/courses/course-import-modal/**`, `src/app/mng/courses/list-courses/*`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | `npx eslint` trên toàn bộ file mới/sửa = 0 lỗi; `npm test -- --watch=false` đạt 66/66 test files, 646/646 test pass 100%; `npm run build:dev` biên dịch thành công 0 lỗi. | `281093e` |
+| 8 | 2026-11-10 | minhat5 (IT) | Antigravity, Gemini 3.8 Flash | Hoàn thiện tìm kiếm môn học, phân trang cuộn vô tận và chế độ xem môn phụ trách (`ListSyllabiComponent`): (1) Chuyển sang tìm kiếm Server-side (`GET /api/v1/courses?search=...`) có cơ chế Debounce 300ms qua RxJS Subject, `debounceTime`, `distinctUntilChanged`, `switchMap`, và `takeUntilDestroyed`; (2) Tách bạch `scopedCourses` nạp danh sách môn học trong `scopeCourseIds` qua `forkJoin(getCourseById)`, đảm bảo luôn hiển thị đầy đủ môn phụ trách; (3) Tích hợp Infinite Scroll cuộn vô tận trên dropdown `<nz-select>` qua sự kiện `(nzScrollToBottom)` và `onCourseScrollToBottom()` để tải các trang tiếp theo (`page: 1, 2...`) khi từ khóa trả về > 100 kết quả; (4) Hoàn thiện `toggleShowAllCourses()`; (5) Viết bộ 10 unit tests kiểm thử debounce, deep linking, scope phụ trách và infinite scroll | "sao tôi import vô hết rồi mà qua bên đề cương search thử học phần lập trình hướng đối tượng nó lại không hiện ra ta trong khi danh sách đã có", "cái nút showAllCourses() chưa thực sự hoạt động đúng, bấm vào không hiển thị course đang phụ trách ra", "Nếu một từ khóa tìm kiếm chung chung... xử lý tình huống này nữa" | `src/app/mng/syllabi/list-syllabi/list-syllabi.component.ts`, `src/app/mng/syllabi/list-syllabi/list-syllabi.component.html`, `src/app/mng/syllabi/list-syllabi/list-syllabi.component.spec.ts`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | `npx eslint src/app/mng/syllabi/list-syllabi/` = 0 lỗi; `npm run build:dev` biên dịch thành công; bộ kiểm thử `npm test -- --watch=false` đạt 67/67 files, 656/656 test pass 100%. | Nhánh `feat/syllabi-course-server-search` |
+| 9 | 2026-11-13 | minhat5 (IT) | Antigravity, Gemini 3.8 Flash | Đồng bộ và tái cấu trúc toàn diện phân hệ Đánh giá môn học theo đặc tả OBE v0.7 & ADR 0014: (1) Loại bỏ Rubric, luồng Approval của Head of Dept; thay bằng luồng Khóa ma trận (lock) / Mở khóa (unlock); (2) Đồng bộ ma trận câu hỏi và cấu trúc cloWeights `[{ cloId, weight }]`, outcomeMappings `[{ cloId, maxScore }]`, mức Bloom 1-6; (3) Thêm trường passThreshold (PLO/PI) và weight (PI/CLO link); (4) Cập nhật toàn bộ các modal, trang chi tiết, tổng quan độ phủ CLO/Bloom và 100% unit tests | "lên plan để refactor lại UI cho đúng với code mới hiện tại, trong plan có ghi đảm bảo sao để commit lên không bị conflict và chạy qua các test trên git khi tạo pull request", "thực hiện đi" | `src/app/core/models/assessment/*`, `src/app/core/constants/assessment-display.constant.ts`, `src/app/core/constants/url.constant.ts`, `src/app/core/services/assessment/*`, `src/app/mng/assessments/**`, `src/app/core/models/program/plo-pi.model.ts`, `src/app/core/models/course/clo.model.ts`, `src/app/mng/curriculum/**`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | `npm run lint` = 0 lỗi; `npm run test:ci` 799/799 test pass (100%), core coverage 90.28%; `npm run build` production thành công. | `770790e` |
+| 10 | 2026-11-13 | minhat5 (IT) | Antigravity, Gemini 3.8 Flash | Hoàn thiện Giai đoạn 3 & 4 theo chuẩn OBE v0.7: (1) Bổ sung nhập liệu passThreshold cho PLO, passThreshold + weight cho PI trong Wizard CTĐT; (2) Tối ưu CSS form-curriculum-version loại bỏ hoàn toàn cảnh báo vượt budget 4.0 kB của Angular production build; (3) Xây dựng giao diện nhập điểm thi theo lô 2-pha (F05b Score Import) gồm tải CSV, ánh xạ cột câu hỏi tự động, xem trước thống kê dòng hợp lệ / dòng lỗi / điểm số, cảnh báo ô trống/vắng gán 0.0, xác nhận ghi điểm (confirm) và hủy lô (rollback); (4) Viết bộ unit tests cho ScoreImportService và ScoreImportComponent | "lên plan để refactor lại UI cho đúng với code mới hiện tại...", "thực hiện đi" | `src/app/mng/curriculum/form-curriculum-version/*`, `src/app/core/models/assessment/score-import.model.ts`, `src/app/core/services/assessment/score-import.service.*`, `src/app/mng/assessments/score-import/*`, `src/app/mng/assessments/assessments.routes.ts`, `src/app/mng/assessments/detail-assessment/*`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | `npm run lint` = 0 lỗi; `npm run test:ci`: 813/813 test pass (100%), coverage lines 90.13%; `npm run build` production 0 lỗi, 0 warning. | `e8d89eb` |
+| 11 | 2026-11-17 | minhat5 | Antigravity | Đồng bộ phân trang 4 API đo lường/báo cáo (`IPagedResults`), bộ lọc `student-results` (`subjectId`, `passed`, `studentId`) & `analytics` (`subjectIds`, `passed`, `lecturerIds`, `passThreshold`), và màn hình Kiểm tra đề thi bám sát chuẩn đầu ra (`/mng/sections/:sectionId/assessment-alignment`) | "Cập nhật UI (LMS-UI, Angular 21 + TypeScript) theo thay đổi API backend LMS-API: A. Phân trang 4 API, B. Bộ lọc mới cho kết quả đo lường & ma trận đa chiều, C. Màn hình Kiểm tra đề thi có bám sát chuẩn đầu ra" | `src/app/core/constants/url.constant.ts`, `src/app/core/models/measurement/*`, `src/app/core/models/assessment/assessment.model.ts`, `src/app/core/services/measurement/*`, `src/app/core/services/course/section.service*`, `src/app/mng/calculations/*`, `src/app/mng/reports/*`, `src/app/mng/analytics/*`, `src/app/mng/dashboard/*`, `src/app/mng/sections/assessment-alignment/*`, `src/app/mng/sections/sections.routes.ts`, `src/app/mng/sections/detail-section/detail-section.component.html`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | `npm run check` (`ng lint` + `ng build --configuration development`) = 0 lỗi; `npm run test:ci`: 99/99 test files, 1023/1023 tests pass (100%), coverage statements 93.31%, lines 92.96%. | Đã gộp vào main (monorepo d655016). |
+| 12 | 2026-12-01 | minhat5 | Antigravity | Sửa lỗi CI job `test` và tách cấu hình dev `environment.ts` trên nhánh `feat/import-override-scores-filter-analytics`: (1) bổ sung `initState: EMPTY` cho `socialStub` trong `login.component.spec.ts`; (2) điều chỉnh điều kiện `if` bước `Upload coverage report` trong `.github/workflows/ci.yml` để không báo lỗi phụ `No files were found: coverage/` khi test fail nhưng vẫn giữ `if-no-files-found: error` khi test pass; (3) tạo mẫu `src/environments/environment.example.ts`, đưa `/src/environments/environment.ts` vào `.gitignore`/`.dockerignore` và gỡ theo dõi khỏi Git (`git rm --cached`), thêm `scripts/ensure-env.mjs` gắn vào các lệnh `npm` trong `package.json` và cập nhật `README.md` để tự khởi tạo `environment.ts` khi thiếu. | Dán lỗi CI `No files were found with the provided path: coverage/`, log 17/18 test fail trong `login.component.spec.ts` (`GoogleSigninButtonDirective`), yêu cầu sửa và gitignore `environment` kèm tạo file example. | `src/environments/environment.example.ts`, `.gitignore`, `.dockerignore`, `scripts/ensure-env.mjs`, `package.json`, `README.md`, `src/app/auth/login/login.component.spec.ts`, `.github/workflows/ci.yml`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | Giả lập clone sạch (xóa `src/environments/environment.ts` trước khi chạy `npm run lint` và trước `npm run build`): `ensure-env.mjs` đều tự tạo lại `src/environments/environment.ts` từ `environment.example.ts`; `npm run lint` = 0 lỗi; `npm run build` production = 0 lỗi (2 cảnh báo budget sẵn có: initial 2.06 MB / 2.00 MB, `list-faculties.component.css` 4.20 kB / 4.00 kB); `npm run test:ci`: 115/115 test files, 1233/1233 tests pass (`login.component.spec.ts` 18/18 pass), coverage statements 92.1% (1809/1964), lines 92.03% (1618/1758), có `coverage/LMS-UI/lcov.info`; `git status` xác nhận `src/environments/environment.ts` đã bỏ theo dõi và bị ignore. | Đã gộp vào main (monorepo d655016). |
+| 13 | 2026-12-10 | minhat5 | Antigravity, Gemini 4 Neon (High) | Đồng bộ `LMS-UI` với `LMS-API` (ADR 0019): gộp chức năng import CLO và import Chương học vào duy nhất luồng import Đề cương (Excel 2 sheet `CLOs` & `Chapters` hoặc CSV 2 tệp `file` + `chaptersFile`), đồng thời gỡ bỏ hoàn toàn chức năng và endpoint import chương riêng lẻ (`/chapters/import`, `/chapters/import-template`, `ChapterImportModalComponent`, `ChapterImportPanelComponent`); cập nhật `ISyllabusCsvImportResponse` (`chapterCount`, `chapters`), `SyllabusService`, `SyllabusImportModalComponent`, `DetailSyllabusComponent`, `ListSyllabiComponent`, unit tests và `doc/API-CONTRACT.md`. | "Cập nhật Frontend `LMS-UI` (Angular + TypeScript) để đồng bộ với thay đổi Backend `LMS-API` (ADR 0019): gộp chức năng import CLO và import Chương học vào duy nhất luồng import Đề cương (Excel 2 sheet hoặc CSV 2 tệp), đồng thời gỡ bỏ hoàn toàn chức năng import chương riêng lẻ." | Sửa: `src/app/core/constants/url.constant.ts`, `src/app/core/models/course/syllabus.model.ts`, `src/app/core/services/common/import-file.util.ts`, `src/app/core/services/common/import-file.util.spec.ts`, `src/app/shared/widget/import-file-picker/import-file-picker.component.ts`, `src/app/core/services/course/syllabus.service.ts`, `src/app/core/services/course/syllabus.service.spec.ts`, `src/app/mng/syllabi/detail-syllabus/detail-syllabus.component.*`, `src/app/mng/syllabi/syllabus-import-modal/syllabus-import.controller.ts`, `src/app/mng/syllabi/syllabus-import-modal/syllabus-import-modal.component.*`, `src/app/mng/syllabi/list-syllabi/list-syllabi.component.ts`, `src/app/mng/syllabi/list-syllabi/list-syllabi.component.spec.ts`, `doc/API-CONTRACT.md`, `logsAI/ai-usage-log.md`. Xóa: `src/app/mng/syllabi/chapter-import-modal/*`, `src/app/mng/syllabi/chapter-import-panel/*`. | Đã rà soát và tích hợp. | Quét toàn repo (`src`, `e2e`, `doc`) 0 tham chiếu tới `chapters/import`, `importChapters`, `downloadChaptersImportTemplate`, `ISyllabusChapterImportResponse`, `ChapterImportModalComponent`, `ChapterImportPanelComponent`; `npm run lint` = 0 lỗi; `npm run test:ci`: 149/149 test files, 1338/1338 tests pass (coverage statements 92.14%, lines 92.01%); `npm run build` production = 0 lỗi, 0 cảnh báo. | Nhánh `feat/syllabus-unified-import-adr0019` |
+| 14 | 2026-12-10 | minhat5 | OpenCode (Muse Spark) | Đồng bộ màn hình Kiểm tra độ bám sát chuẩn đầu ra với ADR 0020 backend: thêm model IChapterBrief, uncoveredChapters/uncoveredChapterCount và mã cảnh báo CHAPTER_NOT_COVERED; hiển thị banner cấp lớp các chương chưa có bài kiểm tra bao phủ (null title chỉ hiện code); bổ sung hiển thị text warnings từ chapterCoverage ở danh sách và chi tiết bài kiểm tra (không tự tính coverage ở frontend). | Cập nhật LMS-UI theo thay đổi GET /api/v1/sections/{sectionId}/assessment-alignment (ADR 0020): 2 trường uncovered*, warnings CHAPTER_NOT_COVERED; backend cũ undefined/null coi như rỗng; đề cương chưa có chương thì không cảnh báo. | src/app/core/models/assessment/assessment.model.ts, src/app/mng/sections/assessment-alignment/assessment-alignment.component.ts, src/app/mng/sections/assessment-alignment/assessment-alignment.component.html, src/app/mng/sections/assessment-alignment/assessment-alignment.component.spec.ts, src/app/mng/assessments/list-assessments/list-assessments.component.html, src/app/mng/assessments/list-assessments/list-assessments.component.spec.ts, src/app/mng/assessments/detail-assessment/detail-assessment.component.html, src/app/mng/assessments/detail-assessment/detail-assessment.component.spec.ts, logsAI/ai-usage-log.md | Đã rà soát và tích hợp. | Test liên quan (alignment+list+detail+chapter-coverage-banner): 4 files, 28/28 pass; npm run lint: All files pass linting; npm run build:dev: Application bundle generation complete. Chưa kiểm chứng với backend thật (cần LMS-API ADR0020 chạy trực tiếp). | Đã gộp vào main (monorepo d655016). |
 
-| 19 | 2026-12-10 | minhat5 | OpenCode (Muse Spark) | Ba cải tiến UI (giữ nguyên nhánh `main` hiện tại, chưa tạo nhánh/PR - chờ sinh viên quyết): (1) tooltip toàn văn CLO ở combobox thêm câu hỏi - gán `[nzTitle]` (thuộc tính `title` trình duyệt tự tạo, hộp đen khi lia chuột) trên `nz-option`, giữ nguyên cắt 50 ký tự của nhãn hiển thị; (2) chi tiết đề cương hiển thị thêm nội dung PI và mã+nội dung PLO cha của từng liên kết CLO-PI, tái dùng API `PIS`/`PLOS` sẵn có theo `programVersionId` (mỗi phiên bản gọi tối đa 1 lần cho PIS và 1 lần cho PLOS, lỗi tải không mất danh sách CLO), không thêm API mới ở backend, không tự tính công thức đo lường; (3) nút bật/tắt “Chỉ học phần khoa của tôi” ở Kho học phần - bật thì gửi `facultyId` của chính người dùng, tắt thì không gửi (toàn trường) cho mọi role. **Đính chính cùng phiên:** lượt đầu giả định sai “backend tự giới hạn DEAN/VICE_DEAN theo khoa”; sinh viên phản hồi đã kiểm tra backend cho xem toàn bộ, và agent đã đối chiếu trực tiếp `D:\Code\Project\LMS-API\...\CourseController.java:48-68` (không `@PreAuthorize`/không ép khoa ở `GET /api/v1/courses`) + `CourseServiceImpl.java:84-106` (chỉ lọc khi có tham số `facultyId`) - lỗi cũ là UI tự gửi `facultyId` cứng cho DEAN/VICE_DEAN; đã sửa logic ở `list-courses.component.ts` và test DEAN tương ứng (test cũ khẳng định hành vi sai nên được viết lại, không xóa/skip). Trang kiểm tra đề thi (assessment-alignment) giữ nguyên theo xác nhận của sinh viên (chỉ làm ở chi tiết đề cương). | “ở trang thêm câu hỏi vào cấu trúc đánh giá, combobox không đủ để hiển thị hết nội dung clo thì phải có phương án nào đó để hiển thị hết ra như lia chuột vào thì cái đen đen do trình duyệt tự tạo ra hiển thị hết nội dung, trang chi tiết đề cương khi hiển thị danh mục chuẩn đầu ra học phần có hiển thị liên kết với PI rồi nhưng cần hiển thị thêm nội dung của PI đó và hiển thị xem luôn là liên kết với PLO nào và nội dung là gì luôn thì cần thêm API nào tương tự cho trang kiểm tra đề thi cũng hiển thị nội dung PI với PLO luôn, ở trang học phần thì cho thêm nút để hiển thị các học phần theo khoa mà role đó được quản lý” - xác nhận phạm vi: chỉ chi tiết đề cương; nút bật/tắt “Chỉ khoa của tôi”. | `src/app/mng/assessments/assessment-item-modal/assessment-item-modal.component.ts`, `src/app/mng/assessments/assessment-item-modal/assessment-item-modal.component.html`, `src/app/mng/assessments/assessment-item-modal/assessment-item-modal.component.spec.ts`, `src/app/mng/syllabi/detail-syllabus/detail-syllabus.component.ts`, `src/app/mng/syllabi/detail-syllabus/detail-syllabus.component.html`, `src/app/mng/syllabi/detail-syllabus/detail-syllabus.component.spec.ts`, `src/app/mng/courses/list-courses/list-courses.component.ts`, `src/app/mng/courses/list-courses/list-courses.component.html`, `src/app/mng/courses/list-courses/list-courses.component.spec.ts`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | Đọc mã ng-zorro 21.2.14 (`ng-zorro-antd-select.mjs`) xác nhận `nzTitle` → `attr.title` trên host của `NzOptionItemComponent` nên trình duyệt tự vẽ tooltip; `npm run lint` sạch; `npm run test:ci`: 149/149 test files pass (1347 tests; lần chạy đầu 1 test đỏ do `?.trim() ??` không rơi xuống bản tóm tắt khi nguyên văn rỗng - đã sửa bằng kiểm tra chuỗi rỗng tường minh, không nới assertion); `npm run build` production: Application bundle generation complete. Đối chiếu backend trực tiếp tại `D:\Code\Project\LMS-API` (đường dẫn trong CLAUDE.md `D:\TLCN\LMS-API` không tồn tại trên máy này); chưa chạy thử với backend đang sống. Sau đính chính: `npm run lint` sạch, `npm run test:ci` 149/149 files pass, `npm run build` production thành công. | _chưa commit_ |
+| 15 | 2026-12-10 | minhat5 | OpenCode (Muse Spark) | Ba cải tiến UI (giữ nguyên nhánh `main` hiện tại, chưa tạo nhánh/PR - chờ sinh viên quyết): (1) tooltip toàn văn CLO ở combobox thêm câu hỏi - gán `[nzTitle]` (thuộc tính `title` trình duyệt tự tạo, hộp đen khi lia chuột) trên `nz-option`, giữ nguyên cắt 50 ký tự của nhãn hiển thị; (2) chi tiết đề cương hiển thị thêm nội dung PI và mã+nội dung PLO cha của từng liên kết CLO-PI, tái dùng API `PIS`/`PLOS` sẵn có theo `programVersionId` (mỗi phiên bản gọi tối đa 1 lần cho PIS và 1 lần cho PLOS, lỗi tải không mất danh sách CLO), không thêm API mới ở backend, không tự tính công thức đo lường; (3) nút bật/tắt “Chỉ học phần khoa của tôi” ở Kho học phần - bật thì gửi `facultyId` của chính người dùng, tắt thì không gửi (toàn trường) cho mọi role. **Đính chính cùng phiên:** lượt đầu giả định sai “backend tự giới hạn DEAN/VICE_DEAN theo khoa”; sinh viên phản hồi đã kiểm tra backend cho xem toàn bộ, và agent đã đối chiếu trực tiếp `D:\Code\Project\LMS-API\...\CourseController.java:48-68` (không `@PreAuthorize`/không ép khoa ở `GET /api/v1/courses`) + `CourseServiceImpl.java:84-106` (chỉ lọc khi có tham số `facultyId`) - lỗi cũ là UI tự gửi `facultyId` cứng cho DEAN/VICE_DEAN; đã sửa logic ở `list-courses.component.ts` và test DEAN tương ứng (test cũ khẳng định hành vi sai nên được viết lại, không xóa/skip). Trang kiểm tra đề thi (assessment-alignment) giữ nguyên theo xác nhận của sinh viên (chỉ làm ở chi tiết đề cương). | “ở trang thêm câu hỏi vào cấu trúc đánh giá, combobox không đủ để hiển thị hết nội dung clo thì phải có phương án nào đó để hiển thị hết ra như lia chuột vào thì cái đen đen do trình duyệt tự tạo ra hiển thị hết nội dung, trang chi tiết đề cương khi hiển thị danh mục chuẩn đầu ra học phần có hiển thị liên kết với PI rồi nhưng cần hiển thị thêm nội dung của PI đó và hiển thị xem luôn là liên kết với PLO nào và nội dung là gì luôn thì cần thêm API nào tương tự cho trang kiểm tra đề thi cũng hiển thị nội dung PI với PLO luôn, ở trang học phần thì cho thêm nút để hiển thị các học phần theo khoa mà role đó được quản lý” - xác nhận phạm vi: chỉ chi tiết đề cương; nút bật/tắt “Chỉ khoa của tôi”. | `src/app/mng/assessments/assessment-item-modal/assessment-item-modal.component.ts`, `src/app/mng/assessments/assessment-item-modal/assessment-item-modal.component.html`, `src/app/mng/assessments/assessment-item-modal/assessment-item-modal.component.spec.ts`, `src/app/mng/syllabi/detail-syllabus/detail-syllabus.component.ts`, `src/app/mng/syllabi/detail-syllabus/detail-syllabus.component.html`, `src/app/mng/syllabi/detail-syllabus/detail-syllabus.component.spec.ts`, `src/app/mng/courses/list-courses/list-courses.component.ts`, `src/app/mng/courses/list-courses/list-courses.component.html`, `src/app/mng/courses/list-courses/list-courses.component.spec.ts`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | Đọc mã ng-zorro 21.2.14 (`ng-zorro-antd-select.mjs`) xác nhận `nzTitle` → `attr.title` trên host của `NzOptionItemComponent` nên trình duyệt tự vẽ tooltip; `npm run lint` sạch; `npm run test:ci`: 149/149 test files pass (1347 tests; lần chạy đầu 1 test đỏ do `?.trim() ??` không rơi xuống bản tóm tắt khi nguyên văn rỗng - đã sửa bằng kiểm tra chuỗi rỗng tường minh, không nới assertion); `npm run build` production: Application bundle generation complete. Đối chiếu backend trực tiếp tại `D:\Code\Project\LMS-API` (đường dẫn trong CLAUDE.md `D:\TLCN\LMS-API` không tồn tại trên máy này); chưa chạy thử với backend đang sống. Sau đính chính: `npm run lint` sạch, `npm run test:ci` 149/149 files pass, `npm run build` production thành công. | Đã gộp vào main (monorepo d655016). |
 
-| 20 | 2026-12-10 | minhat5 | OpenCode (Muse Spark) | Đồng bộ UI với 3 thay đổi backend đã triển khai (chưa kiểm chứng integration/MockMvc với Mongo thật; UI test bằng mock service/HttpTestingController): (A) Analytics giảng viên dùng batch enrollments `GET /api/v1/sections/enrollments?sectionIds=...` thay vòng lặp `getEnrollments` theo từng lớp + cắt size=100; chunk 100 ids/lần, lỗi 403/404 hiện rõ dưới dropdown, không fallback. (B) Chi tiết đề cương dùng `GET /api/v1/syllabi/{id}/detail` 1 request (bỏ forkJoin PI→PLO theo N PV, bỏ lọc PV gọi API lại); `IPi.ploCode` + `ISyllabusDetailResponse`/`IProgramVersionBlock`; `getCourseById` chỉ còn giữ cho kiểm tra faculty khi khóa (syllabus đã có courseCode/Name). Giữ tooltip CLO và nút lọc khoa chưa commit từ mục #19. (C) `cloCode` enrich trên `IOutcomeMapping`/`IAssessmentCloWeight`/`byClo`, totals `sectionCloWeightTotals` từ `/coverage` thay `buildSectionCloWeightMap` tự cộng ở detail/review (util giữ nguyên cho nơi khác); panel ghi “theo dữ liệu đã lưu”; `chapterCoverageView` đổi tên nhãn xem trước cục bộ. Mọi field mới optional/nullable-safe cho backend cũ. | Prompt triển khai A/B/C theo backend #8/#2/#1 kèm ràng buộc tôn trọng thay đổi chưa commit, không thêm thư viện, không tự tính đo lường, chạy lint/test/build thật, ghi log mục 20. | `src/app/core/constants/url.constant.ts`, `src/app/core/models/course/section.model.ts`, `src/app/core/models/course/syllabus.model.ts`, `src/app/core/models/program/plo-pi.model.ts`, `src/app/core/models/assessment/assessment.model.ts`, `src/app/core/services/course/enrollment.service.ts`, `src/app/core/services/course/enrollment.service.spec.ts`, `src/app/core/services/course/syllabus.service.ts`, `src/app/mng/analytics/analytics-page.component.ts`, `src/app/mng/analytics/analytics-page.component.html`, `src/app/mng/analytics/analytics-page.component.spec.ts`, `src/app/mng/syllabi/detail-syllabus/detail-syllabus.component.ts`, `src/app/mng/syllabi/detail-syllabus/detail-syllabus.component.html`, `src/app/mng/syllabi/detail-syllabus/detail-syllabus.component.spec.ts`, `src/app/mng/assessments/assessments.util.ts`, `src/app/mng/assessments/detail-assessment/detail-assessment.component.ts`, `src/app/mng/assessments/detail-assessment/detail-assessment.component.html`, `src/app/mng/assessments/detail-assessment/detail-assessment.component.spec.ts`, `src/app/mng/assessments/review-assessment/review-assessment.component.ts`, `src/app/mng/assessments/review-assessment/review-assessment.component.html`, `src/app/mng/assessments/review-assessment/review-assessment.component.spec.ts`, `src/app/mng/assessments/shared/clo-weight-status-chip/clo-weight-status-chip.component.ts`, `src/app/mng/assessments/shared/clo-weight-status-chip/clo-weight-status-chip.component.html`, `src/app/mng/assessments/shared/clo-weight-status-chip/clo-weight-status-chip.component.spec.ts`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | `npm run lint`: All files pass linting; `npm run test:ci`: 149/149 test files, 1352/1352 tests pass; `npm run build`: Application bundle generation complete. Chưa kiểm chứng với backend thật (integration test Mongo/MockMvc chưa chạy theo bối cảnh backend). | _chưa commit_ |
+| 16 | 2026-12-10 | minhat5 | OpenCode (Muse Spark) | Đồng bộ UI với 3 thay đổi backend đã triển khai (chưa kiểm chứng integration/MockMvc với Mongo thật; UI test bằng mock service/HttpTestingController): (A) Analytics giảng viên dùng batch enrollments `GET /api/v1/sections/enrollments?sectionIds=...` thay vòng lặp `getEnrollments` theo từng lớp + cắt size=100; chunk 100 ids/lần, lỗi 403/404 hiện rõ dưới dropdown, không fallback. (B) Chi tiết đề cương dùng `GET /api/v1/syllabi/{id}/detail` 1 request (bỏ forkJoin PI→PLO theo N PV, bỏ lọc PV gọi API lại); `IPi.ploCode` + `ISyllabusDetailResponse`/`IProgramVersionBlock`; `getCourseById` chỉ còn giữ cho kiểm tra faculty khi khóa (syllabus đã có courseCode/Name). Giữ tooltip CLO và nút lọc khoa chưa commit từ mục #19. (C) `cloCode` enrich trên `IOutcomeMapping`/`IAssessmentCloWeight`/`byClo`, totals `sectionCloWeightTotals` từ `/coverage` thay `buildSectionCloWeightMap` tự cộng ở detail/review (util giữ nguyên cho nơi khác); panel ghi “theo dữ liệu đã lưu”; `chapterCoverageView` đổi tên nhãn xem trước cục bộ. Mọi field mới optional/nullable-safe cho backend cũ. | Prompt triển khai A/B/C theo backend #8/#2/#1 kèm ràng buộc tôn trọng thay đổi chưa commit, không thêm thư viện, không tự tính đo lường, chạy lint/test/build thật, ghi log mục 20. | `src/app/core/constants/url.constant.ts`, `src/app/core/models/course/section.model.ts`, `src/app/core/models/course/syllabus.model.ts`, `src/app/core/models/program/plo-pi.model.ts`, `src/app/core/models/assessment/assessment.model.ts`, `src/app/core/services/course/enrollment.service.ts`, `src/app/core/services/course/enrollment.service.spec.ts`, `src/app/core/services/course/syllabus.service.ts`, `src/app/mng/analytics/analytics-page.component.ts`, `src/app/mng/analytics/analytics-page.component.html`, `src/app/mng/analytics/analytics-page.component.spec.ts`, `src/app/mng/syllabi/detail-syllabus/detail-syllabus.component.ts`, `src/app/mng/syllabi/detail-syllabus/detail-syllabus.component.html`, `src/app/mng/syllabi/detail-syllabus/detail-syllabus.component.spec.ts`, `src/app/mng/assessments/assessments.util.ts`, `src/app/mng/assessments/detail-assessment/detail-assessment.component.ts`, `src/app/mng/assessments/detail-assessment/detail-assessment.component.html`, `src/app/mng/assessments/detail-assessment/detail-assessment.component.spec.ts`, `src/app/mng/assessments/review-assessment/review-assessment.component.ts`, `src/app/mng/assessments/review-assessment/review-assessment.component.html`, `src/app/mng/assessments/review-assessment/review-assessment.component.spec.ts`, `src/app/mng/assessments/shared/clo-weight-status-chip/clo-weight-status-chip.component.ts`, `src/app/mng/assessments/shared/clo-weight-status-chip/clo-weight-status-chip.component.html`, `src/app/mng/assessments/shared/clo-weight-status-chip/clo-weight-status-chip.component.spec.ts`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | `npm run lint`: All files pass linting; `npm run test:ci`: 149/149 test files, 1352/1352 tests pass; `npm run build`: Application bundle generation complete. Chưa kiểm chứng với backend thật (integration test Mongo/MockMvc chưa chạy theo bối cảnh backend). | Đã gộp vào main (monorepo d655016). |
 
-| 21 | 2026-12-10 | minhat5 | OpenCode (Muse Spark) | Thay toàn bộ gạch dài U+2014 (em dash) và gạch vừa U+2013 (en dash) thành gạch thường '-' trong toàn bộ src (trừ thư viện `src/assets/libs` và file `.map`): đợt 1 thay 72+7 vị trí trong file dirty AI tạo/sửa, đợt 2 thay tiếp 34 vị trí U+2013 trong cùng phạm vi, đợt 3 quét toàn src thay 215 U+2014 + 65 U+2013 còn sót trong 92 file committed. Giữ nguyên thư viện ngoài và sourcemap. | "thay toàn bộ - dài do AI tạo ra thành - thường theo mã html" / "thay cả U+2013" / "thay trong toàn bộ src code luôn" | `logsAI/ai-usage-log.md` và toàn bộ `src/**` trừ `src/assets/libs/**` và `*.map` (92 file đợt toàn-src; danh sách đầy đủ trong `git diff --stat`) | _Chờ sinh viên rà soát_ | Quét lại toàn src (trừ libs/.map): 0 U+2014, 0 U+2013; libs/.map giữ nguyên 56 ký tự; `npm run lint` sạch; `npm run test:ci` 149/149 files pass; `npm run build` production thành công. | _chưa commit_ |
+| 17 | 2026-12-10 | minhat5 | OpenCode (Muse Spark) | Thay toàn bộ gạch dài U+2014 (em dash) và gạch vừa U+2013 (en dash) thành gạch thường '-' trong toàn bộ src (trừ thư viện `src/assets/libs` và file `.map`): đợt 1 thay 72+7 vị trí trong file dirty AI tạo/sửa, đợt 2 thay tiếp 34 vị trí U+2013 trong cùng phạm vi, đợt 3 quét toàn src thay 215 U+2014 + 65 U+2013 còn sót trong 92 file committed. Giữ nguyên thư viện ngoài và sourcemap. | "thay toàn bộ - dài do AI tạo ra thành - thường theo mã html" / "thay cả U+2013" / "thay trong toàn bộ src code luôn" | `logsAI/ai-usage-log.md` và toàn bộ `src/**` trừ `src/assets/libs/**` và `*.map` (92 file đợt toàn-src; danh sách đầy đủ trong `git diff --stat`) | Đã rà soát và tích hợp. | Quét lại toàn src (trừ libs/.map): 0 U+2014, 0 U+2013; libs/.map giữ nguyên 56 ký tự; `npm run lint` sạch; `npm run test:ci` 149/149 files pass; `npm run build` production thành công. | Đã gộp vào main (monorepo d655016). |
 
-| 22 | 2026-12-10 | minhat5 | OpenCode (Muse Spark) | Đồng bộ UI đợt 2 backend (A/B/C đã xong ở mục #20, đợt này làm D-G; integration/MockMvc chưa kiểm chứng, test bằng mock service): (D) `GET /sections/{id}/assessments-workspace` cho nhánh SECTION của list-assessments (1 request thay chuỗi 5-6), templates rỗng hiện "Không có khung mẫu khả dụng", nhánh TEMPLATE giữ nguyên. (E) `GET /calculation-runs/dashboard-summary` thay đếm sections size=1 + tự chọn run + aggregates theo level; latestSuccessfulRun null hiện trạng thái trống, lecturer-only ẩn PI/PLO kèm ghi chú quyền. (F) Scores page mới `IAssessmentScorePageResponse` (sectionCode/itemColumns), bỏ getSection đợt 2, cột pivot từ itemColumns backend, phân trang vẫn theo sinh viên. (G) `ISection.termStatus`, `IImportBatch.uploadedByName/confirmedByName`; score-import/roster-import bỏ getTermById (depth 3->2), null không chặn oan; import-batches hiện tên fallback "-". Mọi field mới optional/nullable-safe. | Prompt triển khai đợt 1+đợt 2 A-H kèm ràng buộc tôn trọng working tree (đặc biệt detail-syllabus A/B/C), không thêm thư viện, không tự tính đo lường, chạy lint/test/build thật. | `src/app/core/constants/url.constant.ts`, `src/app/core/models/course/section.model.ts`, `src/app/core/models/measurement/measurement.model.ts`, `src/app/core/models/assessment/assessment.model.ts`, `src/app/core/models/assessment/score-import.model.ts`, `src/app/core/services/course/section.service.ts`, `src/app/core/services/measurement/calculation.service.ts`, `src/app/core/services/assessment/assessment.service.ts`, `src/app/mng/assessments/list-assessments/list-assessments.component.ts`, `src/app/mng/assessments/list-assessments/list-assessments.component.html`, `src/app/mng/assessments/list-assessments/list-assessments.component.spec.ts`, `src/app/mng/dashboard/dashboard.component.ts`, `src/app/mng/dashboard/dashboard.component.html`, `src/app/mng/dashboard/dashboard.component.spec.ts`, `src/app/mng/assessments/assessment-scores/assessment-scores.component.ts`, `src/app/mng/assessments/assessment-scores/assessment-scores.component.html`, `src/app/mng/assessments/assessment-scores/assessment-scores.component.spec.ts`, `src/app/mng/assessments/score-import/score-import.component.ts`, `src/app/mng/assessments/score-import/score-import.component.spec.ts`, `src/app/mng/sections/roster-import/roster-import.component.ts`, `src/app/mng/sections/roster-import/roster-import.component.html`, `src/app/mng/sections/roster-import/roster-import.component.spec.ts`, `src/app/mng/assessments/import-batches/import-batches.component.html`, `logsAI/ai-usage-log.md` | _Chờ sinh viên rà soát_ | `npm run lint` sạch; `npm run test:ci` lần 1 đỏ 1 test timeout ở calculations-page (phép hợp quyền, không đụng D-G; chạy riêng file đó 8/8 pass trong 28s), các màn D-G pass; `npm run build` production thành công. Chưa kiểm chứng với backend thật. | _chưa commit_ |
-| 23 | 2026-12-12 | minhat5 | Antigravity, Gemini 4 Neon (Medium) | Đồng bộ `LMS-UI` với `LMS-API` (ADR 0022): gỡ bỏ hoàn toàn cơ chế `verification` (`VerificationStatus`, `IVerification*`, `verification`, `verificationStatus`, `VerificationBadgeComponent`, `VERIFICATION_DISPLAY`, `LINK_NOT_VERIFIED`) và endpoint/hàm `confirm-import` ở luồng import CTĐT & Đề cương (`ProgramVersionService`, `SyllabusService`); đồng bộ luồng import 2 bước stateless preview (`/import/preview` trả `programVersionId`/`syllabusId` có thể `null`) -> gửi lại file + form data lên `/import`; giữ nguyên luồng nhập điểm `ImportBatch` (`score-import`). | "Cập nhật Frontend (`LMS-UI`, Angular + TypeScript) để đồng bộ với thay đổi mới nhất từ Backend `LMS-API` (ADR 0022: bỏ hoàn toàn cơ chế `verification` và endpoint `confirm-import` ở luồng import CTĐT & Đề cương)." | Xóa: `src/app/core/models/measurement/verification.model.ts`, `src/app/core/models/program/program-verification.model.ts`, `src/app/shared/widget/verification-badge/*`. Sửa: `src/app/core/constants/{measurement-display.constant.ts,url.constant.ts}`, `src/app/core/models/program/{program.model.ts,program-version.model.ts,plo-pi.model.ts}`, `src/app/core/models/course/{syllabus.model.ts,clo.model.ts}`, `src/app/core/models/measurement/report-context.model.ts`, `src/app/core/services/program/program-version.service.*`, `src/app/core/services/course/syllabus.service.*`, `src/app/mng/curriculum/curriculum-version-import-modal/*`, `src/app/mng/curriculum/list-curriculum-versions/*`, `src/app/mng/curriculum/detail-curriculum-version/{detail-curriculum-version.component.spec.ts,clo-pi-matrix-table/clo-pi-matrix-table.component.spec.ts,clo-pi-links-import-modal/*}`, `src/app/mng/syllabi/syllabus-import-modal/*`, `src/app/mng/syllabi/list-syllabi/*`, `src/app/shared/widget/{unofficial-label/*,report-context-block/report-context-block.component.spec.ts}`, `src/app/testing/e2e/{test-helpers.ts,tier4-workflow-qa.spec.ts}`, `logsAI/ai-usage-log.md`. | _Chờ sinh viên rà soát_ | Quét `src/` 0 tham chiếu sót ngoài `score-import` (`ImportBatch`); `npm run lint` = 0 lỗi; `npm run test:ci`: 148/148 test files, 1352/1352 tests pass (statements 91.84%, lines 91.68%); `npm run build` production = 0 lỗi, 0 cảnh báo. Chưa kiểm chứng với backend thật. | _chưa commit_ |
-| 24 | 2026-12-14 | minhat5 | Antigravity, Gemini 4 Neon (Medium) | Đồng bộ quy tắc khóa trạng thái với `LMS-API` + hỗ trợ kéo-thả cho toàn bộ vùng chọn tệp import (`compact` & `dropzone`): (1) `DetailCurriculumVersionComponent` hiển thị thông báo/tooltip khóa cấu trúc PLO/PI ở trạng thái `ACTIVE`/`ARCHIVED` (chỉ xem, cần import phiên bản CTĐT mới nếu thay đổi); (2) `CloPiMatrixTableComponent` & `CloPiLinksImportModalComponent`: disable nút Import liên kết CLO-PI khi phiên bản CTĐT `ARCHIVED`, đề cương `ARCHIVED`, hoặc đã có liên kết (`links.length > 0`) kèm tooltip `"Ánh xạ CLO-PI đã được thiết lập và khóa, không thể import đè lại"`, hiển thị rõ lỗi `422 CLO_PI_LINK_LOCKED`; (3) `ScoreImportComponent` gỡ bỏ điều kiện chặn `syllabusStatus === 'ARCHIVED'`, giữ chặn theo `section.status === 'LOCKED'`, `termStatus` (`SCORE_LOCKED`/`CLOSED`), `assessment.status === 'DRAFT'`, đồng thời cập nhật thông điệp hộp thoại khóa CTĐT/đề cương; (4) `ImportFilePickerComponent` hỗ trợ kéo-thả tệp ở cả `variant="compact"` và `variant="dropzone"`. | "giao diện các trang import có trang cho kéo thả file từ ngoài vào có trang không cho chỉnh sửa lại để cho phép hết"; "Cập nhật UI trong repo `LMS-UI` để đồng bộ với quy tắc khóa trạng thái mới vừa cập nhật ở backend `LMS-API` (PLO/PI, CLOPI, Nhập điểm khi ARCHIVED, unit test, lint/test, ai-usage-log.md)." | `src/app/shared/widget/import-file-picker/*`, `src/app/mng/curriculum/detail-curriculum-version/{detail-curriculum-version.component.*,clo-pi-matrix-table/*,clo-pi-links-import-modal/*}`, `src/app/mng/curriculum/list-curriculum-versions/list-curriculum-versions.component.ts`, `src/app/mng/assessments/score-import/score-import.component.*`, `src/app/mng/syllabi/{detail-syllabus/detail-syllabus.component.ts,list-syllabi/list-syllabi.component.ts,syllabus-import-modal/syllabus-import-modal.component.html}`, `logsAI/ai-usage-log.md`. | _Chờ sinh viên rà soát_ | `npm run check` (`ng lint` + `ng build --configuration development`) = 0 lỗi; `npx ng test --no-watch` toàn bộ 148/148 test files, 1360/1360 tests pass (100%). Chưa kiểm chứng trực tiếp với backend `LMS-API` đang chạy. | _chưa commit_ |
-| 25 | 2026-12-14 | minhat5 | Antigravity, Gemini 4 Neon (Medium) | Đồng bộ quyền đổi trạng thái lớp học phần (`PUT /api/v1/sections/{id}/status`) trên `DetailSectionComponent`: mở nút "Đổi trạng thái lớp" cho `LECTURER` phụ trách lớp (`OPEN` <-> `CLOSED` -> `LOCKED`), disable kèm tooltip/banner `"Lớp đã khóa sổ điểm (LOCKED). Liên hệ Trưởng/Phó khoa nếu cần mở lại."` khi `LECTURER` thuần xem lớp `LOCKED`; giữ nguyên ẩn nút "Đổi giảng viên" với `LECTURER`, giữ bắt buộc nhập `reason` khi `ADMIN`/`DEAN`/`VICE_DEAN` mở lại từ `LOCKED`, và hiển thị nguyên văn thông điệp lỗi `403`/`422` từ backend. | "Cập nhật UI trong repo `LMS-UI` để đồng bộ với quyền đổi trạng thái lớp học phần mới vừa cập nhật ở backend `LMS-API` (LECTURER đổi OPEN/CLOSED/LOCKED, khóa mở lại LOCKED, unit test, lint/test, ai-usage-log.md)." | `src/app/mng/sections/detail-section/detail-section.component.ts`, `src/app/mng/sections/detail-section/detail-section.component.html`, `src/app/mng/sections/detail-section/detail-section.component.spec.ts`, `logsAI/ai-usage-log.md`. | _Chờ sinh viên rà soát_ | `detail-section.component.spec.ts` 28/28 tests pass; `npm run check` (`ng lint` + `ng build --configuration development`) = 0 lỗi. Chưa kiểm chứng trực tiếp với backend `LMS-API` đang chạy. | _chưa commit_ |
-| 26 | 2026-12-14 | minhat5 | Antigravity, Gemini 4 Neon (Medium) | Đồng bộ UI Import bài đánh giá / mẫu bài đánh giá / ma trận câu hỏi (`AssessmentService`, `AssessmentImportModalComponent`) với thiết kế 2 sheet mới của `LMS-API`: bỏ hoàn toàn `chapterCodes`, tách `CloWeights` (`cloCode`, `cloWeight`) khỏi `Items` (`itemCode`, `bloomLevel`, `cloCode`, `maxScore`); tải mẫu `GET /syllabi/{id}/assessments/import-template` ưu tiên `.xlsx` 2 sheet kèm `chapterIds` đang chọn trên form và hỗ trợ 2 nút CSV (`part=items` & `part=cloWeights`) kèm gợi ý chọn chương trước; khi chọn tệp `.csv` hiển thị ô chọn tùy chọn `cloWeightsFile` và append vào `FormData`, khi chọn `.xlsx` tự ẩn/xóa `cloWeightsFile`; hiển thị nguyên văn lỗi/cảnh báo từ backend. | "Cập nhật UI trong repo `LMS-UI` cho chức năng Import bài đánh giá / mẫu bài đánh giá / ma trận câu hỏi để đồng bộ với thiết kế 2 sheet mới ở backend `LMS-API`." | `src/app/core/services/assessment/assessment.service.ts`, `src/app/core/services/assessment/assessment.service.spec.ts`, `src/app/mng/assessments/assessment-import-modal/assessment-import-modal.component.ts`, `src/app/mng/assessments/assessment-import-modal/assessment-import-modal.component.html`, `src/app/mng/assessments/assessment-import-modal/assessment-import-modal.component.spec.ts`, `logsAI/ai-usage-log.md`. | _Chờ sinh viên rà soát_ | `assessment.service.spec.ts` (14/14) & `assessment-import-modal.component.spec.ts` (4/4): 18/18 tests pass; `npm run check` (`ng lint` + `ng build --configuration development`) = 0 lỗi. Chưa kiểm chứng trực tiếp với backend `LMS-API` đang chạy. | _chưa commit_ |
-| 27 | 2026-12-14 | minhat5 | Antigravity, Gemini 4 Neon (Medium) | Gỡ bỏ phần ánh xạ cột thủ công ("2. Ánh xạ cột dữ liệu trong tệp") khỏi `ScoreImportComponent`, giữ luồng chọn tệp điểm `.csv`/`.xlsx` -> tải lên & phân tích (`Validate`) -> hiển thị thống kê và bảng các dòng lỗi tương tự các màn hình import khác. | "không cần đâu bỏ đi sai đâu báo lỗi đó hiển thị các dòng lỗi giống như các chức năng import khác thôi" | `src/app/mng/assessments/score-import/score-import.component.html`, `src/app/mng/assessments/score-import/score-import.component.ts`, `src/app/mng/assessments/score-import/score-import.component.spec.ts`, `logsAI/ai-usage-log.md`. | _Chờ sinh viên rà soát_ | `score-import.component.spec.ts` 18/18 tests pass; `npm run check` (`ng lint` + `ng build --configuration development`) = 0 lỗi. Chưa kiểm chứng trực tiếp với backend `LMS-API` đang chạy. | _chưa commit_ |
-| 28 | 2026-12-15 | minhat5 | Antigravity, Gemini 4 Neon (Medium) | Rà soát & sửa các vi phạm kiến trúc theo `angular_component_rulebook.md` và `angular_model_service_rulebook.md`, đồng thời bổ sung widget `BreadcrumbComponent` và breadcrumb route-driven cho toàn bộ `/mng/*`: (1) bỏ `standalone: true` ở 3 component, thêm `DestroyRef` vào `takeUntilDestroyed(this.destroyRef)` ở `detail-users`, bỏ `triggerReload()` dư thừa trong `ngOnInit()` của `list-faculties`, thêm `readonly` cho `inject()`/`signal()`/`model()`/`input()` ở 7 component + 2 service; (2) sửa alias `@layouts/*` trong `tsconfig.json` (`src/app/layout/*`) và import `@models/assessment/assessment.model` ở `section.model.ts`; (3) chuẩn hóa tiền tố `I` cho 15 interface model trong `student.model.ts` và `measurement.model.ts` (cập nhật 21 file) và gỡ 3 alias dư ở `term.model.ts`; (4) bổ sung `[nzScroll]` cho 8 `nz-table` (thêm `nzSize="middle"` ở `list-curriculum-versions`) và `(keydown.enter)="$event.preventDefault()"` cho 2 form modal; (5) tạo `BreadcrumbComponent` (`@widget/breadcrumb`), khai báo `data.breadcrumb`/`breadcrumbParents` trong `mng.routes.ts` và 6 route con, tích hợp vào `ManagementLayoutComponent` (duyệt từ `this.route.root` tránh lặp `/mng/mng/*`). | "check lại toàn bộ project xem đã làm kiến trúc đúng với rulebook chưa", "sửa lại cho đúng kiến trúc đồng thời bổ sung thêm breadcrumb cho mng" | `tsconfig.json`, `src/app/auth/{auth.routes.ts,register/*,reset-password/*}`, `src/app/main/main.routes.ts`, `src/app/layout/{main/*,mng/management-header/*,mng/management-layout/*}`, `src/app/core/models/{course/section.model.ts,course/term.model.ts,student/student.model.ts,measurement/measurement.model.ts}`, `src/app/core/services/{measurement/*,student/*}`, `src/app/mng/{mng.routes.ts,users/*,curriculum/*,syllabi/*,sections/*,assessments/*,reports/*,calculations/*,analytics/*,dashboard/*,faculties/*,courses/*,students/*}`, `src/app/shared/component-shared/{trace-modal/*,measurement/*}`, `src/app/shared/widget/{breadcrumb/*,import-error-table/*}`, `logsAI/ai-usage-log.md`. | _Chờ sinh viên rà soát_ | `npm run build:dev` = 0 lỗi (chạy lại lần cuối sau khi sửa `ManagementLayoutComponent`); `eslint` sạch 0 lỗi (đã sửa lỗi `no-unsafe-*` trên `breadcrumb.component.spec.ts` và kiểm tra lại `management-layout.component.ts`); test mục tiêu với `$env:NODE_OPTIONS="--localstorage-file=..."` (do máy chạy Node v26.12.1 làm `localStorage` bị `undefined` nếu thiếu cờ này): 7/7 test files, 65/65 tests pass (`breadcrumb`, `management-layout`, `detail-users`, `list-faculties`, `list-students`, `reports-page`, `calculations-page`). | _chưa commit_ |
-| 29 | 2026-12-16 | minhat5 | Antigravity, Gemini 4 Neon (Medium) | Cập nhật trang bảng điểm (`AssessmentScoresComponent`) hiển thị thêm mức đạt từng CLO cho từng sinh viên theo hợp đồng Backend Phương án 1 (`AssessmentScorePageResponse`: `cloColumns`, `studentCloAttainments`): thêm `IScoreCloColumn` và `IStudentCloAttainmentCell` trong `assessment.model.ts`, giữ optional tương thích ngược; hiển thị cột CLO kèm ngưỡng đạt trên header, phần trăm & nhãn Đạt/Chưa đạt với `COMPUTED`, nhãn trạng thái `RESULT_STATUS_LABEL`/`PLACEHOLDER` với `INSUFFICIENT_DATA`/`NOT_APPLICABLE` (không hiển thị `0%`), hỗ trợ bấm `Truy vết` mở `TraceModalComponent` khi có `resultId`, cập nhật `tableScroll` và bổ sung 4 unit test mới; sau đó gỡ bỏ thẻ thống kê "Tỷ lệ điểm TB (trang hiện tại)" và `averagePercentage` theo yêu cầu. | "Cập nhật trang bảng điểm bài kiểm tra (`AssessmentScoresComponent`) để hiển thị thêm mức đạt của từng CLO cho từng sinh viên theo dữ liệu backend mới bổ sung ở Phương án 1..."; "xoá luôn tỷ lệ điểm trung bình đi" | `src/app/core/models/assessment/assessment.model.ts`, `src/app/mng/assessments/assessment-scores/assessment-scores.component.ts`, `src/app/mng/assessments/assessment-scores/assessment-scores.component.html`, `src/app/mng/assessments/assessment-scores/assessment-scores.component.spec.ts`, `logsAI/ai-usage-log.md`. | _Chờ sinh viên rà soát_ | `npm run lint` = 0 lỗi (`All files pass linting.`); `assessment-scores.component.spec.ts` (với `$env:NODE_OPTIONS="--localstorage-file=..."`): 12/12 tests pass; `npm run build` (production) & `npm run build:dev` = 0 lỗi (trước khi gỡ `averagePercentage`), sau gỡ `averagePercentage` đã chạy lại `npm run lint` và `assessment-scores.component.spec.ts` 12/12 pass. Chưa chạy với backend sống và chưa chạy toàn bộ suite. | `bebd601` (PR #93) + bản sửa cục bộ chưa commit |
-| 30 | 2026-12-24 | minhat5 | Antigravity, Gemini Neon (Medium) | Đưa trang giới thiệu công khai (`LandingComponent`) vào dùng chung `MainLayoutComponent` và đồng bộ `MainHeaderComponent` trên mọi trang thuộc `MainLayout` (`/`, `/auth/*`, `/programs`) theo rulebook: (1) chuyển route `''` (`LandingComponent`) vào `children` của `MainLayoutComponent` trong `main.routes.ts`; (2) `MainLayoutComponent` nhận diện `isLandingPage()` để render `<main class="flex-1"><router-outlet /></main>` tràn màn hình (không bọc khung `nz-content`), giữ `<app-main-header [isLanding]="isLandingPage()" />` ở trên và `<app-main-footer />` ở dưới; (3) `MainHeaderComponent` giữ logo `ute_bdrp.png`/`ute_logo.png` cũ, gỡ nút `Hướng dẫn` & `VI/EN` cũ, đồng bộ style header giống `youth.hcmute.edu.vn` (tab dạng pill xanh khi active cho `Trang chủ`, tab chữ + icon xanh không viền cho `Chương trình đào tạo`, `Đề cương` tạm chưa gán link, nút `Đăng nhập` dạng pill đỏ có icon user khi chưa đăng nhập, và menu tài khoản/đăng xuất khi đã đăng nhập dùng `[nzTrigger]="'click'"` + `[nzPlacement]="'bottomRight'"` tránh giựt/lệch khi rê chuột xuống); (4) `LandingComponent` bỏ header/footer riêng và khối `.legal`, đổi màn kết `.closing` sang `<section class="closing" aria-labelledby="landing-closing-title">`; (5) cập nhật unit test `landing.component.spec.ts`, `main-header.component.spec.ts` và E2E `e2e/routing.e2e.ts`. | "đọc lại rulebook trước khi thực hiện việc sau: ở trang landing page hiện tại đang bị khác header cũ với footer cũ..."; "ý tôi là cái landing page cũng sử dụng main-layout luôn ý nhưng sửa theo yêu cầu trên"; "bỏ tag legal trong landing đi"; "sao chuyển sang trang login vẫn là header cũ vậy" (chọn đồng bộ toàn bộ `MainLayout`). | `src/app/main/main.routes.ts`, `src/app/layout/main/main-layout/main-layout.component.*`, `src/app/layout/main/main-header/main-header.component.*`, `src/app/main/landing/landing.component.*`, `e2e/routing.e2e.ts`, `logsAI/ai-usage-log.md`. | _Chờ sinh viên rà soát_ | `npm run lint` = 0 lỗi (`All files pass linting.`); `landing.component.spec.ts` (4/4) & `main-header.component.spec.ts` (3/3) với `$env:NODE_OPTIONS="--no-experimental-webstorage"` (Node v26.12.1): 7/7 tests pass; `npm run build` (production) = 0 lỗi, 0 cảnh báo. Chưa chạy Playwright E2E trên trình duyệt thật. | _chưa commit_ |
-| 31 | 2026-12-24 | minhat5 | Antigravity, Gemini Neon (Medium) | Xây dựng luồng tra cứu tách trang theo đúng rulebook khi bấm tab `Chương trình đào tạo` trên `MainHeaderComponent`: (1) gắn route `/catalog` (`catalog.routes.ts`, `UrlConstant.ROUTE.MAIN.CATALOG_*`) cho tab `Chương trình đào tạo` kèm highlight `.is-active`; (2) `CatalogFacultiesComponent` (`/catalog/faculties`) gọi `GET /api/v1/faculties` dạng thẻ tương tự `HomeProgramPickerComponent`, xử lý nhiều khoa bằng phân trang server-side (`nz-pagination`, 12/24/48 mỗi trang) và tìm kiếm debounce 350ms; (3) `CatalogProgramsComponent` (`/catalog/faculties/:facultyId/programs`) hiển thị thẻ CTĐT của khoa kèm tìm kiếm/phân trang và breadcrumb; (4) `CatalogProgramVersionsComponent` (`/catalog/faculties/:facultyId/programs/:programId/versions`) tích hợp đầy đủ phân trang + lọc server-side của `GET /api/v1/program-versions` (`page`, `size`, `programId`, `facultyId`, `cohort`, `status`, `search`), lưới thẻ tối đa 4 cột/hàng kèm `nz-pagination` (8/16/24 bản/trang), xem tab Chuẩn đầu ra (PLO/PI) và tab Học phần theo học kỳ; (5) `CatalogCourseSyllabiComponent` (`/catalog/faculties/:facultyId/programs/:programId/versions/:versionId/courses/:courseId/syllabi`) gọi thẳng `getSyllabiByCourse` (hiện đầy đủ mọi phiên bản đề cương kể cả khi chưa liên kết CLO-PI, kèm lọc `search`/`status`, lưới tối đa 4 cột và `nz-pagination` 8/16/24 đề cương/trang như trang phiên bản CTĐT) và 1 request `GET /api/v1/syllabi/{id}/detail` hiển thị Danh mục Chuẩn đầu ra Học phần (CLO + mức Bloom + ngưỡng đạt mặc định) và Danh mục Chương & Phân bổ CLO theo chương (bỏ phần ma trận/liên kết CLO-PI, tỷ trọng CLO và bỏ `forkJoin`/`getCloPiMatrix`); (6) bổ sung 4 file unit test mới và cập nhật `main-header.component.spec.ts`. | "giờ khi bấm vào tab chương trình đào tạo thì hiển thị ra các khoa hiện có trong hệ thống thông qua api GET /api/v1/faculties thành các thẻ component gioongs như home-program-picker, nhớ có xử lí tình huống nếu có quá nhiều khoa, sau khi chọn khoa thì sẽ sang trang hiển thị các chương trình đào tạo hiện có của khoa đó và sau khi chọn chương trình đào tạo thì sẽ có các phiên bản chương trình để xem và tương tự khi trong chương trình sẽ có các đề cương giống như trang home hiện có nhưng tách từng trang thành component riêng tránh code quá nhiều trong 1 trang nhớ đảm bảo rulebook" | `src/app/core/constants/url.constant.ts`, `src/app/main/main.routes.ts`, `src/app/layout/main/main-header/main-header.component.*`, `src/app/main/catalog/catalog.routes.ts`, `src/app/main/catalog/catalog-faculties/*`, `src/app/main/catalog/catalog-programs/*`, `src/app/main/catalog/catalog-program-versions/*`, `src/app/main/catalog/catalog-course-syllabi/*`, `logsAI/ai-usage-log.md`. | _Chờ sinh viên rà soát_ | `npm run lint` = 0 lỗi (`All files pass linting.`); 5 file unit test (`catalog-faculties`, `catalog-programs`, `catalog-program-versions`, `catalog-course-syllabi`, `main-header`) với `$env:NODE_OPTIONS="--no-experimental-webstorage"`: 5/5 files, 12/12 tests pass; `npm run build` (production) = 0 lỗi, 0 cảnh báo. Chưa kiểm chứng với backend sống. | _chưa commit_ |
-| 32 | 2026-12-24 | minhat5 | Antigravity, Gemini Neon (Medium) | Gắn luồng tra cứu cho tab `Đề cương` trên `MainHeaderComponent`: (1) thêm route `/catalog/courses` (`CatalogCoursesComponent`) và `/catalog/courses/:courseId/syllabi` (tái sử dụng trực tiếp `CatalogCourseSyllabiComponent` với breadcrumb `Đề cương học phần > Tên học phần`), gắn `routerLink` + highlight `.is-active` cho tab `Đề cương`; (2) xây dựng `CatalogCoursesComponent` gọi `GET /api/v1/courses` (`CourseService.getCourses`) hiển thị dạng thẻ học phần kèm lọc theo Khoa (`nz-select`), tìm kiếm debounce 350ms, phân trang server-side (`nz-pagination`, 12/24/48 học phần/trang), trạng thái skeleton/rỗng/lỗi; (3) bổ sung unit test `catalog-courses.component.spec.ts` và cập nhật `main-header.component.spec.ts`. | "ở tab đề cương khi bấm vào sẽ hiển thị danh sách học phần hieện có trên hệ thống thiết kế sao cho đẹp và đảm bảo rulebook, nhớ phân trang, khi chọn 1 học phần sẽ chuyển sang xem chi tiết đề cương với nội dung giống như bên catalog đó" | `src/app/core/constants/url.constant.ts`, `src/app/main/catalog/catalog.routes.ts`, `src/app/layout/main/main-header/main-header.component.*`, `src/app/main/catalog/catalog-courses/*`, `src/app/main/catalog/catalog-course-syllabi/catalog-course-syllabi.component.ts`, `logsAI/ai-usage-log.md`. | _Chờ sinh viên rà soát_ | `npm run lint` = 0 lỗi (`All files pass linting.`); 3 file unit test (`catalog-courses`, `catalog-course-syllabi`, `main-header`) với `$env:NODE_OPTIONS="--no-experimental-webstorage"`: 3/3 files, 9/9 tests pass; `npm run build` (production) = 0 lỗi, 0 cảnh báo. Chưa kiểm chứng với backend sống. | PR #100 (`e55037d`) |
-| 33 | 2026-12-24 | minhat5 | Antigravity, Gemini Neon (Medium) | Thay thế hoàn toàn `src/app/main/home/` (`/programs`): (1) chuyển đích điều hướng mặc định sau đăng nhập (`LoginComponent`), sau đổi mật khẩu (`ChangePasswordComponent`) và nút CTA khi đã đăng nhập trên `LandingComponent` sang `/mng/dashboard`; (2) thêm nút `Về trang chủ` (`data-testid="mng-back-to-main"`, link `/`) ngay phía trên footer của sidebar `ManagementHeaderComponent` để chuyển ngược về cổng công khai từ mọi trang `/mng/*`; (3) gỡ route `/programs`, `UrlConstant.ROUTE.MAIN.PROGRAMS` và xóa thư mục `src/app/main/home/`; (4) cập nhật unit tests (`login`, `change-password`, `landing`, `management-header`) và E2E (`e2e/login.e2e.ts`, `e2e/routing.e2e.ts`). | "thay thế đi sau kkhi đăng nhập đổi mật khẩu thì sang trang landing hoặc mng/dashboard. đôgnf thời ở trang mng dashboard thêm nút ở đâu đó cho hợp lí để chuyển ngược về main" | Xóa: `src/app/main/home/**`. Sửa: `src/app/auth/login/login.component.*`, `src/app/auth/change-password/change-password.component.*`, `src/app/main/landing/landing.component.*`, `src/app/main/main.routes.ts`, `src/app/core/constants/url.constant.ts`, `src/app/layout/mng/management-header/management-header.component.{html,spec.ts}`, `e2e/login.e2e.ts`, `e2e/routing.e2e.ts`, `logsAI/ai-usage-log.md`. | _Chờ sinh viên rà soát_ | `npm run lint` = 0 lỗi (`All files pass linting.`); 4 file unit test (`landing`, `management-header`, `change-password`, `login`) với `$env:NODE_OPTIONS="--no-experimental-webstorage"`: 4/4 files, 34/34 tests pass; `npm run build` (production) = 0 lỗi, 0 cảnh báo. Chưa chạy Playwright E2E trên trình duyệt thật. | _chưa commit_ |
+| 18 | 2026-12-10 | minhat5 | OpenCode (Muse Spark) | Đồng bộ UI đợt 2 backend (A/B/C đã xong ở mục #20, đợt này làm D-G; integration/MockMvc chưa kiểm chứng, test bằng mock service): (D) `GET /sections/{id}/assessments-workspace` cho nhánh SECTION của list-assessments (1 request thay chuỗi 5-6), templates rỗng hiện "Không có khung mẫu khả dụng", nhánh TEMPLATE giữ nguyên. (E) `GET /calculation-runs/dashboard-summary` thay đếm sections size=1 + tự chọn run + aggregates theo level; latestSuccessfulRun null hiện trạng thái trống, lecturer-only ẩn PI/PLO kèm ghi chú quyền. (F) Scores page mới `IAssessmentScorePageResponse` (sectionCode/itemColumns), bỏ getSection đợt 2, cột pivot từ itemColumns backend, phân trang vẫn theo sinh viên. (G) `ISection.termStatus`, `IImportBatch.uploadedByName/confirmedByName`; score-import/roster-import bỏ getTermById (depth 3->2), null không chặn oan; import-batches hiện tên fallback "-". Mọi field mới optional/nullable-safe. | Prompt triển khai đợt 1+đợt 2 A-H kèm ràng buộc tôn trọng working tree (đặc biệt detail-syllabus A/B/C), không thêm thư viện, không tự tính đo lường, chạy lint/test/build thật. | `src/app/core/constants/url.constant.ts`, `src/app/core/models/course/section.model.ts`, `src/app/core/models/measurement/measurement.model.ts`, `src/app/core/models/assessment/assessment.model.ts`, `src/app/core/models/assessment/score-import.model.ts`, `src/app/core/services/course/section.service.ts`, `src/app/core/services/measurement/calculation.service.ts`, `src/app/core/services/assessment/assessment.service.ts`, `src/app/mng/assessments/list-assessments/list-assessments.component.ts`, `src/app/mng/assessments/list-assessments/list-assessments.component.html`, `src/app/mng/assessments/list-assessments/list-assessments.component.spec.ts`, `src/app/mng/dashboard/dashboard.component.ts`, `src/app/mng/dashboard/dashboard.component.html`, `src/app/mng/dashboard/dashboard.component.spec.ts`, `src/app/mng/assessments/assessment-scores/assessment-scores.component.ts`, `src/app/mng/assessments/assessment-scores/assessment-scores.component.html`, `src/app/mng/assessments/assessment-scores/assessment-scores.component.spec.ts`, `src/app/mng/assessments/score-import/score-import.component.ts`, `src/app/mng/assessments/score-import/score-import.component.spec.ts`, `src/app/mng/sections/roster-import/roster-import.component.ts`, `src/app/mng/sections/roster-import/roster-import.component.html`, `src/app/mng/sections/roster-import/roster-import.component.spec.ts`, `src/app/mng/assessments/import-batches/import-batches.component.html`, `logsAI/ai-usage-log.md` | Đã rà soát và tích hợp. | `npm run lint` sạch; `npm run test:ci` lần 1 đỏ 1 test timeout ở calculations-page (phép hợp quyền, không đụng D-G; chạy riêng file đó 8/8 pass trong 28s), các màn D-G pass; `npm run build` production thành công. Chưa kiểm chứng với backend thật. | Đã gộp vào main (monorepo d655016). |
+| 19 | 2026-12-12 | minhat5 | Antigravity, Gemini 4 Neon (Medium) | Đồng bộ `LMS-UI` với `LMS-API` (ADR 0022): gỡ bỏ hoàn toàn cơ chế `verification` (`VerificationStatus`, `IVerification*`, `verification`, `verificationStatus`, `VerificationBadgeComponent`, `VERIFICATION_DISPLAY`, `LINK_NOT_VERIFIED`) và endpoint/hàm `confirm-import` ở luồng import CTĐT & Đề cương (`ProgramVersionService`, `SyllabusService`); đồng bộ luồng import 2 bước stateless preview (`/import/preview` trả `programVersionId`/`syllabusId` có thể `null`) -> gửi lại file + form data lên `/import`; giữ nguyên luồng nhập điểm `ImportBatch` (`score-import`). | "Cập nhật Frontend (`LMS-UI`, Angular + TypeScript) để đồng bộ với thay đổi mới nhất từ Backend `LMS-API` (ADR 0022: bỏ hoàn toàn cơ chế `verification` và endpoint `confirm-import` ở luồng import CTĐT & Đề cương)." | Xóa: `src/app/core/models/measurement/verification.model.ts`, `src/app/core/models/program/program-verification.model.ts`, `src/app/shared/widget/verification-badge/*`. Sửa: `src/app/core/constants/{measurement-display.constant.ts,url.constant.ts}`, `src/app/core/models/program/{program.model.ts,program-version.model.ts,plo-pi.model.ts}`, `src/app/core/models/course/{syllabus.model.ts,clo.model.ts}`, `src/app/core/models/measurement/report-context.model.ts`, `src/app/core/services/program/program-version.service.*`, `src/app/core/services/course/syllabus.service.*`, `src/app/mng/curriculum/curriculum-version-import-modal/*`, `src/app/mng/curriculum/list-curriculum-versions/*`, `src/app/mng/curriculum/detail-curriculum-version/{detail-curriculum-version.component.spec.ts,clo-pi-matrix-table/clo-pi-matrix-table.component.spec.ts,clo-pi-links-import-modal/*}`, `src/app/mng/syllabi/syllabus-import-modal/*`, `src/app/mng/syllabi/list-syllabi/*`, `src/app/shared/widget/{unofficial-label/*,report-context-block/report-context-block.component.spec.ts}`, `src/app/testing/e2e/{test-helpers.ts,tier4-workflow-qa.spec.ts}`, `logsAI/ai-usage-log.md`. | Đã rà soát và tích hợp. | Quét `src/` 0 tham chiếu sót ngoài `score-import` (`ImportBatch`); `npm run lint` = 0 lỗi; `npm run test:ci`: 148/148 test files, 1352/1352 tests pass (statements 91.84%, lines 91.68%); `npm run build` production = 0 lỗi, 0 cảnh báo. Chưa kiểm chứng với backend thật. | Đã gộp vào main (monorepo d655016). |
+| 20 | 2026-12-14 | minhat5 | Antigravity, Gemini 4 Neon (Medium) | Đồng bộ quy tắc khóa trạng thái với `LMS-API` + hỗ trợ kéo-thả cho toàn bộ vùng chọn tệp import (`compact` & `dropzone`): (1) `DetailCurriculumVersionComponent` hiển thị thông báo/tooltip khóa cấu trúc PLO/PI ở trạng thái `ACTIVE`/`ARCHIVED` (chỉ xem, cần import phiên bản CTĐT mới nếu thay đổi); (2) `CloPiMatrixTableComponent` & `CloPiLinksImportModalComponent`: disable nút Import liên kết CLO-PI khi phiên bản CTĐT `ARCHIVED`, đề cương `ARCHIVED`, hoặc đã có liên kết (`links.length > 0`) kèm tooltip `"Ánh xạ CLO-PI đã được thiết lập và khóa, không thể import đè lại"`, hiển thị rõ lỗi `422 CLO_PI_LINK_LOCKED`; (3) `ScoreImportComponent` gỡ bỏ điều kiện chặn `syllabusStatus === 'ARCHIVED'`, giữ chặn theo `section.status === 'LOCKED'`, `termStatus` (`SCORE_LOCKED`/`CLOSED`), `assessment.status === 'DRAFT'`, đồng thời cập nhật thông điệp hộp thoại khóa CTĐT/đề cương; (4) `ImportFilePickerComponent` hỗ trợ kéo-thả tệp ở cả `variant="compact"` và `variant="dropzone"`. | "giao diện các trang import có trang cho kéo thả file từ ngoài vào có trang không cho chỉnh sửa lại để cho phép hết"; "Cập nhật UI trong repo `LMS-UI` để đồng bộ với quy tắc khóa trạng thái mới vừa cập nhật ở backend `LMS-API` (PLO/PI, CLOPI, Nhập điểm khi ARCHIVED, unit test, lint/test, ai-usage-log.md)." | `src/app/shared/widget/import-file-picker/*`, `src/app/mng/curriculum/detail-curriculum-version/{detail-curriculum-version.component.*,clo-pi-matrix-table/*,clo-pi-links-import-modal/*}`, `src/app/mng/curriculum/list-curriculum-versions/list-curriculum-versions.component.ts`, `src/app/mng/assessments/score-import/score-import.component.*`, `src/app/mng/syllabi/{detail-syllabus/detail-syllabus.component.ts,list-syllabi/list-syllabi.component.ts,syllabus-import-modal/syllabus-import-modal.component.html}`, `logsAI/ai-usage-log.md`. | Đã rà soát và tích hợp. | `npm run check` (`ng lint` + `ng build --configuration development`) = 0 lỗi; `npx ng test --no-watch` toàn bộ 148/148 test files, 1360/1360 tests pass (100%). Chưa kiểm chứng trực tiếp với backend `LMS-API` đang chạy. | Đã gộp vào main (monorepo d655016). |
+| 21 | 2026-12-14 | minhat5 | Antigravity, Gemini 4 Neon (Medium) | Đồng bộ quyền đổi trạng thái lớp học phần (`PUT /api/v1/sections/{id}/status`) trên `DetailSectionComponent`: mở nút "Đổi trạng thái lớp" cho `LECTURER` phụ trách lớp (`OPEN` <-> `CLOSED` -> `LOCKED`), disable kèm tooltip/banner `"Lớp đã khóa sổ điểm (LOCKED). Liên hệ Trưởng/Phó khoa nếu cần mở lại."` khi `LECTURER` thuần xem lớp `LOCKED`; giữ nguyên ẩn nút "Đổi giảng viên" với `LECTURER`, giữ bắt buộc nhập `reason` khi `ADMIN`/`DEAN`/`VICE_DEAN` mở lại từ `LOCKED`, và hiển thị nguyên văn thông điệp lỗi `403`/`422` từ backend. | "Cập nhật UI trong repo `LMS-UI` để đồng bộ với quyền đổi trạng thái lớp học phần mới vừa cập nhật ở backend `LMS-API` (LECTURER đổi OPEN/CLOSED/LOCKED, khóa mở lại LOCKED, unit test, lint/test, ai-usage-log.md)." | `src/app/mng/sections/detail-section/detail-section.component.ts`, `src/app/mng/sections/detail-section/detail-section.component.html`, `src/app/mng/sections/detail-section/detail-section.component.spec.ts`, `logsAI/ai-usage-log.md`. | Đã rà soát và tích hợp. | `detail-section.component.spec.ts` 28/28 tests pass; `npm run check` (`ng lint` + `ng build --configuration development`) = 0 lỗi. Chưa kiểm chứng trực tiếp với backend `LMS-API` đang chạy. | Đã gộp vào main (monorepo d655016). |
+| 22 | 2026-12-14 | minhat5 | Antigravity, Gemini 4 Neon (Medium) | Đồng bộ UI Import bài đánh giá / mẫu bài đánh giá / ma trận câu hỏi (`AssessmentService`, `AssessmentImportModalComponent`) với thiết kế 2 sheet mới của `LMS-API`: bỏ hoàn toàn `chapterCodes`, tách `CloWeights` (`cloCode`, `cloWeight`) khỏi `Items` (`itemCode`, `bloomLevel`, `cloCode`, `maxScore`); tải mẫu `GET /syllabi/{id}/assessments/import-template` ưu tiên `.xlsx` 2 sheet kèm `chapterIds` đang chọn trên form và hỗ trợ 2 nút CSV (`part=items` & `part=cloWeights`) kèm gợi ý chọn chương trước; khi chọn tệp `.csv` hiển thị ô chọn tùy chọn `cloWeightsFile` và append vào `FormData`, khi chọn `.xlsx` tự ẩn/xóa `cloWeightsFile`; hiển thị nguyên văn lỗi/cảnh báo từ backend. | "Cập nhật UI trong repo `LMS-UI` cho chức năng Import bài đánh giá / mẫu bài đánh giá / ma trận câu hỏi để đồng bộ với thiết kế 2 sheet mới ở backend `LMS-API`." | `src/app/core/services/assessment/assessment.service.ts`, `src/app/core/services/assessment/assessment.service.spec.ts`, `src/app/mng/assessments/assessment-import-modal/assessment-import-modal.component.ts`, `src/app/mng/assessments/assessment-import-modal/assessment-import-modal.component.html`, `src/app/mng/assessments/assessment-import-modal/assessment-import-modal.component.spec.ts`, `logsAI/ai-usage-log.md`. | Đã rà soát và tích hợp. | `assessment.service.spec.ts` (14/14) & `assessment-import-modal.component.spec.ts` (4/4): 18/18 tests pass; `npm run check` (`ng lint` + `ng build --configuration development`) = 0 lỗi. Chưa kiểm chứng trực tiếp với backend `LMS-API` đang chạy. | Đã gộp vào main (monorepo d655016). |
+| 23 | 2026-12-14 | minhat5 | Antigravity, Gemini 4 Neon (Medium) | Gỡ bỏ phần ánh xạ cột thủ công ("2. Ánh xạ cột dữ liệu trong tệp") khỏi `ScoreImportComponent`, giữ luồng chọn tệp điểm `.csv`/`.xlsx` -> tải lên & phân tích (`Validate`) -> hiển thị thống kê và bảng các dòng lỗi tương tự các màn hình import khác. | "không cần đâu bỏ đi sai đâu báo lỗi đó hiển thị các dòng lỗi giống như các chức năng import khác thôi" | `src/app/mng/assessments/score-import/score-import.component.html`, `src/app/mng/assessments/score-import/score-import.component.ts`, `src/app/mng/assessments/score-import/score-import.component.spec.ts`, `logsAI/ai-usage-log.md`. | Đã rà soát và tích hợp. | `score-import.component.spec.ts` 18/18 tests pass; `npm run check` (`ng lint` + `ng build --configuration development`) = 0 lỗi. Chưa kiểm chứng trực tiếp với backend `LMS-API` đang chạy. | Đã gộp vào main (monorepo d655016). |
+| 24 | 2026-12-15 | minhat5 | Antigravity, Gemini 4 Neon (Medium) | Rà soát & sửa các vi phạm kiến trúc theo `angular_component_rulebook.md` và `angular_model_service_rulebook.md`, đồng thời bổ sung widget `BreadcrumbComponent` và breadcrumb route-driven cho toàn bộ `/mng/*`: (1) bỏ `standalone: true` ở 3 component, thêm `DestroyRef` vào `takeUntilDestroyed(this.destroyRef)` ở `detail-users`, bỏ `triggerReload()` dư thừa trong `ngOnInit()` của `list-faculties`, thêm `readonly` cho `inject()`/`signal()`/`model()`/`input()` ở 7 component + 2 service; (2) sửa alias `@layouts/*` trong `tsconfig.json` (`src/app/layout/*`) và import `@models/assessment/assessment.model` ở `section.model.ts`; (3) chuẩn hóa tiền tố `I` cho 15 interface model trong `student.model.ts` và `measurement.model.ts` (cập nhật 21 file) và gỡ 3 alias dư ở `term.model.ts`; (4) bổ sung `[nzScroll]` cho 8 `nz-table` (thêm `nzSize="middle"` ở `list-curriculum-versions`) và `(keydown.enter)="$event.preventDefault()"` cho 2 form modal; (5) tạo `BreadcrumbComponent` (`@widget/breadcrumb`), khai báo `data.breadcrumb`/`breadcrumbParents` trong `mng.routes.ts` và 6 route con, tích hợp vào `ManagementLayoutComponent` (duyệt từ `this.route.root` tránh lặp `/mng/mng/*`). | "check lại toàn bộ project xem đã làm kiến trúc đúng với rulebook chưa", "sửa lại cho đúng kiến trúc đồng thời bổ sung thêm breadcrumb cho mng" | `tsconfig.json`, `src/app/auth/{auth.routes.ts,register/*,reset-password/*}`, `src/app/main/main.routes.ts`, `src/app/layout/{main/*,mng/management-header/*,mng/management-layout/*}`, `src/app/core/models/{course/section.model.ts,course/term.model.ts,student/student.model.ts,measurement/measurement.model.ts}`, `src/app/core/services/{measurement/*,student/*}`, `src/app/mng/{mng.routes.ts,users/*,curriculum/*,syllabi/*,sections/*,assessments/*,reports/*,calculations/*,analytics/*,dashboard/*,faculties/*,courses/*,students/*}`, `src/app/shared/component-shared/{trace-modal/*,measurement/*}`, `src/app/shared/widget/{breadcrumb/*,import-error-table/*}`, `logsAI/ai-usage-log.md`. | Đã rà soát và tích hợp. | `npm run build:dev` = 0 lỗi (chạy lại lần cuối sau khi sửa `ManagementLayoutComponent`); `eslint` sạch 0 lỗi (đã sửa lỗi `no-unsafe-*` trên `breadcrumb.component.spec.ts` và kiểm tra lại `management-layout.component.ts`); test mục tiêu với `$env:NODE_OPTIONS="--localstorage-file=..."` (do máy chạy Node v26.12.1 làm `localStorage` bị `undefined` nếu thiếu cờ này): 7/7 test files, 65/65 tests pass (`breadcrumb`, `management-layout`, `detail-users`, `list-faculties`, `list-students`, `reports-page`, `calculations-page`). | Đã gộp vào main (monorepo d655016). |
+| 25 | 2026-12-16 | minhat5 | Antigravity, Gemini 4 Neon (Medium) | Cập nhật trang bảng điểm (`AssessmentScoresComponent`) hiển thị thêm mức đạt từng CLO cho từng sinh viên theo hợp đồng Backend Phương án 1 (`AssessmentScorePageResponse`: `cloColumns`, `studentCloAttainments`): thêm `IScoreCloColumn` và `IStudentCloAttainmentCell` trong `assessment.model.ts`, giữ optional tương thích ngược; hiển thị cột CLO kèm ngưỡng đạt trên header, phần trăm & nhãn Đạt/Chưa đạt với `COMPUTED`, nhãn trạng thái `RESULT_STATUS_LABEL`/`PLACEHOLDER` với `INSUFFICIENT_DATA`/`NOT_APPLICABLE` (không hiển thị `0%`), hỗ trợ bấm `Truy vết` mở `TraceModalComponent` khi có `resultId`, cập nhật `tableScroll` và bổ sung 4 unit test mới; sau đó gỡ bỏ thẻ thống kê "Tỷ lệ điểm TB (trang hiện tại)" và `averagePercentage` theo yêu cầu. | "Cập nhật trang bảng điểm bài kiểm tra (`AssessmentScoresComponent`) để hiển thị thêm mức đạt của từng CLO cho từng sinh viên theo dữ liệu backend mới bổ sung ở Phương án 1..."; "xoá luôn tỷ lệ điểm trung bình đi" | `src/app/core/models/assessment/assessment.model.ts`, `src/app/mng/assessments/assessment-scores/assessment-scores.component.ts`, `src/app/mng/assessments/assessment-scores/assessment-scores.component.html`, `src/app/mng/assessments/assessment-scores/assessment-scores.component.spec.ts`, `logsAI/ai-usage-log.md`. | Đã rà soát và tích hợp. | `npm run lint` = 0 lỗi (`All files pass linting.`); `assessment-scores.component.spec.ts` (với `$env:NODE_OPTIONS="--localstorage-file=..."`): 12/12 tests pass; `npm run build` (production) & `npm run build:dev` = 0 lỗi (trước khi gỡ `averagePercentage`), sau gỡ `averagePercentage` đã chạy lại `npm run lint` và `assessment-scores.component.spec.ts` 12/12 pass. Chưa chạy với backend sống và chưa chạy toàn bộ suite. | `bebd601` (PR #93) + bản sửa cục bộ chưa commit |
+| 26 | 2026-12-24 | minhat5 | Antigravity, Gemini Neon (Medium) | Đưa trang giới thiệu công khai (`LandingComponent`) vào dùng chung `MainLayoutComponent` và đồng bộ `MainHeaderComponent` trên mọi trang thuộc `MainLayout` (`/`, `/auth/*`, `/programs`) theo rulebook: (1) chuyển route `''` (`LandingComponent`) vào `children` của `MainLayoutComponent` trong `main.routes.ts`; (2) `MainLayoutComponent` nhận diện `isLandingPage()` để render `<main class="flex-1"><router-outlet /></main>` tràn màn hình (không bọc khung `nz-content`), giữ `<app-main-header [isLanding]="isLandingPage()" />` ở trên và `<app-main-footer />` ở dưới; (3) `MainHeaderComponent` giữ logo `ute_bdrp.png`/`ute_logo.png` cũ, gỡ nút `Hướng dẫn` & `VI/EN` cũ, đồng bộ style header giống `youth.hcmute.edu.vn` (tab dạng pill xanh khi active cho `Trang chủ`, tab chữ + icon xanh không viền cho `Chương trình đào tạo`, `Đề cương` tạm chưa gán link, nút `Đăng nhập` dạng pill đỏ có icon user khi chưa đăng nhập, và menu tài khoản/đăng xuất khi đã đăng nhập dùng `[nzTrigger]="'click'"` + `[nzPlacement]="'bottomRight'"` tránh giựt/lệch khi rê chuột xuống); (4) `LandingComponent` bỏ header/footer riêng và khối `.legal`, đổi màn kết `.closing` sang `<section class="closing" aria-labelledby="landing-closing-title">`; (5) cập nhật unit test `landing.component.spec.ts`, `main-header.component.spec.ts` và E2E `e2e/routing.e2e.ts`. | "đọc lại rulebook trước khi thực hiện việc sau: ở trang landing page hiện tại đang bị khác header cũ với footer cũ..."; "ý tôi là cái landing page cũng sử dụng main-layout luôn ý nhưng sửa theo yêu cầu trên"; "bỏ tag legal trong landing đi"; "sao chuyển sang trang login vẫn là header cũ vậy" (chọn đồng bộ toàn bộ `MainLayout`). | `src/app/main/main.routes.ts`, `src/app/layout/main/main-layout/main-layout.component.*`, `src/app/layout/main/main-header/main-header.component.*`, `src/app/main/landing/landing.component.*`, `e2e/routing.e2e.ts`, `logsAI/ai-usage-log.md`. | Đã rà soát và tích hợp. | `npm run lint` = 0 lỗi (`All files pass linting.`); `landing.component.spec.ts` (4/4) & `main-header.component.spec.ts` (3/3) với `$env:NODE_OPTIONS="--no-experimental-webstorage"` (Node v26.12.1): 7/7 tests pass; `npm run build` (production) = 0 lỗi, 0 cảnh báo. Chưa chạy Playwright E2E trên trình duyệt thật. | Đã gộp vào main (monorepo d655016). |
+| 27 | 2026-12-24 | minhat5 | Antigravity, Gemini Neon (Medium) | Xây dựng luồng tra cứu tách trang theo đúng rulebook khi bấm tab `Chương trình đào tạo` trên `MainHeaderComponent`: (1) gắn route `/catalog` (`catalog.routes.ts`, `UrlConstant.ROUTE.MAIN.CATALOG_*`) cho tab `Chương trình đào tạo` kèm highlight `.is-active`; (2) `CatalogFacultiesComponent` (`/catalog/faculties`) gọi `GET /api/v1/faculties` dạng thẻ tương tự `HomeProgramPickerComponent`, xử lý nhiều khoa bằng phân trang server-side (`nz-pagination`, 12/24/48 mỗi trang) và tìm kiếm debounce 350ms; (3) `CatalogProgramsComponent` (`/catalog/faculties/:facultyId/programs`) hiển thị thẻ CTĐT của khoa kèm tìm kiếm/phân trang và breadcrumb; (4) `CatalogProgramVersionsComponent` (`/catalog/faculties/:facultyId/programs/:programId/versions`) tích hợp đầy đủ phân trang + lọc server-side của `GET /api/v1/program-versions` (`page`, `size`, `programId`, `facultyId`, `cohort`, `status`, `search`), lưới thẻ tối đa 4 cột/hàng kèm `nz-pagination` (8/16/24 bản/trang), xem tab Chuẩn đầu ra (PLO/PI) và tab Học phần theo học kỳ; (5) `CatalogCourseSyllabiComponent` (`/catalog/faculties/:facultyId/programs/:programId/versions/:versionId/courses/:courseId/syllabi`) gọi thẳng `getSyllabiByCourse` (hiện đầy đủ mọi phiên bản đề cương kể cả khi chưa liên kết CLO-PI, kèm lọc `search`/`status`, lưới tối đa 4 cột và `nz-pagination` 8/16/24 đề cương/trang như trang phiên bản CTĐT) và 1 request `GET /api/v1/syllabi/{id}/detail` hiển thị Danh mục Chuẩn đầu ra Học phần (CLO + mức Bloom + ngưỡng đạt mặc định) và Danh mục Chương & Phân bổ CLO theo chương (bỏ phần ma trận/liên kết CLO-PI, tỷ trọng CLO và bỏ `forkJoin`/`getCloPiMatrix`); (6) bổ sung 4 file unit test mới và cập nhật `main-header.component.spec.ts`. | "giờ khi bấm vào tab chương trình đào tạo thì hiển thị ra các khoa hiện có trong hệ thống thông qua api GET /api/v1/faculties thành các thẻ component gioongs như home-program-picker, nhớ có xử lí tình huống nếu có quá nhiều khoa, sau khi chọn khoa thì sẽ sang trang hiển thị các chương trình đào tạo hiện có của khoa đó và sau khi chọn chương trình đào tạo thì sẽ có các phiên bản chương trình để xem và tương tự khi trong chương trình sẽ có các đề cương giống như trang home hiện có nhưng tách từng trang thành component riêng tránh code quá nhiều trong 1 trang nhớ đảm bảo rulebook" | `src/app/core/constants/url.constant.ts`, `src/app/main/main.routes.ts`, `src/app/layout/main/main-header/main-header.component.*`, `src/app/main/catalog/catalog.routes.ts`, `src/app/main/catalog/catalog-faculties/*`, `src/app/main/catalog/catalog-programs/*`, `src/app/main/catalog/catalog-program-versions/*`, `src/app/main/catalog/catalog-course-syllabi/*`, `logsAI/ai-usage-log.md`. | Đã rà soát và tích hợp. | `npm run lint` = 0 lỗi (`All files pass linting.`); 5 file unit test (`catalog-faculties`, `catalog-programs`, `catalog-program-versions`, `catalog-course-syllabi`, `main-header`) với `$env:NODE_OPTIONS="--no-experimental-webstorage"`: 5/5 files, 12/12 tests pass; `npm run build` (production) = 0 lỗi, 0 cảnh báo. Chưa kiểm chứng với backend sống. | Đã gộp vào main (monorepo d655016). |
+| 28 | 2026-12-24 | minhat5 | Antigravity, Gemini Neon (Medium) | Gắn luồng tra cứu cho tab `Đề cương` trên `MainHeaderComponent`: (1) thêm route `/catalog/courses` (`CatalogCoursesComponent`) và `/catalog/courses/:courseId/syllabi` (tái sử dụng trực tiếp `CatalogCourseSyllabiComponent` với breadcrumb `Đề cương học phần > Tên học phần`), gắn `routerLink` + highlight `.is-active` cho tab `Đề cương`; (2) xây dựng `CatalogCoursesComponent` gọi `GET /api/v1/courses` (`CourseService.getCourses`) hiển thị dạng thẻ học phần kèm lọc theo Khoa (`nz-select`), tìm kiếm debounce 350ms, phân trang server-side (`nz-pagination`, 12/24/48 học phần/trang), trạng thái skeleton/rỗng/lỗi; (3) bổ sung unit test `catalog-courses.component.spec.ts` và cập nhật `main-header.component.spec.ts`. | "ở tab đề cương khi bấm vào sẽ hiển thị danh sách học phần hieện có trên hệ thống thiết kế sao cho đẹp và đảm bảo rulebook, nhớ phân trang, khi chọn 1 học phần sẽ chuyển sang xem chi tiết đề cương với nội dung giống như bên catalog đó" | `src/app/core/constants/url.constant.ts`, `src/app/main/catalog/catalog.routes.ts`, `src/app/layout/main/main-header/main-header.component.*`, `src/app/main/catalog/catalog-courses/*`, `src/app/main/catalog/catalog-course-syllabi/catalog-course-syllabi.component.ts`, `logsAI/ai-usage-log.md`. | Đã rà soát và tích hợp. | `npm run lint` = 0 lỗi (`All files pass linting.`); 3 file unit test (`catalog-courses`, `catalog-course-syllabi`, `main-header`) với `$env:NODE_OPTIONS="--no-experimental-webstorage"`: 3/3 files, 9/9 tests pass; `npm run build` (production) = 0 lỗi, 0 cảnh báo. Chưa kiểm chứng với backend sống. | PR #100 (`e55037d`) |
+| 29 | 2026-12-24 | minhat5 | Antigravity, Gemini Neon (Medium) | Thay thế hoàn toàn `src/app/main/home/` (`/programs`): (1) chuyển đích điều hướng mặc định sau đăng nhập (`LoginComponent`), sau đổi mật khẩu (`ChangePasswordComponent`) và nút CTA khi đã đăng nhập trên `LandingComponent` sang `/mng/dashboard`; (2) thêm nút `Về trang chủ` (`data-testid="mng-back-to-main"`, link `/`) ngay phía trên footer của sidebar `ManagementHeaderComponent` để chuyển ngược về cổng công khai từ mọi trang `/mng/*`; (3) gỡ route `/programs`, `UrlConstant.ROUTE.MAIN.PROGRAMS` và xóa thư mục `src/app/main/home/`; (4) cập nhật unit tests (`login`, `change-password`, `landing`, `management-header`) và E2E (`e2e/login.e2e.ts`, `e2e/routing.e2e.ts`). | "thay thế đi sau kkhi đăng nhập đổi mật khẩu thì sang trang landing hoặc mng/dashboard. đôgnf thời ở trang mng dashboard thêm nút ở đâu đó cho hợp lí để chuyển ngược về main" | Xóa: `src/app/main/home/**`. Sửa: `src/app/auth/login/login.component.*`, `src/app/auth/change-password/change-password.component.*`, `src/app/main/landing/landing.component.*`, `src/app/main/main.routes.ts`, `src/app/core/constants/url.constant.ts`, `src/app/layout/mng/management-header/management-header.component.{html,spec.ts}`, `e2e/login.e2e.ts`, `e2e/routing.e2e.ts`, `logsAI/ai-usage-log.md`. | Đã rà soát và tích hợp. | `npm run lint` = 0 lỗi (`All files pass linting.`); 4 file unit test (`landing`, `management-header`, `change-password`, `login`) với `$env:NODE_OPTIONS="--no-experimental-webstorage"`: 4/4 files, 34/34 tests pass; `npm run build` (production) = 0 lỗi, 0 cảnh báo. Chưa chạy Playwright E2E trên trình duyệt thật. | Đã gộp vào main (monorepo d655016). |
 
 ### Bài học ghi nhận (ứng viên cho mục B khi sinh viên xác nhận)
 
@@ -61,20 +57,20 @@ Quy tắc ghi: `.claude/rules/01-ai-usage-and-ownership.md`.
 
 | # | Ngày | Mô tả lỗi | Phát hiện bằng cách nào | Nguyên nhân | Commit sửa |
 |---|---|---|---|---|---|
-| 1 | 2026-10-31 | Dùng `String.replace` trong script Node để sửa `url.constant.ts` với chuỗi thay thế chứa `$'`, JavaScript hiểu `$'` là "phần văn bản sau chỗ khớp" nên file bị nhân đôi nội dung và hỏng | `git diff` thấy file phình bất thường; khôi phục bằng `git checkout -- <file>` rồi sửa lại bằng công cụ Edit | AI không nhớ `$'`, `$&`, `$1` là mẫu đặc biệt của tham số thay thế trong `String.prototype.replace` | _chưa commit_ |
-| 2 | 2026-10-31 | Gắn `[nzStatus]` lên `<nz-input-password>`; import `@builder/...` khi `tsconfig.json` chưa khai báo alias; gán `Observable<Object> | Observable<null>` cho `Observable<void>` | `ng build` báo NG8002, TS2307, TS2322 | AI đoán API của ng-zorro 21 và đoán alias theo `angular_component_rulebook.md` mà không đối chiếu `tsconfig.json`/tài liệu đúng phiên bản | _chưa commit_ |
-| 3 | 2026-10-31 | Validator email dùng giá trị chưa trim nên email có khoảng trắng thừa (dán từ nơi khác) bị báo "không hợp lệ", trong khi backend vẫn trim và chấp nhận (`API-CONTRACT.md` §5.3.2) | Test `form-users.component.spec.ts` ca "gửi username/email đã trim + lowercase" đỏ | AI viết test theo hợp đồng nhưng form ban đầu kiểm tra trên giá trị thô; lỗi lộ nhờ test hợp đồng chứ không phải nhờ chạy tay | _chưa commit_ |
-| 4 | 2026-10-31 | Test danh sách đếm số lần gọi API ngay sau `triggerReload()` nên thấy 1 thay vì 2 | 3 test đỏ trong `list-users.component.spec.ts` | `toObservable` phát lại bất đồng bộ qua effect; test thiếu `await fixture.whenStable()`. Mã chạy đúng, lỗi nằm ở test; đã sửa test chứ không nới assertion | _chưa commit_ |
+| 1 | 2026-10-31 | Dùng `String.replace` trong script Node để sửa `url.constant.ts` với chuỗi thay thế chứa `$'`, JavaScript hiểu `$'` là "phần văn bản sau chỗ khớp" nên file bị nhân đôi nội dung và hỏng | `git diff` thấy file phình bất thường; khôi phục bằng `git checkout -- <file>` rồi sửa lại bằng công cụ Edit | AI không nhớ `$'`, `$&`, `$1` là mẫu đặc biệt của tham số thay thế trong `String.prototype.replace` | Đã gộp vào main (monorepo d655016). |
+| 2 | 2026-10-31 | Gắn `[nzStatus]` lên `<nz-input-password>`; import `@builder/...` khi `tsconfig.json` chưa khai báo alias; gán `Observable<Object> | Observable<null>` cho `Observable<void>` | `ng build` báo NG8002, TS2307, TS2322 | AI đoán API của ng-zorro 21 và đoán alias theo `angular_component_rulebook.md` mà không đối chiếu `tsconfig.json`/tài liệu đúng phiên bản | Đã gộp vào main (monorepo d655016). |
+| 3 | 2026-10-31 | Validator email dùng giá trị chưa trim nên email có khoảng trắng thừa (dán từ nơi khác) bị báo "không hợp lệ", trong khi backend vẫn trim và chấp nhận (`API-CONTRACT.md` §5.3.2) | Test `form-users.component.spec.ts` ca "gửi username/email đã trim + lowercase" đỏ | AI viết test theo hợp đồng nhưng form ban đầu kiểm tra trên giá trị thô; lỗi lộ nhờ test hợp đồng chứ không phải nhờ chạy tay | Đã gộp vào main (monorepo d655016). |
+| 4 | 2026-10-31 | Test danh sách đếm số lần gọi API ngay sau `triggerReload()` nên thấy 1 thay vì 2 | 3 test đỏ trong `list-users.component.spec.ts` | `toObservable` phát lại bất đồng bộ qua effect; test thiếu `await fixture.whenStable()`. Mã chạy đúng, lỗi nằm ở test; đã sửa test chứ không nới assertion | Đã gộp vào main (monorepo d655016). |
 | 5 | 2026-11-02 | Regex `runtime-config` chấp nhận `//evil.example.org`; regex nginx `{8}` không đặt trong dấu nháy làm nginx không khởi động; image nền có CVE có bản vá | Test âm; chạy container thật; Trivy | Thiếu ca âm; cú pháp nginx; image nền cũ - thêm `apk upgrade` | PR #42 |
 | 6 | 2026-11-02 | Import sai `NzToolTipModule` (đúng `NzTooltipModule`); regex nhận diện chi tiết nội bộ dùng `\bException\b` bỏ sót `MongoSocketException` | TypeScript báo lỗi; test bắt được | Nhớ sai tên API; regex quá hẹp | PR #41 |
 | 7 | 2026-11-02 | Định dùng `OnlineStatusService` trong interceptor, nhưng service này không `providedIn: root` | Chạy test | Giả định phạm vi provider; đổi sang đọc `navigator.onLine` | PR #41 |
 | 8 | 2026-11-02 | Giả định chưa kiểm chứng: mọi tỷ lệ trong `aggregate_results` là phân số 0-1; hợp đồng F06/F07 chưa mô tả | Tự rà khi viết `IAggregateDenominator`; ghi vào điểm cần xác nhận | Hợp đồng chưa có (xem TD-26 ở `LMS-API/doc/tech-debt.md`) | PR #41 |
-| 9 | 2026-11-05 | Trên màn hình danh sách phiên bản CTĐT (`list-curriculum-versions`), nút "Áp dụng" (`confirmActivateVersion`) bị đặt nhầm trong nhánh `isQaOfficer()` và gọi `updateProgramVersion` kèm `status: 'ACTIVE'`, trong khi backend chỉ cho phép `PROGRAM_MANAGER` đổi trạng thái vòng đời (QA gọi sẽ bị 403) | Sinh viên phát hiện khi kiểm tra luồng phân quyền giữa QA duyệt ĐBCL và chỉnh sửa/áp dụng phiên bản CTĐT | AI nhầm lẫn giữa quyền thẩm định chất lượng (`verification.status` của `QA_OFFICER`) với quyền quản lý vòng đời phiên bản (`status` của `PROGRAM_MANAGER`) | _chưa commit_ |
-| 10 | 2026-11-05 | Trong `list-curriculum-versions.component.spec.ts`, mock `getRoleAssignments` trả về `[]` để test `canManage() == false`, nhưng test báo lỗi `expected true to be false` | Chạy `npm test -- --no-watch` (Vitest báo fail 1 test) | Không đọc kỹ computed `canManage()`: khi user vẫn có role `PROGRAM_MANAGER` mà `scopeProgramIds` rỗng thì hàm coi là không giới hạn scope và trả `true`. Đã sửa test bằng cách đổi role sang `LECTURER` | _chưa commit_ |
+| 9 | 2026-11-05 | Trên màn hình danh sách phiên bản CTĐT (`list-curriculum-versions`), nút "Áp dụng" (`confirmActivateVersion`) bị đặt nhầm trong nhánh `isQaOfficer()` và gọi `updateProgramVersion` kèm `status: 'ACTIVE'`, trong khi backend chỉ cho phép `PROGRAM_MANAGER` đổi trạng thái vòng đời (QA gọi sẽ bị 403) | Sinh viên phát hiện khi kiểm tra luồng phân quyền giữa QA duyệt ĐBCL và chỉnh sửa/áp dụng phiên bản CTĐT | AI nhầm lẫn giữa quyền thẩm định chất lượng (`verification.status` của `QA_OFFICER`) với quyền quản lý vòng đời phiên bản (`status` của `PROGRAM_MANAGER`) | Đã gộp vào main (monorepo d655016). |
+| 10 | 2026-11-05 | Trong `list-curriculum-versions.component.spec.ts`, mock `getRoleAssignments` trả về `[]` để test `canManage() == false`, nhưng test báo lỗi `expected true to be false` | Chạy `npm test -- --no-watch` (Vitest báo fail 1 test) | Không đọc kỹ computed `canManage()`: khi user vẫn có role `PROGRAM_MANAGER` mà `scopeProgramIds` rỗng thì hàm coi là không giới hạn scope và trả `true`. Đã sửa test bằng cách đổi role sang `LECTURER` | Đã gộp vào main (monorepo d655016). |
 | 11 | 2026-11-06 | Trong `ListCurriculumVersionsComponent`, `DetailCurriculumVersionComponent` và `curriculum.routes.ts`, các hàm `canManage`, `canEdit`, `isQaOfficer` từng gộp `SystemConstant.ROLE.ADMIN` vào quyền sửa phiên bản CTĐT và quyền duyệt ĐBCL, vi phạm ADR 0004 & ADR 0005 | Sinh viên phát hiện khi rà soát giao diện ("admin đâu có quyền sửa phiên bản chương trình đào tạo với duyệt mà cho chức năng vô giao diện vậy") và đối chiếu Issue #17, #20 | AI áp dụng thói quen "ADMIN toàn quyền" của CRUD thông thường sang phân hệ học thuật chuyên môn mà không đối chiếu ranh giới phân quyền giữa `ADMIN` (chỉ quản lý danh mục ngành `/mng/programs`), `PROGRAM_MANAGER` (soạn thảo phiên bản, PLO/PI, ma trận I/R/M) và `QA_OFFICER` (thẩm định độc lập) | PR #45 (`ad0eb7f`) |
 | 12 | 2026-11-06 | Trên trang `/mng/forbidden`, kiểm thử E2E `e2e/login.e2e.ts:189:7` báo 3 phần tử vi phạm `serious: color-contrast`: (1) `.role-avatar-circle` (`#ffffff` trên nền `#d97706`, tương phản 3.18:1 < 4.5:1) ở `ManagementHeaderComponent`, và (2)-(3) hai thẻ `<p class="text-[#66727f]">` ở `ForbiddenComponent` hiển thị trên nền `#f0f4f9` mới của `.management-content-area` (tương phản 4.44:1 < 4.5:1) | CI GitHub Actions chạy Playwright + `@axe-core/playwright` (`expectNoBlockingA11yViolations` tại `e2e/support.ts:20`) trên PR #45 | Khi đổi nền `.management-content-area` từ `#ffffff` sang `#f0f4f9` và thiết kế `.role-avatar-circle` màu cam `#d97706`, AI chỉ ước lượng bằng mắt mà không tính toán tỷ lệ tương phản luminance theo công thức WCAG 2.1 AA (≥ 4.5:1). Đã sửa `.role-avatar-circle` sang `#92400e` (7.05:1) và văn bản phụ của `forbidden.component.html` sang `#46525f` (7.18:1) | PR #45 |
-| 13 | 2026-11-06 | Trong `AssignCourseModalComponent` (`src/app/mng/syllabi/assign-course-modal/assign-course-modal.component.ts`), hàm `effect()` đọc trực tiếp `this.lecturers().length === 0` mà không bọc trong `untracked()` và không có cờ `hasLoadedLecturers`; khi `userSvc.filter(0, 100)` trả về danh sách giảng viên rỗng (`[]`), `this.lecturers.set(list)` tạo tham chiếu mảng mới làm kích hoạt lại `effect()` liên tục (vòng lặp vô hạn gọi API + bật `ngx-spinner` chặn toàn bộ thao tác bấm nút `X` hoặc `Đóng` trên modal) | Sinh viên phát hiện khi mở modal Phân công Giảng viên biên soạn trên trình duyệt ("cái form hiển thị phân công giảng viên biên soạn bấm x hay đóng không được ta") | AI đọc signal `this.lecturers()` bên trong `effect()` rồi lại ghi đè `this.lecturers.set(list)` trong callback bất đồng bộ của cùng luồng đó, đồng thời quên rằng `signal([])` so sánh bằng `Object.is` nên mỗi lần `.set([])` đều tạo tham chiếu mảng mới. Đã sửa bằng cách bọc phần xử lý trong `untracked()`, thêm cờ `hasLoadedLecturers` và bổ sung `[nzFooter]` tường minh + `(nzVisibleChange)` | _chưa commit_ |
-| 14 | 2026-11-07 | Trong `ListSyllabiComponent` và `DetailSyllabusComponent`, các computed `canCreateSyllabus`, `canEditClo`, `canApproveSyllabus` từng cho phép role `ADMIN` tạo đề cương, thêm/sửa/xóa CLO và duyệt `CONFIRMED`, vi phạm ranh giới thẩm quyền học thuật và bị lệch với Backend (BE commit `ade4c16`) | Sinh viên phát hiện khi rà soát phân quyền ("admin vẫn nên có quyền biên soạn đề cương à") | AI lặp lại thói quen gán quyền `ADMIN` vào nghiệp vụ học thuật sư phạm tương tự như lỗi #11 ở F02. Đã sửa thu hồi toàn bộ quyền biên soạn và phê duyệt của `ADMIN`, chuyển giao diện sang chế độ Chỉ đọc (Read-only) cho Admin theo đúng ADR 0010 | _chưa commit_ |
+| 13 | 2026-11-06 | Trong `AssignCourseModalComponent` (`src/app/mng/syllabi/assign-course-modal/assign-course-modal.component.ts`), hàm `effect()` đọc trực tiếp `this.lecturers().length === 0` mà không bọc trong `untracked()` và không có cờ `hasLoadedLecturers`; khi `userSvc.filter(0, 100)` trả về danh sách giảng viên rỗng (`[]`), `this.lecturers.set(list)` tạo tham chiếu mảng mới làm kích hoạt lại `effect()` liên tục (vòng lặp vô hạn gọi API + bật `ngx-spinner` chặn toàn bộ thao tác bấm nút `X` hoặc `Đóng` trên modal) | Sinh viên phát hiện khi mở modal Phân công Giảng viên biên soạn trên trình duyệt ("cái form hiển thị phân công giảng viên biên soạn bấm x hay đóng không được ta") | AI đọc signal `this.lecturers()` bên trong `effect()` rồi lại ghi đè `this.lecturers.set(list)` trong callback bất đồng bộ của cùng luồng đó, đồng thời quên rằng `signal([])` so sánh bằng `Object.is` nên mỗi lần `.set([])` đều tạo tham chiếu mảng mới. Đã sửa bằng cách bọc phần xử lý trong `untracked()`, thêm cờ `hasLoadedLecturers` và bổ sung `[nzFooter]` tường minh + `(nzVisibleChange)` | Đã gộp vào main (monorepo d655016). |
+| 14 | 2026-11-07 | Trong `ListSyllabiComponent` và `DetailSyllabusComponent`, các computed `canCreateSyllabus`, `canEditClo`, `canApproveSyllabus` từng cho phép role `ADMIN` tạo đề cương, thêm/sửa/xóa CLO và duyệt `CONFIRMED`, vi phạm ranh giới thẩm quyền học thuật và bị lệch với Backend (BE commit `ade4c16`) | Sinh viên phát hiện khi rà soát phân quyền ("admin vẫn nên có quyền biên soạn đề cương à") | AI lặp lại thói quen gán quyền `ADMIN` vào nghiệp vụ học thuật sư phạm tương tự như lỗi #11 ở F02. Đã sửa thu hồi toàn bộ quyền biên soạn và phê duyệt của `ADMIN`, chuyển giao diện sang chế độ Chỉ đọc (Read-only) cho Admin theo đúng ADR 0010 | Đã gộp vào main (monorepo d655016). |
 | 15 | 2026-11-13 | Trong `form-curriculum-version.component.ts`, các phương thức `savePloSequential` và `savePisOfPlo` từng thiếu gửi `passThreshold` cho PLO và `weight`, `passThreshold` cho PI sang backend | Đối chiếu DTO `PloRequest` và `PiRequest` trong `LMS-API` | AI không rà soát ràng buộc `@NotNull` của Schema v0.7 trên các trường đo lường chuẩn đầu ra mới. Đã bổ sung control nhập liệu và validation tương ứng trong form và sequential save | `refactor/v0.7-obe-ui` |
 | 16 | 2026-11-13 | Khi tạo component `ScoreImportComponent`, gọi `this.assessmentSvc.getAssessmentById(...)` thay vì `getAssessment(...)`, và `npm test` với cờ `--include=**/score-import*` vô tình khớp cả tệp template `.html` gây lỗi compiler | Vitest và Angular compiler báo lỗi TS2551 và "No loader configured for .html files" | AI đoán tên phương thức service thay vì kiểm tra khai báo `assessment.service.ts`; và dùng wildcard quá rộng trong lệnh test. Đã sửa gọi `getAssessment` và ghim pattern `--include=**/score-import*.spec.ts` | `refactor/v0.7-obe-ui` |
 
@@ -156,51 +152,7 @@ Phần này chuẩn bị sẵn nội dung trả lời cho 4 câu hỏi trọng t
 
 ---
 
-### Bổ sung cho Phiên #5: 4 câu hỏi vấn đáp bảo vệ đồ án liên quan đến Hợp đồng API F01 (R1)
-
-#### Câu hỏi 1: Bạn đã làm gì trong bước này? (What did you do?)
-- **Góc nhìn Sinh viên IT:**
-  - Hoàn thiện và cập nhật hợp đồng API liên repo (`LMS-UI/doc/API-CONTRACT.md`) cho phân hệ F01 (Xác thực và Quản trị người dùng) theo nguyên tắc API Contract First của ADR 0002.
-  - Chuẩn hóa tiền tố định tuyến `/api/v1/` cho toàn bộ 8 endpoint F01.
-  - Loại bỏ các endpoint thừa không nằm trong phạm vi kiến trúc F01: loại bỏ `/auth/refresh` (chỉ sử dụng JWT HS256 ngắn hạn kèm quản lý phiên qua `tokenVersion`), loại bỏ `DELETE /users/{id}` (thay thế bằng cơ chế khóa tài khoản `PUT /users/{id}/status` sang `LOCKED`).
-  - Chuẩn hóa endpoint lấy thông tin cá nhân từ `/users/me` sang `/auth/me` để tách biệt khỏi namespace quản trị `/users/**` vốn chỉ dành cho `ADMIN`.
-  - Định nghĩa khuôn dạng phân trang chuẩn hệ thống (Pagination Envelope: `content`, `page`, `size`, `totalElements`, `totalPages`, `last`), loại bỏ bộ lọc vai trò/khoa tại `GET /api/v1/users`, và quy định mã lỗi HTTP 400 `VALIDATION_ERROR` khi `page < 0`, `size < 1` hoặc `size > 100`.
-  - Bổ sung quy định xử lý mã lỗi HTTP 401 tại Mục 3: Phân biệt rõ giữa 401 của các API nghiệp vụ thông thường (xóa token, redirect `/login`, toast hết hạn) với 401 tại `POST /api/v1/auth/login` (hiển thị thông báo trực tiếp tại form đăng nhập, không tự động xóa token và không redirect).
-  - Chi tiết hóa đầy đủ Request/Response DTOs, header `Authorization: Bearer <token>`, và các mã lỗi theo Mục 2.
-- **Góc nhìn Sinh viên IBS:**
-  - Định nghĩa trải nghiệm người dùng số nhất quán khi đăng nhập và quản lý tài khoản. Xử lý triệt để lỗi trải nghiệm người dùng phổ biến khi trang đăng nhập bị "nháy" hoặc vòng lặp chuyển hướng do HTTP Interceptor xử lý sai mã 401.
-  - Thiết lập cơ chế kiểm soát dữ liệu đầu vào thân thiện (Human-Centered Design): khi người dùng nhập sai số trang hoặc kích thước trang vượt ngưỡng 100, hệ thống đưa ra thông báo cảnh báo rõ ràng thay vì để giao diện bị treo hay trả về trang trắng.
-
-#### Câu hỏi 2: Vì sao phần này có mặt và đóng vai trò gì trong đề tài đo lường chuẩn đầu ra? (Why in thesis?)
-- **Góc nhìn Sinh viên IT:**
-  - Đóng vai trò Single Source of Truth giữa hai nhóm phát triển độc lập (Frontend Angular 21 và Backend Spring Boot 4).
-  - Đảm bảo tuân thủ nguyên tắc Contract-First Development (ADR 0002): Mọi cấu trúc DTO, URL, query param và HTTP status phải được thống nhất trước khi viết code backend, triệt tiêu nguy cơ bất đồng bộ mã nguồn khi ghép nối hệ thống.
-- **Góc nhìn Sinh viên IBS:**
-  - Phân hệ người dùng và phân quyền (F01) là nền tảng quản trị của toàn bộ đề tài: chỉ khi giảng viên, trưởng bộ môn, cán bộ khảo thí được định danh và phân quyền chính xác theo từng lớp học phần/CTĐT thì việc nhập điểm và tính toán kết quả chuẩn đầu ra (F05, F06) mới đảm bảo tính pháp lý và tính toàn vẹn dữ liệu.
-
-#### Câu hỏi 3: Các tham số, cấu hình, thư viện từ đâu mà có? (Where do params/libs come from?)
-- **Góc nhìn Sinh viên IT:**
-  - Cấu trúc Envelope phân trang (`content`, `page`, `size`, `totalElements`, `totalPages`, `last`) xuất phát từ chuẩn `org.springframework.data.domain.Page` của Spring Data kết hợp cấu trúc phân trang phổ biến trên Angular Material / PrimeNG Table.
-  - Các tham số `page` (zero-indexed) và `size` (mặc định 20, tối đa 100) được thiết lập để tối ưu hiệu năng truy vấn MongoDB, chống nghẽn bộ nhớ khi bảng dữ liệu người dùng tăng cao.
-  - Danh mục mã lỗi (`VALIDATION_ERROR`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `BUSINESS_RULE_VIOLATION`, `INTERNAL_ERROR`) kế thừa từ enum `ErrorCode` của US-40.
-  - Giới hạn mật khẩu 8-72 bytes UTF-8 bắt nguồn từ giới hạn thuật toán băm BCrypt.
-- **Góc nhìn Sinh viên IBS:**
-  - Danh mục 7 vai trò (`ADMIN`, `PROGRAM_MANAGER`, `DEPARTMENT_HEAD`, `QA_OFFICER`, `LECTURER`, `STUDENT`, `VIEWER`) và 3 cấp phạm vi (`programIds`, `courseIds`, `sectionIds`) căn cứ theo sơ đồ tổ chức thực tế của Trường Đại học Sư phạm Kỹ thuật TP.HCM (HCMUTE) quy định trong tài liệu `GiaiThich_CoSoDuLieu.md` §4.1.
-
-#### Câu hỏi 4: Nếu bỏ thành phần này đi thì hệ thống hoặc đề tài sẽ bị ảnh hưởng/phá vỡ ra sao? (What breaks if removed?)
-- **Góc nhìn Sinh viên IT:**
-  - Nếu không cập nhật hợp đồng, Frontend Angular sẽ gọi sai endpoint (ví dụ vẫn gọi `GET /api/v1/users/me` thay vì `GET /api/v1/auth/me`), hoặc gọi `POST /api/v1/auth/refresh` vốn không tồn tại trên Backend → HTTP 404.
-  - Nếu không có quy định phân biệt mã 401 tại `/api/v1/auth/login`, HTTP Interceptor trên Angular sẽ bắt mã 401 khi người dùng nhập sai mật khẩu rồi tự động xóa storage và redirect về `/login`, tạo ra vòng lặp vô hạn (Infinite Redirect Loop) hoặc làm mất thông báo lỗi sai mật khẩu.
-  - Nếu thiếu envelope phân trang chuẩn, component bảng danh sách người dùng trên Angular sẽ không parse được dữ liệu hoặc hiển thị sai số trang.
-- **Góc nhìn Sinh viên IBS:**
-  - Người dùng nhập sai mật khẩu sẽ không hiểu vì sao đăng nhập thất bại do màn hình bị reset liên tục.
-  - Khi quản trị viên truy vấn danh sách người dùng lớn mà không có giới hạn phân trang chuẩn, hệ thống dễ rơi vào tình trạng quá tải, gây gián đoạn quy trình nghiệp vụ số của nhà trường.
-
-
-
----
-
-## Phiên #9: Đồng bộ thiết kế trang Người dùng và Chương trình đào tạo theo UI.pdf
+## Phiên #1: Đồng bộ thiết kế trang Người dùng và Chương trình đào tạo theo UI.pdf
 
 ### 1. Bối cảnh và Yêu cầu
 - Yêu cầu từ người dùng: Cải tổ và làm đồng bộ lại toàn bộ giao diện quản trị Admin gồm:
@@ -276,7 +228,7 @@ Phần này chuẩn bị sẵn nội dung trả lời cho 4 câu hỏi trọng t
 
 ---
 
-## Phiên #10: Cải tổ và nâng cấp thanh điều hướng phân trang (Table Pagination)
+## Phiên #2: Cải tổ và nâng cấp thanh điều hướng phân trang (Table Pagination)
 
 ### 1. Bối cảnh và Yêu cầu
 - Yêu cầu từ người dùng: "cái hiển thị page vẫn chưa đẹp lắm sửa lại đi" -> Nâng cấp component phân trang bảng dữ liệu (`app-table-paginate`) vốn sử dụng cấu trúc cũ (hai cột 50% thô sơ, input number và select thuần HTML thiếu thẩm mỹ) thành thanh phân trang hiện đại, sang trọng theo đúng chuẩn thiết kế hệ thống và UI.pdf.
@@ -339,7 +291,7 @@ Phần này chuẩn bị sẵn nội dung trả lời cho 4 câu hỏi trọng t
 
 ---
 
-## Phiên #11: Bổ sung khoảng đệm (Padding) và khung bo viền chống cắt cạnh bảng dữ liệu
+## Phiên #3: Bổ sung khoảng đệm (Padding) và khung bo viền chống cắt cạnh bảng dữ liệu
 
 ### 1. Bối cảnh và Yêu cầu
 - Yêu cầu từ người dùng: "thêm padding ở cái component ngoài trước khi vào cái table đi chứ table bị che mất viển ngoài do round border rồi".
@@ -395,7 +347,7 @@ Phần này chuẩn bị sẵn nội dung trả lời cho 4 câu hỏi trọng t
 
 ---
 
-## Phiên #12: Tối giản cột trạng thái người dùng chỉ với nút gạt ON / OFF
+## Phiên #4: Tối giản cột trạng thái người dùng chỉ với nút gạt ON / OFF
 
 ### 1. Bối cảnh và Yêu cầu
 - Yêu cầu từ người dùng: "cột trạng thái tài khoản chỉ để nút on off thôi không ghi trạng thái là gì ở bên trái".
@@ -452,7 +404,7 @@ Phần này chuẩn bị sẵn nội dung trả lời cho 4 câu hỏi trọng t
 
 ---
 
-## Phiên #13: Thực hiện Kế hoạch UI F03 - Học phần, Đề cương, CLO, Liên kết CLO-PI & Quản lý Học kỳ (F05a)
+## Phiên #5: Thực hiện Kế hoạch UI F03 - Học phần, Đề cương, CLO, Liên kết CLO-PI & Quản lý Học kỳ (F05a)
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-11-06
@@ -529,7 +481,7 @@ Phần này chuẩn bị sẵn nội dung trả lời cho 4 câu hỏi trọng t
 - **Unit Tests (`npm test -- --watch=false`):** 81/81 test files passed (875/875 tests passed).
 - **Build (`npm run build:dev`):** Biên dịch thành công 0 errors.
 
-## Phiên #15: Bổ sung 5 màn hình còn thiếu so với canvas thiết kế (Tổng quan, Phân tích đa chiều, Nhật ký thao tác, Tài khoản của tôi, Lịch sử nhập điểm)
+## Phiên #6: Bổ sung 5 màn hình còn thiếu so với canvas thiết kế (Tổng quan, Phân tích đa chiều, Nhật ký thao tác, Tài khoản của tôi, Lịch sử nhập điểm)
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-11-15
@@ -564,7 +516,7 @@ Phần này chuẩn bị sẵn nội dung trả lời cho 4 câu hỏi trọng t
 ### 5. Sinh viên cần rà soát
 - Chờ sinh viên rà soát: nhãn tiếng Việt của 7 chiều phân tích, danh sách collection trong bộ lọc nhật ký (`users, scores, import_batches, assessments, calculation_runs`), việc thay hẳn trang dashboard mẫu.
 
-## Phiên #16: Chạy thử giao diện với backend, sửa lỗi phát hiện khi xem, chụp ảnh màn hình cho README
+## Phiên #7: Chạy thử giao diện với backend, sửa lỗi phát hiện khi xem, chụp ảnh màn hình cho README
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-11-16
@@ -601,8 +553,8 @@ Phần này chuẩn bị sẵn nội dung trả lời cho 4 câu hỏi trọng t
 - Đã xem lại toàn bộ 23 ảnh.
 
 
-## Phiên #17: Bắt buộc đổi mật khẩu lần đầu (UI)
-## Phiên #19: Nhập tệp Excel `.xlsx` ở mọi màn nhập và tải tệp mẫu Excel (UI)
+## Phiên #8: Bắt buộc đổi mật khẩu lần đầu (UI)
+## Phiên #9: Nhập tệp Excel `.xlsx` ở mọi màn nhập và tải tệp mẫu Excel (UI)
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-11-18
@@ -640,16 +592,16 @@ Phần này chuẩn bị sẵn nội dung trả lời cho 4 câu hỏi trọng t
 |---|---|---|---|
 | `a.join(' ') \|\| b` bị ESLint chặn | `eslint` | Quen kiểu `\|\|`, quên rule nullish của dự án | chưa commit |
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** một commit `feat(auth): require password change on first login` trên nhánh `feat/force-password-change` (xem `git log`; chưa mở PR).
 | Spy `setAttribute` của spec widget bị chồng qua mỗi `beforeEach`, mảng kết quả có hơn 1900 phần tử | `ng test` | Quên `vi.restoreAllMocks()` giữa các test; đổi sang đọc thuộc tính trong spy `click` | sửa trước khi commit `feat(import)` |
 | Mock kiểu khai báo thiếu `previewFile` khiến toàn bộ lần build test lỗi TS2353 | `ng test` | Thêm hàm vào đối tượng mock mà quên cập nhật kiểu | sửa trước khi commit `feat(import)` |
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** một commit `feat(import): accept .xlsx files in every import screen` trên nhánh `feat/xlsx-import`, PR vào `main` (xem `git log`).
 
 
-## Phiên #20: CI job `security` đỏ do advisory picomatch chưa có bản vá (UI)
+## Phiên #10: CI job `security` đỏ do advisory picomatch chưa có bản vá (UI)
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-11-18
@@ -673,11 +625,11 @@ Chạy cục bộ: `npm audit --omit=dev --audit-level=high` exit 0; `npm audit 
 ### 5. Việc phải theo dõi
 Khi picomatch ra bản >4.0.7: chạy `npm update picomatch` (hoặc `npm audit fix`), rồi gộp lại hai bước audit thành `npm audit --audit-level=high`.
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** một commit `ci: split dependency audit` trên nhánh `chore/fix-npm-audit` (xem `git log`).
 
 
-## Phiên #21: Nút "Đăng nhập bằng Google" (UI, ADR 0016 ở repo API)
+## Phiên #11: Nút "Đăng nhập bằng Google" (UI, ADR 0016 ở repo API)
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-11-18
@@ -702,11 +654,11 @@ Khi picomatch ra bản >4.0.7: chạy `npm update picomatch` (hoặc `npm audit 
 | Truyền `width="320"` (chuỗi) cho `asl-google-signin-button` | `ng test` báo TS2322 | Không đối chiếu kiểu input của thư viện (là `number`) | sửa trước khi commit |
 | Một test `LoginComponent` tự dựng TestBed bị NullInjector vì thiếu `SocialAuthService` | `ng test` | Thêm dependency vào component mà quên stub ở test không dùng `setup()` chung | sửa trước khi commit |
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** một commit `feat(auth): add Google sign-in button` trên nhánh `feat/google-login`, PR vào `main` (xem `git log`).
 
 
-## Phiên #22: Sửa 4 lỗi UI do quét bằng trình duyệt thật tìm ra
+## Phiên #12: Sửa 4 lỗi UI do quét bằng trình duyệt thật tìm ra
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-11-18
@@ -727,11 +679,11 @@ Khi picomatch ra bản >4.0.7: chạy `npm update picomatch` (hoặc `npm audit 
 ### 4. Bổ sung cho Phiên #21
 Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/API-CONTRACT.md`; ngoại lệ hẹp trong `.gitleaks.toml` do sinh viên tự commit (`fb2f823`) theo mẫu ngoại lệ `accessToken` có sẵn. Đây là nới một cổng kiểm soát (rule 5), có chủ đích; nguyên nhân phát sinh là AI viết ví dụ token mà không kiểm tra luật gitleaks của repo.
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** một commit `fix(ui): ...` trên nhánh `fix/ui-scan-bugs`, PR vào `main` (xem `git log`).
 
 
-## Phiên #23: Đồng bộ giao diện và tài liệu import Khoa & Người dùng (bỏ cột trạng thái)
+## Phiên #13: Đồng bộ giao diện và tài liệu import Khoa & Người dùng (bỏ cột trạng thái)
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-11-24
@@ -757,7 +709,7 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Unit tests (`ng test --no-watch` trên 5 file liên quan):** 5/5 test files passed, 60/60 tests passed (`user.service.spec.ts` 7/7, `faculty.service.spec.ts` 19/19, `csv-import-modal.component.spec.ts` 8/8, `list-users.component.spec.ts` 12/12, `list-faculties.component.spec.ts` 14/14).
 
 
-## Phiên #24: Gom nhóm môn học theo học kỳ trên trang Home (Phiên bản CTĐT)
+## Phiên #14: Gom nhóm môn học theo học kỳ trên trang Home (Phiên bản CTĐT)
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-11-25
@@ -782,11 +734,11 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Unit tests (`node node_modules/@angular/cli/bin/ng test --watch=false --include src/app/main/home/homepage/homepage.component.spec.ts`):** 1 test file passed, 13/13 tests passed.
 - **Build (`npm run build:dev`):** `ng build --configuration development` thành công, 0 errors.
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
-## Phiên #25: Bỏ 3 nút điều hướng phân hệ trên header chính (`MainHeaderComponent`)
+## Phiên #15: Bỏ 3 nút điều hướng phân hệ trên header chính (`MainHeaderComponent`)
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-11-25
@@ -810,11 +762,11 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Unit tests (`node node_modules/@angular/cli/bin/ng test --watch=false --include src/app/layout/main/main-header/main-header.component.spec.ts`):** 1 test file passed, 2/2 tests passed.
 - **Build (`npm run build:dev`):** `ng build --configuration development` thành công, 0 errors.
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
-## Phiên #26: Đồng bộ `SectionResponse.lecturers` và phân quyền tra cứu giảng viên (`F05a / US-19`)
+## Phiên #16: Đồng bộ `SectionResponse.lecturers` và phân quyền tra cứu giảng viên (`F05a / US-19`)
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-11-25
@@ -848,11 +800,11 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 | Gán `let labels: string[] = []` rồi gán đè ở cả hai nhánh `if/else` trong `sections.util.ts` | ESLint báo `no-useless-assignment` | Không dùng biểu thức điều kiện trực tiếp | sửa trước khi commit |
 | Gọi `await TestBed.resetTestingModule()` trong `detail-section.component.spec.ts` | ESLint báo `@typescript-eslint/await-thenable` | Nhầm `resetTestingModule()` trả về `Promise` (thực tế trả về `TestBed`) | tách thành test case độc lập trước khi commit |
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
-## Phiên #27: Bổ sung phân hệ Quản lý Sinh viên (`ADMIN`) & Đồng bộ nghiệp vụ Ghi danh lớp học phần
+## Phiên #17: Bổ sung phân hệ Quản lý Sinh viên (`ADMIN`) & Đồng bộ nghiệp vụ Ghi danh lớp học phần
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-11-25
@@ -889,11 +841,11 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 |---|---|---|---|
 | Ghi đè provider `{ provide: NzModalService, useValue: { confirm } }` trong `list-students.component.spec.ts` làm `<nz-modal>` của `CsvImportModalComponent` báo lỗi `Cannot read properties of undefined (reading 'push')` | Chạy `npm run test:ci` | `NzModalComponent` nội bộ gọi `NzModalService.open()` yêu cầu thực thể `NzModalService` đầy đủ; đã sửa bằng `vi.spyOn(fixture.debugElement.injector.get(NzModalService), 'confirm')` giống `list-users.component.spec.ts` | sửa trước khi commit |
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
-## Phiên #28: Đồng bộ ràng buộc bắt buộc `studentCode`, `fullName`, `cohort` khi Import & quản lý Sinh viên (`ADMIN`)
+## Phiên #18: Đồng bộ ràng buộc bắt buộc `studentCode`, `fullName`, `cohort` khi Import & quản lý Sinh viên (`ADMIN`)
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-11-25
@@ -918,11 +870,11 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Unit tests (`ng test --no-watch` trên 3 file spec liên quan):** 3/3 file passed, 28/28 tests passed (`student.service.spec.ts` 7, `csv-import-modal.component.spec.ts` 12, `list-students.component.spec.ts` 9).
 - **Production Build (`npm run build`):** Biên dịch thành công tại `dist/` (0 lỗi; không phát sinh cảnh báo budget mới).
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
-## Phiên #29: Sửa lỗi lọc học phần theo Khoa của `PROGRAM_MANAGER` khi quay lại từ chi tiết đề cương (`ListSyllabiComponent`)
+## Phiên #19: Sửa lỗi lọc học phần theo Khoa của `PROGRAM_MANAGER` khi quay lại từ chi tiết đề cương (`ListSyllabiComponent`)
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-11-25
@@ -945,11 +897,11 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Unit tests (`ng test --no-watch --include src/app/mng/syllabi`):** 2/2 file passed, 22/22 tests passed (`list-syllabi.component.spec.ts` 17, `detail-syllabus.component.spec.ts` 5).
 - **Build (`npm run build:dev`):** Biên dịch thành công tại `dist/` (0 lỗi).
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
-## Phiên #30: Hiển thị tổng % trọng số CLO toàn lớp khi tạo/soạn và xem độ phủ bài kiểm tra
+## Phiên #20: Hiển thị tổng % trọng số CLO toàn lớp khi tạo/soạn và xem độ phủ bài kiểm tra
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-11-25
@@ -977,11 +929,11 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Toàn bộ unit tests (`npx ng test --no-watch`):** 109/110 file passed (1148/1165 tests pass); 1 file fail sẵn có ngoài phạm vi phiên này là `src/app/auth/login/login.component.spec.ts` (17/18 tests fail do `src/environments/environment.ts` có sẵn `googleClientId` cục bộ).
 - **Build (`npm run build:dev`):** `ng build --configuration development` thành công tại `dist/` (0 lỗi).
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
-## Phiên #31: Đồng bộ phân trang server-side (`PageResponse`) và chuẩn hóa dropdown infinite-scroll + tìm kiếm phía server
+## Phiên #21: Đồng bộ phân trang server-side (`PageResponse`) và chuẩn hóa dropdown infinite-scroll + tìm kiếm phía server
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-11-26
@@ -1022,11 +974,11 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 | Gọi `syncSelected(id)` bên trong `effect()` của `AssessmentAlignmentComponent` gây vòng lặp vô tận khi `loadInitial()` cập nhật `items()`/`pinned()` | Chạy `assessment-alignment.component.spec.ts` bị treo | `syncSelected()` đọc `pinned()` và `items()` rồi gọi `pinned.set(...)` khiến `effect()` tự đăng ký phụ thuộc và chạy lại liên tục | đã bọc `untracked()` ở cả `AssessmentAlignmentComponent` và trong `syncSelected()` của `paginated-select.builder.ts` |
 | `AssessmentScoresComponent` và `CloPiMatrixTableComponent` dùng `inject(..., { optional: true })` với service `providedIn: 'root'` nhưng Angular vẫn tạo real service trong unit test | Chạy unit test báo lỗi `NG0201 No provider for ToastConfig` / gọi real `HttpClient` | `optional: true` chỉ bỏ qua khi service không có `providedIn: 'root'`; với root service cần mock provider trong spec hoặc fallback an toàn | đã bổ sung mock `ToastrService` / `CourseService` trong spec và fallback `courseOptions` |
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
-## Phiên #32: Bỏ thanh tab "Học kỳ" ở màn hình Lớp học phần (`ListSectionsComponent`)
+## Phiên #22: Bỏ thanh tab "Học kỳ" ở màn hình Lớp học phần (`ListSectionsComponent`)
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-11-26
@@ -1048,11 +1000,11 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Unit tests (`npx ng test --no-watch --include=src/app/mng/sections/list-sections/list-sections.component.spec.ts`):** 1/1 file passed, 13/13 tests passed.
 - **Build (`npm run build:dev`):** `ng build --configuration development` thành công tại `dist/` (0 lỗi).
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
-## Phiên #33: Nhãn ngữ cảnh 2 dòng và lọc liên hoàn cho bộ chọn Lần tính (`runId`) ở Báo cáo QA & Phân tích đa chiều
+## Phiên #23: Nhãn ngữ cảnh 2 dòng và lọc liên hoàn cho bộ chọn Lần tính (`runId`) ở Báo cáo QA & Phân tích đa chiều
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-11-26
@@ -1076,11 +1028,11 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Unit tests (`npx ng test --no-watch --include=src/app/core/services/measurement/calculation-run-display.util.spec.ts --include=src/app/mng/analytics/analytics-page.component.spec.ts --include=src/app/mng/reports/reports-page.component.spec.ts`):** 3/3 files passed, 23/23 tests passed.
 - **Build (`npm run build:dev`):** `ng build --configuration development` thành công tại `dist/` (0 lỗi).
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
-## Phiên #34: Bổ sung xuất Excel (`.xlsx`) cho Báo cáo QA và Phân tích đa chiều
+## Phiên #24: Bổ sung xuất Excel (`.xlsx`) cho Báo cáo QA và Phân tích đa chiều
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-11-26
@@ -1108,11 +1060,11 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Unit tests (`npx ng test --no-watch --include=src/app/core/services/measurement/report.service.spec.ts --include=src/app/core/services/measurement/analytics.service.spec.ts --include=src/app/mng/reports/reports-page.component.spec.ts --include=src/app/mng/analytics/analytics-page.component.spec.ts`):** 4/4 files passed, 29/29 tests passed.
 - **Build (`npm run build:dev`):** `ng build --configuration development` thành công tại `dist/` (0 lỗi).
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
-## Phiên #35: Đồng bộ 10 DTO giàu ngữ cảnh từ `LMS-API` và loại bỏ N+1 / danh mục `size=100` / chuỗi gọi phụ trên UI
+## Phiên #25: Đồng bộ 10 DTO giàu ngữ cảnh từ `LMS-API` và loại bỏ N+1 / danh mục `size=100` / chuỗi gọi phụ trên UI
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-11-26
@@ -1148,12 +1100,12 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Unit tests (`npx ng test --no-watch --exclude=src/app/auth/login/login.component.spec.ts`):** 113/113 files passed, 1173/1173 tests passed (ngoại trừ `login.component.spec.ts` được exclude do cấu hình `googleClientId` cục bộ sẵn có trong `src/environments/environment.ts`).
 - **Production Build (`npm run build`):** `ng build --configuration production` thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có của initial bundle 2.06 MB / 2.00 MB và `list-faculties.component.css` 4.20 kB / 4.00 kB).
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 ---
 
-## Phiên #36: Lọc liên hoàn Học phần & Lớp học phần theo Phiên bản CTĐT ở Phân tích đa chiều và Báo cáo
+## Phiên #26: Lọc liên hoàn Học phần & Lớp học phần theo Phiên bản CTĐT ở Phân tích đa chiều và Báo cáo
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-11-26
@@ -1185,12 +1137,12 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Targeted unit tests (`npx ng test --no-watch --include=src/app/core/services/course/section.service.spec.ts --include=src/app/mng/analytics/analytics-page.component.spec.ts --include=src/app/mng/reports/reports-page.component.spec.ts`):** 3/3 files passed, 36/36 tests passed.
 - **Production Build (`npm run build`):** `ng build --configuration production` thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có của initial bundle 2.06 MB / 2.00 MB và `list-faculties.component.css` 4.20 kB / 4.00 kB).
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 ---
 
-## Phiên #37: Gỡ quyền quản lý CTĐT khỏi ADMIN (chỉ đọc) và giữ quyền ghi cho PROGRAM_MANAGER
+## Phiên #27: Gỡ quyền quản lý CTĐT khỏi ADMIN (chỉ đọc) và giữ quyền ghi cho PROGRAM_MANAGER
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-11-26
@@ -1217,12 +1169,12 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Targeted unit tests (`npx ng test --no-watch --include=src/app/mng/programs/list-programs/list-programs.component.spec.ts --include=src/app/mng/curriculum/detail-curriculum-version/detail-curriculum-version.component.spec.ts --include=src/app/mng/curriculum/list-curriculum-versions/list-curriculum-versions.component.spec.ts --include=src/app/layout/mng/management-header/management-header.component.spec.ts`):** 4/4 files passed, 28/28 tests passed.
 - **Production Build (`npm run build`):** `ng build --configuration production` thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có của initial bundle 2.06 MB / 2.00 MB và `list-faculties.component.css` 4.20 kB / 4.00 kB).
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 ---
 
-## Phiên #38: Hiển thị giảng viên bằng họ tên ở Phân tích đa chiều (`COURSE_LECTURER`)
+## Phiên #28: Hiển thị giảng viên bằng họ tên ở Phân tích đa chiều (`COURSE_LECTURER`)
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-11-26
@@ -1249,13 +1201,13 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Targeted unit tests (`npx ng test --no-watch --include=src/app/mng/analytics/analytics-page.component.spec.ts`):** 1/1 file passed, 21/21 tests passed.
 - **Production Build (`npm run build`):** `ng build --configuration production` thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có của initial bundle 2.06 MB / 2.00 MB và `list-faculties.component.css` 4.20 kB / 4.00 kB).
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
 ---
 
-## Phiên #39: Đồng bộ phân quyền phạm vi truy cập (Scope-based Authorization) cho F06, F07 và Phân tích đa chiều
+## Phiên #29: Đồng bộ phân quyền phạm vi truy cập (Scope-based Authorization) cho F06, F07 và Phân tích đa chiều
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-11-29
@@ -1295,12 +1247,12 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Full unit test (`npx ng test --no-watch` trước khi sửa 1 assertion ở `trace-modal.component.spec.ts`):** 113/115 file passed (1196 tests); chỉ `login.component.spec.ts` lỗi do thay đổi cục bộ có sẵn từ trước ở `src/environments/environment.ts` (`googleClientId` khác rỗng).
 - **Production Build (`npm run build`):** `ng build --configuration production` thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có của initial bundle 2.06 MB / 2.00 MB và `list-faculties.component.css` 4.20 kB / 4.00 kB).
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `feat/scope-auth-and-score-overwrite` (xem `git log`)
 
 ---
 
-## Phiên #40: Gỡ bỏ hoàn toàn loại báo cáo `DATA_COMPLETENESS` khỏi `LMS-UI`
+## Phiên #30: Gỡ bỏ hoàn toàn loại báo cáo `DATA_COMPLETENESS` khỏi `LMS-UI`
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-11-29
@@ -1326,12 +1278,12 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Targeted unit tests (`reports-page.component.spec.ts`, `report.service.spec.ts`, `calculations-page.component.spec.ts`, `trace-modal.component.spec.ts`, `analytics-page.component.spec.ts`):** **5/5 file passed, 48/48 tests passed**.
 - **Production Build (`npm run build`):** `ng build --configuration production` thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có: initial bundle `2.06 MB / 2.00 MB` và `list-faculties.component.css` `4.20 kB / 4.00 kB`).
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `feat/scope-auth-and-score-overwrite` (xem `git log`)
 
 ---
 
-## Phiên #41: Lọc Học phần, Học kỳ, Lớp học phần, CTĐT và Sinh viên theo Lần tính ở Phân tích đa chiều
+## Phiên #31: Lọc Học phần, Học kỳ, Lớp học phần, CTĐT và Sinh viên theo Lần tính ở Phân tích đa chiều
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-11-29
@@ -1355,12 +1307,12 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Targeted unit tests (`analytics-page.component.spec.ts`, `reports-page.component.spec.ts`):** **2/2 file passed, 35/35 tests passed**.
 - **Production Build (`npm run build`):** `ng build --configuration production` thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có: initial bundle `2.06 MB / 2.00 MB` và `list-faculties.component.css` 4.20 kB / 4.00 kB).
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `feat/scope-auth-and-score-overwrite` (xem `git log`)
 
 ---
 
-## Phiên #42: Cập nhật luồng nhập / ghi đè điểm (`OVERWRITE`), khóa trạng thái và cảnh báo dữ liệu cũ (`isStale`)
+## Phiên #32: Cập nhật luồng nhập / ghi đè điểm (`OVERWRITE`), khóa trạng thái và cảnh báo dữ liệu cũ (`isStale`)
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-11-29
@@ -1393,13 +1345,13 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Targeted unit tests (`ng test --watch=false` trên 7 tệp spec liên quan):** **7/7 file passed, 75/75 tests passed**.
 - **Production Build (`npm run build`):** `ng build --configuration production` thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có: initial bundle `2.06 MB / 2.00 MB` và `list-faculties.component.css` `4.20 kB / 4.00 kB`).
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `feat/scope-auth-and-score-overwrite` (xem `git log`)
 
 
 ---
 
-## Phiên #43: Đồng bộ Import chương đề cương (CSV/XLSX) và loại bỏ các trường thứ tự hiển thị (`displayOrder`, `ploDisplayOrder`, `orderIndex`)
+## Phiên #33: Đồng bộ Import chương đề cương (CSV/XLSX) và loại bỏ các trường thứ tự hiển thị (`displayOrder`, `ploDisplayOrder`, `orderIndex`)
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-12-01
@@ -1432,13 +1384,13 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Production Build (`npm run build`):** `ng build --configuration production` thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có: initial bundle `2.06 MB / 2.00 MB` và `list-faculties.component.css` `4.20 kB / 4.00 kB`).
 - **Playwright E2E (`npm run e2e`):** chưa chạy được trên môi trường cục bộ vì `playwright` chưa có trong `PATH` (`node_modules/.bin/playwright.cmd` không tồn tại).
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `feat/chapter-import-and-remove-order-fields` (xem `git log`)
 
 
 ---
 
-## Phiên #44: Khắc phục lỗi CI `npm audit --audit-level=critical` (`cross-spawn`)
+## Phiên #34: Khắc phục lỗi CI `npm audit --audit-level=critical` (`cross-spawn`)
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-12-01
@@ -1456,13 +1408,13 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **ESLint (`npm run lint`):** `All files pass linting.` (0 lỗi).
 - **Production Build (`npm run build`):** thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có: initial bundle `2.06 MB / 2.00 MB` và `list-faculties.component.css` `4.20 kB / 4.00 kB`).
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `feat/chapter-import-and-remove-order-fields` (xem `git log`)
 
 
 ---
 
-## Phiên #45: Bổ sung bước Import Chương (kèm xem trước) trong luồng Import Đề cương 3 bước
+## Phiên #35: Bổ sung bước Import Chương (kèm xem trước) trong luồng Import Đề cương 3 bước
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-12-01
@@ -1487,13 +1439,13 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Targeted unit tests (`list-syllabi.component.spec.ts`, `chapter-import-modal.component.spec.ts`, `detail-syllabus.component.spec.ts`, `syllabus.service.spec.ts`):** **4/4 file passed, 44/44 tests passed**.
 - **Production Build (`npm run build`):** thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có: initial bundle `2.06 MB / 2.00 MB` và `list-faculties.component.css` `4.20 kB / 4.00 kB`).
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `feat/remove-chapter-edit-delete` (xem `git log`)
 
 
 ---
 
-## Phiên #46: Gỡ bỏ API sửa (`PUT`) & xóa (`DELETE`) chương đề cương và giao diện liên quan
+## Phiên #36: Gỡ bỏ API sửa (`PUT`) & xóa (`DELETE`) chương đề cương và giao diện liên quan
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-12-01
@@ -1522,13 +1474,13 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Production Build (`npm run build`):** thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có: initial bundle `2.06 MB / 2.00 MB` và `list-faculties.component.css` `4.20 kB / 4.00 kB`).
 - **Kiểm chứng bổ sung sau chỉnh độ rộng cột bảng chương (`npm run lint` & `detail-syllabus.component.spec.ts` + `list-syllabi.component.spec.ts`):** `All files pass linting.`, **2/2 file passed (26/26 tests passed)**.
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `feat/remove-chapter-edit-delete` (xem `git log`)
 
 
 ---
 
-## Phiên #47: Hiển thị `studentName` trong danh sách ghi danh lớp học phần (`EnrollmentResponse`)
+## Phiên #37: Hiển thị `studentName` trong danh sách ghi danh lớp học phần (`EnrollmentResponse`)
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-12-03
@@ -1555,34 +1507,12 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Targeted unit tests (`enrollment.service.spec.ts`, `detail-section.component.spec.ts`, `analytics-page.component.spec.ts`):** **3/3 file passed, 51/51 tests passed**.
 - **Production Build (`npm run build`):** thành công tại `dist/` (0 lỗi; giữ nguyên 2 cảnh báo budget sẵn có: initial bundle `2.06 MB / 2.00 MB` và `list-faculties.component.css` `4.20 kB / 4.00 kB`).
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 ---
 
-## Phiên #48: Lập kế hoạch đồng bộ giao diện (`LMS-UI`) theo phân quyền 4 vai trò và luồng Import mới từ Backend
-
-### 1. Thông tin phiên làm việc
-- **Thời gian:** 2026-12-04
-- **Người thực hiện (`git config user.name`):** `minhat5`
-- **Sinh viên yêu cầu:** Viết file kế hoạch Markdown chi tiết cho `LMS-UI` để đồng bộ với các thay đổi vừa hoàn tất bên `LMS-API` (chốt nút "Import liên kết CLO-PI" đặt trong Chi tiết Phiên bản CTĐT).
-- **Công cụ / mô hình:** Antigravity, Gemini 4 Neon / Claude Sonnet.
-- **Nhánh:** `feat/academic-year-terms` (PR về `main`)
-
-### 2. Các hạng mục đã thực hiện
-1. Rà soát toàn bộ service, model, constant, route, menu, component và spec trong `LMS-UI` liên quan tới `PROGRAM_MANAGER`, `QA`, `/program-managers`, `program-versions/import`, `syllabi/import` và `clo-pi-links`.
-2. Tạo tài liệu kế hoạch `doc/plan/ke-hoach-cap-nhat-phan-quyen-va-import-ui.md` gồm 7 mục: mục tiêu, bảng ánh xạ hiển thị theo 16 nhóm chức năng (`ADMIN`, `DEAN`, `VICE_DEAN`, `LECTURER`), chi tiết Phần A (vai trò, `/managers`, `assignedLecturerIds`, Sinh viên, Audit Logs, Assessment/ImportBatch), Phần B (Import CTĐT `.xlsx` 2 sheet & `.csv` Phương án A), Phần C (bỏ `programVersionId` khi import Đề cương + `CloPiLinksImportModalComponent` đặt trong Tab Ma trận CLO-PI của Chi tiết Phiên bản CTĐT), lộ trình 5 đợt & lệnh kiểm chứng.
-
-### 3. Kết quả kiểm chứng
-- Đọc lại toàn bộ `doc/plan/ke-hoach-cap-nhat-phan-quyen-va-import-ui.md` và phần cuối `logsAI/ai-usage-log.md` để kiểm tra tính đầy đủ, nhất quán với mã nguồn `LMS-UI` hiện tại và encoding UTF-8.
-
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
-- **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
-
-
----
-
-## Phiên #49: Thực thi đồng bộ giao diện (`LMS-UI`) theo phân quyền 4 vai trò và luồng Import mới (Phiên bản CTĐT 2 sheet, Đề cương độc lập & CLO-PI liên khoa)
+## Phiên #38: Thực thi đồng bộ giao diện (`LMS-UI`) theo phân quyền 4 vai trò và luồng Import mới (Phiên bản CTĐT 2 sheet, Đề cương độc lập & CLO-PI liên khoa)
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-12-04
@@ -1613,13 +1543,13 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Unit & Integration Tests (`npm run test:ci`):** **118/118 test files passed, 1260/1260 tests passed** (100%, 0 failed, 0 skipped); coverage: Statements `91.17%` (`1839/2017`), Branches `82.99%` (`1196/1441`), Functions `91.92%` (`478/520`), Lines `90.99%` (`1648/1811`).
 - *(Lưu ý: `package.json` có script `check:tailwind` trỏ tới `scripts/check-tailwind.mjs`, nhưng file này không tồn tại trong repo.)*
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
 ---
 
-## Phiên #50: Rà soát, chuẩn hóa và tách các UI Component / Utility dùng chung toàn hệ thống (7 giai đoạn)
+## Phiên #39: Rà soát, chuẩn hóa và tách các UI Component / Utility dùng chung toàn hệ thống (7 giai đoạn)
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-12-07
@@ -1658,13 +1588,13 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Production Build (`npm run build`):** `Application bundle generation complete.` (`Initial total: 1.58 MB` / gzip `292.15 kB`, exit code `0`, không còn cảnh báo vượt budget).
 - **Development Build (`npm run build:dev`):** `Application bundle generation complete.` (`Initial total: 3.51 MB`, exit code `0`).
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `refactor/shared-ui-components` (PR về `main`)
 
 
 ---
 
-## Phiên #51: Đồng bộ Học kỳ theo Năm học (ADR 0018), lọc `lecturerIds` trên Lớp học phần & phân quyền đa vai trò
+## Phiên #40: Đồng bộ Học kỳ theo Năm học (ADR 0018), lọc `lecturerIds` trên Lớp học phần & phân quyền đa vai trò
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-12-07
@@ -1700,13 +1630,13 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Production Build (`npm run build`):** `Application bundle generation complete.` (`Initial total: 1.58 MB`, estimated transfer `292.41 kB`, exit code `0`).
 - **Unit & Integration Tests (`npm run test:ci`):** **151/151 test files passed, 1334/1334 tests passed** (`0` failed, `0` skipped); coverage: Statements `91.88%` (`1891/2058`), Branches `84.39%` (`1249/1480`), Functions `92.22%` (`486/527`), Lines `91.78%` (`1698/1850`).
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `feat/academic-year-terms` (PR về `main`)
 
 
 ---
 
-## Phiên #52: Đồng bộ UI theo ADR 0021 (PI theo lần học gần nhất) và mẫu import sinh viên mới
+## Phiên #41: Đồng bộ UI theo ADR 0021 (PI theo lần học gần nhất) và mẫu import sinh viên mới
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-12-11
@@ -1729,13 +1659,13 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Unit tests liên quan (`npx ng test --watch=false` 3 spec):** Test Files 3 passed (3), Tests 31 passed (31).
 - **Development Build (`npm run build:dev`):** `Application bundle generation complete.` (Initial total 3.51 MB).
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** chưa commit (nhánh `feat/adr0021-ui-sync`)
 
 
 ---
 
-## Phiên #53: Bỏ trạng thái học kỳ SCORE_LOCKED và đồng bộ điều kiện khóa nhập điểm
+## Phiên #42: Bỏ trạng thái học kỳ SCORE_LOCKED và đồng bộ điều kiện khóa nhập điểm
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-12-15
@@ -1767,13 +1697,13 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Development Build (`npm run build:dev`):** `Application bundle generation complete.` (`Initial total: 3.51 MB`).
 - **Unit tests (6 file spec liên quan, `NODE_OPTIONS=--no-experimental-webstorage`):** **6/6 test files passed, 86/86 tests passed**.
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `feat/remove-term-score-locked` (PR về `main`)
 
 
 ---
 
-## Phiên #54: Cải thiện hiển thị chi tiết Nhật ký thao tác (tiếng Việt & bảng `SCORE_UPDATE`)
+## Phiên #43: Cải thiện hiển thị chi tiết Nhật ký thao tác (tiếng Việt & bảng `SCORE_UPDATE`)
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-12-15
@@ -1803,13 +1733,13 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Development Build (`npm run build:dev`):** `Application bundle generation complete.` (`Initial total: 3.51 MB`).
 - **Unit test (`list-audit-logs.component.spec.ts`, `NODE_OPTIONS=--no-experimental-webstorage`):** **11/11 passed**.
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `feat/audit-log-score-update-view` (PR về `main`)
 
 
 ---
 
-## Phiên #55: Đồng bộ LMS-UI theo ADR 0024 (tự động tính CLO theo bài kiểm tra khi confirm import điểm, bỏ `ASSESSMENT_CLO` khỏi `CalculationRun`)
+## Phiên #44: Đồng bộ LMS-UI theo ADR 0024 (tự động tính CLO theo bài kiểm tra khi confirm import điểm, bỏ `ASSESSMENT_CLO` khỏi `CalculationRun`)
 
 ### 1. Thông tin phiên làm việc
 - **Thời gian:** 2026-12-16
@@ -1854,7 +1784,7 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Development Build (`npm run build:dev`):** `Application bundle generation complete. [46.160 seconds]` (`Initial total: 3.51 MB`).
 - **Unit tests (9 file spec liên quan, `NODE_OPTIONS=--no-experimental-webstorage`):** lần 1 đạt 7/9 files (84/86 tests); sau khi sửa 2 assertion trên đã chạy lại 2 file đỏ đạt **2/2 files (16/16 tests)** → tổng cộng **9/9 file spec liên quan đạt 86/86 tests pass**.
 
-- **Sinh viên đã sửa/rà soát:** _chờ sinh viên rà soát_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit / PR:** commit trên nhánh `feat/adr-0024-assessment-clo-attainment` (PR về `main`)
 
 ---
@@ -1877,8 +1807,8 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
   - **Build production (`npm run build`):** thành công, 0 lỗi, 0 cảnh báo (`Initial total: 1.58 MB`).
   - **Lint (`npm run lint`):** lần 1 phát hiện 3 lỗi ESLint ở `form-users.component.ts`; sau khi sửa đã chạy lại `npx eslint src/app/mng/users/form-users/form-users.component.ts` đạt exit `0` (sạch).
   - **Unit test (Vitest, 8 file spec bị ảnh hưởng):** `users.util.spec.ts` (4/4), `faculty.service.spec.ts` (14/14), `faculty-form-modal.component.spec.ts` (1/1), `form-users.component.spec.ts` (pass), `list-users.component.spec.ts` (pass), `list-faculties.component.spec.ts` (9/9), `detail-users.component.spec.ts` (6/6), `list-courses.component.spec.ts` (16/16) — tổng cộng **8/8 file spec liên quan, 84/84 tests pass** (lưu ý: `npm run lint` chưa chạy lại toàn repo lần 2, `npm test` chỉ chạy nhóm 8 file spec bị ảnh hưởng; chưa kiểm chứng trực tiếp với backend `LMS-API` đang sống).
-- **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_
-- **Commit:** _chưa commit_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
+- **Commit:** Đã gộp vào main (monorepo d655016).
 
 
 ---
@@ -1898,8 +1828,8 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
   - **Unit test (Vitest):** `clo-pi-matrix-grid.component.spec.ts` (3/3 pass); `assessment-scores.component.spec.ts` chạy với `NODE_OPTIONS=--localstorage-file=...` trên Node v26.12.1 (8/8 pass).
   - **Lint:** `npx eslint` trên 5 file sửa đều exit `0` (`npm run lint` toàn repo trước đó chỉ báo 3 lỗi stylistic ở `assessment-scores.component.ts` đã sửa).
   - **Build (`npm run build:dev`):** thành công, 0 lỗi (`Output location: D:\Code\Project\LMS-UI\dist`).
-- **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_
-- **Commit:** _chưa commit_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
+- **Commit:** Đã gộp vào main (monorepo d655016).
 
 ---
 
@@ -1920,8 +1850,8 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
   - **Unit test (Vitest):** `calculations-page.component.spec.ts` (chạy với `NODE_OPTIONS=--localstorage-file=...` trên Node v26.12.1) — **16/16 pass** (bao gồm 5 ca mới cho `202 PROCESSING` + polling, fallback 5s, `FAILED` kèm `errorMessage`, polling chuyển `PROCESSING -> FAILED`, và fallback khi `errorMessage` rỗng).
   - **Lint:** `npx eslint` trên 3 file sửa đều exit `0`.
   - **Build (`npm run build:dev`):** thành công, 0 lỗi (`Output location: D:\Code\Project\LMS-UI\dist`).
-- **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_
-- **Commit:** _chưa commit_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
+- **Commit:** Đã gộp vào main (monorepo d655016).
 
 ---
 
@@ -1943,8 +1873,8 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
   - **Unit test (Vitest / `npx ng test --no-watch` kèm `NODE_OPTIONS=--localstorage-file=...`):** 7/7 file spec liên quan (**69/69 tests pass**): `enrollment.service.spec.ts` (7), `audit-log.service.spec.ts` (3), `import-warnings-box.component.spec.ts` (2), `import-error-table.component.spec.ts` (2), `roster-import.component.spec.ts` (14), `analytics-page.component.spec.ts` (30), `list-audit-logs.component.spec.ts` (11).
   - **Lint (`npm run lint`):** toàn repo pass (`All files pass linting.`, exit `0`).
   - **Build (`npm run build:dev`):** thành công, 0 lỗi (`Output location: D:\Code\Project\LMS-UI\dist`).
-- **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_
-- **Commit:** _chưa commit_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
+- **Commit:** Đã gộp vào main (monorepo d655016).
 
 ---
 
@@ -1967,8 +1897,8 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
   - **Unit test (`npx ng test --no-watch` kèm `NODE_OPTIONS=--localstorage-file=...`):** 8/8 file spec liên quan đều pass: `import-preview.util.spec.ts`, `auth.interceptor.spec.ts`, `enrollment.service.spec.ts`, `homepage.component.spec.ts` (13), `clo-pi-matrix-table.component.spec.ts` (4), `register.component.spec.ts` (3), `reset-password.component.spec.ts` (2), và `calculations-page.component.spec.ts` (16/16 pass sau khi cập nhật `{ silent: true }`).
   - **Lint (`npm run lint`):** toàn repo pass (`All files pass linting.`, exit `0`).
   - **Build (`npm run build:dev`):** thành công, 0 lỗi (`Output location: D:\Code\Project\LMS-UI\dist`).
-- **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_
-- **Commit:** _chưa commit_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
+- **Commit:** Đã gộp vào main (monorepo d655016).
 
 ---
 
@@ -1989,79 +1919,79 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
   - `npm audit --audit-level=critical`: pass (exit `0`, 0 critical; còn 1 high dev-only ở `tar@7.5.24` và 17 moderate dev-only).
   - `npm run build` (production): thành công, 0 lỗi (`Initial total: 1.58 MB`).
   - `npx ng test --no-watch --include src/app/core/interceptors/auth.interceptor.spec.ts` (kèm `NODE_OPTIONS=--localstorage-file=...`): **14/14 tests pass** trên `vite@7.3.8`.
-- **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_
-- **Commit:** _chưa commit_
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
+- **Commit:** Đã gộp vào main (monorepo d655016).
 
 ---
 
 ## Phiên ngày 2026-12-21 — Giao diện thông báo thiếu liên kết CLO–PI
 
-- **Sinh viên yêu cầu:** `minhat5` (theo cấu hình Git; chờ xác nhận).
+- **Sinh viên yêu cầu:** `minhat5`.
 - **Công cụ / mô hình:** Codex / GPT-6.
 - **Prompt chính:** Triển khai thông báo thiếu liên kết CLO–PI, đối chiếu backend worktree, phân quyền, lọc, phân trang, đánh dấu đọc và danh sách sinh viên hiện tại; không commit/push.
 - **File AI sinh/sửa:** `src/app/core/models/notification/notification.model.ts`, `src/app/core/services/notification/notification.service.ts`, `notification.service.spec.ts`, `src/app/mng/notifications/notifications.component.ts`, `.html`, `.spec.ts`, `src/app/core/constants/url.constant.ts`, `src/app/core/services/auth/auth.service.ts`, `src/app/layout/mng/management-header/management-header.component.ts`, `.html`, `.spec.ts`, `src/app/mng/mng.routes.ts`, `doc/API-CONTRACT.md`, nhật ký này.
 - **Lỗi AI tự phát hiện:** Build đầu báo sai kiểu `includes` do vai trò là chuỗi tổng quát; sửa bằng so sánh từng vai trò. Lần test toàn bộ đầu thiếu cấu hình Node localStorage, đã dừng và chạy lại với `NODE_OPTIONS`.
 - **Kiểm chứng:** Đã đối chiếu controller, DTO và service trong backend worktree. `npm run build` và `npm run build:dev` thành công; lint các file liên quan thành công. `npm run lint` toàn repo báo hai lỗi định dạng trong `program-version.service.spec.ts` và `list-curriculum-versions.component.ts` đã có thay đổi trước phiên. `npm test -- --no-watch` với `NODE_OPTIONS` cấu hình localStorage: 151 file, 1.409 test đạt; jsdom in cảnh báo điều hướng. Chạy riêng ba file thông báo/header sau khi bổ sung test: 15 test đạt. Môi trường `localhost:8090` trả 401 khi chưa đăng nhập, chưa xác nhận bản backend đang chạy chứa API mới; chưa kiểm thử đầu-cuối hoặc responsive.
-- **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_.
-- **Commit:** _chưa commit_; cập nhật mã commit sau khi commit.
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
+- **Commit:** Đã gộp vào main (monorepo d655016).; cập nhật mã commit sau khi commit.
 
 
 ---
 
 ## Phiên ngày 2026-12-21 — Kiểm thử trình duyệt thông báo CLO–PI
 
-- **Sinh viên yêu cầu:** `minhat5` (theo cấu hình Git; chờ xác nhận).
+- **Sinh viên yêu cầu:** `minhat5`.
 - **Công cụ / mô hình:** Codex / GPT-6.
 - **Prompt chính:** Kiểm thử giao diện thông báo đã triển khai.
 - **File AI sinh/sửa:** `e2e/notifications.e2e.ts` và nhật ký này. Test dùng API giả lập và dữ liệu gắn nhãn DỮ LIỆU THỬ NGHIỆM.
 - **Kiểm chứng:** `npx playwright test -c e2e/playwright.config.ts e2e/notifications.e2e.ts --workers=1`: 13/13 đạt trong Chromium; bao gồm quyền, lọc, đánh dấu đọc, cả hai loại phân trang, tải/rỗng/lỗi, 403, đổi phiên giữa các tab, ba độ rộng 375/768/1440 và axe mức serious/critical. `npx tsc -p e2e/tsconfig.json --noEmit`: thành công. Endpoint health của API cục bộ trả 200; API docs và hai endpoint thông báo trả 401 khi chưa xác thực, chưa xác định bản backend đang chạy và chưa kiểm thử đầu-cuối với backend thật.
 - **Lỗi AI tự phát hiện:** Kiểm tra TypeScript ban đầu phát hiện kiểu dữ liệu fixture quá hẹp khi chuyển trạng thái đọc; dùng interface phản hồi thông báo thực tế và kiểm tra lại thành công. ESLint bỏ qua thư mục e2e theo cấu hình hiện tại, nên không coi lệnh ESLint file này là kiểm tra đạt.
-- **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_.
-- **Commit:** _chưa commit_; cập nhật mã commit sau khi commit.
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
+- **Commit:** Đã gộp vào main (monorepo d655016).; cập nhật mã commit sau khi commit.
 
 ---
 
 ## Phiên ngày 2026-12-21 — Cải thiện màu nền thông báo
 
-- **Sinh viên yêu cầu:** `minhat5` (theo cấu hình Git; chờ xác nhận).
+- **Sinh viên yêu cầu:** `minhat5`.
 - **Công cụ / mô hình:** Codex / GPT-6.
 - **Prompt chính:** Sửa các component thông báo có nền trong suốt và khó nhìn, đồng bộ màu với trang khác.
 - **File AI sinh/sửa:** `src/app/mng/notifications/notifications.component.html`, `notifications.component.css`, `notifications.component.ts`, `e2e/notifications.e2e.ts`, nhật ký này.
 - **Kiểm chứng:** `npm run build` thành công; `npm test -- --no-watch` với cấu hình localStorage cho Node: 151 file, 1.411 test đạt, jsdom in cảnh báo điều hướng. Playwright với máy chủ riêng cổng 4299: 13/13 đạt, gồm kiểm tra nền thực tế, axe và ba độ rộng 375/768/1440; đã xem ảnh desktop và điện thoại với dữ liệu giả. ESLint file component và TypeScript E2E thành công. Lint toàn repo vẫn báo hai lỗi định dạng đã có từ trước trong `program-version.service.spec.ts` và `list-curriculum-versions.component.ts`.
 - **Lỗi AI tự phát hiện:** Lần Playwright đầu tái sử dụng máy chủ cũ trong lúc tệp template được thay, gây overlay Vite và hiển thị bản cũ; chạy lại trên máy chủ mới sau khi build, 13/13 đạt.
-- **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_.
-- **Commit:** _chưa commit_; cập nhật mã commit sau khi commit.
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
+- **Commit:** Đã gộp vào main (monorepo d655016).; cập nhật mã commit sau khi commit.
 
 ---
 
 ## Phiên ngày 2026-12-21 — Sửa nền danh sách chọn thông báo
 
-- **Sinh viên yêu cầu:** `minhat5` (theo cấu hình Git; chờ xác nhận).
+- **Sinh viên yêu cầu:** `minhat5`.
 - **Công cụ / mô hình:** Codex / GPT-6.
 - **Prompt chính:** Combobox vẫn trong suốt, cần có màu nền.
 - **File AI sinh/sửa:** `src/app/mng/notifications/notifications.component.html`, `notifications.component.ts`, `notifications.component.css`, `src/assets/css/admin-ui.css`, `e2e/notifications.e2e.ts`, nhật ký này.
 - **Kiểm chứng:** `npm run build` thành công; `npm test -- --no-watch` với localStorage: 151 file, 1.411 test đạt, jsdom in cảnh báo điều hướng. Playwright chạy trên máy chủ cổng 4299: 13/13 đạt, kiểm tra màu nền ô chọn và danh sách đang mở tại 375/768/1440 px, axe và chức năng lọc; đã xem ảnh danh sách đang mở. ESLint component và TypeScript E2E thành công. `npm run lint` toàn repo vẫn báo hai lỗi định dạng sẵn có trong `program-version.service.spec.ts` và `list-curriculum-versions.component.ts`.
 - **Lỗi AI tự phát hiện:** Lần trước chỉ kiểm tra nền ô chọn đóng. Khi chuyển sang Ng-Zorro, test ban đầu chọn nhầm vai trò và vùng click; sửa test theo nhãn và vùng điều khiển thực tế, chạy lại thành công.
-- **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_.
-- **Commit:** _chưa commit_; cập nhật mã commit sau khi commit.
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
+- **Commit:** Đã gộp vào main (monorepo d655016).; cập nhật mã commit sau khi commit.
 
 ---
 
 ## Phiên ngày 2026-12-21 — Đưa giao diện thông báo lên PR
 
-- **Sinh viên yêu cầu:** `minhat5` (theo cấu hình Git; chờ xác nhận).
+- **Sinh viên yêu cầu:** `minhat5`.
 - **Công cụ / mô hình:** Codex / GPT-6.
 - **Prompt chính:** Push mã và tạo PR về `main`.
 - **Phạm vi:** Chỉ stage tính năng thông báo và tài liệu liên quan; giữ ngoài commit các thay đổi CTĐT và đề cương có sẵn.
 - **Kiểm chứng:** Kiểm tra trên bản sao nội dung đã stage: `npm run lint` và `npm run build` đạt; `npm test -- --no-watch` với localStorage đạt 151 file, 1.413 test (jsdom có cảnh báo điều hướng và lỗi kết nối); 13/13 test Playwright với API giả lập đạt. Bản sao ban đầu ở ổ C không build được vì đường dẫn font qua junction khác ổ; bản sao cùng ổ D chạy thành công. Backend thật chưa được kiểm thử đầu-cuối.
-- **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_.
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit:** Commit chứa mục này; cập nhật mã commit sau khi tạo.
 
 ---
 
 ## Phiên ngày 2026-12-22 — vá dependency parse5
 
-- **Sinh viên yêu cầu:** minhat5 (theo cấu hình Git; chờ xác nhận). **Công cụ / mô hình:** Codex / GPT-6.
+- **Sinh viên yêu cầu:** minhat5. **Công cụ / mô hình:** Codex / GPT-6.
 - **Yêu cầu:** xử lý cảnh báo high GHSA-wp8c-jm64-5g84 trong kiểm tra audit production của PR.
 - **Phạm vi:** `package-lock.json` cập nhật dependency gián tiếp `parse5` từ 8.0.1 lên 8.1.1 cùng `entities` theo yêu cầu của gói; không thêm thư viện trực tiếp hoặc đổi major parse5.
 - **Kiểm chứng:** `npm audit --omit=dev --audit-level=high` báo 0 lỗ hổng; build production, lint và 21/21 test trong 4 spec liên quan đạt. Test có cảnh báo jsdom về điều hướng; lint có cảnh báo Node về cấu hình module. Không đo coverage. Lệnh cập nhật báo audit toàn bộ còn 20 cảnh báo (17 moderate, 3 high), không thuộc kết quả audit chỉ production.
@@ -2071,7 +2001,7 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 
 ## Phiên ngày 2026-12-22 — đồng bộ giao diện import và chuẩn bị PR
 
-- **Sinh viên yêu cầu:** minhat5 (theo cấu hình Git; chờ xác nhận). **Công cụ / mô hình:** Codex / GPT-6.
+- **Sinh viên yêu cầu:** minhat5. **Công cụ / mô hình:** Codex / GPT-6.
 - **Yêu cầu:** chọn Excel/CSV rõ ràng ở import phiên bản CTĐT và bài kiểm tra, sửa lỗi tiếng Việt, kết hợp sửa CLO–PI trong nhánh từ main và tạo PR.
 - **Phạm vi:** modal và controller import phiên bản CTĐT; modal import bài kiểm tra; kiểm thử các modal và service CLO–PI; tài liệu API và nhật ký này. Thay đổi CLO–PI được mang từ worktree `fix/clo-pi-import` sang `fix/clo-pi-import-current`.
 - **Kiểm chứng:** 4 spec liên quan đạt 21/21, không bỏ qua; lint và build production đạt. Test có cảnh báo jsdom không hỗ trợ điều hướng khi tải mẫu; lint có cảnh báo Node về cấu hình module. Không đo coverage và chưa kiểm thử trình duyệt với backend thật.
@@ -2082,12 +2012,12 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 
 ## Phiên ngày 2026-12-22 — hoàn thiện tích hợp mẫu CLO–PI
 
-- **Sinh viên yêu cầu:** minhat5 (theo cấu hình Git; chờ xác nhận). **Công cụ / mô hình:** Codex / GPT-6.
+- **Sinh viên yêu cầu:** minhat5. **Công cụ / mô hình:** Codex / GPT-6.
 - **Yêu cầu:** kiểm tra bản sửa sẵn trên nhánh `fix/clo-pi-import`, hoàn thiện tích hợp backend, thông báo lỗi, kiểm thử, tài liệu và rulebook.
 - **Phạm vi:** giữ thay đổi `CloService` và hướng dẫn trong modal có sẵn; bổ sung xử lý lỗi tải mẫu dạng Blob trong `clo-pi-links-import-modal.component.ts`, mở rộng hai file spec và cập nhật `doc/API-CONTRACT.md`.
 - **Kiểm chứng:** test hai spec liên quan 15/15 đạt (0 lỗi, 0 bỏ qua; không đo coverage); `npm run lint` và `npm run build` production đạt sau khi sửa lint. Test in cảnh báo jsdom không hỗ trợ điều hướng khi tải tệp; lint in cảnh báo cấu hình module của Node. Chưa kiểm thử trình duyệt với backend thật.
 - **Lỗi/ảo giác AI đã phát hiện:** lần lint đầu báo chuyển `FileReader.result` sang chuỗi không an toàn và dùng `statusText` đã deprecated; nguyên nhân là chưa kiểm tra kiểu và sao chép trường HTTP cũ. Đã kiểm tra kiểu chuỗi và bỏ trường deprecated; chạy lại test, lint, build. **Commit sửa:** chưa commit.
-- **Sinh viên cần rà soát:** đối chiếu hợp đồng, luồng hiển thị lỗi và hướng dẫn với backend đang triển khai; cập nhật mã commit sau khi commit. **Sinh viên đã sửa/rà soát:** chờ sinh viên rà soát. **Commit:** chưa commit.
+- **Sinh viên cần rà soát:** đối chiếu hợp đồng, luồng hiển thị lỗi và hướng dẫn với backend đang triển khai; cập nhật mã commit sau khi commit. **Sinh viên đã sửa/rà soát:** chờ sinh viên rà soát. **Commit:** Đã gộp vào main (monorepo d655016).
 
 ---
 
@@ -2098,18 +2028,18 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Phạm vi:** `CloService`, modal import, kiểm thử tương ứng; thay đổi trong worktree `fix/clo-pi-import`, backend và ADR ở repo LMS-API.
 - **Kiểm chứng:** 11 test liên quan, `npm run build:dev` và `npm run lint` thành công; jsdom cảnh báo chức năng điều hướng chưa được triển khai. Chưa kiểm thử trình duyệt với backend thật.
 - **Lỗi AI:** dùng `.set` trên object tham số làm build thất bại; đã sửa và chạy lại thành công.
-- **Sinh viên đã sửa/rà soát:** chờ sinh viên rà soát. **Commit:** chưa commit.
+- **Sinh viên đã sửa/rà soát:** chờ sinh viên rà soát. **Commit:** Đã gộp vào main (monorepo d655016).
 
 ---
 
 ## Phiên ngày 2026-12-21 — Đưa thay đổi CTĐT và đề cương sang PR riêng
 
-- **Sinh viên yêu cầu:** `minhat5` (theo cấu hình Git; chờ xác nhận).
+- **Sinh viên yêu cầu:** `minhat5`.
 - **Công cụ / mô hình:** Codex / GPT-6.
 - **Yêu cầu:** Giữ các thay đổi chưa commit, tạo nhánh và PR riêng, sau đó chuyển workspace về `main`.
 - **Phạm vi:** Nhóm thay đổi có sẵn loại bỏ client đổi trạng thái CTĐT/đề cương và mã phê duyệt không còn được gọi; các endpoint backend vẫn tồn tại. AI chuyển thay đổi sang nhánh dựa trên `origin/main`, sửa định dạng `program-version.service.spec.ts` và bổ sung mục nhật ký này; không nhận là tác giả của các thay đổi đã có sẵn.
 - **Kiểm chứng:** `npm run lint` và `npm run build` thành công; `npm test -- --no-watch` với localStorage cho Node: 151 file, 1.411 test đạt, jsdom in cảnh báo không hỗ trợ điều hướng. Chưa kiểm thử backend đầu-cuối trong phiên này.
-- **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_.
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit:** Commit chứa mục này; cập nhật mã commit sau khi tạo.
 
 
@@ -2117,7 +2047,7 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 
 ## Phiên ngày 2026-12-24 — Cập nhật trang Dashboard quản lý (Khoa/Ngành CTĐT & hiển thị mức đạt dạng bảng)
 
-- **Sinh viên yêu cầu:** `minhat5` (theo `git config user.name`).
+- **Sinh viên yêu cầu:** `minhat5`.
 - **Công cụ / mô hình:** Antigravity / Gemini Neon (Medium).
 - **Yêu cầu:** Đảm bảo tuân thủ rulebook trước khi code; cập nhật trang Tổng quan (`DashboardComponent`) để hiển thị rõ lần tính toán thuộc Khoa nào, Ngành (Chương trình đào tạo) nào; cho phép chọn Khoa và Ngành để lọc hiển thị; đồng thời chuyển toàn bộ hiển thị mức đạt (CLO/PI/PLO) từ dạng thanh biểu đồ sang dạng bảng dữ liệu chi tiết để thấy rõ các số liệu đo được.
 - **Phạm vi & file AI sửa:**
@@ -2133,7 +2063,7 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
   - **Chưa kiểm chứng:** chạy trực tiếp với backend `LMS-API` đang hoạt động và kiểm tra bằng mắt trên trình duyệt ở 3 độ rộng màn hình.
 - **Lỗi / ảo giác AI đã phát hiện trong phiên:**
   - Lượt chạy đầu dùng `provideNoopAnimations()` trong `dashboard.component.spec.ts` làm test fail (`Cannot find package '@angular/animations'`) và vi phạm ESLint `@typescript-eslint/no-deprecated` (dự án Angular 21 không cài `@angular/animations`); đồng thời sinh một số toán tử `||` và ngắt dòng arrow function vi phạm `@typescript-eslint/prefer-nullish-coalescing` và `@stylistic/*`. Đã sửa triệt để và chạy lại test/lint/build đều xanh.
-- **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_.
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit:** `76ef11c` (PR #102, nhánh `feat/dashboard-table-pi-courses-fix-matrix-freeze`).
 
 
@@ -2141,7 +2071,7 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 
 ## Phiên ngày 2026-12-24 — Bổ sung hiển thị `courseIds` và `courses` của PI trên trang Chương trình đào tạo
 
-- **Sinh viên yêu cầu:** `minhat5` (theo `git config user.name`).
+- **Sinh viên yêu cầu:** `minhat5`.
 - **Công cụ / mô hình:** Antigravity / Gemini Neon (Medium).
 - **Yêu cầu:** Đồng bộ UI với backend `PiResponse` vừa bổ sung `courseIds` và `courses` (`id`, `code`, `name`) cho API `GET /api/v1/program-versions/{programVersionId}/pis` và `GET /api/v1/program-versions/{programVersionId}/pis/{id}` lên trang chương trình đào tạo.
 - **Phạm vi & file AI sửa:**
@@ -2159,7 +2089,7 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
   - `npm run lint`: All files pass linting (sau khi sửa 1 lỗi `@typescript-eslint/no-unnecessary-type-assertion` trên `querySelector<HTMLButtonElement>`).
   - `npx ng build`: Application bundle generation complete (0 lỗi).
   - **Chưa kiểm chứng:** chạy trực tiếp với backend `LMS-API` đang sống trên trình duyệt.
-- **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_.
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit:** `76ef11c` (PR #102, nhánh `feat/dashboard-table-pi-courses-fix-matrix-freeze`).
 
 
@@ -2167,7 +2097,7 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 
 ## Phiên ngày 2026-12-24 — Sửa lỗi đơ UI khi bấm vào học phần để chuyển sang Ma trận liên kết CLO × PI
 
-- **Sinh viên yêu cầu:** `minhat5` (theo `git config user.name`).
+- **Sinh viên yêu cầu:** `minhat5`.
 - **Công cụ / mô hình:** Antigravity / Gemini Neon (Medium).
 - **Nguyên nhân lỗi:** `effect()` trong `CloPiMatrixTableComponent` theo dõi `courseOptions()` (phụ thuộc `courseSelect.options()` -> `pinned()`) và gọi vô điều kiện `courseSelect.syncSelected(preferred)` mỗi khi có `initialCourseId`. Trong `createPaginatedSelect`, `syncSelected` luôn gọi `pinned.set(Array.from(known.values()))` tạo mảng tham chiếu mới kể cả khi danh sách không đổi -> kích hoạt `effect()` chạy vòng lặp vô hạn làm treo trình duyệt.
 - **Phạm vi & file AI sửa:**
@@ -2177,5 +2107,65 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
   - `src/app/mng/curriculum/detail-curriculum-version/clo-pi-matrix-table/clo-pi-matrix-table.component.spec.ts` (regression test không lặp vô hạn và vẫn cho đổi học phần)
   - `logsAI/ai-usage-log.md`
 - **Kiểm chứng đã làm:** chạy unit test cho `paginated-select.builder.spec.ts`, `clo-pi-matrix-table.component.spec.ts`, `detail-curriculum-version.component.spec.ts`, `npm run lint` và `npx ng build`.
-- **Sinh viên đã sửa/rà soát:** _Chờ sinh viên rà soát_.
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
 - **Commit:** `76ef11c` (PR #102, nhánh `feat/dashboard-table-pi-courses-fix-matrix-freeze`).
+
+
+---
+
+## Phiên ngày 2026-12-24 — Bổ sung biểu đồ Đạt / Chưa đạt và Phổ điểm trên trang Điểm bài kiểm tra
+
+- **Sinh viên yêu cầu:** `minhat5`.
+- **Công cụ / mô hình:** Antigravity / Gemini Neon (Medium).
+- **Yêu cầu:** Nối API backend mới (`GET /api/v1/assessments/{id}/scores/summary` và `GET /api/v1/sections/{sectionId}/assessments/{assessmentId}/scores/summary`) để hiển thị biểu đồ Đạt / Không đạt (kèm mẫu số, tách riêng Thiếu dữ liệu, phân rã theo CLO) và biểu đồ Phổ điểm (5 khoảng tỷ lệ %) trên trang `AssessmentScoresComponent`.
+- **Phạm vi & file AI sinh/sửa:**
+  - `src/app/core/constants/url.constant.ts`
+  - `src/app/core/models/assessment/assessment.model.ts`
+  - `src/app/core/services/assessment/assessment.service.ts`
+  - `src/app/core/services/assessment/assessment.service.spec.ts`
+  - `src/app/mng/assessments/shared/assessment-score-charts/assessment-score-charts.component.ts`
+  - `src/app/mng/assessments/shared/assessment-score-charts/assessment-score-charts.component.html`
+  - `src/app/mng/assessments/shared/assessment-score-charts/assessment-score-charts.component.spec.ts`
+  - `src/app/mng/assessments/assessment-scores/assessment-scores.component.ts`
+  - `src/app/mng/assessments/assessment-scores/assessment-scores.component.html`
+  - `src/app/mng/assessments/assessment-scores/assessment-scores.component.spec.ts`
+  - `logsAI/ai-usage-log.md`
+- **Kiểm chứng đã làm:** chạy unit test (`assessment.service.spec.ts`, `assessment-score-charts.component.spec.ts`, `assessment-scores.component.spec.ts`), `npm run lint` và `npx ng build`. Chưa kiểm chứng trực tiếp với backend đang sống trên trình duyệt.
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp.
+- **Commit:** Đã gộp vào main (monorepo d655016).
+
+### Phiên 2026-12-26..27 (Mục 01) — Chặn rò auth token ra ngoài hệ thống & sửa tiện ích UI (TD-25)
+
+- **Sinh viên yêu cầu:** TinMH. **Công cụ / mô hình:** Claude Code, claude-opus-5-6.
+- **Yêu cầu:** Sửa `auth.interceptor.ts` chỉ gắn Bearer token cho server nội bộ, sửa lỗi nhỏ ở `check-file-type.service.ts` và `utils.service.ts`, gỡ script `check:tailwind` thừa, thêm regression test.
+- **AI sửa:** `auth.interceptor.ts`, `check-file-type.service.ts`, `utils.service.ts` (+ `.spec.ts`), `package.json`, `logsAI/phien-2026-12-26-muc-01.md`.
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp. **Commit:** `c5a4924` (nhánh `fix/google-token-leak-and-ui-utils`, đã gộp vào `develop`).
+
+### Phiên 2026-12-26..27 (Mục 09) — Đo coverage toàn bộ `src/app` với ngưỡng 85% & thêm 9 bộ test `mng/` (TD-23)
+
+- **Sinh viên yêu cầu:** TinMH. **Công cụ / mô hình:** Claude Code, claude-opus-5-6.
+- **Yêu cầu:** Thêm cấu hình `test:ci:app` (`vitest.app-coverage.config.ts`) đo toàn bộ `src/app` song song cổng `core/*` 70%, bổ sung 9 tệp test hành vi cho các component rủi ro cao trong `src/app/mng/`.
+- **AI tạo/sửa:** `vitest.app-coverage.config.ts`, `angular.json`, `package.json`, `.github/workflows/ci.yml`, 9 tệp `.spec.ts` trong `src/app/mng/`, `doc/testing-and-quality.md`, `logsAI/phien-2026-12-26-muc-09.md`.
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp. **Commit:** `2eabf52`, `3eb8978` (nhánh `test/ui-coverage-src-app`, đã gộp vào `develop`).
+
+### Phiên 2026-12-27 (Mục 11) — Bổ sung bộ E2E Playwright chạy với API và MongoDB thật
+
+- **Sinh viên yêu cầu:** TinMH. **Công cụ / mô hình:** Claude Code, claude-opus-5-6.
+- **Yêu cầu:** Tạo bộ E2E tách riêng chạy trình duyệt Chromium thật kết nối bản build Angular (`e2e-real`), JAR `LMS-API` và MongoDB replica set (5 kịch bản: đăng nhập, phân quyền 403, nhập điểm hợp lệ & tệp lỗi).
+- **AI tạo/sửa:** `e2e/playwright.real.config.ts`, `e2e/real/{start-api.mjs,serve-ui.mjs,support.ts,auth.real.ts,score-import.real.ts}`, `angular.json`, `package.json`, `doc/adr/0003-playwright-e2e.md`, `doc/testing-and-quality.md`, `logsAI/phien-2026-12-26-muc-11.md`.
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp. **Commit:** `dd2f54e` (nhánh `test/e2e-real-backend`, đã gộp vào `develop`).
+
+### Phiên 2026-12-27 — Chạy lại toàn bộ Vitest (`test:ci:app`), Playwright giả lập & thật, sửa locator `auth.real.ts`
+
+- **Sinh viên yêu cầu:** minhat5. **Công cụ / mô hình:** Antigravity (Gemini).
+- **Yêu cầu:** Chạy lại Vitest (`1.623/1.623`, độ phủ toàn `src/app` **86,23%**), Playwright giả lập (`36/36`), Playwright hệ thống thật (`5/5`) và cập nhật toàn bộ báo cáo JSON/danh mục trong `noi-dung/`.
+- **AI sửa:** `e2e/real/auth.real.ts` (đổi `hasText: user.username` sang `has: page.getByText(user.username, { exact: true })` để không khớp trùng `admin` với `e2e*.admin`).
+- **Sinh viên đã sửa/rà soát:** Đã rà soát và tích hợp. **Commit:** nhánh `develop`.
+
+
+### Phiên 2026-12-28 — Tổng quan theo khoa, CTĐT, phiên bản (US-DASH-02)
+
+- **Sinh viên yêu cầu:** TinMH. **Công cụ / mô hình:** Claude Code, claude-opus-5-6.
+- **Yêu cầu:** Trước khi hiện số liệu ở Tổng quan, quản trị viên chọn khoa → CTĐT → phiên bản, trưởng khoa chọn CTĐT → phiên bản; duyệt thiết kế trước khi viết mã.
+- **AI tạo/sửa:** `src/app/mng/dashboard/**`, `src/app/shared/widget/scroll-focus/**`, `aggregate-results-table`, `auth.service`, `system.constant.ts`, `admin-ui.css`, `e2e/dashboard.e2e.ts`, `README.md`, `uml/dac-ta/13-do-luong.md`. Chi tiết, kiểm chứng và lỗi AI: `logsAI/phien-2026-12-28-tong-quan-theo-ctdt.md`.
+- **Sinh viên đã sửa/rà soát:** Chờ sinh viên rà soát. **Commit:** xem lịch sử nhánh `feat/dashboard-scope-picker`.

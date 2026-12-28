@@ -1,5 +1,7 @@
+import { IMPORT_MAX_BYTES } from '@services/common/import-file.util';
+
 import {
-  buildRosterErrorCsv, displayEnrolledCount, lecturerLabel, MAX_ROSTER_FILE_BYTES, parseImportLine,
+  buildRosterErrorCsv, displayEnrolledCount, lecturerLabel, parseImportLine,
   sectionLecturersText, toRosterRowErrors, userDisplayName, validateRosterFile,
 } from './sections.util';
 
@@ -88,8 +90,8 @@ describe('sections.util (F05a)', () => {
     });
 
     it('biên: đúng giới hạn thì chấp nhận, vượt 1 byte thì từ chối', () => {
-      expect(validateRosterFile({ name: 'lop.csv', size: MAX_ROSTER_FILE_BYTES })).toBeNull();
-      expect(validateRosterFile({ name: 'lop.csv', size: MAX_ROSTER_FILE_BYTES + 1 })).toContain('quá lớn');
+      expect(validateRosterFile({ name: 'lop.csv', size: IMPORT_MAX_BYTES })).toBeNull();
+      expect(validateRosterFile({ name: 'lop.csv', size: IMPORT_MAX_BYTES + 1 })).toContain('tối đa 10 MB');
     });
   });
 

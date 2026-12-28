@@ -54,6 +54,16 @@ export interface ISectionCloWeightTotal {
   status: SectionCloWeightTotalsStatus;
 }
 
+/** Gợi ý trọng số một CLO của bài do backend tính từ dữ liệu đã lưu của lớp (ADR 0028). */
+export interface ICloWeightSuggestion {
+  cloId: string;
+  cloCode?: string;
+  /** Tổng trọng số của các bài khác trong lớp cho CLO này. */
+  otherWeight: number;
+  /** Phần còn lại để đủ 100%; null khi các bài khác đã dùng hết. */
+  suggestedWeight: number | null;
+}
+
 export interface ICoverageByBloom {
   bloomLevel: number;
   questionCount: number;
@@ -89,6 +99,8 @@ export interface ICoverage {
   chapterCoverage?: IChapterCoverage | null;
   /** Chỉ có khi bài là bản SECTION; backend cũ/TEMPLATE thì undefined/null → ẩn khối totals. */
   sectionCloWeightTotals?: ISectionCloWeightTotal[] | null;
+  /** Chỉ có khi bài là bản SECTION còn DRAFT. */
+  cloWeightSuggestions?: ICloWeightSuggestion[] | null;
 }
 
 export type AssessmentCloResultStatus = 'COMPUTED' | 'INSUFFICIENT_DATA' | 'NOT_APPLICABLE';
@@ -259,6 +271,59 @@ export interface IAssessmentScorePageResponse extends IPagedResults<IAssessmentS
   studentPassed?: Record<string, boolean | null> | null;
   cloColumns?: IScoreCloColumn[] | null;
   studentCloAttainments?: Record<string, Record<string, IStudentCloAttainmentCell>> | null;
+}
+
+/** Thống kê Đạt / Không đạt / Thiếu dữ liệu của một CLO trong bài kiểm tra. */
+export interface IAssessmentCloPassFailSummary {
+  cloId: string;
+  cloCode: string | null;
+  passThreshold: number | null;
+  evaluated: number;
+  passed: number;
+  failed: number;
+  insufficientData: number;
+  passRate: number | null;
+  passRateOfEnrolled: number | null;
+}
+
+/** Tổng hợp Đạt / Không đạt / Thiếu dữ liệu cho toàn bài và theo từng CLO. */
+export interface IAssessmentPassFailSummary {
+  enrolled: number;
+  evaluated: number;
+  passed: number;
+  failed: number;
+  insufficientData: number;
+  passRate: number | null;
+  passRateOfEnrolled: number | null;
+  byClo: IAssessmentCloPassFailSummary[];
+}
+
+/** Một khoảng (bucket) trong biểu đồ phổ điểm theo tỷ lệ % điểm đạt trên maxTotalScore. */
+export interface IAssessmentScoreBucket {
+  label: string;
+  minRatio: number;
+  maxRatio: number;
+  inclusiveMax: boolean;
+  count: number;
+}
+
+/** Phổ điểm tổng của toàn bộ sinh viên đã có điểm trong bài kiểm tra. */
+export interface IAssessmentScoreDistributionSummary {
+  maxTotalScore: number | null;
+  scoredCount: number;
+  unscoredCount: number;
+  mean: number | null;
+  min: number | null;
+  max: number | null;
+  buckets: IAssessmentScoreBucket[];
+}
+
+/** Thống kê tóm tắt toàn bài kiểm tra (GET /api/v1/assessments/{id}/scores/summary). */
+export interface IAssessmentScoreSummaryResponse {
+  assessmentId: string;
+  sectionId: string;
+  passFail: IAssessmentPassFailSummary;
+  scoreDistribution: IAssessmentScoreDistributionSummary;
 }
 
 /** Chi tiết điểm của từng sinh viên theo câu hỏi và CLO (GET /api/v1/assessments/{id}/scores). */

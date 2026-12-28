@@ -2,9 +2,10 @@
 
 > **Tài liệu Kế hoạch Kỹ thuật UI Angular**  
 > **Dự án Frontend:** `LMS-UI` (Angular 21, TypeScript, Ng-Zorro-Antd)  
-> **Dự án Backend:** `LMS-API` (Java 25, Spring Boot 4.1.2, MongoDB, Schema v0.7)  
-> **Căn cứ kiến trúc:** [ADR 0005](file:///D:/Code/Project/LMS-API/doc/adr/0005-phan-quyen-khoi-tao-danh-muc-ctdt.md), [ADR 0004](file:///D:/Code/Project/LMS-API/doc/adr/0004-qa-xac-nhan-ctdt-plo.md), [ADR 0012](file:///D:/Code/Project/LMS-API/doc/adr/0012-bo-quy-doi-irm.md), [ADR 0014](file:///D:/Code/Project/LMS-API/doc/adr/0014-tinh-gon-vai-tro-va-quy-trinh-obe-v07.md)  
-> **Giao diện tham khảo:** [`doc/UI.pdf`](file:///D:/Code/Project/LMS-UI/doc/UI.pdf) (Trang 3, 4, 9, 10, 36)
+> **Dự án Backend:** `LMS-API` (Java 25, Spring Boot 4.1.3, MongoDB, Schema v0.7)  
+> **Lưu ý:** kế hoạch viết trước ADR 0017 và ADR 0022: vai trò `PROGRAM_MANAGER`/`QA` nay là `DEAN`/`VICE_DEAN`, bước xác nhận nội dung đã bỏ.  
+> **Căn cứ kiến trúc:** [ADR 0005](../../../LMS-API/doc/adr/0005-phan-quyen-khoi-tao-danh-muc-ctdt.md), [ADR 0004](../../../LMS-API/doc/adr/0004-qa-xac-nhan-ctdt-plo.md), [ADR 0012](../../../LMS-API/doc/adr/0012-bo-quy-doi-irm.md), [ADR 0014](../../../LMS-API/doc/adr/0014-import-ctdt-de-cuong-va-do-luong-4-cap-clo-pi-plo.md)  
+> **Giao diện tham khảo:** `doc/UI.pdf` (không có trong repo) (Trang 3, 4, 9, 10, 36)
 
 ---
 

@@ -250,10 +250,50 @@ describe('DetailAssessmentComponent (F04 US-15, US-16, ADR 0014)', () => {
       byBloom: [],
       sectionCloWeightTotals: [{ cloId: 'clo1', cloCode: 'CLO1', ownWeight: 0.5, totalWeight: 0.5, status: 'UNDER' }],
     }));
-    component.retrySectionTotals();
+    component.reloadSectionTotals();
     fixture.detectChanges();
     expect(component.sectionTotalsError()).toBe(false);
     expect(component.sectionCloWeightTotalsByClo().get('clo1')?.totalWeight).toBe(0.5);
+  });
+
+  it('ADR 0028: gợi ý trọng số chỉ vào form khi bấm Áp dụng, vẫn sửa lại được và không tự gọi API lưu', async () => {
+    await setup([SystemConstant.ROLE.LECTURER], make('DRAFT'));
+    const suggestions = [
+      { cloId: 'clo1', cloCode: 'CLO1', otherWeight: 0.4, suggestedWeight: 0.6 },
+      { cloId: 'clo2', cloCode: 'CLO2', otherWeight: 1, suggestedWeight: null },
+    ];
+    assessmentSvc.getCoverage.mockReturnValue(of({ ...defaultCoverage, cloWeightSuggestions: suggestions }));
+    component.load();
+    fixture.detectChanges();
+
+    const weightOf = (cloId: string) => component.cloWeights().find(c => c.cloId === cloId)?.weight;
+    const root = fixture.nativeElement as HTMLElement;
+    expect(weightOf('clo1')).toBe(0.5);
+    expect(component.cloWeightsDirty()).toBe(false);
+    expect(root.textContent).toContain('Không có gợi ý: các bài khác đã dùng 100%');
+
+    root.querySelector<HTMLButtonElement>('app-clo-weight-suggestion button')?.click();
+    fixture.detectChanges();
+    expect(weightOf('clo1')).toBe(0.6);
+    expect(component.cloWeightsDirty()).toBe(true);
+    expect(assessmentSvc.updateAssessment).not.toHaveBeenCalled();
+    expect(root.querySelector<HTMLInputElement>('input[aria-label="Trọng số bài này cho CLO1"]')?.value).toBe('0.6');
+
+    component.updateCloWeight('clo1', 0.3);
+    expect(weightOf('clo1')).toBe(0.3);
+  });
+
+  it('ADR 0028: lưu trọng số xong tải lại tổng và gợi ý theo dữ liệu mới; bài đã khóa không hiện gợi ý', async () => {
+    await setup([SystemConstant.ROLE.LECTURER], make('DRAFT'));
+    assessmentSvc.updateAssessment.mockReturnValue(of(make('DRAFT')));
+    expect(assessmentSvc.getCoverage).toHaveBeenCalledTimes(1);
+    component.saveInfo();
+    expect(assessmentSvc.getCoverage).toHaveBeenCalledTimes(2);
+
+    component.cloWeightSuggestions.set([{ cloId: 'clo1', otherWeight: 0.4, suggestedWeight: 0.6 }]);
+    component.assessment.set(make('LOCKED'));
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-clo-weight-suggestion')).toBeNull();
   });
 
   it('updateCloWeight chuẩn hóa NaN hoặc số âm về 0', async () => {

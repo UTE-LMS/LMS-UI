@@ -32,6 +32,14 @@ describe('ScoreImportService', () => {
     httpMock.verify();
   });
 
+  it('ADR 0028: getAttainmentPreview gọi GET attainment-preview của lô', () => {
+    service.getAttainmentPreview('batch_1').subscribe(res => expect(res.newScoreCount).toBe(4));
+
+    const req = httpMock.expectOne(r => r.url.endsWith('api/v1/import-batches/batch_1/attainment-preview'));
+    expect(req.request.method).toBe('GET');
+    req.flush({ batchId: 'batch_1', newScoreCount: 4 });
+  });
+
   it('gọi createBatch thành công với FormData', () => {
     const file = new File(['MSSV,Q1\n20110001,8.5'], 'scores.csv', { type: 'text/csv' });
     service.createBatch('sec_1', 'ass_1', file).subscribe(res => {
@@ -126,6 +134,15 @@ describe('ScoreImportService', () => {
 
     const req = httpMock.expectOne(UrlConstant.API.IMPORT_BATCH_ROLLBACK('batch_1'));
     expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({});
+    req.flush({ ...mockBatch, status: 'ROLLED_BACK' });
+  });
+
+  it('US-24/AC-4: rollbackBatch gửi lý do khi gỡ lần nhập đã lưu', () => {
+    service.rollbackBatch('batch_1', 'Nhập nhầm tệp').subscribe();
+
+    const req = httpMock.expectOne(UrlConstant.API.IMPORT_BATCH_ROLLBACK('batch_1'));
+    expect(req.request.body).toEqual({ reason: 'Nhập nhầm tệp' });
     req.flush({ ...mockBatch, status: 'ROLLED_BACK' });
   });
 

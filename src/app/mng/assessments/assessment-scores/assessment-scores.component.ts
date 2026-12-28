@@ -13,6 +13,7 @@ import {
   IAssessment,
   IAssessmentScoreItem,
   IAssessmentScorePageResponse,
+  IAssessmentScoreSummaryResponse,
   IScoreCloColumn,
   IScoreItemColumn,
   IStudentCloAttainmentCell,
@@ -37,6 +38,7 @@ import { NzTagModule } from 'ng-zorro-antd/tag';
 import { ToastrService } from 'ngx-toastr';
 import { catchError, debounceTime, distinctUntilChanged, forkJoin, map, of, Subject } from 'rxjs';
 import { formatNumber } from '../assessments.util';
+import { AssessmentScoreChartsComponent } from '../shared/assessment-score-charts/assessment-score-charts.component';
 
 export interface IScoreColumn {
   key: string;
@@ -72,7 +74,7 @@ export interface IStudentScoreRow {
     NzButtonModule, NzTableModule, NzTagModule,
     DisplayChipComponent, EmptyStateComponent, ErrorStateComponent,
     SearchInputComponent, StatCardComponent, TablePaginateComponent, TestDataFlagComponent,
-    TraceModalComponent,
+    TraceModalComponent, AssessmentScoreChartsComponent,
   ],
 })
 export class AssessmentScoresComponent implements OnInit {
@@ -110,6 +112,9 @@ export class AssessmentScoresComponent implements OnInit {
   readonly isLecturer = computed(() => this.roles().includes(SystemConstant.ROLE.LECTURER));
   readonly assessment = signal<IAssessment | null>(null);
   readonly scores = signal<IAssessmentScoreItem[]>([]);
+  readonly scoreSummary = signal<IAssessmentScoreSummaryResponse | null>(null);
+  readonly summaryLoading = signal(false);
+  readonly summaryError = signal(false);
   readonly isLoading = signal(true);
   readonly loadError = signal<IUserError | null>(null);
   readonly exportingFormat = signal<ScoreExportFormat | null>(null);
@@ -226,7 +231,9 @@ export class AssessmentScoresComponent implements OnInit {
 
   load(): void {
     this.isLoading.set(true);
+    this.summaryLoading.set(true);
     this.loadError.set(null);
+    this.summaryError.set(false);
     const assessmentId = this.id();
     this.sectionCode.set(null);
     forkJoin({
@@ -237,18 +244,44 @@ export class AssessmentScoresComponent implements OnInit {
         this.page(),
         this.size(),
       ),
+      summary: this.assessmentSvc.getScoreSummary(assessmentId).pipe(
+        catchError(() => {
+          this.summaryError.set(true);
+          return of(null);
+        }),
+      ),
     }).subscribe({
-      next: ({ assessment, scoresPage }) => {
+      next: ({ assessment, scoresPage, summary }) => {
         this.assessment.set(assessment);
         if (assessment) {
           this.breadcrumbSvc.setParents(buildAssessmentBreadcrumbParents(assessment, true));
         }
         this.applyScoresPage(scoresPage);
+        this.scoreSummary.set(summary);
+        this.summaryLoading.set(false);
         this.isLoading.set(false);
       },
       error: err => {
         this.isLoading.set(false);
+        this.summaryLoading.set(false);
         this.loadError.set(toUserError(err));
+      },
+    });
+  }
+
+  reloadSummary(): void {
+    this.summaryLoading.set(true);
+    this.summaryError.set(false);
+    this.assessmentSvc.getScoreSummary(this.id()).pipe(
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: summary => {
+        this.scoreSummary.set(summary);
+        this.summaryLoading.set(false);
+      },
+      error: () => {
+        this.summaryError.set(true);
+        this.summaryLoading.set(false);
       },
     });
   }

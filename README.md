@@ -19,7 +19,7 @@ không truy cập MongoDB và không tự tính công thức đo lường chính
 |---|---|
 | Trang giới thiệu (`/`, công khai) | ![Trang giới thiệu](doc/screenshots/00-trang-gioi-thieu.png) |
 | Đăng nhập | ![Đăng nhập](doc/screenshots/01-dang-nhap.png) |
-| Tổng quan: số lớp trong phạm vi, lần tính gần nhất, mức đạt PI/PLO kèm mẫu số | ![Tổng quan](doc/screenshots/02-tong-quan.png) |
+| Tổng quan (ảnh chụp trước khi có bước chọn khoa, CTĐT, phiên bản): lần tính gần nhất, mức đạt PI/PLO kèm mẫu số | ![Tổng quan](doc/screenshots/02-tong-quan.png) |
 
 ### Thiết lập: CTĐT, học phần, đề cương, lớp
 
@@ -72,7 +72,7 @@ tạo tệp tĩnh, phục vụ bằng nginx với fallback `index.html`.
 ## Yêu cầu môi trường
 
 - Node.js 24 và npm 11 (đã chạy với Node v24.13.0, npm 11.21.0; `packageManager` ghi `npm@11.12.1`).
-- Backend `LMS-API` đang chạy để dùng các chức năng nghiệp vụ (khi đã có).
+- Backend `LMS-API` đang chạy để dùng các chức năng nghiệp vụ.
 
 ## Cài đặt và chạy
 
@@ -86,9 +86,11 @@ npm start         # ng serve, mở http://localhost:4200/
 ```
 npm run lint                         # ESLint, phải sạch lỗi
 npm run test:ci                      # unit test + coverage, fail nếu dưới 70% dòng lệnh mô-đun lõi (coverage/LMS-UI/)
+npm run test:ci:app                  # như trên cho toàn bộ src/app, ngưỡng chống tụt riêng (coverage/LMS-UI-app/)
 npm run build                        # build production vào dist/browser/
 npm run e2e:install                  # tải Chromium cho Playwright (một lần)
 npm run e2e                          # E2E Playwright + axe, API giả lập (tự chạy ng serve)
+npm run e2e:real                     # E2E với API và MongoDB thật (chuẩn bị: doc/testing-and-quality.md)
 npm audit --audit-level=high         # quét phụ thuộc
 ```
 
@@ -120,7 +122,7 @@ biến/secret cần tạo, health check, rollback: `doc/deploy/staging.md` (khun
 ## Cấu trúc
 
 ```
-src/app/            # mã ứng dụng (dự kiến core/, shared/, features/ theo module backend)
+src/app/            # mã ứng dụng: core/, shared/, layout/, auth/, main/ (trang công khai), mng/ (màn hình nghiệp vụ)
 src/environments/   # cấu hình theo môi trường; runtime-config.ts đọc config.js
 e2e/                # Playwright (*.e2e.ts) và cấu hình
 deploy/             # nginx, entrypoint cấu hình runtime, script smoke/deploy/health check, compose staging

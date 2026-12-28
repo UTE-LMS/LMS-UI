@@ -85,7 +85,7 @@ export class UtilsService {
         .replace(/[zZ]ero hundred/g, '')
         .replace(/woty/g, 'wenty')
         .replace(/hreety/g, 'hirty')
-        .replace(/if\s/g, 'ive ')
+        .replace(/if\b/g, 'ive')
         .replace(/eightty/g, 'eighty')
         .replace('  ', ' ');
     }

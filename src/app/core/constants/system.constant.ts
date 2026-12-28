@@ -5,6 +5,8 @@ export class SystemConstant {
   public static CURRENT_INFO = 'CURRENT_INFO';
   public static CURRENT_INFO_DATA = 'CURRENT_INFO_DATA';
   public static CURRENT_INFO_SKEY = 'CURRENT_INFO_SKEY';
+  // Phạm vi đang xem ở Tổng quan, lưu trong sessionStorage (chỉ ID).
+  public static DASHBOARD_SCOPE = 'DASHBOARD_SCOPE';
 
   public static WEBVIEW_UA = ['Instagram', 'FBAV', 'FBAN', 'Zalo'];
 

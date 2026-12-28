@@ -1,6 +1,7 @@
 import { HttpClient, HttpContext, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { environment } from '@env';
 import { AuthService } from '@services/auth/auth.service';
 import { HandlerErrorService } from '@services/common/handler-error.service';
 import { NgxSpinnerService } from 'ngx-spinner';
@@ -93,6 +94,58 @@ describe('US-01/AC-6 và US-03/AC-2: authInterceptor gắn thông tin xác thự
     http.get('https://people.googleapis.com/v1/people/me').subscribe();
     const req = controller.expectOne('https://people.googleapis.com/v1/people/me');
     expect(req.request.headers.has('Accept-Language')).toBe(false);
+  });
+
+  describe('TD-25: chỉ gắn token cho máy chủ của hệ thống', () => {
+    const original = { serverUrl: environment.serverUrl, serverFileUrl: environment.serverFileUrl };
+
+    beforeEach(() => {
+      environment.serverUrl = 'https://api.example.org/';
+      environment.serverFileUrl = 'https://files.example.org/';
+    });
+    afterEach(() => {
+      Object.assign(environment, original);
+    });
+
+    function sentAuthorization(method: string, url: string, headers: Record<string, string> = {}): string | null {
+      const { http, controller } = setup({ loggedIn: true });
+      http.request(method, url, { headers }).subscribe();
+      const req = controller.expectOne(url);
+      req.flush({});
+      return req.request.headers.get('Authorization');
+    }
+
+    it.each([
+      ['GET', 'https://people.googleapis.com/v1/people/me'],
+      ['POST', 'https://people.googleapis.com/v1/people/me'],
+      ['GET', 'https://example.com/api/v1/users'],
+      ['GET', '//example.com/api/v1/users'],
+      ['GET', 'https://api.example.org.example.com/api/v1/users'],
+      ['GET', 'http://api.example.org/api/v1/users'],
+    ])('%s %s: không gắn token của hệ thống (ca âm)', (method, url) => {
+      expect(sentAuthorization(method, url)).toBeNull();
+    });
+
+    it.each([
+      ['API', 'https://api.example.org/api/v1/users'],
+      ['dịch vụ tệp', 'https://files.example.org/rest/file/1'],
+      ['cùng nguồn gốc với giao diện', '/api/v1/users'],
+    ])('%s: vẫn gắn token', (_name, url) => {
+      expect(sentAuthorization('GET', url)).toBe('Bearer jwt-gia');
+    });
+
+    it('serverUrl rỗng (reverse proxy cùng nguồn gốc): vẫn gắn cho API, không gắn cho máy chủ khác (ca biên)', () => {
+      environment.serverUrl = '';
+      environment.serverFileUrl = '';
+      expect(sentAuthorization('GET', 'api/v1/users')).toBe('Bearer jwt-gia');
+      TestBed.resetTestingModule();
+      expect(sentAuthorization('GET', 'https://people.googleapis.com/v1/people/me')).toBeNull();
+    });
+
+    it('giữ nguyên Authorization do nơi gọi tự đặt cho googleapis (token của Google)', () => {
+      expect(sentAuthorization('GET', 'https://people.googleapis.com/v1/people/me', { Authorization: 'Bearer google-gia' }))
+        .toBe('Bearer google-gia');
+    });
   });
 
   it('bật spinner khi gửi và tắt khi hoàn thành', () => {

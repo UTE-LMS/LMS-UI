@@ -1,0 +1,211 @@
+@switch (view()) {
+  @case ('restoring') {
+    <p class="text-slate-600" role="status">
+      <i class="fa-solid fa-spinner fa-spin mr-1.25" aria-hidden="true"></i>Đang tải…
+    </p>
+  }
+  @case ('picking') {
+    <app-scope-picker
+      [faculties]="faculties()"
+      [programs]="programs()"
+      [versions]="versions()"
+      [facultyId]="facultyId()"
+      [programId]="programId()"
+      [versionId]="versionId()"
+      [facultyLocked]="facultyLocked"
+      (facultyPick)="onFacultyPick($event)"
+      (programPick)="onProgramPick($event)"
+      (versionPick)="versionId.set($event)"
+      (retry)="onRetry($event)"
+      (confirmed)="openResult()"
+    />
+  }
+  @case ('viewing') {
+    <div class="flex flex-col gap-5">
+      <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs" aria-label="Phạm vi đang xem"
+        data-testid="current-scope">
+        <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3.5 px-5 py-4">
+          <dl class="m-0 flex flex-wrap gap-x-9 gap-y-3 text-sm">
+            <div>
+              <dt class="text-xs text-slate-600">Khoa</dt>
+              <dd class="m-0 font-semibold text-slate-900">{{ facultyLabel() }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs text-slate-600">Chương trình đào tạo</dt>
+              <dd class="m-0 font-semibold text-slate-900">{{ programLabel() }}</dd>
+            </div>
+            @if (version(); as v) {
+              <div>
+                <dt class="text-xs text-slate-600">Phiên bản</dt>
+                <dd class="m-0 flex items-center gap-2 font-semibold text-slate-900">
+                  {{ v.version }}<app-display-chip [display]="versionStatus[v.status]" />
+                </dd>
+              </div>
+            }
+          </dl>
+          <button nz-button type="button" data-testid="change-scope" (click)="changeScope()">
+            <i class="fa-solid fa-right-left mr-1.25" aria-hidden="true"></i>Đổi phạm vi
+          </button>
+        </div>
+
+        @if (result().run; as run) {
+          <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-slate-200 bg-slate-50 px-5 py-3.5"
+            data-testid="dashboard-run-context">
+            <dl class="m-0 flex flex-wrap gap-x-9 gap-y-3 text-sm">
+              <div>
+                <dt class="text-xs text-slate-600">Lần tính đang hiển thị</dt>
+                <dd class="m-0 font-semibold tabular-nums text-slate-900">
+                  {{ ((run.finishedAt ?? run.startedAt) | date: 'dd/MM/yyyy HH:mm') ?? placeholder.NONE }}
+                </dd>
+              </div>
+              <div>
+                <dt class="text-xs text-slate-600">Phạm vi tính</dt>
+                <dd class="m-0 font-semibold text-slate-900">
+                  {{ scopeLabel[run.scope] || run.scope }}@if (run.termCode) {, {{ run.termCode }}}
+                </dd>
+              </div>
+              <div>
+                <dt class="text-xs text-slate-600">Lần tính đã chạy</dt>
+                <dd class="m-0 font-semibold tabular-nums text-slate-900">{{ result().totalRuns ?? placeholder.NONE }}</dd>
+              </div>
+              <div>
+                <dt class="text-xs text-slate-600">Chuẩn đầu ra</dt>
+                <dd class="m-0 font-semibold tabular-nums text-slate-900">
+                  {{ version()?.ploCount ?? placeholder.NONE }} PLO, {{ version()?.piCount ?? placeholder.NONE }} PI
+                </dd>
+              </div>
+            </dl>
+            <div class="flex flex-wrap items-center gap-2">
+              <app-unofficial-label [isOfficial]="run.official" />
+              <app-stale-warning [isStale]="run.stale" [reason]="run.staleReason" />
+            </div>
+          </div>
+        }
+      </section>
+
+      @if (result().status === 'loading') {
+        <p class="text-slate-600" role="status">
+          <i class="fa-solid fa-spinner fa-spin mr-1.25" aria-hidden="true"></i>Đang tải…
+        </p>
+      } @else if (result().status === 'error') {
+        <app-error-state [error]="resultError" (retry)="openResult()" />
+      } @else if (!result().run) {
+        <app-empty-state
+          variant="dashed"
+          icon="fa-calculator"
+          title="Phiên bản này chưa có lần tính nào hoàn tất."
+          description="Nhập điểm cho bài đánh giá rồi vào Đo lường để chạy tính. Bạn cũng có thể chọn phiên bản khác."
+        >
+          <a class="mt-2 inline-block text-xs font-medium text-blue-700 hover:underline" [routerLink]="calculationsRoute">
+            Đi tới Đo lường
+          </a>
+        </app-empty-state>
+      } @else {
+        <div class="grid items-stretch gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
+          <section class="min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-xs" aria-labelledby="plo-heading">
+            <div class="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+              <h2 id="plo-heading" class="m-0 text-base font-semibold">Mức đạt theo PLO</h2>
+              <ul class="m-0 flex list-none flex-wrap gap-x-4 gap-y-1.5 p-0 text-xs text-slate-700">
+                @for (item of legend; track item.label) {
+                  <li class="inline-flex items-center gap-1.5">
+                    <span class="size-3 rounded-sm" [class]="item.css" aria-hidden="true"></span>{{ item.label }}
+                  </li>
+                }
+              </ul>
+            </div>
+            <nz-table class="ui-pdf-table-wrapper" appScrollFocus="Mức đạt theo PLO" nzSize="small" [nzData]="result().plo" [nzShowPagination]="false"
+              [nzFrontPagination]="false" [nzNoResult]="ploEmpty" [nzScroll]="{ x: '640px' }" data-testid="plo-table">
+              <thead>
+                <tr>
+                  <th nzWidth="90px">PLO</th>
+                  <th>Sinh viên ghi danh</th>
+                  <th nzWidth="110px" nzAlign="right">Trung bình</th>
+                  <th nzWidth="120px" nzAlign="right">Tỷ lệ đạt<br>(đủ dữ liệu)</th>
+                  <th nzWidth="120px" nzAlign="right">Tỷ lệ đạt<br>/ ghi danh</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of result().plo; track row.key) {
+                  <tr>
+                    <td class="font-semibold">{{ row.subjectCode || row.subjectId }}</td>
+                    <td>
+                      <app-attainment-bar [passed]="row.passed" [failed]="row.failed" [missing]="row.insufficientData" />
+                      <span class="mt-1 block text-xs text-slate-600">
+                        {{ row.enrolled }} ghi danh: {{ row.passed }} đạt, {{ row.failed }} chưa đạt,
+                        {{ row.insufficientData }} thiếu dữ liệu
+                      </span>
+                    </td>
+                    <td nzAlign="right" class="tabular-nums">
+                      <ng-container *ngTemplateOutlet="ratio; context: { $implicit: row.mean }" />
+                    </td>
+                    <td nzAlign="right" class="font-bold tabular-nums">
+                      <ng-container *ngTemplateOutlet="ratio; context: { $implicit: row.passRate }" />
+                    </td>
+                    <td nzAlign="right" class="tabular-nums">
+                      <ng-container *ngTemplateOutlet="ratio; context: { $implicit: row.passRateOfEnrolled }" />
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </nz-table>
+          </section>
+
+          <section class="flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-xs"
+            aria-labelledby="lowest-pi-heading" data-testid="lowest-pi">
+            <h2 id="lowest-pi-heading" class="m-0 text-base font-semibold">PI có tỷ lệ đạt thấp nhất</h2>
+            <p class="m-0 mt-1 text-xs text-slate-600">Tính trên sinh viên đủ dữ liệu.</p>
+            <ul class="m-0 mt-1 list-none divide-y divide-slate-100 p-0">
+              @for (row of lowestPis(); track row.key) {
+                <li class="flex flex-col gap-1.5 py-3">
+                  <div class="flex items-baseline justify-between gap-2 text-sm">
+                    <span class="font-semibold">{{ row.subjectCode || row.subjectId }}</span>
+                    <span class="font-bold tabular-nums">
+                      <ng-container *ngTemplateOutlet="ratio; context: { $implicit: row.passRate }" />
+                    </span>
+                  </div>
+                  <app-attainment-bar [passed]="row.passed" [failed]="row.failed" [missing]="row.insufficientData" />
+                  <span class="text-xs text-slate-600">{{ row.passed }} đạt trên {{ row.evaluated }} sinh viên đủ dữ liệu</span>
+                </li>
+              } @empty {
+                <li class="py-3 text-sm text-slate-600">Chưa có PI nào đủ dữ liệu để so sánh.</li>
+              }
+            </ul>
+            @if (unrankedPiCount(); as count) {
+              <p class="m-0 mt-auto rounded-lg bg-slate-100 px-3.5 py-3 text-xs text-slate-700">
+                {{ count }} PI chưa đủ dữ liệu nên không xếp hạng.
+              </p>
+            }
+          </section>
+        </div>
+
+        <section class="min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-xs" aria-labelledby="pi-heading">
+          <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="pi-heading" class="m-0 text-base font-semibold">Mức đạt theo PI</h2>
+            <a class="text-xs font-medium text-blue-700 hover:underline" [routerLink]="calculationsRoute">Xem chi tiết đo lường</a>
+          </div>
+          <app-aggregate-results-table
+            class="ui-pdf-table-wrapper block [&_th]:whitespace-normal!"
+            [rows]="result().pi"
+            [showLevel]="false"
+            [showDataCompleteness]="true"
+            [frontPagination]="true"
+            [pageSize]="10"
+            emptyText="Lần tính này chưa có kết quả cấp PI."
+          />
+        </section>
+      }
+    </div>
+  }
+}
+
+<ng-template #ploEmpty>
+  <app-empty-state variant="plain" title="Chưa có kết quả cấp PLO (cần đủ PI có dữ liệu)." />
+</ng-template>
+
+<ng-template #ratio let-value>
+  @if (value !== null) {
+    {{ value * 100 | number: '1.1-1' }}%
+  } @else {
+    <span class="font-medium text-slate-600">{{ placeholder.INSUFFICIENT }}</span>
+  }
+</ng-template>

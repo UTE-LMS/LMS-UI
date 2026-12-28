@@ -8,6 +8,7 @@ import { SystemConstant } from '@constants/system.constant';
 import { UrlConstant } from '@constants/url.constant';
 import {
   AssessmentPhase, AssessmentType, IAssessment, IAssessmentCloWeight, IAssessmentItem, IChapterCoverage,
+  ICloWeightSuggestion,
   ISectionCloWeightTotal,
 } from '@models/assessment/assessment.model';
 import { IUserError } from '@models/common/user-error.model';
@@ -32,6 +33,7 @@ import { AssessmentItemsTableComponent } from '../shared/assessment-items-table/
 import { AssessmentMetadataFieldsComponent } from '../shared/assessment-metadata-fields/assessment-metadata-fields.component';
 import { ChapterCoverageBannerComponent } from '../shared/chapter-coverage-banner/chapter-coverage-banner.component';
 import { CloWeightStatusChipComponent } from '../shared/clo-weight-status-chip/clo-weight-status-chip.component';
+import { CloWeightSuggestionComponent } from '../shared/clo-weight-suggestion/clo-weight-suggestion.component';
 import { TestDataFlagComponent } from '@widget/test-data-flag/test-data-flag.component';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
@@ -62,7 +64,7 @@ import {
     DecimalPipe, NgTemplateOutlet, FormsModule, ReactiveFormsModule, RouterLink, NzTableModule, NzButtonModule, NzModalModule, NzTabsModule,
     ActionDockComponent, AlertBannerComponent, DisplayChipComponent, ErrorStateComponent,
     AssessmentAttainmentSectionComponent, AssessmentItemsTableComponent, AssessmentMetadataFieldsComponent,
-    ChapterCoverageBannerComponent, CloWeightStatusChipComponent,
+    ChapterCoverageBannerComponent, CloWeightStatusChipComponent, CloWeightSuggestionComponent,
     TestDataFlagComponent, AssessmentItemModalComponent, AssessmentImportModalComponent,
   ],
 })
@@ -99,6 +101,8 @@ export class DetailAssessmentComponent implements OnInit {
   readonly chapters = signal<ISyllabusChapter[]>([]);
   /** Tổng trọng số toàn lớp do backend trả trong GET /assessments/{id}/coverage (chỉ bản SECTION). */
   readonly sectionCloWeightTotals = signal<ISectionCloWeightTotal[] | null>(null);
+  /** Trọng số gợi ý do backend tính từ dữ liệu đã lưu (ADR 0028); chỉ có khi bài còn DRAFT. */
+  readonly cloWeightSuggestions = signal<ICloWeightSuggestion[]>([]);
   readonly isLoadingSectionTotals = signal(false);
   readonly sectionTotalsError = signal(false);
   readonly itemsDirty = signal(false);
@@ -310,6 +314,10 @@ export class DetailAssessmentComponent implements OnInit {
     return map;
   });
 
+  readonly cloWeightSuggestionsByClo = computed<ReadonlyMap<string, ICloWeightSuggestion>>(
+    () => new Map(this.cloWeightSuggestions().map(s => [s.cloId, s])),
+  );
+
   readonly sectionCloTotalWeights = computed<ReadonlyMap<string, number>>(() => {
     const totals = this.sectionCloWeightTotals();
     if (!totals) {
@@ -424,6 +432,7 @@ export class DetailAssessmentComponent implements OnInit {
         } else {
           this.section.set(null);
           this.sectionCloWeightTotals.set(null);
+          this.cloWeightSuggestions.set([]);
           this.isLoadingSectionTotals.set(false);
           this.sectionTotalsError.set(false);
           if (this.syllabusSvc && typeof this.syllabusSvc.getSyllabusById === 'function') {
@@ -442,9 +451,9 @@ export class DetailAssessmentComponent implements OnInit {
     });
   }
 
-  retrySectionTotals(): void {
+  reloadSectionTotals(): void {
     const id = this.assessment()?.id;
-    if (id) {
+    if (id && this.isSectionScope()) {
       this.loadSectionTotals(id);
     }
   }
@@ -470,10 +479,12 @@ export class DetailAssessmentComponent implements OnInit {
     this.assessmentSvc.getCoverage(assessmentId).subscribe({
       next: cov => {
         this.sectionCloWeightTotals.set(cov?.sectionCloWeightTotals ?? null);
+        this.cloWeightSuggestions.set(cov?.cloWeightSuggestions ?? []);
         this.isLoadingSectionTotals.set(false);
       },
       error: () => {
         this.sectionCloWeightTotals.set(null);
+        this.cloWeightSuggestions.set([]);
         this.isLoadingSectionTotals.set(false);
         this.sectionTotalsError.set(true);
       },
@@ -524,6 +535,7 @@ export class DetailAssessmentComponent implements OnInit {
         this.isSavingInfo.set(false);
         this.applyAssessment(updated, false);
         this.cloWeightsDirty.set(false);
+        this.reloadSectionTotals();
         if (updated.chapterCoverage && !updated.chapterCoverage.covered) {
           this.alert.warning(
             `Đã lưu thông tin (kèm cảnh báo: chưa bao phủ ${updated.chapterCoverage.missingCloCodes.join(', ')}).`,
@@ -550,6 +562,7 @@ export class DetailAssessmentComponent implements OnInit {
         this.assessment.set(updated);
         this.items.set(updated.items ?? []);
         this.itemsDirty.set(false);
+        this.reloadSectionTotals();
         if (updated.chapterCoverage && !updated.chapterCoverage.covered) {
           this.alert.warning(
             `Đã lưu cấu trúc câu hỏi (kèm cảnh báo: chưa bao phủ ${updated.chapterCoverage.missingCloCodes.join(', ')}).`,
@@ -609,6 +622,7 @@ export class DetailAssessmentComponent implements OnInit {
           next: updated => {
             this.isLocking.set(false);
             this.applyAssessment(updated, true);
+            this.reloadSectionTotals();
             this.alert.success('Đã mở khóa ma trận về bản nháp.');
           },
           error: err => {
@@ -669,6 +683,7 @@ export class DetailAssessmentComponent implements OnInit {
 
   onItemsImported(updated: IAssessment): void {
     this.applyAssessment(updated, true);
+    this.reloadSectionTotals();
   }
 
   openCreateItemModal(): void {

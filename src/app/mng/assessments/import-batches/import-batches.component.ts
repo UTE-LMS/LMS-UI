@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { IMPORT_BATCH_STATUS_DISPLAY, REIMPORT_POLICY_DISPLAY } from '@constants/assessment-display.constant';
 import { SystemConstant } from '@constants/system.constant';
@@ -15,6 +16,7 @@ import { AuthService } from '@services/auth/auth.service';
 import { toUserError } from '@services/common/api-error.util';
 import { BreadcrumbService, buildAssessmentBreadcrumbParents } from '@services/common/breadcrumb.service';
 import { SectionService } from '@services/course/section.service';
+import { AlertBannerComponent } from '@widget/alert-banner/alert-banner.component';
 import { DisplayChipComponent } from '@widget/display-chip/display-chip.component';
 import { EmptyStateComponent } from '@widget/empty-state/empty-state.component';
 import { ErrorStateComponent } from '@widget/error-state/error-state.component';
@@ -27,20 +29,24 @@ import { NzTableModule } from 'ng-zorro-antd/table';
 import { ToastrService } from 'ngx-toastr';
 import { catchError, finalize, of, switchMap } from 'rxjs';
 
-/** Trạng thái còn hủy được, khớp rollbackBatch() của backend (CONFIRMED và ROLLED_BACK bị từ chối). */
+/** Trạng thái hủy được không cần lý do, khớp rollbackBatch() của backend; CONFIRMED đi theo luồng gỡ riêng. */
 export const ROLLBACKABLE_STATUSES: readonly ImportBatchStatus[] = ['UPLOADED', 'VALIDATED', 'HAS_ERRORS'];
 
 export const ERRORS_PAGE_SIZE = 50;
 
+/** Khớp MAX_REASON_LENGTH của ImportBatchServiceImpl. */
+export const UNDO_REASON_MAX_LENGTH = 500;
+
 /**
  * F05b - Lịch sử và chi tiết các lần nhập điểm của một bài đánh giá.
- * Danh sách bên trên; chọn một lần nhập để xem thống kê, lỗi theo dòng/cột và hủy (khi còn được hủy).
+ * Danh sách bên trên; chọn một lần nhập để xem thống kê, lỗi theo dòng/cột, hủy khi chưa lưu hoặc
+ * gỡ khi đã lưu (US-24/AC-4, ADR 0027).
  */
 @Component({
   selector: 'app-import-batches',
   imports: [
-    DatePipe, RouterLink, NzButtonModule, NzModalModule, NzTableModule,
-    DisplayChipComponent, EmptyStateComponent, ErrorStateComponent, PageHeaderComponent, TablePaginateComponent,
+    DatePipe, FormsModule, RouterLink, NzButtonModule, NzModalModule, NzTableModule,
+    AlertBannerComponent, DisplayChipComponent, EmptyStateComponent, ErrorStateComponent, PageHeaderComponent, TablePaginateComponent,
   ],
   templateUrl: './import-batches.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -107,6 +113,17 @@ export class ImportBatchesComponent implements OnInit {
   readonly errorsLoading = signal(false);
   readonly errorTypeFilter = signal<string | null>(null);
   readonly rollingBack = signal(false);
+
+  /** Lần nhập đã lưu đang mở hộp thoại gỡ; null là hộp thoại đóng. */
+  readonly undoTarget = signal<IImportBatch | null>(null);
+  readonly undoReason = signal('');
+  readonly undoError = signal<IUserError | null>(null);
+  protected readonly undoReasonMaxLength = UNDO_REASON_MAX_LENGTH;
+  readonly isUndoReasonValid = computed(() => {
+    const reason = this.undoReason().trim();
+    return reason.length > 0 && reason.length <= UNDO_REASON_MAX_LENGTH;
+  });
+  readonly sectionLocked = computed(() => this.section()?.status === 'LOCKED');
 
   /** Mới nhất lên đầu (sắp xếp thuần hiển thị). */
   readonly sortedBatches = computed(() => [...this.batches()].sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '')));
@@ -218,6 +235,53 @@ export class ImportBatchesComponent implements OnInit {
     });
   }
 
+  /** Chỉ ẩn/hiện nút; điều kiện gỡ (lượt tính chính thức, lô ghi đè sau…) do backend quyết định. */
+  canUndo(batch: IImportBatch): boolean {
+    return this.canManageBatches() && batch.status === 'CONFIRMED';
+  }
+
+  openUndo(batch: IImportBatch): void {
+    if (!this.canUndo(batch) || this.sectionLocked()) {
+      return;
+    }
+    this.undoReason.set('');
+    this.undoError.set(null);
+    this.undoTarget.set(batch);
+  }
+
+  closeUndo(): void {
+    if (!this.rollingBack()) {
+      this.undoTarget.set(null);
+    }
+  }
+
+  submitUndo(): void {
+    const batch = this.undoTarget();
+    if (!batch || !this.isUndoReasonValid() || this.rollingBack()) {
+      return;
+    }
+    this.rollingBack.set(true);
+    this.undoError.set(null);
+    this.importSvc.rollbackBatch(batch.id, this.undoReason().trim()).pipe(
+      finalize(() => this.rollingBack.set(false)),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: updated => {
+        this.applyUpdated(updated);
+        this.undoTarget.set(null);
+        this.toastr.success('Đã gỡ lần nhập điểm');
+      },
+      error: (err: unknown) => this.undoError.set(toUserError(err)),
+    });
+  }
+
+  /** Phản hồi rollback không kèm tên người tải/lưu nên giữ lại tên đã có trong danh sách. */
+  private applyUpdated(updated: IImportBatch): void {
+    const merged = { ...this.batches().find(b => b.id === updated.id), ...updated };
+    this.batches.update(list => list.map(b => (b.id === updated.id ? merged : b)));
+    this.selected.set(merged);
+  }
+
   private rollback(batch: IImportBatch): void {
     this.rollingBack.set(true);
     this.importSvc.rollbackBatch(batch.id).pipe(
@@ -225,8 +289,7 @@ export class ImportBatchesComponent implements OnInit {
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
       next: updated => {
-        this.batches.update(list => list.map(b => (b.id === updated.id ? updated : b)));
-        this.selected.set(updated);
+        this.applyUpdated(updated);
         this.toastr.success('Đã hủy lần nhập');
       },
       error: (err: unknown) => {

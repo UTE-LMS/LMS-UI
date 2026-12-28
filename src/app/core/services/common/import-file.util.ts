@@ -38,6 +38,7 @@ export function templateRequestParams(format: ImportTemplateFormat): Record<stri
   return format === 'xlsx' ? { format } : {};
 }
 
+/** Phải khớp giới hạn của backend: UPLOAD_MAX_FILE_SIZE, mặc định 10 MB (LMS-API upload-defaults.properties). */
 export const IMPORT_MAX_BYTES = 10 * 1024 * 1024;
 
 /** Kiểm tra nhanh tên, dung lượng rỗng và giới hạn kích thước tệp import (.csv / .xlsx). */

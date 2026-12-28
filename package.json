@@ -10,10 +10,12 @@
     "lint": "node scripts/ensure-env.mjs && node node_modules/@angular/cli/bin/ng lint",
     "build:dev": "node scripts/ensure-env.mjs && node node_modules/@angular/cli/bin/ng build --configuration development",
     "check": "npm run lint && npm run build:dev",
-    "check:tailwind": "node scripts/check-tailwind.mjs",
     "test:ci": "node scripts/ensure-env.mjs && node node_modules/@angular/cli/bin/ng test --no-watch --coverage",
+    "test:ci:app": "node scripts/ensure-env.mjs && node node_modules/@angular/cli/bin/ng test --no-watch --coverage --configuration app-coverage",
     "e2e": "node scripts/ensure-env.mjs && playwright test -c e2e/playwright.config.ts",
-    "e2e:install": "playwright install chromium"
+    "e2e:install": "playwright install chromium",
+    "e2e:real:build": "node scripts/ensure-env.mjs && node node_modules/@angular/cli/bin/ng build --configuration production,e2e-real",
+    "e2e:real": "playwright test -c e2e/playwright.real.config.ts"
   },
   "private": true,
   "dependencies": {

@@ -1,0 +1,5 @@
+<div class="flex h-3 gap-0.5 overflow-hidden rounded" aria-hidden="true">
+  @for (part of parts(); track part.key) {
+    <div [class]="part.css" [style.flex-grow]="part.count" [attr.data-part]="part.key"></div>
+  }
+</div>

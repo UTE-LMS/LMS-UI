@@ -73,4 +73,24 @@ describe('NT-UI/AC-4: UtilsService', () => {
       expect(createService().readNumberAsText(5, 'đồng')).toBe('Năm đồng');
     });
   });
+
+  describe('TD-25: readNumberAsText (tiếng Anh) đọc đúng số 5', () => {
+    afterEach(() => localStorage.removeItem('language'));
+
+    it.each([
+      [5, 'Five'],
+      [25, 'Twenty five'],
+      [50, 'Fifty'],
+      [500, 'Five hundred'],
+      [5000, 'Five thousand'],
+    ])('đọc %i thành "%s"', (num, expected) => {
+      localStorage.setItem('language', 'en');
+      expect(TestBed.inject(UtilsService).readNumberAsText(num)).toBe(expected);
+    });
+
+    it('có hậu tố đơn vị', () => {
+      localStorage.setItem('language', 'en');
+      expect(TestBed.inject(UtilsService).readNumberAsText(5, 'points')).toBe('Five points');
+    });
+  });
 });

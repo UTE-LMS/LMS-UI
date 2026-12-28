@@ -69,6 +69,11 @@ jobs:
         id: unit-tests
         run: npm run test:ci
 
+      # Đo toàn bộ src/app (cả component) với ngưỡng chống tụt riêng (angular.json: test.configurations.app-coverage).
+      # Chạy sau và ghi ra coverage/LMS-UI-app nên không ảnh hưởng cổng core >= 70% và báo cáo của bước trên.
+      - name: Whole-app coverage report (ratchet)
+        run: npm run test:ci:app
+
       - name: Upload coverage report
         if: ${{ !cancelled() && (steps.unit-tests.outcome == 'success' || (steps.unit-tests.outcome == 'failure' && hashFiles('coverage/**') != '')) }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

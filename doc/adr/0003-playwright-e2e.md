@@ -66,3 +66,18 @@ phạm mức `moderate`/`minor` (ví dụ thiếu `landmark`, `h1`) chưa chặn
 - Luồng E2E đầy đủ trong rule 04 (đăng nhập → chọn lớp → tải điểm → kết quả CLO → báo cáo → truy vết) cần các màn
   hình F05–F07 chưa tồn tại; chưa thực hiện.
 - Trong CI, `npx playwright install --with-deps chromium` tải trình duyệt mỗi lần (không cache) để đơn giản.
+
+## Bổ sung 2026-12-26 — Bộ E2E chạy với API và MongoDB thật (đề xuất)
+
+**Lý do:** mọi test ở trên giả lập API, nên giao diện và API có thể lệch nhau mà test vẫn xanh.
+
+**Quyết định (chờ hai sinh viên xác nhận):** thêm một bộ nhỏ, tách riêng: `e2e/playwright.real.config.ts`, `e2e/real/`, lệnh
+`npm run e2e:real`. Bộ cũ giữ nguyên vì nhanh, không cần backend và dựng được các lỗi khó tạo thật (500, mất mạng).
+
+- **Không thêm thư viện.** `webServer` của Playwright khởi động và dừng API, UI; máy chủ tệp tĩnh viết bằng `node:http`.
+- **Dữ liệu:** dùng seeder có sẵn của API (profile `demo`, ADR 0008 của `LMS-API`) với `app.demo.key` riêng cho mỗi lần chạy,
+  không dùng `INITIAL_ADMIN_*` vì biến này chỉ có tác dụng khi collection `users` rỗng, tức là chỉ chạy được một lần.
+- **CORS thật:** UI và API chạy hai cổng khác nhau, API chỉ cho phép origin của UI kiểm thử.
+- **Không tự chạy lại (`retries: 0`)** để test chập chờn lộ ra.
+- **Giới hạn:** chỉ 5 test cho đăng nhập, phân quyền và nhập điểm; chưa có trong CI; không kiểm bản `index.prod.html` và
+  service worker. Cách chạy: `doc/testing-and-quality.md`.

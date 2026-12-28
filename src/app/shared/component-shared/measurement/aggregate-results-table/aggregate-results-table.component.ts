@@ -8,6 +8,7 @@ import {
   ResultLevel,
 } from '@models/measurement/measurement.model';
 import { EmptyStateComponent } from '@widget/empty-state/empty-state.component';
+import { ScrollFocusDirective } from '@widget/scroll-focus/scroll-focus.directive';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 
@@ -75,13 +76,15 @@ export function fromReportSummaryRow(row: IReportSummaryRow): IAggregateResultRo
  */
 @Component({
   selector: 'app-aggregate-results-table',
-  imports: [DecimalPipe, NzTableModule, NzTagModule, EmptyStateComponent],
+  imports: [DecimalPipe, NzTableModule, NzTagModule, EmptyStateComponent, ScrollFocusDirective],
   templateUrl: './aggregate-results-table.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AggregateResultsTableComponent {
   readonly rows = input.required<readonly IAggregateResultRow[]>();
   readonly loading = input<boolean>(false);
+  /** Ẩn cột "Cấp độ" khi cả bảng chỉ có một cấp và tiêu đề đã nêu rõ. */
+  readonly showLevel = input<boolean>(true);
   readonly showContext = input<boolean>(false);
   readonly showDataCompleteness = input<boolean>(false);
   readonly frontPagination = input<boolean>(false);

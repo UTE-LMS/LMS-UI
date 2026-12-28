@@ -1,0 +1,140 @@
+<section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs" aria-label="Chọn phạm vi xem">
+  @if (facultyLocked()) {
+    <div class="flex flex-wrap items-center gap-2.5 border-b border-slate-200 bg-slate-50 px-5 py-3.5 text-sm text-slate-600"
+      data-testid="locked-faculty">
+      <i class="fa-solid fa-lock text-xs" aria-hidden="true"></i>
+      <span>Khoa phụ trách</span>
+      <strong class="font-semibold text-slate-900">
+        @if (faculty(); as f) { {{ f.code }} - {{ f.name }} } @else { {{ placeholder.NONE }} }
+      </strong>
+    </div>
+  }
+
+  <div class="grid divide-y divide-slate-200 lg:divide-x lg:divide-y-0"
+    [class]="facultyLocked() ? 'lg:grid-cols-2' : 'lg:grid-cols-3'">
+    @if (!facultyLocked()) {
+      <div class="flex min-w-0 flex-col gap-3.5 p-5" data-testid="scope-faculty">
+        <ng-container *ngTemplateOutlet="heading; context: { step: 1, title: 'Khoa', active: true }" />
+        @if (faculties().status === 'ready') {
+          <app-search-input widthClass="w-full" placeholder="Tìm khoa" ariaLabel="Tìm khoa" [(value)]="facultyKeyword" />
+          <ul class="m-0 flex max-h-100 list-none flex-col gap-1 overflow-y-auto p-0">
+            @for (item of visibleFaculties(); track item.id) {
+              <li>
+                <button type="button" [class]="optionClass(item.id === facultyId())"
+                  [attr.aria-pressed]="item.id === facultyId()" (click)="pickFaculty(item.id)">
+                  <span>{{ item.name }}</span>
+                  <ng-container *ngTemplateOutlet="check; context: { on: item.id === facultyId() }" />
+                </button>
+              </li>
+            } @empty {
+              <li class="px-3 py-4 text-sm text-slate-600">
+                {{ faculties().items.length ? 'Không tìm thấy khoa phù hợp.' : 'Chưa có khoa nào.' }}
+              </li>
+            }
+          </ul>
+        } @else {
+          <ng-container *ngTemplateOutlet="pending; context: { status: faculties().status, level: 'FACULTY', idleText: '' }" />
+        }
+      </div>
+    }
+
+    <div class="flex min-w-0 flex-col gap-3.5 p-5" data-testid="scope-program">
+      <ng-container *ngTemplateOutlet="heading; context: { step: facultyLocked() ? 1 : 2, title: 'Chương trình đào tạo', active: !!facultyId() }" />
+      @if (programs().status === 'ready') {
+        <app-search-input widthClass="w-full" placeholder="Tìm theo mã hoặc tên" ariaLabel="Tìm chương trình đào tạo"
+          [(value)]="programKeyword" />
+        <ul class="m-0 flex max-h-100 list-none flex-col gap-1 overflow-y-auto p-0">
+          @for (item of visiblePrograms(); track item.id) {
+            <li>
+              <button type="button" [class]="optionClass(item.id === programId())"
+                [attr.aria-pressed]="item.id === programId()" (click)="programPick.emit(item.id)">
+                <span class="min-w-0">
+                  <span class="block">{{ item.name }}</span>
+                  <span class="block text-xs font-normal text-slate-600">{{ item.code }}</span>
+                </span>
+                <ng-container *ngTemplateOutlet="check; context: { on: item.id === programId() }" />
+              </button>
+            </li>
+          } @empty {
+            <li class="px-3 py-4 text-sm text-slate-600">
+              {{ programs().items.length ? 'Không tìm thấy chương trình phù hợp.' : 'Khoa này chưa có chương trình đào tạo.' }}
+            </li>
+          }
+        </ul>
+      } @else {
+        <ng-container *ngTemplateOutlet="pending; context: { status: programs().status, level: 'PROGRAM', idleText: 'Chọn khoa để xem các chương trình đào tạo.' }" />
+      }
+    </div>
+
+    <div class="flex min-w-0 flex-col gap-3.5 p-5" data-testid="scope-version">
+      <ng-container *ngTemplateOutlet="heading; context: { step: facultyLocked() ? 2 : 3, title: 'Phiên bản', active: !!programId() }" />
+      @if (versions().status === 'ready') {
+        <ul class="m-0 flex max-h-100 list-none flex-col gap-2 overflow-y-auto p-0">
+          @for (item of versions().items; track item.id) {
+            <li>
+              <button type="button" [class]="optionClass(item.id === versionId(), true)"
+                [attr.aria-pressed]="item.id === versionId()" (click)="versionPick.emit(item.id)">
+                <span class="flex min-w-0 flex-col gap-1 py-1">
+                  <span class="flex flex-wrap items-center gap-2">
+                    <span class="text-lg font-bold leading-tight">{{ item.version }}</span>
+                    <app-display-chip [display]="statusDisplay[item.status]" />
+                  </span>
+                  @if (item.applicableCohort) {
+                    <span class="text-[13px] font-normal text-slate-600">Áp dụng khóa {{ item.applicableCohort }}</span>
+                  }
+                  <span class="text-[13px] font-normal text-slate-600">
+                    {{ item.ploCount ?? placeholder.NONE }} PLO, {{ item.piCount ?? placeholder.NONE }} PI@if (item.totalCredits) {, {{ item.totalCredits }} tín chỉ}
+                  </span>
+                </span>
+                <ng-container *ngTemplateOutlet="check; context: { on: item.id === versionId() }" />
+              </button>
+            </li>
+          } @empty {
+            <li class="px-3 py-4 text-sm text-slate-600">Chương trình này chưa có phiên bản nào.</li>
+          }
+        </ul>
+      } @else {
+        <ng-container *ngTemplateOutlet="pending; context: { status: versions().status, level: 'VERSION', idleText: 'Chọn chương trình đào tạo để xem các phiên bản.' }" />
+      }
+    </div>
+  </div>
+
+  <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-5 py-4">
+    <p class="m-0 text-sm" [class]="ready() ? 'font-semibold text-slate-900' : 'text-slate-600'" aria-live="polite"
+      data-testid="scope-summary">{{ summary() }}</p>
+    <button nz-button nzType="primary" type="button"
+      class="admin-primary-btn disabled:cursor-not-allowed disabled:opacity-50" [disabled]="!ready()"
+      data-testid="scope-confirm" (click)="confirmed.emit()">
+      Xem tổng quan<i class="fa-solid fa-arrow-right ml-2" aria-hidden="true"></i>
+    </button>
+  </div>
+</section>
+
+<ng-template #heading let-step="step" let-title="title" let-active="active">
+  <div class="flex items-center gap-2.5">
+    <span class="flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold"
+      [class]="active ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-600'" aria-hidden="true">{{ step }}</span>
+    <h2 class="m-0 text-base font-semibold text-slate-900">{{ title }}</h2>
+  </div>
+</ng-template>
+
+<ng-template #check let-on="on">
+  @if (on) {
+    <i class="fa-solid fa-check shrink-0 text-blue-600" aria-hidden="true"></i>
+  }
+</ng-template>
+
+<ng-template #pending let-status="status" let-level="level" let-idleText="idleText">
+  <div class="flex min-h-50 flex-1 flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-slate-300 p-6 text-center text-sm text-slate-600">
+    @switch (status) {
+      @case ('loading') {
+        <span role="status"><i class="fa-solid fa-spinner fa-spin mr-1.25" aria-hidden="true"></i>Đang tải…</span>
+      }
+      @case ('error') {
+        <span role="alert">Không tải được danh sách. Kiểm tra kết nối rồi thử lại.</span>
+        <button nz-button type="button" (click)="retry.emit(level)">Thử lại</button>
+      }
+      @default { <span>{{ idleText }}</span> }
+    }
+  </div>
+</ng-template>

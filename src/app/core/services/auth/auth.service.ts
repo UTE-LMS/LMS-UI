@@ -68,6 +68,7 @@ export class AuthService {
     localStorage.removeItem(SystemConstant.CURRENT_INFO);
     localStorage.removeItem(SystemConstant.CURRENT_INFO_DATA);
     localStorage.removeItem(SystemConstant.CURRENT_INFO_SKEY);
+    sessionStorage.removeItem(SystemConstant.DASHBOARD_SCOPE);
     window.dispatchEvent(new Event('lms-session-changed'));
   }
 

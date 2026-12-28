@@ -101,6 +101,15 @@
               "extractLicenses": false,
               "sourceMap": true,
               "namedChunks": true
+            },
+            "e2e-real": {
+              "outputPath": {
+                "base": "dist/e2e-real"
+              },
+              "index": {
+                "input": "src/index.html",
+                "output": "index.html"
+              }
             }
           },
           "defaultConfiguration": "production"
@@ -139,6 +148,21 @@
             ],
             "coverageThresholds": {
               "lines": 70
+            }
+          },
+          "configurations": {
+            "app-coverage": {
+              "runnerConfig": "vitest.app-coverage.config.ts",
+              "coverageInclude": [
+                "src/app/**/*.ts"
+              ],
+              "coverageExclude": [
+                "**/*.spec.ts",
+                "src/app/testing/**"
+              ],
+              "coverageThresholds": {
+                "lines": 85
+              }
             }
           }
         },

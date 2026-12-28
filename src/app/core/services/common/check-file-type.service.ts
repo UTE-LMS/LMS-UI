@@ -90,11 +90,9 @@ export class CheckFileTypeService {
 
   // sourceArr = Signature Array ; compareArr = file Uint8Array
   private compareTwoIntArray(sourceArr: number[], compareArr: number[]): boolean {
-    if (sourceArr.length > compareArr.length) {
-      throw new Error('Source Array length must be less than or equal Compare Array length');
-    } else {
-      return sourceArr.reduce((result, num, i) => result && (num === -1 ? true : compareArr[i] === num), true);
-    }
+    // Tệp ngắn hơn chữ ký thì không thể khớp chữ ký đó, vẫn so tiếp với các chữ ký ngắn hơn
+    return sourceArr.length <= compareArr.length
+      && sourceArr.every((num, i) => num === -1 || compareArr[i] === num);
   }
 }
 

@@ -6,6 +6,7 @@ import {
   IAssessment,
   IAssessmentScoreItem,
   IAssessmentScorePageResponse,
+  IAssessmentScoreSummaryResponse,
   IScoreCloColumn,
   IStudentCloAttainmentCell,
 } from '@models/assessment/assessment.model';
@@ -116,9 +117,40 @@ describe('AssessmentScoresComponent', () => {
     studentCloAttainments,
   });
 
+  const mockScoreSummary: IAssessmentScoreSummaryResponse = {
+    assessmentId: 'ass1',
+    sectionId: 'sec1',
+    passFail: {
+      enrolled: 2,
+      evaluated: 2,
+      passed: 1,
+      failed: 1,
+      insufficientData: 0,
+      passRate: 0.5,
+      passRateOfEnrolled: 0.5,
+      byClo: [],
+    },
+    scoreDistribution: {
+      maxTotalScore: 10,
+      scoredCount: 2,
+      unscoredCount: 0,
+      mean: 5.5,
+      min: 3,
+      max: 8,
+      buckets: [
+        { label: '0 - <40%', minRatio: 0, maxRatio: 0.4, inclusiveMax: false, count: 1 },
+        { label: '40 - <55%', minRatio: 0.4, maxRatio: 0.55, inclusiveMax: false, count: 0 },
+        { label: '55 - <70%', minRatio: 0.55, maxRatio: 0.7, inclusiveMax: false, count: 0 },
+        { label: '70 - <85%', minRatio: 0.7, maxRatio: 0.85, inclusiveMax: false, count: 1 },
+        { label: '85 - 100%', minRatio: 0.85, maxRatio: 1, inclusiveMax: true, count: 0 },
+      ],
+    },
+  };
+
   const assessmentSvc = {
     getAssessment: vi.fn(() => of(mockAssessment)),
     getScores: vi.fn(() => of(pagedScores(mockScores, 2))),
+    getScoreSummary: vi.fn(() => of(mockScoreSummary)),
     exportScores: vi.fn(() => of(new HttpResponse({
       body: new Blob(['csv']),
       headers: new HttpHeaders({ 'Content-Disposition': 'attachment; filename="GK1-scores.csv"' }),
@@ -140,6 +172,7 @@ describe('AssessmentScoresComponent', () => {
     authSvc.getRoles.mockReturnValue([SystemConstant.ROLE.LECTURER]);
     assessmentSvc.getAssessment.mockReturnValue(of(mockAssessment));
     assessmentSvc.getScores.mockReturnValue(of(pagedScores(mockScores, 2)));
+    assessmentSvc.getScoreSummary.mockReturnValue(of(mockScoreSummary));
 
     await TestBed.configureTestingModule({
       imports: [AssessmentScoresComponent],
@@ -402,5 +435,29 @@ describe('AssessmentScoresComponent', () => {
 
     expect(component.traceVisible()).toBe(true);
     expect(component.traceAssessmentCloResultId()).toBe('acr-trace-99');
+  });
+
+  it('US-SCORES-CHART-01: tải biểu đồ summary 1 lần khi load, không gọi lại khi đổi trang/tìm kiếm, lỗi summary không chặn bảng điểm', () => {
+    expect(assessmentSvc.getScoreSummary).toHaveBeenCalledTimes(1);
+    expect(assessmentSvc.getScoreSummary).toHaveBeenCalledWith('ass1');
+    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="score-charts-grid"]')).toBeTruthy();
+
+    // Đổi trang không gọi lại getScoreSummary
+    component.onPageIndexChange(2);
+    expect(assessmentSvc.getScoreSummary).toHaveBeenCalledTimes(1);
+
+    // Lỗi summary vẫn hiển thị bảng điểm bình thường và cho thử lại
+    assessmentSvc.getScoreSummary.mockReturnValueOnce(throwError(() => new Error('summary fail')));
+    component.load();
+    fixture.detectChanges();
+    expect(component.summaryError()).toBe(true);
+    expect(component.loadError()).toBeNull();
+    expect(component.studentRows().length).toBe(2);
+
+    assessmentSvc.getScoreSummary.mockReturnValueOnce(of(mockScoreSummary));
+    component.reloadSummary();
+    fixture.detectChanges();
+    expect(component.summaryError()).toBe(false);
+    expect(component.scoreSummary()?.passFail.passed).toBe(1);
   });
 });

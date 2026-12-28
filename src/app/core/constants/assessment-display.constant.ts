@@ -68,7 +68,7 @@ export function bloomLabel(level: number): string {
 
 /**
  * Trạng thái lần nhập điểm (ImportBatchStatus). Quy tắc lấy từ ImportBatchServiceImpl:
- * chỉ VALIDATED mới lưu được; CONFIRMED và ROLLED_BACK không hủy được nữa.
+ * chỉ VALIDATED mới lưu được; CONFIRMED chỉ gỡ được có điều kiện (ADR 0027); ROLLED_BACK là trạng thái cuối.
  */
 export const IMPORT_BATCH_STATUS_DISPLAY: Record<ImportBatchStatus, IStatusDisplay> = {
   UPLOADED: {
@@ -94,14 +94,14 @@ export const IMPORT_BATCH_STATUS_DISPLAY: Record<ImportBatchStatus, IStatusDispl
   },
   CONFIRMED: {
     label: 'Đã lưu',
-    description: 'Điểm đã được ghi. Không hủy được; muốn đổi điểm thì nhập tệp mới.',
+    description: 'Điểm đã được ghi. Muốn đổi điểm thì nhập tệp mới với chính sách ghi đè; nhập nhầm tệp thì gỡ lần nhập.',
     icon: 'fa-lock',
     tone: 'success',
     lineStyle: 'solid',
   },
   ROLLED_BACK: {
     label: 'Đã hủy',
-    description: 'Lần nhập đã hủy trước khi lưu; không có điểm nào được ghi.',
+    description: 'Lần nhập đã bị hủy hoặc gỡ; hệ thống không còn điểm nào của lần nhập này.',
     icon: 'fa-ban',
     tone: 'neutral',
     lineStyle: 'dotted',
