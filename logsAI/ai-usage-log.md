@@ -2150,3 +2150,5 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Sinh viên đã sửa/rà soát:** chờ sinh viên rà soát.
 - **Kiểm chứng đã làm:** `npm run lint` = 0 lỗi (`All files pass linting.`); unit test tập trung 12/12 files, 102/102 tests pass (chạy với `NODE_OPTIONS=--no-experimental-webstorage` trên Node v26.12.1 cục bộ); `npm run build` (production) = 0 lỗi, 0 cảnh báo. Chưa kiểm chứng trực tiếp với backend `LMS-API` đang chạy.
 - **Commit:** chờ cập nhật sau khi commit/PR.
+
+- **Bổ sung cùng phiên (2026-12-29):** Ghim thanh header trang chủ & tra cứu công khai (`:host { position: sticky; top: 0; z-index: 50; display: block; }` trong `src/app/layout/main/main-header/main-header.component.css`, thay `mt-1.25` bằng `relative pt-3.5` trong `main-header.component.html` để không hở mép trên khi cuộn, bổ sung test trong `main-header.component.spec.ts`). Kiểm chứng: `main-header.component.spec.ts` 4/4 pass, `npm run lint` sạch; chưa commit.
