@@ -120,4 +120,12 @@ describe('MainHeaderComponent', () => {
       vi.useRealTimers();
     }
   });
+
+  it('ghim header trên cùng không tạo khe hở margin-top khi cuộn trang chủ', () => {
+    const { compiled } = createComponent();
+    const header = compiled.querySelector('header');
+    expect(header).not.toBeNull();
+    expect(header?.classList.contains('relative')).toBe(true);
+    expect(header?.classList.contains('mt-1.25')).toBe(false);
+  });
 });

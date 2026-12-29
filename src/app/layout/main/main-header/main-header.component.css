@@ -1,3 +1,11 @@
+/* Ghim thanh header trên cùng khi cuộn ở trang chủ và các trang tra cứu công khai */
+:host {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: block;
+}
+
 /* Style header giống youth.hcmute.edu.vn kết hợp độ tương phản WCAG AA (>= 4.5:1) */
 .youth-main-header .youth-nav-item {
   display: inline-flex;
