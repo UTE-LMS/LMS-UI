@@ -2144,7 +2144,9 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
   - `src/app/mng/calculations/calculations-page.component.{ts,html,results.spec.ts}`
   - `doc/API-CONTRACT.md`
   - `logsAI/ai-usage-log.md`
-- **Lỗi AI tự phát hiện trong phiên:** Khi viết unit test mới trong `curriculum-version-import-modal.component.spec.ts`, agent gán thừa trường `preview: true` vào object kiểu `IProgramCsvImportResponse` (kiểu này dùng `status: ProgramVersionStatus`, không có trường `preview`). Phát hiện bởi trình biên dịch TypeScript (`TS2353`) khi chạy `ng test`; đã đối chiếu `program-version.model.ts` và sửa đúng kiểu dữ liệu.
+- **Lỗi AI tự phát hiện trong phiên:**
+  1. Khi viết unit test mới trong `curriculum-version-import-modal.component.spec.ts`, agent gán thừa trường `preview: true` vào object kiểu `IProgramCsvImportResponse` (kiểu này dùng `status: ProgramVersionStatus`, không có trường `preview`). Phát hiện bởi trình biên dịch TypeScript (`TS2353`) khi chạy `ng test`; đã đối chiếu `program-version.model.ts` và sửa đúng kiểu dữ liệu.
+  2. Khi thêm bảng sinh viên bị loại trong `calculations-page.component.html`, agent viết 5 thẻ `<th>` thiếu thuộc tính `scope="col"`, bị SonarCloud chặn Quality Gate (`Web:TableHeaderHasIdOrScopeCheck`). Đã bổ sung `scope="col"` cho cả 5 thẻ `<th>`.
 - **Sinh viên đã sửa/rà soát:** chờ sinh viên rà soát.
 - **Kiểm chứng đã làm:** `npm run lint` = 0 lỗi (`All files pass linting.`); unit test tập trung 12/12 files, 102/102 tests pass (chạy với `NODE_OPTIONS=--no-experimental-webstorage` trên Node v26.12.1 cục bộ); `npm run build` (production) = 0 lỗi, 0 cảnh báo. Chưa kiểm chứng trực tiếp với backend `LMS-API` đang chạy.
 - **Commit:** chờ cập nhật sau khi commit/PR.
