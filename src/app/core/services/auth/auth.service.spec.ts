@@ -198,6 +198,12 @@ describe('AuthService (F01 US-01 & M01 Faculty Scope)', () => {
     expect(service.isAuthenticated()).toBe(true);
   });
 
+  it('clearExpiredSession không xóa token đang được tab khác ghi dở (chưa có CURRENT_INFO_DATA)', () => {
+    service.setToken('token-dang-ghi');
+    expect(service.clearExpiredSession()).toBe(false);
+    expect(service.getToken()).toBe('token-dang-ghi');
+  });
+
   it('thiếu token hoặc thiếu thông tin người dùng thì không xác thực', () => {
     expect(service.isAuthenticated()).toBe(false);
     service.setToken('chi-co-token');

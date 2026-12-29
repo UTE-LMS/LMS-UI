@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AuthService } from '@services/auth/auth.service';
 import { BreadcrumbService, buildAssessmentBreadcrumbParents } from '@services/common/breadcrumb.service';
+import { ToastrService } from 'ngx-toastr';
 import { of } from 'rxjs';
 import { ManagementLayoutComponent } from './management-layout.component';
 
@@ -23,6 +24,9 @@ describe('ManagementLayoutComponent', () => {
       getUsername: () => 'admin',
       getRoles: () => ['ADMIN'],
       getAuthData: () => ({ username: 'admin', fullName: 'Admin', roles: ['ADMIN'] }),
+      isAuthenticated: () => true,
+      clearExpiredSession: () => false,
+      getSessionRemainingMs: () => null,
       isLoggedIn: () => true,
       logout: () => of(undefined),
     };
@@ -31,6 +35,7 @@ describe('ManagementLayoutComponent', () => {
       imports: [ManagementLayoutComponent],
       providers: [
         { provide: AuthService, useValue: authMock },
+        { provide: ToastrService, useValue: { warning: vi.fn() } },
         provideRouter([
           {
             path: 'mng',

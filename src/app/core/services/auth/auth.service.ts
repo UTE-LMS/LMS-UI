@@ -189,16 +189,13 @@ export class AuthService {
   }
 
   /**
-   * Nếu trình duyệt còn lưu token/thông tin phiên nhưng đã quá hạn hoặc thiếu đồng bộ,
-   * xóa sạch cục bộ và phát sự kiện `lms-session-changed`. Trả về `true` nếu vừa dọn phiên cũ.
+   * Nếu trình duyệt còn lưu phiên đã quá mốc `expired`, xóa sạch cục bộ và phát sự kiện `lms-session-changed`.
+   * Không xóa khi phiên đang được tab khác ghi dở (thiếu `CURRENT_INFO_DATA`).
+   * Trả về `true` nếu vừa dọn một phiên hết hạn.
    */
   clearExpiredSession(): boolean {
-    const hasStoredSession = [
-      SystemConstant.CURRENT_INFO,
-      SystemConstant.CURRENT_INFO_DATA,
-      SystemConstant.CURRENT_INFO_SKEY,
-    ].some(key => localStorage.getItem(key) !== null);
-    if (!hasStoredSession || this.isAuthenticated()) {
+    const data = this.getAuthData();
+    if (!data?.expired || data.expired > Date.now()) {
       return false;
     }
     this.clearSession();
