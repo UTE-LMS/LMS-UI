@@ -2152,3 +2152,5 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **Commit:** chờ cập nhật sau khi commit/PR.
 
 - **Bổ sung cùng phiên (2026-12-29):** Ghim thanh header trang chủ & tra cứu công khai (`:host { position: sticky; top: 0; z-index: 50; display: block; }` trong `src/app/layout/main/main-header/main-header.component.css`, thay `mt-1.25` bằng `relative pt-3.5` trong `main-header.component.html` để không hở mép trên khi cuộn, bổ sung test trong `main-header.component.spec.ts`). Kiểm chứng: `main-header.component.spec.ts` 4/4 pass, `npm run lint` sạch; chưa commit.
+
+- **Bổ sung cùng phiên (2026-12-29):** Khắc phục khoảng trắng 76px dưới đáy màn đầu landing page khi cuộn sau khi ghim sticky header (`src/app/main/landing/landing.component.css`: đặt `--bar-h: 76px`, `margin-top: calc(-1 * var(--bar-h))`, bỏ override `height: calc(100svh - 76px)` để `.scene` phủ kín `100svh` khi sticky ở `top: 0` mà nội dung vẫn né header nhờ `padding-top: calc(var(--bar-h) + 16px)`).

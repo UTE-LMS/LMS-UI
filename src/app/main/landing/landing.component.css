@@ -1,12 +1,12 @@
 .landing {
-  --bar-h: 0px;
+  --bar-h: 76px;
   --gutter: clamp(16px, 5vw, 120px);
+  margin-top: calc(-1 * var(--bar-h));
   background: #fff;
   color: #33475a;
 }
 /* Toàn hệ thống đặt letter-spacing -0.9px cho mọi thẻ; ở trang này tính theo cỡ chữ để đoạn văn dễ đọc. */
 .landing, .landing ::ng-deep :where(*) { letter-spacing: -0.012em; }
-.landing ::ng-deep .scene { height: calc(100vh - 76px); height: calc(100svh - 76px); }
 
 .landing ::ng-deep .cta {
   display: inline-flex;
