@@ -1,7 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
-import { CalculationStatus, ICalculationRunResponse } from '@models/measurement/measurement.model';
+import {
+  CalculationStatus,
+  ICalculationRunResponse,
+  IExcludedStudentResponse,
+} from '@models/measurement/measurement.model';
 import { AuthService } from '@services/auth/auth.service';
 import { SectionService } from '@services/course/section.service';
 import { TermService } from '@services/course/term.service';
@@ -29,7 +33,12 @@ describe('CalculationsPageComponent: lọc, phân trang và lỗi kết quả đ
   let fixture: ComponentFixture<CalculationsPageComponent>;
   let component: CalculationsPageComponent;
   let calcSvc: Record<
-    'getCalculationRuns' | 'getCalculationRun' | 'getAggregateResults' | 'getStudentResults' | 'triggerCalculation',
+    | 'getCalculationRuns'
+    | 'getCalculationRun'
+    | 'getAggregateResults'
+    | 'getStudentResults'
+    | 'getExcludedStudents'
+    | 'triggerCalculation',
     ReturnType<typeof vi.fn>
   >;
   let toastr: Record<'success' | 'error' | 'warning' | 'info', ReturnType<typeof vi.fn>>;
@@ -44,6 +53,7 @@ describe('CalculationsPageComponent: lọc, phân trang và lỗi kết quả đ
       getCalculationRun: vi.fn(() => EMPTY),
       getAggregateResults: vi.fn(() => of(emptyPage)),
       getStudentResults: vi.fn(() => of(emptyPage)),
+      getExcludedStudents: vi.fn(() => of(emptyPage)),
       triggerCalculation: vi.fn(() => EMPTY),
     };
     toastr = { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() };
@@ -275,5 +285,153 @@ describe('CalculationsPageComponent: lọc, phân trang và lỗi kết quả đ
     component.clearDeepLinkAndBack();
     expect(component.deepLinkRunError()).toBeNull();
     expect(router.navigate).toHaveBeenCalledTimes(1);
+  });
+
+  describe('ADR 0029: mẫu số GRADUATED cho PI/PLO, eligibilitySummary và sinh viên bị loại', () => {
+    const sampleExcluded: IExcludedStudentResponse[] = [
+      {
+        studentId: 'stu-1',
+        studentCode: '21110001',
+        fullName: 'Sinh viên Thử Nghiệm 1 (DỮ LIỆU THỬ NGHIỆM)',
+        cohort: 'K2021',
+        programVersionId: 'pv-1',
+        statusAtRun: 'ACTIVE',
+        reason: 'Sinh viên đang học, chưa tốt nghiệp tại thời điểm tính PI/PLO',
+      },
+      {
+        studentId: 'stu-2',
+        studentCode: '21110002',
+        fullName: 'Sinh viên Thử Nghiệm 2 (DỮ LIỆU THỬ NGHIỆM)',
+        cohort: 'K2021',
+        programVersionId: 'pv-1',
+        statusAtRun: 'SUSPENDED',
+        reason: 'Sinh viên đang bảo lưu',
+      },
+    ];
+
+    it('hiển thị ghi chú phạm vi mẫu số CLO (ENROLLED) và PI/PLO (GRADUATED) trên khung khởi chạy', async () => {
+      await setup();
+      const note = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="calculation-denominator-note"]');
+      expect(note).toBeTruthy();
+      expect(note?.textContent).toContain('ENROLLED');
+      expect(note?.textContent).toContain('GRADUATED');
+    });
+
+    it('hiển thị eligibilitySummary cho lượt SUCCESS, tải/lọc/phân trang sinh viên bị loại cho ADMIN và xử lý lỗi 403', async () => {
+      const successRun: ICalculationRunResponse = {
+        ...run('run-adr29', 'SUCCESS'),
+        eligibilitySummary: {
+          eligibleGraduatedCount: 15,
+          excludedActiveCount: 8,
+          excludedSuspendedCount: 2,
+          excludedDroppedOutCount: 1,
+        },
+      };
+      await setup({
+        runs: [successRun],
+        prepare: () => {
+          calcSvc.getExcludedStudents.mockReturnValue(of({
+            content: sampleExcluded,
+            page: 0,
+            size: 20,
+            totalElements: 11,
+            totalPages: 1,
+            last: true,
+          }));
+        },
+      });
+
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelector('[data-testid="eligibility-graduated-count"]')?.textContent).toContain('15');
+      expect(el.querySelector('[data-testid="eligibility-active-count"]')?.textContent).toContain('8');
+      expect(el.querySelector('[data-testid="eligibility-suspended-count"]')?.textContent).toContain('2');
+      expect(el.querySelector('[data-testid="eligibility-dropped-out-count"]')?.textContent).toContain('1');
+      expect(pageText()).toContain('Sinh viên bị loại (chưa tốt nghiệp)');
+
+      // Chưa bấm tab 2 thì chưa gọi API
+      expect(calcSvc.getExcludedStudents).not.toHaveBeenCalled();
+
+      // Chuyển sang tab 2: tải danh sách sinh viên bị loại
+      component.onTabChange(2);
+      expect(calcSvc.getExcludedStudents).toHaveBeenCalledWith('run-adr29', undefined, 0, 20);
+      expect(component.excludedStudents().length).toBe(2);
+
+      // Lọc theo statusAtRun = SUSPENDED quay về trang 0
+      component.onExcludedStatusFilterChange('SUSPENDED');
+      expect(calcSvc.getExcludedStudents).toHaveBeenLastCalledWith('run-adr29', 'SUSPENDED', 0, 20);
+
+      // Phân trang giữ nguyên bộ lọc status
+      component.onExcludedPageChange(new Paginate<IExcludedStudentResponse>(2, 3, 50, 20));
+      expect(calcSvc.getExcludedStudents).toHaveBeenLastCalledWith('run-adr29', 'SUSPENDED', 1, 20);
+      component.onExcludedSizeChange(new Paginate<IExcludedStudentResponse>(2, 3, 50, 50));
+      expect(calcSvc.getExcludedStudents).toHaveBeenLastCalledWith('run-adr29', 'SUSPENDED', 0, 50);
+
+      // Ca âm: lỗi 403 hiển thị thông báo không có quyền
+      calcSvc.getExcludedStudents.mockReturnValueOnce(throwError(() => httpError(403)));
+      component.loadExcludedStudents();
+      expect(component.excludedStudents()).toEqual([]);
+      expect(component.excludedStudentsError()).toContain('không có quyền');
+    });
+
+    it('lượt FAILED (do 0 SV GRADUATED) vẫn hiển thị lý do lỗi, khối eligibilitySummary và danh sách sinh viên bị loại cho ADMIN', async () => {
+      const failedRun: ICalculationRunResponse = {
+        ...run('run-fail-0grad', 'FAILED'),
+        scope: 'PROGRAM',
+        errorMessage: 'Không có sinh viên GRADUATED nào thuộc phiên bản CTĐT để tính PI/PLO.',
+        eligibilitySummary: {
+          eligibleGraduatedCount: 0,
+          excludedActiveCount: 12,
+          excludedSuspendedCount: 1,
+          excludedDroppedOutCount: 2,
+        },
+      };
+      await setup({
+        runs: [failedRun],
+        prepare: () => {
+          calcSvc.getExcludedStudents.mockReturnValue(of({
+            content: sampleExcluded,
+            page: 0,
+            size: 20,
+            totalElements: 15,
+            totalPages: 1,
+            last: true,
+          }));
+        },
+      });
+
+      const el = fixture.nativeElement as HTMLElement;
+      expect(pageText()).toContain('Không có sinh viên GRADUATED nào thuộc phiên bản CTĐT');
+      expect(el.querySelector('[data-testid="eligibility-summary-box"]')).toBeTruthy();
+      expect(el.querySelector('[data-testid="eligibility-graduated-count"]')?.textContent).toContain('0');
+      expect(el.querySelector('[data-testid="eligibility-active-count"]')?.textContent).toContain('12');
+      expect(el.querySelector('[data-testid="failed-run-excluded-students"]')).toBeTruthy();
+      expect(calcSvc.getExcludedStudents).toHaveBeenCalledWith('run-fail-0grad', undefined, 0, 20);
+      expect(pageText()).toContain('21110001');
+      expect(pageText()).toContain('Sinh viên đang học, chưa tốt nghiệp');
+    });
+
+    it('LECTURER bị ẩn tab/khu vực sinh viên bị loại ở cả lượt SUCCESS lẫn FAILED và không bao giờ gọi API excluded-students', async () => {
+      const failedRun: ICalculationRunResponse = {
+        ...run('run-lec-fail', 'FAILED'),
+        errorMessage: 'Lỗi tính toán',
+        eligibilitySummary: {
+          eligibleGraduatedCount: 0,
+          excludedActiveCount: 5,
+          excludedSuspendedCount: 0,
+          excludedDroppedOutCount: 0,
+        },
+      };
+      await setup({ lecturerOnly: true, runs: [failedRun] });
+      expect(component.canViewExcludedStudents).toBe(false);
+      expect(calcSvc.getExcludedStudents).not.toHaveBeenCalled();
+      expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="failed-run-excluded-students"]')).toBeNull();
+
+      // Thử chuyển sang lượt SUCCESS và gọi onTabChange(2) cũng không gọi API
+      component.selectRun(run('run-lec-ok', 'SUCCESS'));
+      fixture.detectChanges();
+      expect(pageText()).not.toContain('Sinh viên bị loại (chưa tốt nghiệp)');
+      component.onTabChange(2);
+      expect(calcSvc.getExcludedStudents).not.toHaveBeenCalled();
+    });
   });
 });

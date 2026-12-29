@@ -5,6 +5,7 @@ import {
   effect,
   inject,
   input,
+  output,
   signal,
   untracked,
 } from '@angular/core';
@@ -52,6 +53,7 @@ export class CloPiMatrixTableComponent {
   readonly programVersionStatus = input<ProgramVersionStatus | undefined>(undefined);
   readonly canManageRole = input<boolean | null>(null);
   readonly canManageLinks = input<boolean>(false);
+  readonly linksImported = output<void>();
   protected readonly syllabusStatusDisplay = SYLLABUS_STATUS_DISPLAY;
 
   readonly hasCourseService = Boolean(this.courseSvc);
@@ -246,5 +248,6 @@ export class CloPiMatrixTableComponent {
   onLinksImported(): void {
     this.isImportModalVisible.set(false);
     this.loadMatrix();
+    this.linksImported.emit();
   }
 }

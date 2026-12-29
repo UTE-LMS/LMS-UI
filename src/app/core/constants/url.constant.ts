@@ -156,6 +156,7 @@ export const UrlConstant = {
     CALCULATION_RUN_DETAIL: (id: string) => `${environment.serverUrl}api/v1/calculation-runs/${id}`,
     CALCULATION_RUN_STUDENT_RESULTS: (id: string) => `${environment.serverUrl}api/v1/calculation-runs/${id}/student-results`,
     CALCULATION_RUN_AGGREGATE_RESULTS: (id: string) => `${environment.serverUrl}api/v1/calculation-runs/${id}/aggregate-results`,
+    CALCULATION_RUN_EXCLUDED_STUDENTS: (id: string) => `${environment.serverUrl}api/v1/calculation-runs/${id}/excluded-students`,
 
     // F07 - Báo cáo QA & Truy vết ngược
     REPORTS: environment.serverUrl + 'api/v1/reports',

@@ -106,6 +106,8 @@ describe('CloPiLinksImportModalComponent (ADR 0017: Import liên kết CLO-PI li
     expect(text).toContain('PI_hop_le_tham_khao');
     expect(text).toContain('piCode');
     expect(text).toContain('linkWeight');
+    expect(text).toContain('toàn bộ PI');
+    expect(text).toContain('tự động cập nhật danh sách học phần đóng góp cho từng PI');
   });
 
   it('hiển thị lỗi PI không hợp lệ khi xem trước và khi xác nhận import', () => {
