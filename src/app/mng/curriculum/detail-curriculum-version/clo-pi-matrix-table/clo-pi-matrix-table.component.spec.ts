@@ -125,9 +125,13 @@ describe('CloPiMatrixTableComponent (F03 US-12, TD-27, TD-28, Q22)', () => {
     expect(component.isImportModalVisible()).toBe(true);
 
     cloSvc.getCloPiMatrix.mockClear();
+    const linksImportedSpy = vi.spyOn(component.linksImported, 'emit');
     component.onLinksImported();
     expect(component.isImportModalVisible()).toBe(false);
     expect(cloSvc.getCloPiMatrix).toHaveBeenCalledWith(syllabusId, pvId);
+    expect(linksImportedSpy).toHaveBeenCalledTimes(1);
+    expect(compiled.querySelector('[data-testid="clo-pi-matrix-note"]')?.textContent)
+      .toContain('tự động cập nhật danh sách học phần đóng góp cho từng PI');
   });
 
   it('disable nút Import liên kết CLO-PI khi đã có ít nhất 1 liên kết kèm tooltip khóa', () => {

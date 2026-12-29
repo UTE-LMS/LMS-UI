@@ -253,6 +253,18 @@ export class DetailCurriculumVersionComponent implements OnInit {
     this.activeTab.set('CLO_PI_MATRIX');
   }
 
+  /** Tải lại danh sách PI sau khi import liên kết CLO–PI để phản ánh học phần mới gắn (ADR 0030). */
+  reloadPis(): void {
+    const vId = this.versionId();
+    if (!vId) {
+      return;
+    }
+    this.ploPiSvc.getPis(vId).subscribe({
+      next: pis => this.pis.set(pis || []),
+      error: err => this.alert.error(toUserError(err).message),
+    });
+  }
+
   formatPercent(val?: number | null): string {
     if (val === null || val === undefined) {
       return '-';

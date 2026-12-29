@@ -59,7 +59,12 @@
         <p class="m-0 leading-relaxed">
           Tệp mẫu đã điền sẵn toàn bộ <code>cloCode</code> theo thứ tự tăng dần. Bạn chỉ cần điền <code>piCode</code> và <code>linkWeight</code> (trong khoảng <code>(0, 1]</code>). Nếu một CLO nối nhiều PI thì nhân thêm dòng cùng <code>cloCode</code>; nếu CLO chưa nối PI thì để trống cả 2 cột.
         </p>
-        <p class="m-0 leading-relaxed">Mã PI hợp lệ nằm trong sheet “PI tham khao - khong sua” của Excel hoặc cột PI_hop_le_tham_khao của CSV. Đây là thông tin tham khảo, không cần sửa.</p>
+        <p class="m-0 leading-relaxed">
+          Danh sách <strong>toàn bộ PI</strong> của phiên bản CTĐT được liệt kê trong sheet “PI tham khao - khong sua” của Excel hoặc cột <code>PI_hop_le_tham_khao</code> của CSV (chỉ để tham khảo, không cần sửa).
+        </p>
+        <p class="m-0 leading-relaxed text-blue-900" data-testid="clo-pi-auto-course-note">
+          Lưu ý: Học phần phải nằm trong khung học phần của phiên bản CTĐT. Khi import liên kết CLO–PI thành công, hệ thống tự động cập nhật danh sách học phần đóng góp cho từng PI.
+        </p>
       </app-import-guide-banner>
 
       <app-import-file-picker

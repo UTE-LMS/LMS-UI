@@ -115,10 +115,13 @@
             }
           </div>
           @if (ctrl().importMode() === 'xlsx') {
-            <p class="m-0 leading-relaxed">Sheet <code>PLOs</code> (<code>ploCode, ploName, ploPassThreshold, ploCapabilityLevel, ploCategory</code>) và sheet <code>PIs</code> (<code>ploCode, piCode, piName, piWeight, piPassThreshold, piCapabilityLevel, courseCodes</code>). Vẫn tương thích tệp Excel 1 sheet cũ.</p>
+            <p class="m-0 leading-relaxed">Sheet <code>PLOs</code> (<code>ploCode, ploName, ploPassThreshold, ploCapabilityLevel, ploCategory</code>) và sheet <code>PIs</code> (<code>ploCode, piCode, piName, piWeight, piPassThreshold, piCapabilityLevel</code>). Vẫn tương thích tệp Excel 1 sheet cũ.</p>
           } @else {
-            <p class="m-0 leading-relaxed">CSV gồm 11 cột. Các dòng PI sau của cùng <code>ploCode</code> để trống các cột chi tiết PLO để kế thừa từ dòng đầu; nếu nhập giá trị khác dòng đầu hệ thống sẽ báo lỗi.</p>
+            <p class="m-0 leading-relaxed">CSV gồm 10 cột (chỉ chứa thông tin PLO và PI). Các dòng PI sau của cùng <code>ploCode</code> để trống các cột chi tiết PLO để kế thừa từ dòng đầu; nếu nhập giá trị khác dòng đầu hệ thống sẽ báo lỗi.</p>
           }
+          <p class="m-0 leading-relaxed text-blue-900" data-testid="curriculum-import-flow-note">
+            <strong>Luồng nhập liệu:</strong> (1) Import PLO/PI → (2) Import khung học phần vào phiên bản CTĐT → (3) Import đề cương &amp; ánh xạ CLO–PI.
+          </p>
         </div>
 
         @if (ctrl().importMode() === 'xlsx') {
@@ -173,8 +176,10 @@
               <li>Tổng tín chỉ: <strong>{{ res.totalCredits ?? '-' }}</strong></li>
               <li>Số PLO: <strong>{{ res.ploCount }}</strong></li>
               <li>Số PI: <strong>{{ res.piCount }}</strong></li>
-              <li>Số Học phần gắn vào CTĐT: <strong>{{ res.courseCount }}</strong></li>
             </ul>
+            <p class="m-0 mt-2 text-xs text-blue-800" data-testid="preview-courses-separate-note">
+              Khung học phần sẽ được nhập riêng ở bước tiếp theo (hoặc tại tab <strong>Kế hoạch Học phần trong CTĐT</strong>).
+            </p>
           </div>
 
           <app-import-warnings-box

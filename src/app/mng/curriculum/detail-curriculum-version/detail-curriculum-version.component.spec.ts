@@ -291,7 +291,7 @@ describe('DetailCurriculumVersionComponent (F02 US-06, US-07, US-08 UI.pdf Trang
     expect(piCells.length).toBe(2);
     expect(piCells[0].textContent).toContain('OOPR230279');
     expect(piCells[0].textContent).toContain('Lập trình hướng đối tượng');
-    expect(piCells[1].textContent?.trim()).toBe('-');
+    expect(piCells[1].textContent?.trim()).toBe('Chưa có học phần ánh xạ CLO–PI');
 
     const courseBtn = piCells[0].querySelector<HTMLButtonElement>('button');
     expect(courseBtn).toBeTruthy();
@@ -299,5 +299,25 @@ describe('DetailCurriculumVersionComponent (F02 US-06, US-07, US-08 UI.pdf Trang
     fixture.detectChanges();
     expect(component.activeTab()).toBe('CLO_PI_MATRIX');
     expect(component.selectedMatrixCourseId()).toBe('course_1');
+  });
+
+  it('reloadPis gọi lại getPis để cập nhật danh sách học phần đóng góp cho PI sau khi import CLO–PI (ADR 0030)', () => {
+    const updatedPis: IPi[] = [
+      mockPis[0],
+      {
+        ...mockPis[1],
+        courseIds: ['course_1'],
+        courses: [{ id: 'course_1', code: 'OOPR230279', name: 'Lập trình hướng đối tượng' }],
+      },
+    ];
+    ploPiSvc.getPis.mockReturnValueOnce(of(updatedPis));
+
+    component.reloadPis();
+    fixture.detectChanges();
+
+    expect(ploPiSvc.getPis).toHaveBeenCalledWith('671dcba5f123456789abcdef');
+    expect(component.pis()[1].courses?.length).toBe(1);
+    const piCells = (fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="pi-courses-cell"]');
+    expect(piCells[1].textContent).toContain('OOPR230279');
   });
 });

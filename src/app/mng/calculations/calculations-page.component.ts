@@ -8,6 +8,7 @@ import { createPaginatedSelect } from '@builder/paginated-select.builder';
 import {
   CALCULATION_RUN_STATUS_DISPLAY,
   STALE_BADGE_DISPLAY,
+  STUDENT_STATUS_DISPLAY,
 } from '@constants/academic-display.constant';
 import {
   CALCULATION_SCOPE_LABEL,
@@ -19,12 +20,14 @@ import { IUserError } from '@models/common/user-error.model';
 import { ISection } from '@models/course/section.model';
 import { IAcademicYearGroup } from '@models/course/term.model';
 import {
+  CalculationScope,
+  ExcludedStudentStatusFilter,
   IAggregateResultResponse,
   ICalculationRunRequest,
   ICalculationRunResponse,
-  CalculationScope,
-  ResultLevel,
+  IExcludedStudentResponse,
   IStudentResultResponse,
+  ResultLevel,
 } from '@models/measurement/measurement.model';
 import { IProgramVersion, formatProgramVersionLabel } from '@models/program/program-version.model';
 import {
@@ -138,6 +141,8 @@ export class CalculationsPageComponent implements OnInit {
   readonly isFacultyManager = this.authSvc.isFacultyManager();
   readonly isFacultyScoped = this.authSvc.isFacultyManagerScoped();
   readonly isLecturerOnly = this.authSvc.isLecturerOnly();
+  /** ADR 0029: chỉ ADMIN, DEAN, VICE_DEAN được tra cứu danh sách sinh viên bị loại (backend chặn LECTURER 403). */
+  readonly canViewExcludedStudents = this.isGlobal || this.isFacultyManager;
   readonly scopedFacultyId = this.authSvc.getScopedFacultyId();
   readonly currentUserId = this.authSvc.getUserId();
 
@@ -146,6 +151,13 @@ export class CalculationsPageComponent implements OnInit {
   protected readonly scopeOptionLabel = SCOPE_OPTION_LABEL;
   protected readonly staleBadgeDisplay = STALE_BADGE_DISPLAY;
   protected readonly runStatusChip = (status: unknown) => resolveStatusDisplay(CALCULATION_RUN_STATUS_DISPLAY, status).display;
+  protected readonly studentStatusChip = (status: unknown) => resolveStatusDisplay(STUDENT_STATUS_DISPLAY, status).display;
+  protected readonly excludedStatusOptions: readonly { value: ExcludedStudentStatusFilter | 'ALL'; label: string; }[] = [
+    { value: 'ALL', label: 'Tất cả trạng thái' },
+    { value: 'ACTIVE', label: `${STUDENT_STATUS_DISPLAY.ACTIVE.label} (ACTIVE)` },
+    { value: 'SUSPENDED', label: `${STUDENT_STATUS_DISPLAY.SUSPENDED.label} (SUSPENDED)` },
+    { value: 'DROPPED_OUT', label: `${STUDENT_STATUS_DISPLAY.DROPPED_OUT.label} (DROPPED_OUT)` },
+  ];
   protected readonly levelLabel = RESULT_LEVEL_LABEL;
   protected readonly resultStatusLabel = RESULT_STATUS_LABEL;
   protected readonly formatProgramVersionLabel = formatProgramVersionLabel;
@@ -284,6 +296,7 @@ export class CalculationsPageComponent implements OnInit {
   readonly activeTabIndex = signal<number>(0);
   private subjectOptionsLoadedForRunId: string | null = null;
   private studentResultsLoadedKey: string | null = null;
+  private excludedStudentsLoadedKey: string | null = null;
 
   // Bộ lọc chi tiết Student Results (B1)
   readonly selectedSubjectId = signal<string | null>(null);
@@ -330,6 +343,26 @@ export class CalculationsPageComponent implements OnInit {
     this.stuTotalElements(),
     this.stuSize(),
     this.studentResults(),
+  ));
+
+  // Excluded students pagination (ADR 0029 — chỉ ADMIN, DEAN, VICE_DEAN)
+  readonly excludedStudents = signal<IExcludedStudentResponse[]>([]);
+  readonly loadingExcludedStudents = signal<boolean>(false);
+  readonly excludedStudentsError = signal<string | null>(null);
+  readonly excludedStudentsUserError = computed(() => (
+    this.excludedStudentsError() ? buildReadError(this.excludedStudentsError()!) : null
+  ));
+  readonly excludedStatusFilter = signal<ExcludedStudentStatusFilter | 'ALL'>('ALL');
+  readonly excludedPage = signal<number>(0);
+  readonly excludedSize = signal<number>(20);
+  readonly excludedTotalElements = signal<number>(0);
+  readonly excludedTotalPages = signal<number>(1);
+  readonly excludedPageConfig = computed(() => new Paginate<IExcludedStudentResponse>(
+    this.excludedPage() + 1,
+    this.excludedTotalPages() || 1,
+    this.excludedTotalElements(),
+    this.excludedSize(),
+    this.excludedStudents(),
   ));
 
   readonly traceVisible = signal<boolean>(false);
@@ -592,6 +625,9 @@ export class CalculationsPageComponent implements OnInit {
             this.startPollingRun(run.id);
           } else if (run.status === 'FAILED') {
             this.toastr.error(this.getRunErrorMessage(run));
+            if (this.selectedRun()?.id === run.id && this.canViewExcludedStudents) {
+              this.loadExcludedStudents();
+            }
           } else {
             this.toastr.success('Đã tính toán đo lường thành công.');
           }
@@ -632,6 +668,9 @@ export class CalculationsPageComponent implements OnInit {
             this.toastr.success('Đã hoàn tất tính toán đo lường.');
           } else if (updated.status === 'FAILED') {
             this.stopPollingRun(updated.id);
+            if (this.canViewExcludedStudents) {
+              this.loadExcludedStudents();
+            }
             this.toastr.error(this.getRunErrorMessage(updated));
           }
         },
@@ -685,6 +724,9 @@ export class CalculationsPageComponent implements OnInit {
             }
           } else if (run.status === 'FAILED') {
             this.toastr.error(this.getRunErrorMessage(run));
+            if (this.selectedRun()?.id === run.id && this.canViewExcludedStudents) {
+              this.loadExcludedStudents();
+            }
           }
         }
       });
@@ -713,12 +755,15 @@ export class CalculationsPageComponent implements OnInit {
     this.deepLinkRunError.set(null);
     this.aggPage.set(0);
     this.stuPage.set(0);
+    this.excludedPage.set(0);
+    this.excludedStatusFilter.set('ALL');
     this.selectedSubjectId.set(null);
     this.selectedDetailSectionId.set(null);
     this.detailSectionSelect.reset();
     this.subjectOptions.set([]);
     this.subjectOptionsLoadedForRunId = null;
     this.studentResultsLoadedKey = null;
+    this.excludedStudentsLoadedKey = null;
     if (this.isLecturerOnly && this.selectedLevel() !== 'CLO') {
       this.selectedLevel.set('CLO');
     }
@@ -729,6 +774,9 @@ export class CalculationsPageComponent implements OnInit {
     }
     if (run.status === 'FAILED') {
       this.clearRunDetailResults();
+      if (this.canViewExcludedStudents) {
+        this.loadExcludedStudents();
+      }
       return;
     }
     this.loadRunDetails();
@@ -737,24 +785,36 @@ export class CalculationsPageComponent implements OnInit {
   private clearRunDetailResults(): void {
     this.aggregateResults.set([]);
     this.studentResults.set([]);
+    this.excludedStudents.set([]);
     this.aggregatesError.set(null);
     this.studentsError.set(null);
+    this.excludedStudentsError.set(null);
     this.loadingAggregates.set(false);
     this.loadingStudents.set(false);
+    this.loadingExcludedStudents.set(false);
   }
 
   onTabChange(index: number): void {
     this.activeTabIndex.set(index);
     const run = this.selectedRun();
-    if (!run || index !== 1) {
+    if (!run) {
       return;
     }
-    if (this.subjectOptionsLoadedForRunId !== run.id) {
-      this.loadSubjectOptions(run.id);
+    if (index === 1) {
+      if (this.subjectOptionsLoadedForRunId !== run.id) {
+        this.loadSubjectOptions(run.id);
+      }
+      const key = `${run.id}:${this.selectedLevel()}:${this.selectedDetailSectionId() ?? ''}`;
+      if (this.studentResultsLoadedKey !== key) {
+        this.loadStudentResults();
+      }
+      return;
     }
-    const key = `${run.id}:${this.selectedLevel()}:${this.selectedDetailSectionId() ?? ''}`;
-    if (this.studentResultsLoadedKey !== key) {
-      this.loadStudentResults();
+    if (index === 2 && this.canViewExcludedStudents) {
+      const key = `${run.id}:${this.excludedStatusFilter()}:${this.excludedPage()}:${this.excludedSize()}`;
+      if (this.excludedStudentsLoadedKey !== key) {
+        this.loadExcludedStudents();
+      }
     }
   }
 
@@ -787,6 +847,8 @@ export class CalculationsPageComponent implements OnInit {
     this.loadAggregateResults();
     if (this.activeTabIndex() === 1) {
       this.loadStudentResults();
+    } else if (this.activeTabIndex() === 2 && this.canViewExcludedStudents) {
+      this.loadExcludedStudents();
     }
   }
 
@@ -911,6 +973,54 @@ export class CalculationsPageComponent implements OnInit {
     this.stuSize.set(cfg.limit);
     this.stuPage.set(0);
     this.loadStudentResults();
+  }
+
+  onExcludedStatusFilterChange(status: ExcludedStudentStatusFilter | 'ALL'): void {
+    this.excludedStatusFilter.set(status ?? 'ALL');
+    this.excludedPage.set(0);
+    this.loadExcludedStudents();
+  }
+
+  onExcludedPageChange(cfg: Paginate<IExcludedStudentResponse>): void {
+    this.excludedPage.set(Math.max(0, cfg.currentPage - 1));
+    this.loadExcludedStudents();
+  }
+
+  onExcludedSizeChange(cfg: Paginate<IExcludedStudentResponse>): void {
+    this.excludedSize.set(cfg.limit);
+    this.excludedPage.set(0);
+    this.loadExcludedStudents();
+  }
+
+  loadExcludedStudents(): void {
+    const run = this.selectedRun();
+    if (!run || !this.canViewExcludedStudents || typeof this.calcSvc.getExcludedStudents !== 'function') {
+      return;
+    }
+    const filterVal = this.excludedStatusFilter();
+    const status = filterVal === 'ALL' ? undefined : filterVal;
+    this.loadingExcludedStudents.set(true);
+    this.excludedStudentsError.set(null);
+    this.excludedStudentsLoadedKey = `${run.id}:${filterVal}:${this.excludedPage()}:${this.excludedSize()}`;
+
+    this.calcSvc.getExcludedStudents(run.id, status, this.excludedPage(), this.excludedSize()).subscribe({
+      next: res => {
+        const list = res.content ?? [];
+        this.excludedStudents.set(list);
+        this.excludedTotalElements.set(res.totalElements ?? list.length);
+        this.excludedTotalPages.set(res.totalPages || 1);
+        this.loadingExcludedStudents.set(false);
+      },
+      error: err => {
+        this.excludedStudents.set([]);
+        this.loadingExcludedStudents.set(false);
+        if (err instanceof HttpErrorResponse && err.status === 403) {
+          this.excludedStudentsError.set('Bạn không có quyền xem danh sách sinh viên bị loại.');
+        } else {
+          this.excludedStudentsError.set(toUserError(err).message);
+        }
+      },
+    });
   }
 
   private loadSubjectOptions(runId: string): void {

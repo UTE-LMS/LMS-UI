@@ -124,4 +124,59 @@ describe('CalculationService', () => {
     expect(stuReq.request.params.has('subjectId')).toBe(false);
     stuReq.flush({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0, last: true });
   });
+
+  it('gọi GET excluded-students kèm bộ lọc status, phân trang và xử lý lỗi 403 (ADR 0029)', () => {
+    service.getExcludedStudents('run1', 'ACTIVE', 1, 10).subscribe(res => {
+      expect(res.totalElements).toBe(1);
+      expect(res.content[0].studentCode).toBe('SV001');
+    });
+    const req = httpMock.expectOne(
+      r => r.url === UrlConstant.API.CALCULATION_RUN_EXCLUDED_STUDENTS('run1')
+        && r.params.get('status') === 'ACTIVE'
+        && r.params.get('page') === '1'
+        && r.params.get('size') === '10',
+    );
+    expect(req.request.method).toBe('GET');
+    req.flush({
+      content: [
+        {
+          studentId: 'stu-1',
+          studentCode: 'SV001',
+          fullName: 'Nguyen Van A (DỮ LIỆU THỬ NGHIỆM)',
+          cohort: 'K2024',
+          programVersionId: 'pv-1',
+          statusAtRun: 'ACTIVE',
+          reason: 'Chưa tốt nghiệp',
+        },
+      ],
+      page: 1,
+      size: 10,
+      totalElements: 1,
+      totalPages: 1,
+      last: true,
+    });
+
+    // Không truyền status thì không gửi query param status
+    service.getExcludedStudents('run1').subscribe();
+    const allReq = httpMock.expectOne(
+      r => r.url === UrlConstant.API.CALCULATION_RUN_EXCLUDED_STUDENTS('run1')
+        && !r.params.has('status')
+        && r.params.get('page') === '0'
+        && r.params.get('size') === '20',
+    );
+    expect(allReq.request.method).toBe('GET');
+    allReq.flush({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0, last: true });
+
+    // Ca âm: LECTURER gọi bị 403
+    let errStatus = 0;
+    service.getExcludedStudents('run1', 'SUSPENDED').subscribe({
+      error: (err: { status: number; }) => { errStatus = err.status; },
+    });
+    const forbiddenReq = httpMock.expectOne(
+      r => r.url === UrlConstant.API.CALCULATION_RUN_EXCLUDED_STUDENTS('run1')
+        && r.params.get('status') === 'SUSPENDED',
+    );
+    forbiddenReq.flush({ message: 'Không đủ quyền' }, { status: 403, statusText: 'Forbidden' });
+    expect(errStatus).toBe(403);
+  });
 });

@@ -735,9 +735,10 @@ Phản hồi `200`:
 
 - `GET/POST/PUT /programs`, `GET /programs/{id}` — Danh mục ngành đào tạo (`ADMIN` toàn quyền nhưng phải chọn `facultyId`; `DEAN`/`VICE_DEAN` tạo/sửa CTĐT Khoa mình; `LECTURER` đọc).
 - `GET/POST /programs/{programId}/versions`, `GET/PUT /program-versions/{id}` — Quản lý phiên bản CTĐT (`ADMIN` và `DEAN`/`VICE_DEAN` trong phạm vi Khoa).
-- `GET /program-versions/import-template?format=xlsx|csv`, `POST /program-versions/import/preview`, `POST /program-versions/import` — Import Phiên bản CTĐT (`ADMIN`, `DEAN`/`VICE_DEAN` theo Khoa):
-  - `.xlsx` (2 sheet): sheet `PLOs` (`ploCode, ploName, ploPassThreshold, ploCapabilityLevel, ploCategory`) và sheet `PIs` (`ploCode, piCode, piName, piWeight, piPassThreshold, piCapabilityLevel, courseCodes`); vẫn tương thích ngược file `.xlsx` 1 sheet cũ.
-  - `.csv` (Phương án A — 11 cột): các dòng PI sau của cùng `ploCode` để trống 4 cột chi tiết PLO để tự kế thừa; lệch giá trị ở dòng sau trả `422`.
+- `GET /program-versions/import-template?format=xlsx|csv`, `POST /program-versions/import/preview`, `POST /program-versions/import` — Import Phiên bản CTĐT (`ADMIN`, `DEAN`/`VICE_DEAN` theo Khoa; cập nhật theo **ADR 0030**):
+  - `.xlsx` (2 sheet): sheet `PLOs` (`ploCode, ploName, ploPassThreshold, ploCapabilityLevel, ploCategory`) và sheet `PIs` (`ploCode, piCode, piName, piWeight, piPassThreshold, piCapabilityLevel` — **đã bỏ cột `courseCodes`**); vẫn tương thích ngược file `.xlsx` 1 sheet cũ.
+  - `.csv` (Phương án A — **10 cột**, đã bỏ cột `courseCodes`): các dòng PI sau của cùng `ploCode` để trống 4 cột chi tiết PLO để tự kế thừa; lệch giá trị ở dòng sau trả `422`.
+  - Khi import CTĐT, `pis.courseIds` khởi tạo là `[]`, `courseCount` luôn trả về `0`, và không còn tự tạo `program_courses` từ tệp CTĐT. Luồng nhập liệu chuẩn: **(1) Import PLO/PI → (2) Import khung học phần (`POST /program-versions/{programVersionId}/courses/import`) → (3) Import đề cương & ánh xạ CLO–PI**.
 - `PUT /program-versions/{id}/lock`, `PUT /program-versions/{id}/status` — Khóa / đổi trạng thái vòng đời `ACTIVE <-> ARCHIVED` (`ADMIN`, `DEAN`/`VICE_DEAN` theo Khoa).
 - `GET/POST /program-versions/{pvId}/plos`, `PUT/DELETE /plos/{id}` — Quản lý PLO (bắt buộc `passThreshold` ∈ `[0, 1]`; không còn `displayOrder`/`ploDisplayOrder`, sắp xếp mặc định theo `code ASC`).
 - `GET/POST /plos/{ploId}/pis`, `GET /program-versions/{pvId}/pis`, `PUT/DELETE /pis/{id}` — Quản lý PI (bắt buộc `passThreshold` ∈ `[0, 1]` và `weight` ∈ `(0, 1]`; tổng `weight` các PI trong cùng PLO = `1.0`; không còn `displayOrder`, sắp xếp mặc định theo `code ASC`).
@@ -754,8 +755,8 @@ Phản hồi `200`:
 - `PUT /syllabi/{id}/lock`, `PUT /syllabi/{id}/status` — Khóa / chuyển trạng thái đề cương (`ADMIN`, `DEAN`/`VICE_DEAN` cùng Khoa; **chặn `LECTURER`**).
 - `GET /syllabi/{syllabusId}/chapters` — Danh sách chương đề cương (sắp theo `code ASC`). Đã gỡ bỏ hoàn toàn chức năng import chương riêng lẻ theo ADR 0019.
 - `GET /syllabi/{syllabusId}/clo-pi-links?programVersionId=`, `GET /syllabi/{syllabusId}/clo-pi-matrix?programVersionId=` — Đọc liên kết và ma trận `CLO–PI`.
-- `GET /syllabi/{syllabusId}/clo-pi-links/import-template?programVersionId={id}&format=csv|xlsx`, `POST /syllabi/{syllabusId}/clo-pi-links/import/preview?programVersionId=`, `POST /syllabi/{syllabusId}/clo-pi-links/import?programVersionId=` — Import liên kết `CLO–PI` liên khoa theo riêng `programVersionId` (`ADMIN` hoặc `DEAN`/`VICE_DEAN` Khoa sở hữu CTĐT; không mở API CRUD gán tay từng liên kết). `programVersionId` là bắt buộc khi tải mẫu; `format` mặc định là CSV khi bỏ qua.
-- Mẫu điền sẵn `cloCode`; người dùng điền `piCode` và `linkWeight`. PI hợp lệ theo học phần của đề cương và phiên bản CTĐT được backend cung cấp trong sheet Excel `PI tham khao - khong sua` (được khóa) hoặc cột CSV `PI_hop_le_tham_khao`. Không cần sửa thông tin tham khảo; backend xác thực lại PI khi xem trước và import, không tin dữ liệu tham khảo trong tệp.
+- `GET /syllabi/{syllabusId}/clo-pi-links/import-template?programVersionId={id}&format=csv|xlsx`, `POST /syllabi/{syllabusId}/clo-pi-links/import/preview?programVersionId=`, `POST /syllabi/{syllabusId}/clo-pi-links/import?programVersionId=` — Import liên kết `CLO–PI` liên khoa theo riêng `programVersionId` (`ADMIN` hoặc `DEAN`/`VICE_DEAN` Khoa sở hữu CTĐT; không mở API CRUD gán tay từng liên kết, chỉ import 1 lần cho mỗi cặp `(syllabusId, programVersionId)`). `programVersionId` là bắt buộc khi tải mẫu; `format` mặc định là CSV khi bỏ qua.
+- **Cập nhật theo ADR 0030:** bỏ chặn `pi.courseIds.contains(courseId)` (vẫn yêu cầu học phần thuộc `program_courses`). Mẫu điền sẵn `cloCode`; người dùng điền `piCode` và `linkWeight`. Sheet Excel `PI tham khao - khong sua` (được khóa) hoặc cột CSV `PI_hop_le_tham_khao` liệt kê **toàn bộ PI** của phiên bản CTĐT (chỉ để tham khảo, không cần sửa; backend xác thực lại PI khi xem trước và import). Khi import liên kết CLO–PI thành công, backend **tự động thêm `courseId` vào `pis.courseIds`**.
 
 ### 6.3. F04: Bài Đánh Giá & Khóa Ma Trận Đề Thi (OBE v0.7 / ADR 0017)
 
@@ -894,13 +895,16 @@ Phản hồi `200`:
 ```
 - **Lưu ý v0.7:** `emptyCellAs` đã bị loại bỏ; ô trống hợp lệ được xử lý theo quy tắc mặc định (`0.0`), tách biệt với lỗi định dạng số (`SCORE_OUT_OF_RANGE`) hoặc dòng thiếu cột (`MISSING_FIELD`).
 
-### 6.6. F06: Tính Toán & Đo Lường Chuẩn Đầu Ra (Calculation & Outcome Measurement Engine — ADR 0024)
+### 6.6. F06: Tính Toán & Đo Lường Chuẩn Đầu Ra (Calculation & Outcome Measurement Engine — ADR 0024, ADR 0029)
 - `GET /api/v1/assessments/{id}/attainment?cloId=&passed=&search=&page=0&size=20` và `GET /api/v1/sections/{sectionId}/assessments/{assessmentId}/attainment?cloId=&passed=&search=&page=0&size=20` — Xem tóm tắt `attainmentSummary` và chi tiết mức đạt CLO của từng sinh viên trong bài kiểm tra (`AssessmentAttainmentPageResponse`).
 - `GET /api/v1/trace/assessment-clo-results/{id}` — Truy vết ngược một bản ghi `assessment_clo_results` xuống từng câu hỏi/điểm gốc (`scoreId` $\to$ `GET /api/v1/trace/scores/{scoreId}`).
-- `POST /api/v1/calculations/run` — Khởi chạy tiến trình tính toán đo lường 3 cấp độ (`CLO` $\to$ `PI` $\to$ `PLO`). `ResultLevel` chỉ còn `CLO | PI | PLO`; `AggregateScopeType` chỉ còn `SECTION | COHORT | PROGRAM`; `DashboardSummaryResponse` đã bỏ `aggregatesByAssessmentClo`.
-- `GET /api/v1/calculations/{id}/status` — Kiểm tra tiến độ thực thi (`PENDING`, `PROCESSING`, `COMPLETED`, `FAILED`).
-- `GET /api/v1/calculations/results/course-sections/{id}` — Kết quả đo lường CLO của lớp học phần ($N_{\text{section}}$).
-- `GET /api/v1/calculations/results/cohort/{cohortId}/program/{programId}` — Kết quả đo lường PI/PLO của khóa sinh viên ($N_{\text{cohort}}$).
+- `POST /api/v1/calculation-runs`, `GET /api/v1/calculation-runs`, `GET /api/v1/calculation-runs/{id}`, `GET /api/v1/calculation-runs/{id}/aggregate-results`, `GET /api/v1/calculation-runs/{id}/student-results` — Khởi chạy và tra cứu kết quả đo lường 3 cấp độ (`CLO` $\to$ `PI` $\to$ `PLO`). `ResultLevel` chỉ còn `CLO | PI | PLO`; `AggregateScopeType` chỉ còn `SECTION | COHORT | PROGRAM`; `DashboardSummaryResponse` đã bỏ `aggregatesByAssessmentClo`.
+- **Quy tắc mẫu số & sinh viên bị loại (ADR 0029):**
+  - Cấp **CLO** (`scope = SECTION` hoặc `PROGRAM`): vẫn tính trên toàn bộ sinh viên `ENROLLED` trong lớp.
+  - Cấp **PI & PLO**: chỉ tính cho sinh viên thuộc đúng `programVersionId` và có `status == GRADUATED`.
+  - Nếu `scope = PROGRAM` có **0 sinh viên `GRADUATED`**: lượt chạy chuyển sang `FAILED` kèm thông điệp lý do chi tiết và vẫn lưu `eligibilitySummary` + `excludedStudents`. Nếu `scope = SECTION` có 0 sinh viên `GRADUATED`: lượt chạy vẫn `SUCCESS` (chỉ có kết quả CLO).
+  - `CalculationRunResponse` bổ sung trường `eligibilitySummary?: { eligibleGraduatedCount, excludedActiveCount, excludedSuspendedCount, excludedDroppedOutCount }`.
+  - `GET /api/v1/calculation-runs/{id}/excluded-students?status=ACTIVE|SUSPENDED|DROPPED_OUT&page=0&size=20` — Tra cứu danh sách sinh viên bị loại khỏi mẫu số PI/PLO (chỉ cho `ADMIN`, `DEAN`, `VICE_DEAN`; **chặn `LECTURER` trả `403`**). Phản hồi `PageResponse<ExcludedStudentResponse>` với `ExcludedStudentResponse { studentId, studentCode, fullName, cohort, programVersionId, statusAtRun, reason }`.
 
 ### 6.7. F07: Báo Cáo, Thống Kê & Phân Tích Chất Lượng (Reports, Analytics & Dashboards)
 - `GET /api/v1/reports/dashboard-summary` — Tổng hợp số liệu KPI phục vụ Dashboard (`ADMIN` / `DEAN` / `VICE_DEAN`).

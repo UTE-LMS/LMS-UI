@@ -4,13 +4,15 @@ import { UrlConstant } from '@constants/url.constant';
 import { SKIP_SPINNER } from '@interceptors/http-context.token';
 import { IPagedResults } from '@models/common/response-data.model';
 import {
+  ExcludedStudentStatusFilter,
   IAggregateResultResponse,
   ICalculationRunRequest,
   ICalculationRunResponse,
   IDashboardSummaryResponse,
+  IExcludedStudentResponse,
   IStudentResultQuery,
-  ResultLevel,
   IStudentResultResponse,
+  ResultLevel,
 } from '@models/measurement/measurement.model';
 import { Observable } from 'rxjs';
 
@@ -112,6 +114,28 @@ export class CalculationService {
     if (trimmedSectionId) params = params.set('sectionId', trimmedSectionId);
     return this.http.get<IPagedResults<IAggregateResultResponse>>(
       UrlConstant.API.CALCULATION_RUN_AGGREGATE_RESULTS(runId),
+      { params },
+    );
+  }
+
+  /**
+   * Tra cứu danh sách sinh viên bị loại khỏi mẫu số PI/PLO (ADR 0029).
+   * Chỉ khả dụng cho ADMIN, DEAN, VICE_DEAN (backend chặn LECTURER trả 403).
+   */
+  getExcludedStudents(
+    runId: string,
+    status?: ExcludedStudentStatusFilter,
+    page = 0,
+    size = 20,
+  ): Observable<IPagedResults<IExcludedStudentResponse>> {
+    let params = new HttpParams()
+      .set('page', String(page))
+      .set('size', String(size));
+    if (status) {
+      params = params.set('status', status);
+    }
+    return this.http.get<IPagedResults<IExcludedStudentResponse>>(
+      UrlConstant.API.CALCULATION_RUN_EXCLUDED_STUDENTS(runId),
       { params },
     );
   }

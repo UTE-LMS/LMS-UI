@@ -82,6 +82,17 @@
       </div>
     </div>
 
+    <div
+      data-testid="calculation-denominator-note"
+      class="mt-4 rounded-lg border border-blue-200 bg-blue-50/70 px-3.5 py-2.5 text-xs text-blue-950 flex items-start gap-2"
+      role="note"
+    >
+      <i class="fa-solid fa-circle-info mt-0.5 shrink-0 text-blue-700" aria-hidden="true"></i>
+      <span>
+        <strong>Phạm vi mẫu số (ADR 0029):</strong> Cấp <strong>CLO</strong> tính cho toàn bộ sinh viên ghi danh trong lớp (<code>ENROLLED</code>); cấp <strong>PI/PLO</strong> chỉ tính cho sinh viên <strong>đã tốt nghiệp</strong> (<code>GRADUATED</code>) thuộc đúng phiên bản CTĐT.
+      </span>
+    </div>
+
     <div class="mt-4 flex flex-wrap items-center justify-between gap-4">
       <div class="flex items-center gap-4">
         <label nz-checkbox [ngModel]="isOfficial()" (ngModelChange)="onOfficialChange($event)">
@@ -230,6 +241,35 @@
         </div>
       }
       <app-stale-warning class="block mb-4" [isStale]="run.stale" [reason]="run.staleReason" />
+      @if (run.eligibilitySummary; as summary) {
+        <div
+          data-testid="eligibility-summary-box"
+          class="mb-4 rounded-xl border border-slate-200 bg-slate-50/80 p-4"
+        >
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-600 mb-3">
+            Thống kê điều kiện mẫu số PI/PLO tại thời điểm chạy
+          </div>
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3" data-testid="eligibility-graduated-count">
+              <div class="text-xs text-emerald-800">SV tốt nghiệp đủ điều kiện (GRADUATED)</div>
+              <div class="mt-1 text-xl font-bold text-emerald-900 tabular-nums">{{ summary.eligibleGraduatedCount }}</div>
+            </div>
+            <div class="rounded-lg border border-amber-200 bg-amber-50/70 p-3" data-testid="eligibility-active-count">
+              <div class="text-xs text-amber-900">Bị loại · Đang học (ACTIVE)</div>
+              <div class="mt-1 text-xl font-bold text-amber-950 tabular-nums">{{ summary.excludedActiveCount }}</div>
+            </div>
+            <div class="rounded-lg border border-orange-200 bg-orange-50/70 p-3" data-testid="eligibility-suspended-count">
+              <div class="text-xs text-orange-900">Bị loại · Bảo lưu (SUSPENDED)</div>
+              <div class="mt-1 text-xl font-bold text-orange-950 tabular-nums">{{ summary.excludedSuspendedCount }}</div>
+            </div>
+            <div class="rounded-lg border border-rose-200 bg-rose-50/70 p-3" data-testid="eligibility-dropped-out-count">
+              <div class="text-xs text-rose-900">Bị loại · Thôi học (DROPPED_OUT)</div>
+              <div class="mt-1 text-xl font-bold text-rose-950 tabular-nums">{{ summary.excludedDroppedOutCount }}</div>
+            </div>
+          </div>
+        </div>
+      }
+
       @if (isRunInProgress(run)) {
         <app-alert-banner
           tone="info"
@@ -249,6 +289,14 @@
           title="Đo lường thất bại"
           [message]="getRunErrorMessage(run)"
         />
+        @if (canViewExcludedStudents) {
+          <div class="mt-5 pt-4 border-t border-slate-200" data-testid="failed-run-excluded-students">
+            <h3 class="text-sm font-semibold text-slate-900 mb-3">
+              Sinh viên bị loại (chưa tốt nghiệp)
+            </h3>
+            <ng-container *ngTemplateOutlet="excludedStudentsPanelTpl" />
+          </div>
+        }
       } @else {
         <div class="mb-4 flex flex-wrap items-center gap-3">
         <label class="text-sm font-medium text-slate-600" for="calc-detail-level">Lọc cấp độ:</label>
@@ -402,8 +450,84 @@
             <app-empty-state variant="plain" />
           </ng-template>
         </nz-tab>
+
+        @if (canViewExcludedStudents) {
+          <nz-tab nzTitle="Sinh viên bị loại (chưa tốt nghiệp)">
+            <ng-container *ngTemplateOutlet="excludedStudentsPanelTpl" />
+          </nz-tab>
+        }
       </nz-tabs>
       }
+
+      <ng-template #excludedStudentsPanelTpl>
+        <div class="space-y-3" data-testid="excluded-students-panel">
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="text-sm font-medium text-slate-600" for="calc-excluded-status">
+              Trạng thái tại thời điểm chạy:
+            </label>
+            <nz-select
+              id="calc-excluded-status"
+              class="w-64"
+              [ngModel]="excludedStatusFilter()"
+              (ngModelChange)="onExcludedStatusFilterChange($event)"
+            >
+              @for (opt of excludedStatusOptions; track opt.value) {
+                <nz-option [nzValue]="opt.value" [nzLabel]="opt.label" />
+              }
+            </nz-select>
+          </div>
+
+          @if (excludedStudentsUserError(); as err) {
+            <app-error-state [error]="err" (retry)="loadExcludedStudents()" />
+          } @else {
+            <nz-table
+              [nzData]="excludedStudents()"
+              [nzLoading]="loadingExcludedStudents()"
+              [nzShowPagination]="false"
+              [nzFrontPagination]="false"
+              [nzNoResult]="emptyExcludedTpl"
+              [nzScroll]="{ x: '840px' }"
+              nzSize="small"
+            >
+              <thead>
+                <tr>
+                  <th nzWidth="140px">Mã SV</th>
+                  <th nzWidth="200px">Họ tên</th>
+                  <th nzWidth="110px">Khóa</th>
+                  <th nzWidth="190px">Trạng thái tại thời điểm chạy</th>
+                  <th>Lý do</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (es of excludedStudents(); track es.studentId) {
+                  <tr>
+                    <td class="font-mono font-semibold text-slate-900">{{ es.studentCode }}</td>
+                    <td class="text-slate-800">{{ es.fullName || '-' }}</td>
+                    <td class="text-slate-700">{{ es.cohort || '-' }}</td>
+                    <td>
+                      <app-display-chip [display]="studentStatusChip(es.statusAtRun)" />
+                    </td>
+                    <td class="text-xs text-slate-700">{{ es.reason || '-' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </nz-table>
+            <div class="mt-3">
+              <app-table-paginate
+                [pageConfig]="excludedPageConfig()"
+                (pageChange)="onExcludedPageChange($event)"
+                (numOfItemChange)="onExcludedSizeChange($event)"
+              />
+            </div>
+          }
+          <ng-template #emptyExcludedTpl>
+            <app-empty-state
+              variant="plain"
+              title="Không có sinh viên bị loại phù hợp bộ lọc."
+            />
+          </ng-template>
+        </div>
+      </ng-template>
     </nz-card>
   }
 </div>

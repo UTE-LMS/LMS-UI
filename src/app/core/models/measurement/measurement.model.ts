@@ -1,4 +1,5 @@
 import { AssessmentType } from '@models/assessment/assessment.model';
+import { StudentStatus } from '@models/student/student.model';
 
 export type CalculationScope = 'SECTION' | 'COHORT' | 'PROGRAM';
 export type CalculationStatus = 'PENDING' | 'PROCESSING' | 'SUCCESS' | 'FAILED';
@@ -8,6 +9,26 @@ export type ResultInputSourceType = 'SCORE' | 'STUDENT_RESULT' | 'ASSESSMENT_CLO
 export type ResultStatus = 'COMPUTED' | 'INSUFFICIENT_DATA' | 'NOT_APPLICABLE';
 export type ReportType = 'SECTION_CLO' | 'COURSE_PI' | 'PROGRAM_PLO';
 export type ReportExportFormat = 'csv' | 'xlsx';
+export type ExcludedStudentStatusFilter = 'ACTIVE' | 'SUSPENDED' | 'DROPPED_OUT';
+
+/** Thống kê điều kiện tính PI/PLO theo trạng thái sinh viên (ADR 0029). */
+export interface IEligibilitySummary {
+  eligibleGraduatedCount: number;
+  excludedActiveCount: number;
+  excludedSuspendedCount: number;
+  excludedDroppedOutCount: number;
+}
+
+/** Sinh viên bị loại khỏi mẫu số PI/PLO tại thời điểm chạy đo lường (ADR 0029). */
+export interface IExcludedStudentResponse {
+  studentId: string;
+  studentCode: string;
+  fullName: string;
+  cohort: string;
+  programVersionId: string;
+  statusAtRun: StudentStatus;
+  reason: string;
+}
 
 export interface ICalculationRunRequest {
   scope: CalculationScope;
@@ -48,6 +69,7 @@ export interface ICalculationRunResponse {
   finishedAt?: string;
   studentResultCount: number;
   aggregateResultCount: number;
+  eligibilitySummary?: IEligibilitySummary | null;
 }
 
 export interface IStudentResultResponse {

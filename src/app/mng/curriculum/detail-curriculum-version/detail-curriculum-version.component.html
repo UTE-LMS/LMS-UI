@@ -214,7 +214,7 @@
                 {{ formatPercent(row.passThreshold) }}
               </span>
               } @else {
-              <span class="text-slate-400 text-xs">-</span>
+              <span class="text-slate-400 text-xs italic">Chưa có học phần ánh xạ CLO–PI</span>
               }
             </td>
             <td>
@@ -245,7 +245,7 @@
                 {{ formatPercent(row.weight) }}
               </span>
               } @else {
-              <span class="text-slate-400 text-xs">-</span>
+              <span class="text-slate-400 text-xs italic">Chưa có học phần ánh xạ CLO–PI</span>
               }
             </td>
             <td nzAlign="center">
@@ -254,7 +254,7 @@
                 {{ formatPercent(row.passThreshold) }}
               </span>
               } @else {
-              <span class="text-slate-400 text-xs">-</span>
+              <span class="text-slate-400 text-xs italic">Chưa có học phần ánh xạ CLO–PI</span>
               }
             </td>
             <td data-testid="pi-courses-cell">
@@ -275,7 +275,7 @@
                 }
               </div>
               } @else {
-              <span class="text-slate-400 text-xs">-</span>
+              <span class="text-slate-400 text-xs italic">Chưa có học phần ánh xạ CLO–PI</span>
               }
             </td>
           </tr>
@@ -310,6 +310,7 @@
     [initialCourseId]="selectedMatrixCourseId()"
     [canManageRole]="canManage()"
     [canManageLinks]="canManageCloPiLinks()"
+    (linksImported)="reloadPis()"
   />
   }
 </div>

@@ -2124,3 +2124,27 @@ Bước gitleaks của PR Google báo ví dụ `idToken` cắt ngắn ở `doc/A
 - **AI tạo/sửa:** `vercel.json`, `.github/workflows/ci.yml`.
 - **Kiểm chứng:** Truy cập `https://hcmuteloms.vercel.app/` và `/config.js` trả HTTP 200 đúng `API_BASE_URL`, đăng nhập Google hoạt động; GitHub Actions CI chạy xanh đầy đủ 6/6 chặng (`STAGING_ENABLED=true`).
 - **Commit:** `984e9ca`, `01f1fef` (nhánh `main` GitHub); `cc2c8d5`, `6d45383` (nhánh `develop` GitLab).
+
+
+### Phiên 2026-12-29 — Đồng bộ ADR 0029 & ADR 0030 từ LMS-API
+
+- **Sinh viên yêu cầu:** minhat5. **Công cụ / mô hình:** Antigravity, Gemini Neon (Medium).
+- **Yêu cầu:** Đồng bộ `LMS-UI` với 2 thay đổi nghiệp vụ mới từ `LMS-API`:
+  1. **ADR 0030:** Bỏ hoàn toàn cột `courseCodes` trong hướng dẫn import phiên bản CTĐT (Excel 2 sheet & CSV 10 cột), bổ sung luồng nhập liệu 3 bước `(1) Import PLO/PI → (2) Import khung học phần → (3) Import đề cương & ánh xạ CLO–PI`, bỏ dòng `courseCount = 0` gây hiểu nhầm ở bước xem trước; cập nhật chú thích màn hình & modal ánh xạ CLO–PI (tệp mẫu liệt kê toàn bộ PI, tự động cập nhật `pis.courseIds` sau khi import, nạp lại danh sách PI ngay sau khi import); hiển thị rõ trạng thái *"Chưa có học phần ánh xạ CLO–PI"* khi PI chưa có học phần đóng góp.
+  2. **ADR 0029:** Bổ sung `IEligibilitySummary`, `IExcludedStudentResponse`, `ExcludedStudentStatusFilter` và `CalculationService.getExcludedStudents` (`GET /api/v1/calculation-runs/{id}/excluded-students`); thêm ghi chú phạm vi mẫu số CLO (`ENROLLED`) vs PI/PLO (`GRADUATED`) trên khung khởi chạy tính toán; hiển thị khối thống kê `eligibilitySummary` ở cả lượt `SUCCESS` và `FAILED`; thêm tab/khu vực *"Sinh viên bị loại (chưa tốt nghiệp)"* có lọc theo `statusAtRun` (`ACTIVE`, `SUSPENDED`, `DROPPED_OUT`) và phân trang, chỉ hiển thị cho `ADMIN`/`DEAN`/`VICE_DEAN` (ẩn với `LECTURER` để tránh gọi API bị 403).
+- **AI sửa:**
+  - `src/app/mng/curriculum/curriculum-version-import-modal/curriculum-version-import-modal.component.{html,spec.ts}`
+  - `src/app/mng/curriculum/detail-curriculum-version/detail-curriculum-version.component.{html,ts,spec.ts}`
+  - `src/app/mng/curriculum/detail-curriculum-version/clo-pi-matrix-table/clo-pi-matrix-table.component.{html,ts,spec.ts}`
+  - `src/app/mng/curriculum/detail-curriculum-version/clo-pi-links-import-modal/clo-pi-links-import-modal.component.{html,spec.ts}`
+  - `src/app/main/catalog/catalog-program-versions/catalog-program-versions.component.html`
+  - `src/app/core/constants/url.constant.ts`
+  - `src/app/core/models/measurement/measurement.model.ts`
+  - `src/app/core/services/measurement/calculation.service.{ts,spec.ts}`
+  - `src/app/mng/calculations/calculations-page.component.{ts,html,results.spec.ts}`
+  - `doc/API-CONTRACT.md`
+  - `logsAI/ai-usage-log.md`
+- **Lỗi AI tự phát hiện trong phiên:** Khi viết unit test mới trong `curriculum-version-import-modal.component.spec.ts`, agent gán thừa trường `preview: true` vào object kiểu `IProgramCsvImportResponse` (kiểu này dùng `status: ProgramVersionStatus`, không có trường `preview`). Phát hiện bởi trình biên dịch TypeScript (`TS2353`) khi chạy `ng test`; đã đối chiếu `program-version.model.ts` và sửa đúng kiểu dữ liệu.
+- **Sinh viên đã sửa/rà soát:** chờ sinh viên rà soát.
+- **Kiểm chứng đã làm:** `npm run lint` = 0 lỗi (`All files pass linting.`); unit test tập trung 12/12 files, 102/102 tests pass (chạy với `NODE_OPTIONS=--no-experimental-webstorage` trên Node v26.12.1 cục bộ); `npm run build` (production) = 0 lỗi, 0 cảnh báo. Chưa kiểm chứng trực tiếp với backend `LMS-API` đang chạy.
+- **Commit:** chờ cập nhật sau khi commit/PR.
