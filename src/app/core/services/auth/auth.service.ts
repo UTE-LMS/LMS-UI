@@ -176,6 +176,32 @@ export class AuthService {
     return !!data && !!this.getToken() && (!data.expired || data.expired > Date.now());
   }
 
+  /**
+   * Thời gian còn lại (ms) của phiên hiện tại theo mốc `expired` lưu lúc đăng nhập.
+   * Trả `null` nếu không có phiên hợp lệ hoặc không có mốc hết hạn.
+   */
+  getSessionRemainingMs(): number | null {
+    const data = this.getAuthData();
+    if (!data || !this.getToken() || !data.expired) {
+      return null;
+    }
+    return Math.max(0, data.expired - Date.now());
+  }
+
+  /**
+   * Nếu trình duyệt còn lưu phiên đã quá mốc `expired`, xóa sạch cục bộ và phát sự kiện `lms-session-changed`.
+   * Không xóa khi phiên đang được tab khác ghi dở (thiếu `CURRENT_INFO_DATA`).
+   * Trả về `true` nếu vừa dọn một phiên hết hạn.
+   */
+  clearExpiredSession(): boolean {
+    const data = this.getAuthData();
+    if (!data?.expired || data.expired > Date.now()) {
+      return false;
+    }
+    this.clearSession();
+    return true;
+  }
+
   getRoles(): string[] {
     return this.getAuthData()?.roles ?? [];
   }

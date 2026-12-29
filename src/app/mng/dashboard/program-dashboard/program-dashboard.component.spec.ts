@@ -183,6 +183,10 @@ describe('ProgramDashboardComponent (Tổng quan theo CTĐT)', () => {
     expect(calcSvc.getAggregateResults).toHaveBeenCalledWith('r1', 'PI', undefined, 0, 100);
     expect(textOf('current-scope')).toContain('KTPM - Kỹ thuật phần mềm');
     expect(textOf('dashboard-run-context')).toContain('Không chính thức');
+    expect(textOf('dashboard-run-context')).toContain('3 PI, 2 PLO');
+    const headings = [...host.querySelectorAll('h2')].map(h => h.id);
+    expect(headings.indexOf('pi-heading')).toBeGreaterThanOrEqual(0);
+    expect(headings.indexOf('plo-heading')).toBeGreaterThan(headings.indexOf('pi-heading'));
     const plo = textOf('plo-table');
     expect(plo).toContain('45 ghi danh: 32 đạt, 8 chưa đạt, 5 thiếu dữ liệu');
     expect(plo).toContain('80.0%');

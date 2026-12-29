@@ -184,6 +184,24 @@ describe('AuthService (F01 US-01 & M01 Faculty Scope)', () => {
     service.login({ username: 'admin', password: 'Password123!' }).subscribe();
     http.expectOne(UrlConstant.API.AUTH_LOGIN).flush(loginResponse(-1));
     expect(service.isAuthenticated()).toBe(false);
+    expect(service.getSessionRemainingMs()).toBe(0);
+    expect(service.clearExpiredSession()).toBe(true);
+    expect(service.getToken()).toBe('');
+    expect(service.clearExpiredSession()).toBe(false);
+  });
+
+  it('clearExpiredSession không xóa phiên còn hạn và getSessionRemainingMs trả thời gian còn lại', () => {
+    service.login({ username: 'admin', password: 'Password123!' }).subscribe();
+    http.expectOne(UrlConstant.API.AUTH_LOGIN).flush(loginResponse(60));
+    expect(service.getSessionRemainingMs()).toBeGreaterThan(0);
+    expect(service.clearExpiredSession()).toBe(false);
+    expect(service.isAuthenticated()).toBe(true);
+  });
+
+  it('clearExpiredSession không xóa token đang được tab khác ghi dở (chưa có CURRENT_INFO_DATA)', () => {
+    service.setToken('token-dang-ghi');
+    expect(service.clearExpiredSession()).toBe(false);
+    expect(service.getToken()).toBe('token-dang-ghi');
   });
 
   it('thiếu token hoặc thiếu thông tin người dùng thì không xác thực', () => {
