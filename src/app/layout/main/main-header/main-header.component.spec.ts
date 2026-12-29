@@ -13,8 +13,9 @@ class DummyRouteComponent {}
 
 describe('MainHeaderComponent', () => {
   const authServiceMock = {
-    getAuthData: vi.fn<() => Record<string, unknown> | null>(() => null),
-    getToken: vi.fn<() => string | null>(() => null),
+    isAuthenticated: vi.fn<() => boolean>(() => false),
+    clearExpiredSession: vi.fn<() => boolean>(() => false),
+    getSessionRemainingMs: vi.fn<() => number | null>(() => null),
     checkRole: vi.fn<(role: string) => boolean>(() => false),
     getAvatarOfLogin: vi.fn<() => string | null>(() => null),
     getNameOfLogin: vi.fn<() => string>(() => 'Người dùng'),
@@ -36,8 +37,9 @@ describe('MainHeaderComponent', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     localStorage.clear();
-    authServiceMock.getAuthData.mockReturnValue(null);
-    authServiceMock.getToken.mockReturnValue(null);
+    authServiceMock.isAuthenticated.mockReturnValue(false);
+    authServiceMock.clearExpiredSession.mockReturnValue(false);
+    authServiceMock.getSessionRemainingMs.mockReturnValue(null);
     authServiceMock.checkRole.mockReturnValue(false);
     authServiceMock.getAvatarOfLogin.mockReturnValue(null);
     authServiceMock.getNameOfLogin.mockReturnValue('Người dùng');
@@ -85,8 +87,7 @@ describe('MainHeaderComponent', () => {
   });
 
   it('hides login CTA and displays authenticated user menu without extra Chọn CTĐT button when logged in', () => {
-    authServiceMock.getAuthData.mockReturnValue({ username: 'gv_test' });
-    authServiceMock.getToken.mockReturnValue('mock-token');
+    authServiceMock.isAuthenticated.mockReturnValue(true);
     authServiceMock.getNameOfLogin.mockReturnValue('Giảng viên Test');
 
     const { component, compiled } = createComponent();
@@ -95,5 +96,28 @@ describe('MainHeaderComponent', () => {
     expect(compiled.querySelector('[data-testid="header-btn-login"]')).toBeNull();
     expect(compiled.querySelector('[data-testid="header-btn-programs-cta"]')).toBeNull();
     expect(compiled.querySelector('header')?.textContent).toContain('Giảng viên Test');
+  });
+
+  it('tự ẩn tên tài khoản và hiện lại nút Đăng nhập khi phiên hết hạn theo lịch hoặc khi quay lại tab', () => {
+    vi.useFakeTimers();
+    try {
+      authServiceMock.isAuthenticated.mockReturnValue(true);
+      authServiceMock.getSessionRemainingMs.mockReturnValue(1000);
+      authServiceMock.getNameOfLogin.mockReturnValue('Giảng viên Test');
+
+      const { fixture, component, compiled } = createComponent();
+      expect(component.isLogin()).toBe(true);
+
+      authServiceMock.isAuthenticated.mockReturnValue(false);
+      authServiceMock.getSessionRemainingMs.mockReturnValue(null);
+      vi.advanceTimersByTime(1000);
+      fixture.detectChanges();
+
+      expect(authServiceMock.clearExpiredSession).toHaveBeenCalled();
+      expect(component.isLogin()).toBe(false);
+      expect(compiled.querySelector('[data-testid="header-btn-login"]')).not.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

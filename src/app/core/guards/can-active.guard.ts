@@ -20,6 +20,7 @@ export const canActiveGuard: CanActivateFn = (route: ActivatedRouteSnapshot, sta
   const router = inject(Router);
 
   if (!authSvc.isAuthenticated()) {
+    authSvc.clearExpiredSession();
     return router.createUrlTree([UrlConstant.ROUTE.AUTH.LOGIN], { queryParams: { returnUrl: state.url } });
   }
 

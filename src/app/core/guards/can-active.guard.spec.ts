@@ -12,6 +12,7 @@ describe('canActiveGuard', () => {
 
   const authStub = {
     isAuthenticated: () => authenticated,
+    clearExpiredSession: vi.fn(() => false),
     checkRole: (role: string) => roles.includes(role),
     mustChangePassword: () => mustChangePassword,
   };
@@ -22,14 +23,17 @@ describe('canActiveGuard', () => {
     authenticated = false;
     roles = [];
     mustChangePassword = false;
+    authStub.clearExpiredSession.mockReset();
+    authStub.clearExpiredSession.mockReturnValue(false);
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: AuthService, useValue: authStub }],
     });
     router = TestBed.inject(Router);
   });
 
-  it('chưa đăng nhập: về trang đăng nhập kèm returnUrl', () => {
+  it('chưa đăng nhập hoặc hết phiên: dọn phiên cũ và về trang đăng nhập kèm returnUrl', () => {
     const result = run({ listRoles: ['ADMIN'] });
+    expect(authStub.clearExpiredSession).toHaveBeenCalledTimes(1);
     expect(result).toBeInstanceOf(UrlTree);
     expect(router.serializeUrl(result as UrlTree)).toBe(`${UrlConstant.ROUTE.AUTH.LOGIN}?returnUrl=%2Fmng%2Fusers`);
   });

@@ -2,6 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { ERROR_MESSAGE } from '@constants/error-message.constant';
 import { SystemConstant } from '@constants/system.constant';
 import { UrlConstant } from '@constants/url.constant';
 import { ISiderMenu } from '@models/common/sider-menu.model';
@@ -19,9 +20,12 @@ import { studentsMngMenu } from '@mng/students/students.menu';
 import { usersMngMenu } from '@mng/users/users.menu';
 import { AuthService } from '@services/auth/auth.service';
 import { NotificationService } from '@services/notification/notification.service';
-import { catchError, fromEvent, merge, of, startWith, switchMap } from 'rxjs';
+import { ToastrService } from 'ngx-toastr';
+import { catchError, filter, fromEvent, merge, of, startWith, Subject, switchMap } from 'rxjs';
 import { NzDropdownModule } from 'ng-zorro-antd/dropdown';
 import { NzMenuModule } from 'ng-zorro-antd/menu';
+
+const MAX_TIMEOUT_MS = 2_147_483_647;
 
 const dashboardMenu: ISiderMenu[] = [
   {
@@ -51,6 +55,12 @@ export class ManagementHeaderComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly notificationSvc = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly alert = inject(ToastrService, { optional: true });
+
+  private readonly sessionCheck$ = new Subject<void>();
+  private expiryTimerId: ReturnType<typeof setTimeout> | null = null;
+  private loggingOut = false;
+  private redirectingToLogin = false;
 
   readonly urlConst = UrlConstant;
 
@@ -159,17 +169,24 @@ export class ManagementHeaderComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.refreshUserInfo();
+    this.destroyRef.onDestroy(() => this.clearExpiryTimer());
     merge(
+      this.sessionCheck$,
       this.notificationSvc.changed$,
       fromEvent(window, 'storage'),
       fromEvent(window, 'lms-session-changed'),
       fromEvent(window, 'focus'),
+      fromEvent(document, 'visibilitychange').pipe(filter(() => document.visibilityState === 'visible')),
     ).pipe(
       startWith(null),
       switchMap(() => {
+        if (!this.authSvc.isAuthenticated()) {
+          this.handleUnauthenticatedSession();
+          return of(null);
+        }
         this.unreadCount.set(null);
         this.refreshUserInfo();
+        this.scheduleExpiryCheck();
         return this.canSeeNotifications() ? this.notificationSvc.unreadCount().pipe(catchError(() => of(null))) : of(null);
       }),
       takeUntilDestroyed(this.destroyRef),
@@ -186,8 +203,54 @@ export class ManagementHeaderComponent implements OnInit {
    * Đăng xuất: Báo backend vô hiệu hóa token và điều hướng về trang đăng nhập
    */
   doLogout(): void {
+    this.loggingOut = true;
+    this.clearExpiryTimer();
     this.authSvc.logout().subscribe(() => {
       void this.router.navigateByUrl(UrlConstant.ROUTE.AUTH.LOGIN);
     });
+  }
+
+  private handleUnauthenticatedSession(): void {
+    this.clearExpiryTimer();
+    this.username.set('');
+    this.fullName.set('');
+    this.roles.set([]);
+    this.unreadCount.set(null);
+
+    if (this.loggingOut || this.redirectingToLogin) {
+      return;
+    }
+
+    this.redirectingToLogin = true;
+    const expired = this.authSvc.clearExpiredSession();
+    if (expired) {
+      this.alert?.warning(ERROR_MESSAGE.UNAUTHORIZED.message);
+    }
+
+    const returnUrl = this.router.url;
+    if (returnUrl.startsWith(UrlConstant.ROUTE.AUTH.LOGIN)) {
+      this.redirectingToLogin = false;
+      return;
+    }
+
+    void Promise.resolve(this.router.navigate([UrlConstant.ROUTE.AUTH.LOGIN], { queryParams: { returnUrl } }))
+      .finally(() => { this.redirectingToLogin = false; });
+  }
+
+  private scheduleExpiryCheck(): void {
+    this.clearExpiryTimer();
+    const remainingMs = this.authSvc.getSessionRemainingMs();
+    if (remainingMs === null) {
+      return;
+    }
+    const delay = Math.min(remainingMs, MAX_TIMEOUT_MS);
+    this.expiryTimerId = setTimeout(() => this.sessionCheck$.next(), delay);
+  }
+
+  private clearExpiryTimer(): void {
+    if (this.expiryTimerId !== null) {
+      clearTimeout(this.expiryTimerId);
+      this.expiryTimerId = null;
+    }
   }
 }

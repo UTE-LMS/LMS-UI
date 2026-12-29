@@ -1,9 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { ERROR_MESSAGE } from '@constants/error-message.constant';
 import { SystemConstant } from '@constants/system.constant';
 import { UrlConstant } from '@constants/url.constant';
 import { AuthService } from '@services/auth/auth.service';
 import { NotificationService } from '@services/notification/notification.service';
+import { ToastrService } from 'ngx-toastr';
 import { of, Subject } from 'rxjs';
 import { ManagementHeaderComponent } from './management-header.component';
 
@@ -14,7 +16,11 @@ describe('ManagementHeaderComponent (Header Admin Layout)', () => {
   const changed = new Subject<void>();
   const notificationSvc = { changed$: changed.asObservable(), unreadCount: vi.fn(() => of({ count: 3 })) };
 
+  const alertSvc = { warning: vi.fn() };
   const authSvc = {
+    isAuthenticated: vi.fn(() => true),
+    clearExpiredSession: vi.fn(() => false),
+    getSessionRemainingMs: vi.fn<() => number | null>(() => null),
     getUsername: vi.fn(() => 'admin'),
     getNameOfLogin: vi.fn(() => 'Quản trị viên Hệ thống'),
     getRoles: vi.fn(() => [SystemConstant.ROLE.ADMIN]),
@@ -23,6 +29,10 @@ describe('ManagementHeaderComponent (Header Admin Layout)', () => {
   };
 
   beforeEach(async () => {
+    vi.clearAllMocks();
+    authSvc.isAuthenticated.mockReturnValue(true);
+    authSvc.clearExpiredSession.mockReturnValue(false);
+    authSvc.getSessionRemainingMs.mockReturnValue(null);
     authSvc.getUsername.mockReturnValue('admin');
     authSvc.getNameOfLogin.mockReturnValue('Quản trị viên Hệ thống');
     authSvc.getRoles.mockReturnValue([SystemConstant.ROLE.ADMIN]);
@@ -34,10 +44,12 @@ describe('ManagementHeaderComponent (Header Admin Layout)', () => {
         provideRouter([]),
         { provide: AuthService, useValue: authSvc },
         { provide: NotificationService, useValue: notificationSvc },
+        { provide: ToastrService, useValue: alertSvc },
       ],
     }).compileComponents();
 
     router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigate').mockReturnValue(Promise.resolve(true));
     vi.spyOn(router, 'navigateByUrl').mockReturnValue(Promise.resolve(true));
 
     fixture = TestBed.createComponent(ManagementHeaderComponent);
@@ -124,5 +136,22 @@ describe('ManagementHeaderComponent (Header Admin Layout)', () => {
     component.doLogout();
     expect(authSvc.logout).toHaveBeenCalled();
     expect(router.navigateByUrl).toHaveBeenCalledWith(UrlConstant.ROUTE.AUTH.LOGIN);
+    expect(alertSvc.warning).not.toHaveBeenCalled();
+  });
+
+  it('khi phiên hết hạn lúc quay lại tab: dọn phiên, báo hết phiên và chuyển về trang đăng nhập', () => {
+    authSvc.isAuthenticated.mockReturnValue(false);
+    authSvc.clearExpiredSession.mockReturnValue(true);
+
+    window.dispatchEvent(new Event('focus'));
+
+    expect(authSvc.clearExpiredSession).toHaveBeenCalledTimes(1);
+    expect(component.username()).toBe('');
+    expect(component.roles()).toEqual([]);
+    expect(alertSvc.warning).toHaveBeenCalledWith(ERROR_MESSAGE.UNAUTHORIZED.message);
+    expect(router.navigate).toHaveBeenCalledWith(
+      [UrlConstant.ROUTE.AUTH.LOGIN],
+      { queryParams: { returnUrl: router.url } },
+    );
   });
 });
